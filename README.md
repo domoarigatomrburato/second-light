@@ -1,7 +1,9 @@
 # Second Light for NVIDIA RTX
 
-A Windows tool that sets up NVIDIA's DLSS 5 neural rendering in your games,
-checks that it works, and keeps every game's DLSS files current.
+A Windows tool that gives your games a second light. It starts with NVIDIA's
+DLSS 5 neural rendering: it sets it up in your games, checks that it works,
+and keeps every game's DLSS files current. HDR, frame pacing and per-game
+fixes come after.
 
 **Status: being rewritten from scratch in C# with Avalonia.** Nothing here is
 usable yet. The plan is in [docs/plans/rewrite.md](docs/plans/rewrite.md).

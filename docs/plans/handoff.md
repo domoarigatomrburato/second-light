@@ -18,6 +18,11 @@ from this file.
   2026-11-29; Decisions in `rewrite.md`); every name the tool gives is
   `second-light`, in the specs and in the code, and the projects and
   namespaces are `SecondLight.*`.
+- **The purpose grew with the name** (Decisions, "Purpose"): a remaster stack
+  per game, DLSS 5 its first layer; the other layers wait for parity in
+  "After parity". The research notes behind it are Ale's doc "beyond DLSS 5"
+  (https://claude.ai/artifact/2S6YrdFTk4EzEwq5ma9Lox, not in the
+  repository).
 - **Greenfield, never published:** nothing reads the reference's records,
   folders or settings, and no start-up cleanup of an old all-users layer
   exists. The specs dropped every compatibility rule of that kind.

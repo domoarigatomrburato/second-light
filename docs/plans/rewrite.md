@@ -21,6 +21,15 @@ specified.
   any written under the earlier name. The repository is
   `domoarigatomrburato/second-light`; the projects and namespaces are
   `SecondLight.*`.
+- **Purpose: a remaster for every game, layer by layer.** An old game gets
+  per-game fixes, upscaling and anti-aliasing, neural rendering (DLSS 5),
+  HDR, and frame pacing and generation. Each layer has at most one provider
+  per game; the route engine picks them all, checks the rules between layers
+  (a route that needs Smooth Motion off, an HDR add-on beside a neural one)
+  before anything is written, and one install record undoes the whole stack.
+  DLSS 5 is the first layer and the only one until parity (M9); the others
+  are in "After parity" and become specs only once checked against primary
+  sources.
 - **Stack.** C# on .NET 11 and Avalonia for the UI, with MVVM through
   CommunityToolkit.Mvvm. .NET 11 is supported until November 2028, as long
   as .NET 10. Every component stays on its current release: SDK, packages
@@ -212,6 +221,24 @@ it.
   upscaler (DLSS, FSR 2+, XeSS), on any card. Frame generation needs the
   upscaler's motion vectors and depth, so a game without one is not covered.
   The first to do.
+- **The remaster stack**, the layers beyond DLSS 5 (Decisions, "Purpose"),
+  each one more choice for the route engine:
+  - upscaling and anti-aliasing: Luma's mods add DLSS to games without it
+    (its generic Unreal Engine mod replaces UE4's TAA), which moves such a
+    game to a route with its own DLSS;
+  - HDR: RenoDX's per-game add-ons first, Special K's retrofit where none
+    exists, RTX HDR through the driver; each route states whether HDR and
+    neural rendering go together;
+  - frame pacing: a limiter and Reflex injection (Special K, GPL: installed
+    as a component, its code never copied), and a frame cap for games whose
+    physics breaks at high frame rates;
+  - per-game fixes as data: launch arguments and driver profile settings,
+    applied and undone like any install step, with the preview and the
+    record;
+  - the per-game knowledge (which game has which mod, fix or cap) comes from
+    a curated catalog in the repository, refreshed by a script and reviewed
+    by hand, never read live from the wikis, whose tables are written for
+    people and whose licences decide what may be copied.
 - **DLSS preset per game** through the driver profile (render preset, the
   transformer model), next to M5: an updated runtime without the preset it
   was built for gives half the gain.
