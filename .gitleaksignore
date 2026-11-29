@@ -2,3 +2,5 @@
 be963c775e6c02f314a834c20f817c8ffe378d74:core/pe.py:generic-api-key:302
 00b8ee9cc583a702028f6a60db666b97dbf072ee:core/dlss.py:generic-api-key:83
 00b8ee9cc583a702028f6a60db666b97dbf072ee:core/dlss.py:generic-api-key:84
+df425a7177274da9dda7b4bb75c97c7934d577e6:tests/Autopilot.Core.Tests/Components/ReShadeTests.cs:generic-api-key:13
+406a14a8e5306b6383cbba1bd5c84c6bb7d95ced:src/Autopilot.Core/Graphics/KnownFiles.cs:generic-api-key:100
