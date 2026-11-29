@@ -1,0 +1,11 @@
+<Project Sdk="MSTest.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SecondLight.ViewModels\SecondLight.ViewModels.csproj" />
+  </ItemGroup>
+
+</Project>

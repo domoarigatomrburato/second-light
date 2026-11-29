@@ -289,7 +289,7 @@ removed when it has no entries.
 
 | Field | Meaning |
 | --- | --- |
-| `tool`, `kind`, `version` | `invidia-claritatis`, `dlss-update`, `1` |
+| `tool`, `kind`, `version` | `second-light`, `dlss-update`, `1` |
 | `files[].path` | the file's path relative to the game folder, `/` separators, one entry per file |
 | `files[].family` | `dlss`, `dlssg` or `dlssd` |
 | `files[].original` | the game's own version |
@@ -319,14 +319,14 @@ not in the user's data folder.
 ### Why two suffixes
 
 `.dlss5-dlss-original` is deliberately not the DLSS 5 install's
-`.invidia-claritatis-backup`. The install's uninstall restores every backup of
+`.second-light-backup`. The install's uninstall restores every backup of
 its suffix, and reads one beside a runtime as "this install swapped it".
 With separate suffixes the two writers stack and each takes back only its
 own layer:
 
 ```
 the game's own  ->  DLSS update  ->  DLSS 5 install swap
-                    (.dlss5-dlss-original)  (.invidia-claritatis-backup)
+                    (.dlss5-dlss-original)  (.second-light-backup)
 ```
 
 Kept from the reference, with its reasoning (`dlssupdate.py:16-26`). The
@@ -685,7 +685,7 @@ API fallbacks. No game name or path is sent anywhere.
   (310.9.1), Charlie Online (EasyAntiCheat folder, a read-only file), Delta
   Running (a running process), Echo 32-bit, Foxtrot no DLSS, Golf Storage
   (two copies of one build), Hotel Installed (a DLSS 5 manifest plus
-  `nvngx_dlss.dll.invidia-claritatis-backup`), Lima Partial (second runtime
+  `nvngx_dlss.dll.second-light-backup`), Lima Partial (second runtime
   refused).
 - **The old suite's dlss-update section** (`test_all.py` lines 12958-13383
   at `17d8a94~1`): about 45 checks, one per row of the stacking and

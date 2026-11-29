@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AngleSharp" />
+    <PackageReference Include="BouncyCastle.Cryptography" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="SharpCompress" />
+    <PackageReference Include="ValveKeyValue" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Steps with no public seam of their own (the PE reader, the graphics API decision, the executable ranking) are tested as internals, as is the overload the library cache's full-drive test fills the drive through; nothing is made public for tests. -->
+    <InternalsVisibleTo Include="SecondLight.Core.Tests" />
+  </ItemGroup>
+
+</Project>

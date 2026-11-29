@@ -1,4 +1,4 @@
-# Handoff: Invidia Claritatis during M4
+# Handoff: Second Light during M4
 
 Written 2026-11-27 at the end of the session that planned M4 and did its
 sub-task a, updated after sub-tasks e, f and i. Start the next session
@@ -6,22 +6,49 @@ from this file.
 
 ## State
 
-- Repository `domoarigatomrburato/invidia-claritatis` (renamed from
-  `DLSS5-Autopilot`), checked out as `invidia-claritatis`, branch `main`, in
-  sync with origin. The rewrite is `main`; the Python app's last commit is the
+- Repository `domoarigatomrburato/second-light` (renamed from
+  `DLSS5-Autopilot`, then `invidia-claritatis`), branch `main`. The rewrite is `main`; the Python app's last commit is the
   tag `python-reference` (b84e39c).
-- The Python reference is tag `python-reference`, checked out read-only beside
-  the repository as `invidia-claritatis-reference`.
+- The Python reference is tag `python-reference`; check it out read-only
+  beside the repository as `second-light-reference` when a spec needs it.
 - M0–M3 ticked in `docs/plans/rewrite.md`; M4 planned there as sub-tasks
   a–j, with **a, b1, b2, c, d, e, f, i, k and g1 done**. Gate green: 2759 tests,
   98.06% line coverage, floor 98 in `coverage-floor.txt`.
-- **The tool is now Invidia Claritatis** (Decisions in `rewrite.md`); every
-  name the tool gives is `invidia-claritatis`, in the specs and in the code.
+- **The tool is now Second Light** (renamed from Invidia Claritatis on
+  2026-11-29; Decisions in `rewrite.md`); every name the tool gives is
+  `second-light`, in the specs and in the code, and the projects and
+  namespaces are `SecondLight.*`.
 - **Greenfield, never published:** nothing reads the reference's records,
   folders or settings, and no start-up cleanup of an old all-users layer
   exists. The specs dropped every compatibility rule of that kind.
 - The `nvngx_dlssnr.dll` digests behind `DlssnrPins` were measured in
-  `~/coding/claude-lab/dlssnr-digests/results.md`.
+  `~/coding/claude-lab/dlssnr-digests/results.md` on Ale's Mac (not in the
+  repository).
+
+## Where we work
+
+From 2026-11-29 the work runs in Claude's cloud sessions, on a clone of the
+repository; Windows checks stay on Ale's machines. A fresh cloud workspace has
+none of the gate's tools, so set them up first (Ubuntu, x86-64):
+
+```
+curl -sSL -o /tmp/dotnet-install.sh https://dot.net/v1/dotnet-install.sh
+bash /tmp/dotnet-install.sh --jsonfile global.json --install-dir ~/.dotnet
+pip install --break-system-packages typos
+GOBIN=~/.local/bin go install github.com/zricethezav/gitleaks/v8@latest
+export PATH=~/.dotnet:~/.local/bin:$PATH
+```
+
+GitHub release downloads of other repositories are refused from the
+workspace, hence gitleaks through `go install`. Run the gate as an unprivileged
+user, never as root: as root the 22 tests that check refused permissions are
+inconclusive, and line coverage drops to 97.86%, under the floor. In the
+workspace: `useradd -m builder`, the SDK copied to `/opt/dotnet`, `typos` and
+`gitleaks` in `/usr/local/bin`, the clone owned by `builder`, then
+`su builder -c 'PATH=/opt/dotnet:/usr/local/bin:$PATH DOTNET_ROOT=/opt/dotnet
+dotnet run gate.cs -- fix'`. The Python reference is the
+tag `python-reference` of this repository: check it out in a worktree when a
+spec needs it.
 
 ## Next: M4 sub-task g2, then h
 
@@ -33,7 +60,7 @@ at start), DXVK (native, bridge; the feeder reuses it in h), REFramework on RE
 Engine games, and the "route not offered for the game" refusal. Write g2's
 brief fresh, on g1's shape (below).
 
-Where g1 put things (`src/Autopilot.Core/Install/Plans/`):
+Where g1 put things (`src/SecondLight.Core/Install/Plans/`):
 
 - `FolderSurvey` reads the folder once (names by relative path, config bytes
   through `Content(path)`, proxy content by `ContentMarks`, previous record's
@@ -63,7 +90,7 @@ Where g1 put things (`src/Autopilot.Core/Install/Plans/`):
   DXVK, REFramework, "SpecialK") against real DLLs: an injector naming
   ReShade must not pass for it.
 
-**Waiting on Windows:** `dotnet test --project tests/Autopilot.Windows.Tests`
+**Waiting on Windows:** `dotnet test --project tests/SecondLight.Windows.Tests`
 has been built but never run (it runs only on Windows). It checks the struct
 layouts of `Signatures/NativeMethods`, the `.part` name and the signer read.
 Not covered by a test: the cache-only chain build on a clean install and the
@@ -96,7 +123,7 @@ Where things are:
 - **Signatures** (k): `ISignatureVerifier.CheckAsync` reports a
   `SignatureCheck` (status, signer, Windows' detail); `Net/Verifier` decides
   (`NotSigned`, `WrongSigner`, `SignatureInvalid`). The Windows
-  implementation is `Autopilot.Windows/Signatures/AuthenticodeVerifier`; M7
+  implementation is `SecondLight.Windows/Signatures/AuthenticodeVerifier`; M7
   passes it to `DownloadCache` in `CompositionRoot`.
 - **Outside the game folder** (i): `SharedPlaces` (HKCU registry, the
   machine's for reading, the layer folder) is null everywhere until M7 wires
@@ -157,7 +184,7 @@ For g and h:
   once at the end), report with the tree fingerprint. Review each diff,
   recompute the fingerprint, commit per sub-task.
 - Independent sub-tasks may run in parallel in hand-made worktrees
-  (`git worktree add -b <branch> ../invidia-claritatis-<x> <commit>`); LSP does
+  (`git worktree add -b <branch> ../second-light-<x> <commit>`); LSP does
   not answer there, use grep and ast-grep.
 - Internals are tested through `InternalsVisibleTo`; nothing becomes public
   for tests.

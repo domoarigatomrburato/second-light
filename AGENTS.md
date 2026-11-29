@@ -1,4 +1,4 @@
-# Invidia Claritatis
+# Second Light
 
 A Windows tool in C# on .NET 11 with Avalonia. The plan is
 [docs/plans/rewrite.md](docs/plans/rewrite.md), whose "Decisions" bind every
@@ -7,21 +7,19 @@ reads it without editing it.
 
 ## Layout
 
-The projects keep their `Autopilot` names until a single mechanical rename.
-
 | Path | Holds |
 | --- | --- |
-| `src/Autopilot.Core` | the engine; references nothing of ours |
-| `src/Autopilot.Windows` | Windows implementations of Core's interfaces (`net11.0-windows`) |
-| `src/Autopilot.ViewModels` | screens as view models; never references Avalonia |
-| `src/Autopilot.App` | Avalonia views and the composition root; references Windows only on its `net11.0-windows` target |
-| `tests/Autopilot.<Project>.Tests` | one test project per `src` project |
+| `src/SecondLight.Core` | the engine; references nothing of ours |
+| `src/SecondLight.Windows` | Windows implementations of Core's interfaces (`net11.0-windows`) |
+| `src/SecondLight.ViewModels` | screens as view models; never references Avalonia |
+| `src/SecondLight.App` | Avalonia views and the composition root; references Windows only on its `net11.0-windows` target |
+| `tests/SecondLight.<Project>.Tests` | one test project per `src` project |
 | `gate.cs` | the gate |
 
 Project references enforce the layering: Windows and ViewModels reference
-Core, App references all three. Windows APIs stay in `Autopilot.Windows`
+Core, App references all three. Windows APIs stay in `SecondLight.Windows`
 behind Core interfaces, and `CompositionRoot` picks the implementations per
-target. Launch the app (`dotnet run --project src/Autopilot.App`) only for a
+target. Launch the app (`dotnet run --project src/SecondLight.App`) only for a
 manual check someone asked for.
 
 ## Gate
@@ -70,7 +68,7 @@ MSTest on Microsoft.Testing.Platform; run one project with
   `HttpMessageHandler` from the caller and tests pass a fake one;
   `tests/Shared/NoNetwork.cs` routes any stray `HttpClient` to a dead proxy.
 - UI tests run headless (Avalonia.Headless); no test opens a window.
-- `Autopilot.Windows.Tests` checks the Windows implementations on real APIs
+- `SecondLight.Windows.Tests` checks the Windows implementations on real APIs
   and files: it builds on every host, so compile errors fail the gate
   anywhere, but runs only on Windows.
 - Coverage leaves out sources generated under `obj/` (`coverage.config`).

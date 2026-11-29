@@ -18,11 +18,11 @@ specs), and this spec fixes only the shape.
 ### The grammar
 
 ```
-invidia-claritatis.exe                                 the usage text, exit 2
-invidia-claritatis.exe "D:\Games\Game"                 install
-invidia-claritatis.exe "D:\Games\Game" --check         read and report, write nothing
-invidia-claritatis.exe "D:\Games\Game" --remove        uninstall
-invidia-claritatis.exe --help | -h | --version
+second-light.exe                                 the usage text, exit 2
+second-light.exe "D:\Games\Game"                 install
+second-light.exe "D:\Games\Game" --check         read and report, write nothing
+second-light.exe "D:\Games\Game" --remove        uninstall
+second-light.exe --help | -h | --version
 ```
 
 | Option | Applies to | Meaning |

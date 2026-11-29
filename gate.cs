@@ -10,7 +10,7 @@ using System.Xml.Linq;
 
 internal static class Gate
 {
-    private const string Solution = "Autopilot.slnx";
+    private const string Solution = "SecondLight.slnx";
     private const string ResultsDirectory = "TestResults";
     private const string CoverageFloorFile = "coverage-floor.txt";
 

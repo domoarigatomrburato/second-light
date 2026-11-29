@@ -67,7 +67,7 @@ itself, and the archive extraction behind it. Read from the reference's
 - The client takes its `HttpMessageHandler` from the caller. Production
   passes the `SocketsHttpHandler`; tests pass an in-memory handler.
 - Every response, failed ones included, is disposed.
-- The user agent is `invidia-claritatis/<the running version>`.
+- The user agent is `second-light/<the running version>`.
 
 ### Hosts
 
@@ -138,9 +138,9 @@ value is injectable, so tests do not wait.
 
 | What | Where |
 | --- | --- |
-| downloaded files | `%LOCALAPPDATA%\invidia-claritatis\cache\files\<key>-<name>` |
-| API answers, pages, the feed | `%LOCALAPPDATA%\invidia-claritatis\cache\api\<key>.json` |
-| unpacked archives | `%LOCALAPPDATA%\invidia-claritatis\cache\unpacked\<key>\` |
+| downloaded files | `%LOCALAPPDATA%\second-light\cache\files\<key>-<name>` |
+| API answers, pages, the feed | `%LOCALAPPDATA%\second-light\cache\api\<key>.json` |
+| unpacked archives | `%LOCALAPPDATA%\second-light\cache\unpacked\<key>\` |
 | lock files | beside each entry, `<entry>.lock` |
 
 - **Identity.** `<key>` is the first 32 hex digits of the SHA-256 of the URL
@@ -308,7 +308,7 @@ them, on every host:
 | The certificate reasons are read from the `AuthenticationException` message tokens (`RemoteCertificateNameMismatch`, `NotTimeValid`, `UntrustedRoot`, `PartialChain`), on an English and a non-English Windows | a test against servers with each fault (badssl.com) |
 | A firewall-blocked socket arrives as `HttpRequestException(ConnectionError)` over `SocketException(AccessDenied)`; a DNS failure as `NameResolutionError`; a TLS handshake cut by an antivirus as an inner `IOException` | a test with a blocking firewall rule, a bad name, an inspecting antivirus |
 | The cache lock sees the sharing violation (`0x80070020`) when another process holds it, and a cache read opened with `FileShare.ReadWrite \| FileShare.Delete` does not block another process replacing the answer | two processes on Windows |
-| Authenticode verification works on a file still named `.part`, before the move | `Autopilot.Windows.Tests` (built, not yet run on Windows) |
+| Authenticode verification works on a file still named `.part`, before the move | `SecondLight.Windows.Tests` (built, not yet run on Windows) |
 | A cache-only check (`WTD_CACHE_ONLY_URL_RETRIEVAL`) still builds a chain whose root or intermediate Windows has not fetched yet, and a second `WinVerifyTrust` without revocation answers like the first apart from revocation | a check on a clean Windows install with an empty URL cache |
 
 ## Fixtures

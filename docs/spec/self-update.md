@@ -14,7 +14,7 @@ tag).
 The updater is Windows-only in behaviour (it replaces an executable). On
 the development hosts the check and the download and verification run and
 are tested; the replacement sits behind an interface whose Windows
-implementation is in `Autopilot.Windows`.
+implementation is in `SecondLight.Windows`.
 
 ## What the user gets
 
@@ -132,11 +132,11 @@ here; [app](app.md) points to the same contract.
   entry by name suffix (`_expected_hash`, `:221-227`).
   - The sums file's lines are `sha256sum` style: hash, whitespace, optional
     `*`, a path. The release workflow writes the executable as
-    `dist/invidia-claritatis.exe` and the archive as
-    `Invidia-Claritatis-v<version>-win64.zip` (`release.yml`, step "Hashes").
+    `dist/second-light.exe` and the archive as
+    `Second-Light-v<version>-win64.zip` (`release.yml`, step "Hashes").
   - The entry is matched on the file name only, case-sensitively and
-    exactly: `evil-invidia-claritatis.exe` must not match
-    `invidia-claritatis.exe`. Duplicate entries for one name that disagree
+    exactly: `evil-second-light.exe` must not match
+    `second-light.exe`. Duplicate entries for one name that disagree
     refuse the release. A hash that is not 64 hex digits refuses it.
   - When the executable is also listed, the extracted executable's hash must
     match its entry too.
@@ -181,7 +181,7 @@ does let it be renamed (to verify, below). The reference hands the swap to a
 batch file because a running process cannot replace itself, then exits at
 once without cleanup (`selfupdate.py:238-311`, `:379-405`):
 
-1. write `invidia-claritatis-update.bat` into the temp folder (a fixed name);
+1. write `second-light-update.bat` into the temp folder (a fixed name);
 2. start it with `cmd /c`, detached, no window, with a clean environment;
 3. exit the process immediately (`os._exit`), skipping every handler.
 
@@ -264,7 +264,7 @@ visibly. Decide only if verification says so.
   - From source, nothing is removed and nothing is recorded.
   - A copy started from the `.old.exe` itself never removes itself.
 - **Staging folders.** Folders of ours in the temp folder named
-  `invidia-claritatis-update-*` older than 24 hours are removed before each
+  `second-light-update-*` older than 24 hours are removed before each
   fetch (a finished or failed update leaves one) (`selfupdate.py:94-105`).
   Changed from the reference: they are also removed at start-up with the
   previous build, since a user who never updates again would otherwise keep
@@ -336,7 +336,7 @@ confirmation text says. Nothing automatic goes back (open question 3).
 | `releases/latest` returns the newest non-draft, non-pre-release by creation date, not by version | GitHub REST docs for releases |
 | GitHub release assets expose a digest in the API; whether it can be a second hash source | GitHub REST docs: release asset fields |
 | Anonymous API limit of 60 requests an hour per address | GitHub REST docs: rate limits |
-| Authenticode verification on Windows from .NET: `WinVerifyTrust` with the Authenticode policy, the signer read from the provider's signer chain as the certificate's subject simple name, timestamped signatures valid after expiry (M4 sub-task k) | a run of `Autopilot.Windows.Tests` on Windows; SignPath documentation for the signed subject |
+| Authenticode verification on Windows from .NET: `WinVerifyTrust` with the Authenticode policy, the signer read from the provider's signer chain as the certificate's subject simple name, timestamped signatures valid after expiry (M4 sub-task k) | a run of `SecondLight.Windows.Tests` on Windows; SignPath documentation for the signed subject |
 | The attestation can be verified without the GitHub CLI (Sigstore bundle, Fulcio chain, the workflow identity) | GitHub docs for artifact attestations; Sigstore verification libraries for .NET |
 | How the single-file self-contained .NET build behaves when run from a renamed `.old.exe` and when two instances start | .NET single-file deployment docs; tests on Windows |
 | Defender and SmartScreen behaviour on a new unsigned release (README "Antivirus warnings") | Microsoft Security Intelligence submissions; observation |
@@ -350,17 +350,17 @@ confirmation text says. Nothing automatic goes back (open question 3).
   no sums asset, with no assets, a pre-release tag, a draft, a lower tag, an
   equal tag, `2.1` against `2.1.0`, and the answer of a rate-limited API.
 - **`SHA256SUMS.txt`** as the release workflow writes it: two lines,
-  `<64 hex>  dist/invidia-claritatis.exe` and
-  `<64 hex>  Invidia-Claritatis-v<version>-win64.zip`. Variants: `*` binary
+  `<64 hex>  dist/second-light.exe` and
+  `<64 hex>  Second-Light-v<version>-win64.zip`. Variants: `*` binary
   marker, a missing archive line, a hash of the wrong length, a name that
-  ends the same (`evil-invidia-claritatis.exe`), duplicate disagreeing lines.
+  ends the same (`evil-second-light.exe`), duplicate disagreeing lines.
 - **Archives built in the test:** a one-file release (the executable and a
   README); a member named `../x.exe`; an absolute member; a drive-letter
   member; a zip with no executable; an executable that is not a 64-bit PE; a
   tiny one.
 - **A fake PE builder** (as in [dlss-updates](dlss-updates.md)): a 64-bit and a
   32-bit executable.
-- **Cleanup:** a temp folder with `invidia-claritatis-update-*` folders of
+- **Cleanup:** a temp folder with `second-light-update-*` folders of
   different ages and other folders; an executable folder with `.old.exe`;
   a settings file with and without the settled version, and an `.old.exe` that cannot be removed (a directory of that
   name stands in for a running file, as the old test does, section for #450).

@@ -10,18 +10,17 @@ specified.
 
 ## Decisions
 
-- **Name: Invidia Claritatis**, Latin for "the envy of clarity" (NVIDIA's
-  own name comes from *invidia*), with "for NVIDIA RTX" as its subtitle; the
-  full name always, since "Invidia" alone sits too close to the mark. Every
-  name the tool gives a file, folder or request uses `invidia-claritatis`
-  (the install record, the backup suffix, the data folder, the user agent,
-  the executable); the `dlss5-` names of the DLSS 5 feature's own files stay.
-  The project is greenfield and never published: nothing reads the
-  reference's records, folders or settings. The user agent, the cache
-  folder and the window title already carry the name; the record's and
-  backups' names move with M4's record (sub-task c). The repository is
-  `domoarigatomrburato/invidia-claritatis`; the projects and namespaces
-  are renamed later, in one mechanical commit.
+- **Name: Second Light**, the second light an old game gets, with "for
+  NVIDIA RTX" as its subtitle; NVIDIA's name appears only in the subtitle,
+  never in the name. It replaced "Invidia Claritatis" on 2026-11-29, before
+  anything was published. Every name the tool gives a file, folder, mutex or
+  request uses `second-light` (the install record, the backup suffixes, the
+  data folder, the user agent, the executable); the `dlss5-` names of the
+  DLSS 5 feature's own files stay. The project is greenfield and never
+  published: nothing reads the reference's records, folders or settings, nor
+  any written under the earlier name. The repository is
+  `domoarigatomrburato/second-light`; the projects and namespaces are
+  `SecondLight.*`.
 - **Stack.** C# on .NET 11 and Avalonia for the UI, with MVVM through
   CommunityToolkit.Mvvm. .NET 11 is supported until November 2028, as long
   as .NET 10. Every component stays on its current release: SDK, packages
@@ -37,10 +36,10 @@ specified.
 
   | Project | Holds | May reference |
   | --- | --- | --- |
-  | `Autopilot.Core` | the engine: detection, routes, install and uninstall, downloads, diagnosis | nothing of ours |
-  | `Autopilot.Windows` | the Windows implementations of Core's interfaces | Core |
-  | `Autopilot.ViewModels` | screens as view models, no UI types | Core |
-  | `Autopilot.App` | Avalonia views and the composition root | all of the above |
+  | `SecondLight.Core` | the engine: detection, routes, install and uninstall, downloads, diagnosis | nothing of ours |
+  | `SecondLight.Windows` | the Windows implementations of Core's interfaces | Core |
+  | `SecondLight.ViewModels` | screens as view models, no UI types | Core |
+  | `SecondLight.App` | Avalonia views and the composition root | all of the above |
 
   The view models never reference Avalonia, so a later move to WinUI costs
   only the views.
@@ -180,7 +179,7 @@ specified.
       session, "try another route", and autopilot
       ([watch](../spec/watch.md)); the Windows implementations; the first
       release built in CI. Sums files match a member by its base name
-      (`dist/invidia-claritatis.exe`). One cache-root object feeds both
+      (`dist/second-light.exe`). One cache-root object feeds both
       `NetClient` and `DownloadCache`. The atomic write's rename gains
       Windows' write-through flag (`MOVEFILE_WRITE_THROUGH`). The job queue
       and the cross-process job lock ([platform](../spec/platform.md),

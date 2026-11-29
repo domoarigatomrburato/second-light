@@ -297,7 +297,7 @@ unless stated, and all of them are limited by bitness.
     install's reader, compared by file name, slashes of either kind, are
     ours;
   - except a file whose original was backed up beside it
-    (`<name>.invidia-claritatis-backup`): the game shipped that one, and "does
+    (`<name>.second-light-backup`): the game shipped that one, and "does
     the game ship DLSS" is about the game, not the file now on disk;
   - the record is read as untrusted JSON; a bad one means "nothing is ours".
 - **Another DLSS tool in the folder** brings NGX files of its own. A

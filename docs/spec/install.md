@@ -36,7 +36,7 @@ Anything uncertain is under "Open questions", not stated as a decision.
 - Outside the game folder the tool touches only what this spec lists:
   the tool's own data folder, the shared layer registrations, the Windows
   graphics preference, and an emulator's own config file.
-- The tool's data folder is `%LOCALAPPDATA%\invidia-claritatis`
+- The tool's data folder is `%LOCALAPPDATA%\second-light`
   (`prefs.py:22-26`, `log.py:26`, `vulkan.py:61-64`): `settings.json`,
   `autopilot.log`, the download cache (net spec), the per-user layer copy in
   `reshade-vulkan\`, and the per-game state store, which holds the failure
@@ -44,7 +44,7 @@ Anything uncertain is under "Open questions", not stated as a decision.
 
 ### The install record
 
-A JSON file named `invidia-claritatis.json` in the install folder
+A JSON file named `second-light.json` in the install folder
 (`installer.py:90`). It is the only thing uninstall trusts about what was
 done. It is written before the first change, kept current through the
 install, and deleted when the last thing it names is gone.
@@ -94,7 +94,7 @@ them apart by file-name suffix, which misclassifies; `installer.py:2976`,
 | state | `pending` (named, maybe not yet written), `written`, `moved-aside`, `restore-failed`, `stuck`; while a transaction is open also `held` (a file held until commit, under its held name) and `restored` (a game original put back from its backup during the install, moved back on a rollback) |
 | written | SHA-256 and size of what the tool wrote (known before the write: the file was downloaded and verified first) |
 | original | present only when the path held a file the tool did not write: SHA-256, size, attributes and modified time of that file, and the name its backup has |
-| superseded | on a `restored` entry only: which superseded name (1 for `.invidia-claritatis-superseded`, then 2, 3, ...) an old original went to; the name itself is derived from the path, never stored |
+| superseded | on a `restored` entry only: which superseded name (1 for `.second-light-superseded`, then 2, 3, ...) an old original went to; the name itself is derived from the path, never stored |
 
 Hashes are lowercase hex SHA-256. The reference recorded no hash anywhere.
 Every written file is hashed at commit and every file is hashed again at
@@ -300,7 +300,7 @@ network request.
   (`installer.py:2976`, `:3740`). A game update that replaced our
   `dxgi.dll` with its own was then overwritten without a backup on the next
   install and deleted by the next uninstall.
-- **Where.** Beside the file, original name plus `.invidia-claritatis-backup`
+- **Where.** Beside the file, original name plus `.second-light-backup`
   (`installer.py:307`). The backup is made before the first change to the
   file and is never overwritten by a later install.
 - **Exactly the bytes.** A backup is the original's bytes, attributes
@@ -320,7 +320,7 @@ network request.
   made, deleted at commit, back under its name on a rollback.
 - **Backup exists, file is ours:** keep the backup, write over our file.
   **Backup exists, file is not ours** (the game updated it since): the old
-  backup is moved to `.invidia-claritatis-superseded`, a name no restore ever
+  backup is moved to `.second-light-superseded`, a name no restore ever
   touches, and the current file becomes the new original with a new backup.
   The report says so. (The reference had this case only for the Remix runtime,
   `installer.py:3984-4020`.)
@@ -354,10 +354,10 @@ Suffixes, all in the game's own folder, and what each means:
 
 | Suffix | Meaning | Restored by uninstall? |
 | --- | --- | --- |
-| `.invidia-claritatis-backup` | the game's own file the tool replaced or removed | yes |
+| `.second-light-backup` | the game's own file the tool replaced or removed | yes |
 | `.dlss5-off` | the game's `d3dcompiler_47.dll`, renamed so Windows' newer one loads (the neural pass compiles for `cs_5_1`; route spec) (`installer.py:318-319`) | yes, as a backup (same rules) |
-| `.invidia-claritatis-superseded` | an old original replaced by a newer one the game shipped; `.2`, `.3`, ... appended when the name is taken | never; left for the person, named in the report (a rollback puts it back as the backup) |
-| `.invidia-claritatis-held` | our file of the previous install, or an untrusted file under a backup name, held until the install commits | no; deleted at commit, renamed back on a rollback |
+| `.second-light-superseded` | an old original replaced by a newer one the game shipped; `.2`, `.3`, ... appended when the name is taken | never; left for the person, named in the report (a rollback puts it back as the backup) |
+| `.second-light-held` | our file of the previous install, or an untrusted file under a backup name, held until the install commits | no; deleted at commit, renamed back on a rollback |
 | `.dlss5-dlss-original` | the DLSS page's own backup of a runtime it updated ([dlss-updates](dlss-updates.md)) | never touched by this spec |
 
 **Changed from the reference:** the `.dlss5-autopilot-orphan` suffix
@@ -504,7 +504,7 @@ in-process and helper mode, `installer.py:271-281`) leaves nothing of X.
   failure in Y's install left neither, and said "the previous X install stays
   removed" (`:1281-1289`). Here every file of X that Y overwrites or no
   longer places is renamed beside itself to
-  `<name>.invidia-claritatis-held` (recorded before the rename, out of
+  `<name>.second-light-held` (recorded before the rename, out of
   ReShade's reach since the name no longer ends in `.addon64`) and deleted
   only at commit; a rollback renames them back. A game original that X had
   replaced or moved aside, at a path Y leaves alone, returns from its
@@ -594,7 +594,7 @@ content check, so a game update was reverted or deleted,
 | written, no original | missing | clear the entry |
 | written, with original | hash equals recorded | replace with the backup (atomic), then delete the backup |
 | written, with original | hash equals the original (the store verified files and put it back) | delete the now-redundant backup; the file stays |
-| written, with original | hash differs from both (the game shipped a newer file) | leave the file; move the backup to `.invidia-claritatis-superseded`; report |
+| written, with original | hash differs from both (the game shipped a newer file) | leave the file; move the backup to `.second-light-superseded`; report |
 | written, with original | missing | restore the backup |
 | backup | its hash differs from the recorded original, or it is missing | do not restore a damaged file; keep the backup; state `restore-failed`; leave our file in place; report. A missing backup with our file present: delete ours, report that the game's original is gone and its store can repair it |
 | `config` class | any content | delete when no original; restore the backup when there is one, regardless of hash (the components rewrite these while running) |
@@ -688,7 +688,7 @@ the last install that needs them.
 
 | Layer | Registry key (value name is the full path of the manifest, data DWORD `0` = enabled) | Layer name | Files |
 | --- | --- | --- | --- |
-| Vulkan, 64-bit | `HKCU\Software\Khronos\Vulkan\ImplicitLayers` (`vulkan.py:32`) | `VK_LAYER_reshade` | `%LOCALAPPDATA%\invidia-claritatis\reshade-vulkan\ReShade64.dll` and `ReShade64.json` |
+| Vulkan, 64-bit | `HKCU\Software\Khronos\Vulkan\ImplicitLayers` (`vulkan.py:32`) | `VK_LAYER_reshade` | `%LOCALAPPDATA%\second-light\reshade-vulkan\ReShade64.dll` and `ReShade64.json` |
 | Vulkan, 32-bit game | same key | **`VK_LAYER_reshade32`** (different on purpose: the loader de-duplicates by name and would drop the 32-bit one; `vulkan.py:36-58`) | `ReShade32.dll`, `ReShade32.json` |
 | OpenXR (VR, 64-bit games only) | `HKCU\Software\Khronos\OpenXR\1\ApiLayers\Implicit` (`openxr.py:28`) | `XR_APILAYER_reshade` | same folder, `ReShade64_XR.json` beside the shared `ReShade64.dll` |
 
@@ -843,7 +843,7 @@ comments.
   if the key is absent, add it under its section header; if the section is
   absent, append the section. Quote the value where the format quotes.
 - **Record only the keys changed** (**Changed from the reference:** it copied
-  the whole file to `<config>.invidia-claritatis-backup` and, at uninstall, copied
+  the whole file to `<config>.second-light-backup` and, at uninstall, copied
   that whole file back over the config, erasing every setting the person or
   the emulator changed since, `emulators.py:808-811`, `:831-833`;
   DuckStation and RetroArch rewrite their config at exit): the record holds

@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace Autopilot.Tests;
+namespace SecondLight.Tests;
 
 /// <summary>
 /// Unit tests run offline. Every default <see cref="HttpClient"/> goes through a proxy nobody
