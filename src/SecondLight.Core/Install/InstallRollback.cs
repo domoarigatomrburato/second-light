@@ -36,7 +36,7 @@ internal sealed partial class InstallRollback(InstallDisk disk, IOutsideChanges 
         await UndoEntriesAsync(record, walk, paths, undoing);
         await FolderCleanup.TemporaryFilesAsync(record, paths, installFolder, disk);
         await FolderCleanup.CreatedFoldersAsync(record, paths, disk, undoing.PriorFolders);
-        await FinishAsync(record, walk.Current, paths, installFolder, undoing.Stop);
+        await FinishAsync(record, walk.Current, paths, installFolder, undoing);
         return undoing.Stop;
     }
 
@@ -47,20 +47,23 @@ internal sealed partial class InstallRollback(InstallDisk disk, IOutsideChanges 
     // The previous install's record back when everything was undone, with what this one added outside the files taken
     // back out; else what is left, which an install with none
     // under it gives its changes outside the files up from first; the record goes when nothing is left.
-    private async Task FinishAsync(InstallRecord record, InstallRecord left, InstallPaths paths, string installFolder, RollbackStop? stop)
+    private async Task FinishAsync(InstallRecord record, InstallRecord left, InstallPaths paths, string installFolder, Undoing undoing)
     {
-        if (stop is null && record.Previous is { } previous)
+        ConfigEditUndo configs = new(disk, paths);
+        if (undoing.Stop is null && record.Previous is { } previous)
         {
-            await disk.SaveRecordAsync(installFolder, await outside.PreviousBackAsync(record, previous), CancellationToken.None);
+            // The run's own config edits go; those it carried are the previous install's, which its record keeps.
+            IReadOnlyList<ConfigEdit> editsLeft = await configs.UndoAsync([.. record.ConfigEdits.Except(undoing.PriorEdits)]);
+            await disk.SaveRecordAsync(installFolder, await outside.PreviousBackAsync(record, previous, [.. editsLeft.Select(undoing.Back)]), CancellationToken.None);
             return;
         }
 
         if (record.Previous is null)
         {
-            left = await outside.SystemChangesUndoneAsync(await outside.ConfigEditsUndoneAsync(left, paths));
+            left = await outside.SystemChangesUndoneAsync(await configs.UndoneAsync(left));
         }
 
-        if (stop is not null || OutsideChanges.Carries(left))
+        if (undoing.Stop is not null || OutsideChanges.Carries(left))
         {
             await disk.SaveRecordAsync(installFolder, left, CancellationToken.None);
         }
@@ -94,6 +97,12 @@ internal sealed partial class InstallRollback(InstallDisk disk, IOutsideChanges 
     private sealed class Undoing(InstallRecord record, string installFolder, InstallPaths paths, ILogger logger)
     {
         private readonly PriorInstall _prior = PriorInstall.Before(record, installFolder, paths, logger);
+
+        /// <summary>The config edits of the install it returns to, relative to its game folder: those the run carried.</summary>
+        public IReadOnlyList<ConfigEdit> PriorEdits => _prior.ConfigEdits;
+
+        /// <summary><paramref name="edit"/> as the record it returns to names it.</summary>
+        public ConfigEdit Back(ConfigEdit edit) => _prior.Back(edit);
 
         /// <summary>The first file that could not be removed or put back; null while there is none.</summary>
         public RollbackStop? Stop { get; private set; }

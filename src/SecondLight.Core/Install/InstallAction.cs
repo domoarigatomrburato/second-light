@@ -22,6 +22,9 @@ internal abstract record InstallAction(string Path)
     /// <summary>The graphics preference values the record gains, before the group's first change.</summary>
     public virtual IEnumerable<GraphicsPreferenceEdit> Preferences => [];
 
+    /// <summary>The config edits the record gains, before the group's first change.</summary>
+    public virtual IEnumerable<ConfigEdit> ConfigEdits => [];
+
     /// <summary>
     /// The record once <paramref name="failure"/> of one of this action's changes is accounted for, when it does not stop
     /// the install (a graphics preference Windows refused); null when it stops it, which is every failure by default.

@@ -108,9 +108,6 @@ public sealed class LayerFailureTests(TestContext testContext)
 /// <summary>Outside changes whose registrations Windows refuses to delete, the refusal escaping to the uninstall.</summary>
 internal sealed class RefusingOutside(string place) : IOutsideChanges
 {
-    public Task<IReadOnlyList<ConfigEdit>> UndoConfigEditsAsync(IReadOnlyList<ConfigEdit> edits, InstallPaths paths, CancellationToken cancellationToken) =>
-        Task.FromResult(edits);
-
     public Task<IReadOnlyList<GraphicsPreferenceEdit>> UndoGraphicsPreferencesAsync(IReadOnlyList<GraphicsPreferenceEdit> preferences, CancellationToken cancellationToken) =>
         Task.FromResult(preferences);
 

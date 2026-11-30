@@ -2,6 +2,7 @@ using SecondLight.Core.Components;
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
+using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.TestBeds;
 
@@ -94,6 +95,18 @@ public sealed class RouteRefusalTests(TestContext testContext)
         Assert.IsEmpty(GatheredRefusals.FeederBuild(new ComponentVersion("v2.0.0"), GraphicsApi.DX10, helperBuiltIn));
         Assert.IsEmpty(GatheredRefusals.FeederBuild(new ComponentVersion("v0.12.0"), GraphicsApi.DX12, RouteSettings.Default));
         Assert.Contains("v1.18.0-beta.1", GatheredRefusals.FeederBuild(new ComponentVersion("v1.17.0"), GraphicsApi.DX11, new RouteSettings { HelperProcess = true })[0].Text);
+    }
+
+    [TestMethod]
+    public void The_gathered_versions_are_weighed_through_one_entry_point_by_the_route()
+    {
+        GatheredFiles gathered = new();
+        gathered.Version(ComponentIds.Feeder, "v0.12.0");
+        RouteFacts direct3D10 = RefusalGames.Facts with { Api = GraphicsApi.DX10 };
+
+        Assert.AreEqual(BlockerKind.FeederBuild, GatheredRefusals.For(RouteId.Feeder, direct3D10, RouteSettings.Default, gathered).Single().Kind);
+        Assert.IsEmpty(GatheredRefusals.For(RouteId.Native, direct3D10, RouteSettings.Default, gathered));
+        Assert.IsEmpty(GatheredRefusals.For(RouteId.Uplift, direct3D10, RouteSettings.Default, gathered));
     }
 
     [TestMethod]

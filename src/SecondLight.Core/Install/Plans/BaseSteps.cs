@@ -14,14 +14,14 @@ internal static class BaseSteps
     {
         FolderSurvey survey = draft.Survey;
         string path = survey.Beside(KnownFiles.Compiler);
-        if (survey.At(path) is null)
+        if (survey.At(path) is not { } compiler)
         {
             return survey.MovedAside.Contains(path) ? [new MoveAside(path, BackupKind.Dlss5Off)] : [];
         }
 
-        string game = survey.CompilerVersion ?? Texts.Text("PlanVersionUnknown");
+        string game = compiler.Version ?? Texts.Text("PlanVersionUnknown");
         string windows = survey.SystemCompilerVersion ?? Texts.Text("PlanVersionUnknown");
-        if (IsOlder(survey.CompilerVersion, survey.SystemCompilerVersion))
+        if (IsOlder(compiler.Version, survey.SystemCompilerVersion))
         {
             draft.Notes.Add(Texts.Format("PlanNoteCompilerAside", game, windows));
             return [new MoveAside(path, BackupKind.Dlss5Off)];
@@ -36,7 +36,7 @@ internal static class BaseSteps
     /// remix, placed before ReShade. One there that is not ours is backed up by the placing: the record decides, never the content.
     /// </summary>
     public static IEnumerable<PlanStep> Reframework(PlanDraft draft) =>
-        RouteComponents.UsesReframework(draft.Request.Route, draft.Request.Facts)
+        draft.Needs(ComponentIds.Reframework)
             ? [draft.Place(draft.Survey.Beside(KnownFiles.Dinput8), ComponentIds.Reframework, KnownFiles.Dinput8)]
             : [];
 
@@ -47,15 +47,9 @@ internal static class BaseSteps
     public static IEnumerable<PlanStep> Dlss(PlanDraft draft)
     {
         RouteFacts facts = draft.Request.Facts;
-        if (!RouteComponents.PlacesDlss(draft.Request.Route, facts))
+        if (!draft.Needs(ComponentIds.Dlss))
         {
-            draft.Skipped.Add(Texts.Text("PlanSkippedDlssRoute"));
-            return [];
-        }
-
-        if (facts.DlssBesideExecutable && draft.Read.KeepGameDlss)
-        {
-            draft.Skipped.Add(Texts.Text("PlanSkippedDlssKept"));
+            draft.Skipped.Add(Texts.Text(RouteComponents.PlacesDlss(draft.Request.Route, facts) ? "PlanSkippedDlssKept" : "PlanSkippedDlssRoute"));
             return [];
         }
 
@@ -70,7 +64,7 @@ internal static class BaseSteps
     /// </summary>
     public static IEnumerable<PlanStep> RayReconstruction(PlanDraft draft)
     {
-        if (draft.Read.RayReconstructionLabel is null)
+        if (!draft.Needs(ComponentIds.Dlssd))
         {
             return [];
         }

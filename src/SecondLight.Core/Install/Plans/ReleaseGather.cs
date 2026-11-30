@@ -11,7 +11,7 @@ namespace SecondLight.Core.Install.Plans;
 /// <param name="cancellation">The gather's token.</param>
 internal sealed class ReleaseGather(ComponentRun run, BuildFetch fetch, CancellationToken cancellation)
 {
-    /// <summary>Component <paramref name="id"/> as its source resolves it: every file it holds, its version and where it came from.</summary>
+    /// <summary>Component <paramref name="id"/> as its source resolves it: every file it holds, its archives' files for a pattern, its version and where it came from.</summary>
     public async Task ComponentAsync(string id)
     {
         ComponentRelease release = await run.Sources.ResolveAsync(id, cancellation);
@@ -25,6 +25,7 @@ internal sealed class ReleaseGather(ComponentRun run, BuildFetch fetch, Cancella
             }
         }
 
+        fetch.Gathered.AddMembers(id, fetched.Held);
         fetch.Gathered.Version(id, release.Version.Label);
         fetch.Gathered.Note(release.Notice);
     }
@@ -41,6 +42,7 @@ internal sealed class ReleaseGather(ComponentRun run, BuildFetch fetch, Cancella
                 : fetch.AddAsync(ComponentIds.ReShade, file, fetched.Files[file]));
         }
 
+        fetch.Gathered.AddMembers(ComponentIds.ReShade, fetched.Held);
         fetch.Gathered.Version(ComponentIds.ReShade, installer.Version.Label);
     }
 }

@@ -207,7 +207,48 @@ public enum BackupKind
 /// <param name="KeyAdded">Whether the install added the key.</param>
 /// <param name="Value">The value written.</param>
 /// <param name="EndedWithNewline">Whether the file ended with a newline before the edit.</param>
-public sealed record ConfigEdit(string File, string? Section, string Key, string? OriginalLine, bool SectionAdded, bool KeyAdded, string Value, bool EndedWithNewline);
+public sealed record ConfigEdit(string File, string? Section, string Key, string? OriginalLine, bool SectionAdded, bool KeyAdded, string Value, bool EndedWithNewline)
+{
+    /// <summary>The later lines for the same key the edit dropped, so the key is set once; put back with the original line.</summary>
+    public IReadOnlyList<DroppedLine> DroppedLines { get; init; } = [];
+
+    /// <summary>
+    /// The edit an earlier install made of the same key, which this one changed again: put back right after this one, on the
+    /// line this one found, so the person's original line and every line either of them dropped come back; null when none.
+    /// </summary>
+    public ConfigEdit? Earlier { get; init; }
+
+    /// <summary>This edit, and the earlier ones under it, naming <paramref name="file"/>: the same file as another game folder names it.</summary>
+    internal ConfigEdit Moved(string file) => this with { File = file, Earlier = Earlier?.Moved(file) };
+
+    /// <summary>The file, the section and the key, as one string: two edits naming the same one are one place.</summary>
+    internal string Place => PlaceOf(File, Section, Key);
+
+    /// <summary>The place of <paramref name="key"/> in <paramref name="section"/> of <paramref name="file"/>; a key outside any section is not one in a section named "".</summary>
+    internal static string PlaceOf(string file, string? section, string key) => $"{RecordPaths.Key(file)}\n{(section is null ? "-" : "+" + section)}\n{key}";
+
+    /// <summary>Whether <paramref name="other"/> edits the same key of the same file, any case.</summary>
+    internal bool IsAt(ConfigEdit other) => IsAt(other.File, other.Section, other.Key);
+
+    /// <summary>Whether this edits <paramref name="key"/> of <paramref name="section"/> in <paramref name="file"/>, any case.</summary>
+    internal bool IsAt(string file, string? section, string key) => string.Equals(Place, PlaceOf(file, section, key), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether <paramref name="other"/> records the same edit, its dropped lines compared one by one.</summary>
+    public bool Equals(ConfigEdit? other) =>
+        other is not null
+        && (File, Section, Key, OriginalLine, SectionAdded, KeyAdded, Value, EndedWithNewline)
+            == (other.File, other.Section, other.Key, other.OriginalLine, other.SectionAdded, other.KeyAdded, other.Value, other.EndedWithNewline)
+        && DroppedLines.SequenceEqual(other.DroppedLines)
+        && Equals(Earlier, other.Earlier);
+
+    public override int GetHashCode() => HashCode.Combine(File, Section, Key, OriginalLine, Value, DroppedLines.Count);
+}
+
+/// <summary>A line a config edit dropped: a second line for the key it set.</summary>
+/// <param name="After">How many lines below the key's own line it stood, in the file as it was before the edit.</param>
+/// <param name="Text">The line, exactly, without its line ending.</param>
+/// <param name="Ending">Its line ending, exactly: CRLF, LF, CR, or none for a file's last line.</param>
+public sealed record DroppedLine(int After, string Text, string Ending);
 
 /// <summary>A shared layer registration this install relies on or created.</summary>
 /// <param name="Layer">Which layer.</param>
@@ -231,7 +272,11 @@ public enum RegisteredLayer
 /// <summary>What a committed install still has to release of the install it replaced.</summary>
 /// <param name="Registrations">The shared layer registrations, removed unless another install depends on them.</param>
 /// <param name="GraphicsPreferences">The graphics preference values, restored by the restore rules.</param>
-public sealed record SharedRelease(IReadOnlyList<LayerRegistration> Registrations, IReadOnlyList<GraphicsPreferenceEdit> GraphicsPreferences);
+public sealed record SharedRelease(IReadOnlyList<LayerRegistration> Registrations, IReadOnlyList<GraphicsPreferenceEdit> GraphicsPreferences)
+{
+    /// <summary>The config edits the replaced install made and the new one does not, put back by their records.</summary>
+    public IReadOnlyList<ConfigEdit> ConfigEdits { get; init; } = [];
+}
 
 /// <summary>One value written under the Windows graphics preference key.</summary>
 /// <param name="Program">The program's full path, the value's name.</param>

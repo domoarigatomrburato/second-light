@@ -8,7 +8,7 @@ namespace SecondLight.Core.Install.Plans;
 /// for byte, with the file's own line endings (CRLF for a new file). Hand-written because no .NET or NuGet package edits
 /// INI text while keeping it: <c>Microsoft.Extensions.Configuration.Ini</c> only reads.
 /// </summary>
-internal sealed class IniText
+internal sealed partial class IniText
 {
     private const string NewFileEnding = "\r\n";
     private static readonly UTF8Encoding _strict = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
@@ -38,11 +38,14 @@ internal sealed class IniText
     /// The file whose bytes are <paramref name="bytes"/>; a new, empty one when null. UTF-8 with or without its mark, or UTF-16
     /// by its mark; bytes that are not UTF-8 are read one character per byte, so they are written back as they were.
     /// </summary>
-    public static IniText Parse(ReadOnlyMemory<byte>? bytes)
+    public static IniText Parse(ReadOnlyMemory<byte>? bytes) => Parse(bytes, NewFileEnding);
+
+    // The file, its line ending the first one it has, else plainEnding.
+    private static IniText Parse(ReadOnlyMemory<byte>? bytes, string plainEnding)
     {
         if (bytes is not { } content)
         {
-            return new([], NewFileEnding, [], _strict);
+            return new([], plainEnding, [], _strict);
         }
 
         ReadOnlySpan<byte> span = content.Span;
@@ -60,7 +63,7 @@ internal sealed class IniText
         }
 
         List<Line> lines = Split(text);
-        return new(lines, lines.Select(line => line.Ending).FirstOrDefault(ending => ending.Length > 0) ?? NewFileEnding, mark, encoding);
+        return new(lines, lines.Select(line => line.Ending).FirstOrDefault(ending => ending.Length > 0) ?? plainEnding, mark, encoding);
     }
 
     /// <summary>Sets <paramref name="key"/> in <paramref name="section"/> to <paramref name="value"/>: the first such line rewritten, else one added at the section's end, the section added at the file's end when absent.</summary>
@@ -90,7 +93,7 @@ internal sealed class IniText
     }
 
     /// <summary>The value of <paramref name="key"/> in <paramref name="section"/>, trimmed; null when the section does not have it.</summary>
-    public string? Value(string section, string key) => Find(section, key) is { } at ? _lines[at].Text[(_lines[at].Text.IndexOf('=', StringComparison.Ordinal) + 1)..].Trim() : null;
+    public string? Value(string section, string key) => Find(section, key) is { } at ? ValueOf(_lines[at].Text) : null;
 
     /// <summary>The file's bytes, in its own encoding, with its mark when it had one.</summary>
     public byte[] ToBytes() => [.. _mark, .. _encoding.GetBytes(string.Concat(_lines.Select(line => line.Text + line.Ending)))];
@@ -111,21 +114,31 @@ internal sealed class IniText
             return this;
         }
 
-        // After the section's last line that is not blank, before the blank lines that set it off from the next.
-        int end = SectionEnd(header.Value);
+        InsertInBody(header.Value + 1, SectionEnd(header.Value), $"{key}={value}");
+        return this;
+    }
+
+    // A line after the last one of the body from start to end that is not blank, before the blank lines that set it off from the next section.
+    private void InsertInBody(int start, int end, string text)
+    {
         int at = end;
-        while (at > header.Value + 1 && _lines[at - 1].Text.Trim().Length == 0)
+        while (at > start && _lines[at - 1].Text.Trim().Length == 0)
         {
             at--;
         }
 
+        InsertAt(at, text);
+    }
+
+    // A line at index at, with ending (the file's own when null), the line before it ended first when it is the file's last.
+    private void InsertAt(int at, string text, string? ending = null)
+    {
         if (at == _lines.Count)
         {
             EndLastLine();
         }
 
-        _lines.Insert(at, new($"{key}={value}", _ending));
-        return this;
+        _lines.Insert(at, new(text, ending ?? _ending));
     }
 
     // A line added after the last one needs that one to end first.
@@ -137,22 +150,39 @@ internal sealed class IniText
         }
     }
 
-    private int? Find(string section, string key)
+    private int? Find(string section, string key) => KeyLines(section, key) is [int first, ..] ? first : null;
+
+    // Every line of the section setting key, in order; none when the section is absent. A null section is the lines before
+    // the first header: a file without sections is all of it.
+    private List<int> KeyLines(string? section, string key)
     {
-        if (Header(section) is not { } header)
+        List<int> lines = [];
+        if (Body(section) is not { } body)
         {
-            return null;
+            return lines;
         }
 
-        for (int at = header + 1; at < SectionEnd(header); at++)
+        for (int at = body.Start; at < body.End; at++)
         {
             if (IsKey(_lines[at].Text) && string.Equals(KeyOf(_lines[at].Text).Trim(), key, StringComparison.OrdinalIgnoreCase))
             {
-                return at;
+                lines.Add(at);
             }
         }
 
-        return null;
+        return lines;
+    }
+
+    // The lines of a section below its header, from start up to end; null when the section is absent.
+    private (int Start, int End)? Body(string? section)
+    {
+        if (section is null)
+        {
+            int first = _lines.FindIndex(line => SectionOf(line.Text) is not null);
+            return (0, first < 0 ? _lines.Count : first);
+        }
+
+        return Header(section) is { } header ? (header + 1, SectionEnd(header)) : null;
     }
 
     private int? Header(string section)

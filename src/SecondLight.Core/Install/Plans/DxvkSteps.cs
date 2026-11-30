@@ -18,7 +18,7 @@ internal static class DxvkSteps
     public static IReadOnlyList<string> Paths(PlanDraft draft)
     {
         RouteFacts facts = draft.Request.Facts;
-        if (!RouteComponents.UsesDxvk(draft.Request.Route, facts, draft.Read.Dxvk))
+        if (!draft.Needs(ComponentIds.Dxvk))
         {
             return [];
         }
@@ -60,6 +60,6 @@ internal static class DxvkSteps
         }
 
         IEnumerable<string> folders = bitness == Bitness.Bits64 ? SourceEngine.Folders : SourceEngine.Folders.Skip(1);
-        return folders.FirstOrDefault(folder => survey.SourceRenderers.TryGetValue(folder, out Bitness found) && found == bitness);
+        return folders.FirstOrDefault(folder => survey.At(survey.Beside(SourceEngine.RendererIn(folder)))?.Architecture == bitness);
     }
 }

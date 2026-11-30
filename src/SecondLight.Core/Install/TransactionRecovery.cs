@@ -93,7 +93,7 @@ internal sealed partial class TransactionRecovery(Func<InstallDisk> newDisk, str
         try
         {
             InstallDisk disk = newDisk();
-            done = await ReleaseAsync(done, disk);
+            done = await ReleaseAsync(done, disk, paths);
             FileHeldException? kept = done.Entries.Any(HeldFiles.IsHeld) ? await HeldFiles.DeleteAsync(done, paths, disk, installFolder, logger) : null;
             return kept is null ? null : failures.Failed(FailureOperation.Install, kept, FailureOutcome.NothingWritten);
         }
@@ -109,9 +109,10 @@ internal sealed partial class TransactionRecovery(Func<InstallDisk> newDisk, str
     [LoggerMessage(Level = LogLevel.Error, Message = "Finishing the removal in {Folder} stopped: its record stays for the next uninstall")]
     private static partial void LogRemovalStopped(ILogger logger, Exception failure, string folder);
 
-    private Task<InstallRecord> ReleaseAsync(InstallRecord done, InstallDisk disk) => Releases.ReleaseAsync(done, disk, installFolder, outside.For(disk, installFolder));
+    private Task<InstallRecord> ReleaseAsync(InstallRecord done, InstallDisk disk, InstallPaths paths) =>
+        Releases.ReleaseAsync(done, disk, installFolder, outside.For(disk, installFolder), paths);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "The install in {Folder} still has shared layers or graphics settings to release: trying again first")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "The install in {Folder} still has shared layers, graphics settings or config lines to release: trying again first")]
     private static partial void LogReleasing(ILogger logger, string folder);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The install record in {Folder} was left open by an earlier run: finishing it first")]

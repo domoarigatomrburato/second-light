@@ -42,6 +42,8 @@ internal sealed class PriorInstall
         }
 
         CreatedFolders = new HashSet<string>(record.CreatedFolders.Select(_folder.Full), StringComparer.OrdinalIgnoreCase);
+        ConfigEdits = [.. record.ConfigEdits.Select(edit => edit.Moved(Rebased(edit.File)))];
+        ReleasingEdits = [.. record.Releasing?.ConfigEdits.Select(edit => edit.Moved(Rebased(edit.File))) ?? []];
     }
 
     /// <summary>The previous record, whole; null on a fresh install.</summary>
@@ -55,6 +57,12 @@ internal sealed class PriorInstall
 
     /// <summary>Every placed entry inside the game folder, by full path.</summary>
     public IEnumerable<KeyValuePair<string, Prior>> Entries => _entries;
+
+    /// <summary>The previous install's config edits, their files relative to the new install's game folder.</summary>
+    public IReadOnlyList<ConfigEdit> ConfigEdits { get; } = [];
+
+    /// <summary>The config edits the previous install still had to release, their files relative to the new install's game folder.</summary>
+    public IReadOnlyList<ConfigEdit> ReleasingEdits { get; } = [];
 
     /// <summary>The folders the previous install created, full.</summary>
     public IReadOnlySet<string> CreatedFolders { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -76,8 +84,8 @@ internal sealed class PriorInstall
 
     /// <summary>
     /// The record an install's journal opens with: state <see cref="RecordState.Installing"/>, <paramref name="header"/>'s
-    /// parts, <paramref name="carried"/> as its first entries, and the previous install's config edits carried over (its registrations
-    /// and graphics preferences only as the plan journals them again), with the previous record whole.
+    /// parts, <paramref name="carried"/> as its first entries (its config edits, registrations and graphics preferences only as the
+    /// plan carries or journals them again), with the previous record whole.
     /// </summary>
     public InstallRecord Opening(PlanHeader header, string installFolder, IReadOnlyList<RecordEntry> carried) => new(
         InstallRecords.Format,
@@ -89,8 +97,8 @@ internal sealed class PriorInstall
         header.Choices,
         header.Components,
         carried,
-        Record?.ConfigEdits.Select(edit => edit with { File = Rebased(edit.File) }).ToList() ?? [],
-        // Registrations and graphics preferences are the plan's to journal again; the rest are released at commit.
+        // Config edits, registrations and graphics preferences are the plan's to journal again; the rest are released at commit.
+        [],
         [],
         [],
         [.. CreatedFolders.Select(_paths.Relative)],
@@ -118,6 +126,9 @@ internal sealed class PriorInstall
     /// <summary>Whether <paramref name="prior"/> keeps an original whose backup holds exactly the recorded bytes.</summary>
     public async Task<bool> IsBackupValidAsync(Prior? prior, CancellationToken cancellationToken) =>
         prior is { Entry.Original: not null } && await _owned.IsBackupValidAsync(prior.Recorded, cancellationToken);
+
+    /// <summary><paramref name="edit"/>, relative to the new install's game folder, as the previous install's game folder names it.</summary>
+    public ConfigEdit Back(ConfigEdit edit) => _folder is null ? edit : edit.Moved(_folder.Relative(_paths.Full(edit.File)));
 
     private string Rebased(string relative) => _paths.Relative(_folder!.Full(relative));
 }

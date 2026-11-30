@@ -12,7 +12,7 @@ namespace SecondLight.Core.Install;
 /// <param name="Logger">Where the decisions are logged.</param>
 internal sealed record SharedWork(SharedPlaces Places, GameStateStore Store, IInstallRecords Records, ILogger Logger) : IOutsideWork
 {
-    /// <summary>The registrations and graphics preferences of the install in <paramref name="installFolder"/> undone through <paramref name="disk"/>; its config edits are left.</summary>
+    /// <summary>The registrations and graphics preferences of the install in <paramref name="installFolder"/> undone through <paramref name="disk"/>.</summary>
     public IOutsideChanges For(InstallDisk disk, string installFolder) => new SharedUndo(disk, Places, new LayerDependents(Store, Records, installFolder, Logger), Logger);
 
     public Task CleanUpLayerFilesAsync(InstallDisk disk) => new LayerFileCleanup(disk, Places, Logger).RunAsync();
@@ -107,8 +107,8 @@ internal sealed partial class LayerDependents(GameStateStore store, IInstallReco
 /// Takes shared registrations and graphics preferences back out, by a record alone: rollback, the release of what an
 /// update no longer needs, and uninstall all go through it. Only our own registry values are removed, enumerated and
 /// compared as resolved paths, never a reused one, and only when no other install relies on them; the layer files go once
-/// neither of their registrations is left. A preference returns only while our token is in it. Config edits are left as
-/// they are. Never cancelled.
+/// neither of their registrations is left. A preference returns only while our token is in it. Config edits are
+/// <see cref="ConfigEditUndo"/>'s. Never cancelled.
 /// </summary>
 /// <param name="disk">Makes the changes.</param>
 /// <param name="places">The registry and the layer folder.</param>
@@ -116,9 +116,6 @@ internal sealed partial class LayerDependents(GameStateStore store, IInstallReco
 /// <param name="logger">Where what was kept, and why, is logged.</param>
 internal sealed partial class SharedUndo(InstallDisk disk, SharedPlaces places, LayerDependents dependents, ILogger logger) : IOutsideChanges
 {
-    public Task<IReadOnlyList<ConfigEdit>> UndoConfigEditsAsync(IReadOnlyList<ConfigEdit> edits, InstallPaths paths, CancellationToken cancellationToken) =>
-        Task.FromResult(edits);
-
     /// <summary>
     /// Restores <paramref name="preferences"/>, the last first: only while the value still says <c>GpuPreference=2</c>. Untouched
     /// since, the old string returns exactly (or the value is deleted when there was none); changed by Windows since, only our

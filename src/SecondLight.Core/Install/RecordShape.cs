@@ -52,7 +52,8 @@ internal static partial class RecordShape
     {
         Entries = Safe(folder, logger, record.Entries, entry => entry.Path, EntryKey),
         CreatedFolders = Safe(folder, logger, record.CreatedFolders, created => created, RecordPaths.Key),
-        ConfigEdits = Safe(folder, logger, record.ConfigEdits, edit => edit.File, ConfigKey),
+        ConfigEdits = Safe(folder, logger, record.ConfigEdits, edit => edit.File, edit => edit.Place),
+        Releasing = record.Releasing is { } releasing ? releasing with { ConfigEdits = Safe(folder, logger, releasing.ConfigEdits, edit => edit.File, edit => edit.Place) } : null,
     };
 
     // A held entry names the held file beside its path, and a restored one the original put back: neither is the
@@ -78,22 +79,24 @@ internal static partial class RecordShape
         && record.Game.Executables.All(name => name is not null)
         && record.Components.Values.All(version => version is not null)
         && AllPresent(record.Entries, record.ConfigEdits, record.Registrations, record.GraphicsPreferences)
-        && IsWhole(record.Releasing)
+        && EditsWhole(record)
         && record.Entries.All(entry => entry is null or { Superseded: null or >= 1 })
         && AllPresent(record.CreatedFolders, record.Notes, record.Warnings, record.Skipped)
         && record.Choices.IsValid;
 
-    private static bool IsWhole(SharedRelease? releasing) => releasing is null || AllPresent(releasing.Registrations, releasing.GraphicsPreferences);
+    // Every config edit's dropped lines, its own and those it still releases.
+    private static bool EditsWhole(InstallRecord record) => record.ConfigEdits.All(IsWhole) && IsWhole(record.Releasing);
+
+    private static bool IsWhole(SharedRelease? releasing) =>
+        releasing is null || (AllPresent(releasing.Registrations, releasing.GraphicsPreferences, releasing.ConfigEdits) && releasing.ConfigEdits.All(IsWhole));
+
+    private static bool IsWhole(ConfigEdit? edit) => edit is null || (AllPresent(edit.DroppedLines) && IsWhole(edit.Earlier));
 
     private static bool AllPresent(params IEnumerable<IEnumerable<object?>> lists) =>
         lists.All(list => list.All(item => item is not null));
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The install record in {Folder} names {Path}, which is ignored: {Reason}")]
     private static partial void LogDropped(ILogger logger, string folder, string path, string reason);
-
-    // One key per file, section and key; a key outside any section is not one in a section named "".
-    private static string ConfigKey(ConfigEdit edit) =>
-        $"{RecordPaths.Key(edit.File)}\n{(edit.Section is null ? "-" : "+" + edit.Section)}\n{edit.Key}";
 
     // The first of two items naming one place wins; an item outside the game folder is never followed.
     private static List<T> Safe<T>(string folder, ILogger logger, IReadOnlyList<T> items, Func<T, string> path, Func<T, string> key)

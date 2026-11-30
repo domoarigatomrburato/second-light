@@ -59,7 +59,7 @@ internal static class GameFolders
 }
 
 /// <summary>How the Remix fixture's <c>rtx.conf</c> is written.</summary>
-internal enum RtxConf
+public enum RtxConf
 {
     /// <summary>Ends with a newline, without the neural key.</summary>
     FinalNewline,

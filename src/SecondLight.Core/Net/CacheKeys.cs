@@ -22,16 +22,29 @@ internal static class CacheKeys
         Path.Combine(FilesFolder(cacheRoot), Of(url.AbsoluteUri + "\n" + (expected is Sha256Verification sha256 ? sha256.Digest : "")) + "-" + fileName);
 
     /// <summary>The readable names of the kept downloads under <paramref name="cacheRoot"/> matching <paramref name="searchPattern"/>, ignoring case.</summary>
-    public static IReadOnlyList<string> KeptNames(string cacheRoot, string searchPattern)
+    public static IReadOnlyList<string> KeptNames(string cacheRoot, string searchPattern) =>
+        [.. KeptEntries(cacheRoot, searchPattern).Select(entry => entry.Name).Order(StringComparer.Ordinal)];
+
+    /// <summary>The full path of the kept download under <paramref name="cacheRoot"/> matching <paramref name="searchPattern"/> written last; null when none.</summary>
+    public static string? NewestKept(string cacheRoot, string searchPattern) =>
+        KeptEntries(cacheRoot, searchPattern).Select(entry => entry.Path).MaxBy(File.GetLastWriteTimeUtc);
+
+    // The kept downloads under cacheRoot whose readable name matches searchPattern, ignoring case: each entry's full path and name.
+    private static IEnumerable<(string Path, string Name)> KeptEntries(string cacheRoot, string searchPattern)
     {
         string folder = FilesFolder(cacheRoot);
-        return Directory.Exists(folder)
-            ? [.. Directory.EnumerateFiles(folder)
-                .Select(path => ReadableName(Path.GetFileName(path)))
-                .OfType<string>()
-                .Where(name => FileSystemName.MatchesSimpleExpression(searchPattern, name, ignoreCase: true))
-                .Order(StringComparer.Ordinal)]
-            : [];
+        if (!Directory.Exists(folder))
+        {
+            yield break;
+        }
+
+        foreach (string path in Directory.EnumerateFiles(folder))
+        {
+            if (ReadableName(Path.GetFileName(path)) is { } name && FileSystemName.MatchesSimpleExpression(searchPattern, name, ignoreCase: true))
+            {
+                yield return (path, name);
+            }
+        }
     }
 
     /// <summary>

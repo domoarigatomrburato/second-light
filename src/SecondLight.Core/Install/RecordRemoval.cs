@@ -45,7 +45,7 @@ internal sealed class RecordRemoval(InstallDisk disk, IOutsideChanges outside, I
 
         Removing removing = new(record, new InstallPaths(recordGameFolder), installFolder, disk, logger);
         await removing.EntriesAsync(cancellationToken);
-        InstallRecord left = await outside.ConfigEditsUndoneAsync(removing.Current, removing.Paths);
+        InstallRecord left = await new ConfigEditUndo(disk, removing.Paths).UndoneAsync(removing.Current);
         await removing.LeftoversAsync();
         left = await outside.SystemChangesUndoneAsync(left with { Entries = removing.Current.Entries });
         return await removing.FinishAsync(left);

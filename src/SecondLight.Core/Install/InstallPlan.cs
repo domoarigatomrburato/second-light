@@ -104,29 +104,58 @@ internal sealed record KeepEntry(string Path) : PlanStep(Path);
 
 /// <summary>
 /// Files known only by a pattern until a download reveals them (a shader pack, an OptiScaler package not in the cache):
-/// the preview shows them as a pattern line. A plan holding one is never run: once gathered, each becomes the
-/// <see cref="PlaceFile"/> steps of the real list.
+/// the preview shows them as a pattern line. A plan holding one is never run: once gathered, <see cref="Plans.PatternExpansion"/>
+/// makes each the <see cref="PlaceFile"/> steps of the real list.
 /// </summary>
 /// <param name="Path">
-/// The folder the files go into and their names' pattern, relative to the game folder
-/// (<c>reshade-shaders/Shaders/lumenite_*.fxh</c>; <c>*</c> for "the rest of the package"); the pattern is the last part.
+/// The folder the files go into and their pattern, relative to the game folder (<c>reshade-shaders/Shaders/*.fx</c>; <c>*</c>
+/// for "the rest of the package"); the pattern is the last part, matched against each file's path below
+/// <paramref name="MemberFolder"/>, subfolders included, and the file placed at that same path below the folder.
 /// </param>
-internal sealed record PlacePattern(string Path) : PlanStep(Path)
+/// <param name="Component">The component whose package holds the files.</param>
+/// <param name="MemberFolder">
+/// The package's folder the files sit below, found by the end of its path, the one nearest the root (<c>Shaders</c> matches
+/// <c>LumeniteFX-main/Shaders</c>); empty for the package's root.
+/// </param>
+internal sealed record PlacePattern(string Path, string Component, string MemberFolder) : PlanStep(Path)
 {
     public override bool NeedsGathering => true;
 
-    /// <summary>The folder checked as any step's path, the pattern joined to it as it is, since <c>*</c> and <c>?</c> are no name's characters.</summary>
-    public override string FullIn(InstallPaths paths)
-    {
-        int last = Path.LastIndexOfAny(['/', '\\']);
-        string folder = last < 0 ? paths.GameFolder : paths.Full(Path[..last]);
-        return System.IO.Path.Join(folder, Path[(last + 1)..]);
-    }
+    /// <summary>The folder's part of <see cref="Path"/>, empty for the game folder itself.</summary>
+    public string Folder => Path.LastIndexOfAny(['/', '\\']) is var last and >= 0 ? Path[..last] : "";
 
-    /// <summary>Whether the file at <paramref name="full"/> is one <paramref name="pattern"/> (a full pattern, from <see cref="FullIn"/>) stands for: in its folder, its name matching.</summary>
+    /// <summary>The pattern, <see cref="Path"/>'s last part.</summary>
+    public string Pattern => Path[(Path.LastIndexOfAny(['/', '\\']) + 1)..];
+
+    /// <summary>The folder checked as any step's path, the pattern joined to it as it is, since <c>*</c> and <c>?</c> are no name's characters.</summary>
+    public override string FullIn(InstallPaths paths) =>
+        System.IO.Path.Join(Folder.Length == 0 ? paths.GameFolder : paths.Full(Folder), Pattern);
+
+    /// <summary>
+    /// Whether the file at <paramref name="full"/> is one <paramref name="pattern"/> (a full pattern, from <see cref="FullIn"/>) stands
+    /// for: below its folder, its path from there matching.
+    /// </summary>
     public static bool Matches(string pattern, string full) =>
-        string.Equals(System.IO.Path.GetDirectoryName(pattern), System.IO.Path.GetDirectoryName(full), StringComparison.OrdinalIgnoreCase)
-        && FileSystemName.MatchesSimpleExpression(System.IO.Path.GetFileName(pattern), System.IO.Path.GetFileName(full));
+        RecordPaths.KeyBelow(System.IO.Path.GetDirectoryName(pattern) ?? "", full) is { } relative && Below(System.IO.Path.GetFileName(pattern), relative);
+
+    /// <summary>Whether <paramref name="relative"/>, a path below the pattern's folder with <c>/</c> between folders, matches <paramref name="pattern"/>, any case.</summary>
+    public static bool Below(string pattern, string relative) => FileSystemName.MatchesSimpleExpression(pattern, relative);
+}
+
+/// <summary>
+/// One key set in a config file the person owns (Remix's <c>rtx.conf</c>, an emulator's settings), the file edited, never
+/// replaced: the record keeps the key's line as it was, and rollback, uninstall and a route that no longer sets it put back
+/// exactly that line and nothing else. The file is not ours: uninstall never deletes it. It must be there: a plan that needs a
+/// file the folder lacks places a generated one instead.
+/// </summary>
+/// <param name="Path">The file, relative to the game folder.</param>
+/// <param name="Section">The section holding the key; null for a file without sections.</param>
+/// <param name="Key">The key.</param>
+/// <param name="Value">The value it is set to.</param>
+internal sealed record SetConfigKey(string Path, string? Section, string Key, string Value) : PlanStep(Path)
+{
+    /// <summary>A file may have several of its keys set, each named once.</summary>
+    public override string SharedKeyIn(InstallPaths paths) => $"config\n{ConfigEdit.PlaceOf(FullIn(paths), Section, Key)}";
 }
 
 /// <summary>

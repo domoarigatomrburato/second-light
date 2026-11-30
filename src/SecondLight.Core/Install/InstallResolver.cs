@@ -49,6 +49,7 @@ internal sealed partial class InstallResolver(ILogger logger)
         private readonly PriorInstall _prior;
         private readonly BackupDecisions _backups;
         private readonly FileSteps _files;
+        private readonly ConfigSteps _configs;
         private readonly SharedSteps? _shared;
         private readonly HashSet<string> _named = [with(StringComparer.OrdinalIgnoreCase)];
 
@@ -59,6 +60,7 @@ internal sealed partial class InstallResolver(ILogger logger)
             _prior = prior;
             _backups = new(paths, prior, logger);
             _files = new(paths, prior, _backups);
+            _configs = new(paths, prior);
             _shared = shared;
         }
 
@@ -84,13 +86,13 @@ internal sealed partial class InstallResolver(ILogger logger)
             }
 
             string installFolder = Path.GetFullPath(_plan.InstallFolder);
-            return new(_paths, installFolder, Opening(installFolder), groups);
+            return new(_paths, installFolder, Opening(installFolder), _configs.Rewritten(groups));
         }
 
         // The record the journal opens with, saying what the plan, the backups and the shared steps said.
         private InstallRecord Opening(string installFolder)
         {
-            InstallRecord opening = _prior.Opening(_plan.Header, _paths.Relative(installFolder), _files.Carried) with
+            InstallRecord opening = _configs.Carrying(_prior.Opening(_plan.Header, _paths.Relative(installFolder), _files.Carried)) with
             {
                 Notes = [.. _plan.Header.Notes, .. _backups.Notes],
             };
@@ -101,14 +103,21 @@ internal sealed partial class InstallResolver(ILogger logger)
         // refuse a plan with such a step and no places for it, which no arm takes.
         private Task<IReadOnlyList<InstallAction>> StepAsync(PlanStep step, CancellationToken cancellationToken) => step switch
         {
-            RegisterLayer layer when _shared?.Layers is { } layers => layers.LayerAsync(layer, cancellationToken),
-            SetGraphicsPreference preference when _shared is { } shared => shared.PreferenceAsync(preference),
+            RegisterLayer or SetGraphicsPreference => SharedAsync(step, cancellationToken),
             PlaceFile place => _files.PlaceAsync(place, Named(place), cancellationToken),
             MoveAside aside => _files.AsideAsync(aside, Named(aside), cancellationToken),
             CreateFolder folder => Task.FromResult<IReadOnlyList<InstallAction>>(_files.FoldersOf(Named(folder))),
             KeepEntry keep => Task.FromResult(_files.Keep(Named(keep))),
             PlacePattern pattern => Task.FromResult(Pattern(pattern)),
+            SetConfigKey edit => _configs.EditAsync(edit, cancellationToken),
             _ => throw new NotSupportedException($"no resolution for {step.GetType().Name}"),
+        };
+
+        private Task<IReadOnlyList<InstallAction>> SharedAsync(PlanStep step, CancellationToken cancellationToken) => step switch
+        {
+            RegisterLayer layer when _shared?.Layers is { } layers => layers.LayerAsync(layer, cancellationToken),
+            SetGraphicsPreference preference when _shared is { } shared => shared.PreferenceAsync(preference),
+            _ => throw new NotSupportedException($"no places for {step.GetType().Name}"),
         };
 
         private IReadOnlyList<InstallAction> Pattern(PlacePattern pattern) => _files.Pattern(Named(pattern), _named);

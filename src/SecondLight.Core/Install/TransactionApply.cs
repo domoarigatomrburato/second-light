@@ -44,7 +44,7 @@ internal sealed partial class TransactionApply(InstallDisk disk, string installF
         cancellationToken.ThrowIfCancellationRequested();
         IReadOnlyList<string> warnings = vanished.Count == 0 ? record.Warnings : [.. record.Warnings, Quarantined(vanished)];
         // The originals put back are the game's again: nothing of them stays on the record.
-        record = Releases.Committed(record) with
+        record = Committed(record, resolved.Paths) with
         {
             Warnings = warnings,
             Entries = [.. record.Entries.Where(entry => entry.State != EntryState.Restored)],
@@ -53,6 +53,10 @@ internal sealed partial class TransactionApply(InstallDisk disk, string installF
         await FinishCommitAsync(record, resolved.Paths);
         return new InstallCommitted(record.Notes, warnings);
     }
+
+    // The previous install's config edits, as the record's game folder names them, merged or released at the commit.
+    private InstallRecord Committed(InstallRecord record, InstallPaths paths) =>
+        Releases.Committed(record, PriorInstall.Before(record, installFolder, paths, logger));
 
     private async Task<InstallRecord> GroupAsync(InstallPaths paths, ResolvedGroup group, InstallRecord record, CancellationToken cancellationToken)
     {
@@ -134,7 +138,7 @@ internal sealed partial class TransactionApply(InstallDisk disk, string installF
     {
         try
         {
-            record = await Releases.ReleaseAsync(record, disk, installFolder, outside);
+            record = await Releases.ReleaseAsync(record, disk, installFolder, outside, paths);
             if (record.Entries.Any(HeldFiles.IsHeld))
             {
                 _ = await HeldFiles.DeleteAsync(record, paths, disk, installFolder, logger);
@@ -212,19 +216,33 @@ internal static partial class HeldFiles
     private static partial void LogHeldLeft(ILogger logger, string path);
 }
 
-/// <summary>What a committed install releases of the one it replaced: the registrations and graphics preferences it no longer relies on.</summary>
+/// <summary>What a committed install releases of the one it replaced: the registrations, graphics preferences and config edits it no longer relies on.</summary>
 internal static class Releases
 {
-    /// <summary>The committed form of <paramref name="record"/>: installed, the previous install dropped, and what it releases of it kept until it is.</summary>
-    public static InstallRecord Committed(InstallRecord record) => record with { State = RecordState.Installed, Previous = null, Releasing = Of(record) };
-
-    /// <summary>What <paramref name="record"/>, about to commit, releases of its previous install; null when nothing.</summary>
-    public static SharedRelease? Of(InstallRecord record) => record.Previous is { } previous ? Leftover(previous, record) : null;
+    /// <summary>
+    /// The committed form of <paramref name="record"/>: installed, the previous install dropped, and what it releases of it kept
+    /// until it is. <paramref name="prior"/> gives the previous install's config edits, its own and those it still released,
+    /// relative to the record's game folder: a key this run set again over the previous one's edit keeps that edit under its own (<see cref="ConfigEdit.Earlier"/>),
+    /// so uninstall puts back both; a key only the previous one set is released.
+    /// </summary>
+    public static InstallRecord Committed(InstallRecord record, PriorInstall prior)
+    {
+        IReadOnlyList<ConfigEdit> previousEdits = prior.ConfigEdits;
+        SharedRelease? leftover = record.Previous is { } previous ? Leftover(previous, record) : null;
+        ConfigEdit[] released = [.. previousEdits.Concat(prior.ReleasingEdits).Where(edit => !record.ConfigEdits.Any(edit.IsAt))];
+        return record with
+        {
+            State = RecordState.Installed,
+            Previous = null,
+            ConfigEdits = [.. record.ConfigEdits.Select(edit => previousEdits.FirstOrDefault(edit.IsAt) is { } earlier && !earlier.Equals(edit) ? edit with { Earlier = earlier } : edit)],
+            Releasing = released.Length == 0 ? leftover : (leftover ?? new([], [])) with { ConfigEdits = released },
+        };
+    }
 
     /// <summary>
-    /// What <paramref name="from"/> made outside its files, and still had to release, that <paramref name="kept"/> does not rely
-    /// on: the registrations it does not list, and the graphics preferences of programs it holds none for, compared as resolved
-    /// paths; null when nothing.
+    /// What <paramref name="from"/> made outside the game folder, and still had to release, that <paramref name="kept"/> does not
+    /// rely on: the registrations it does not list, and the graphics preferences of programs it holds none for, compared as
+    /// resolved paths; null when nothing.
     /// </summary>
     public static SharedRelease? Leftover(InstallRecord from, InstallRecord kept)
     {
@@ -241,21 +259,22 @@ internal static class Releases
         return registrations.Length + preferences.Length > 0 ? new(registrations, preferences) : null;
     }
 
-    /// <summary>How many registrations and graphics preferences <paramref name="release"/> holds; none when null.</summary>
-    public static int Count(SharedRelease? release) => release is null ? 0 : release.Registrations.Count + release.GraphicsPreferences.Count;
+    /// <summary>How many registrations, graphics preferences and config edits <paramref name="release"/> holds; none when null.</summary>
+    public static int Count(SharedRelease? release) =>
+        release is null ? 0 : release.Registrations.Count + release.GraphicsPreferences.Count + release.ConfigEdits.Count;
 
     /// <summary>
     /// Releases what the committed <paramref name="record"/> still has to, and saves it with only what could not be released
     /// left (none: no <see cref="InstallRecord.Releasing"/>); unsaved when nothing could be released.
     /// </summary>
-    public static async Task<InstallRecord> ReleaseAsync(InstallRecord record, InstallDisk disk, string installFolder, IOutsideChanges outside)
+    public static async Task<InstallRecord> ReleaseAsync(InstallRecord record, InstallDisk disk, string installFolder, IOutsideChanges outside, InstallPaths paths)
     {
         if (record.Releasing is not { } releasing)
         {
             return record;
         }
 
-        SharedRelease? left = await outside.UndoAsync(releasing);
+        SharedRelease? left = await outside.UndoAsync(releasing with { ConfigEdits = await new ConfigEditUndo(disk, paths).UndoAsync(releasing.ConfigEdits) });
         if (left is not null && Count(left) == Count(releasing))
         {
             return record;

@@ -1,3 +1,5 @@
+using SecondLight.Core.Components.Fetch;
+
 namespace SecondLight.Core.Install.Plans;
 
 /// <summary>A placed file's bytes: what they must hash to, and where they come from.</summary>
@@ -80,10 +82,33 @@ internal sealed class PreviewFiles : PlanFiles
 }
 
 /// <summary>The gathered files: each in the download cache (or the person's own add-on where it is), hashed once.</summary>
-internal sealed class GatheredFiles : PlanFiles
+internal sealed class GatheredFiles : PlanFiles, IPackageMembers
 {
     private readonly Dictionary<(string Id, string File), Gathered> _files = [];
     private readonly Dictionary<string, string> _failed = [with(StringComparer.Ordinal)];
+    private readonly Dictionary<string, List<PackageMember>> _members = [with(StringComparer.Ordinal)];
+
+    /// <summary>
+    /// The files of <paramref name="id"/>'s package as gathered; for a component gathered file by file (a runtime, a build), the
+    /// files gathered.
+    /// </summary>
+    /// <exception cref="InvalidOperationException"><paramref name="id"/> was not gathered at all.</exception>
+    public Task<IReadOnlyList<PackageMember>?> MembersAsync(string id, CancellationToken cancellationToken)
+    {
+        List<PackageMember> members = _members.TryGetValue(id, out List<PackageMember>? held)
+            ? held
+            : [.. _files.Where(file => file.Key.Id == id).Select(file => new PackageMember(file.Key.File, null, file.Value.Path))];
+        return members.Count > 0
+            ? Task.FromResult<IReadOnlyList<PackageMember>?>(members)
+            : throw new InvalidOperationException($"'{id}' was not gathered");
+    }
+
+    /// <summary>Adds the files of a package of <paramref name="id"/> held in the cache, each by its path inside it.</summary>
+    internal void AddMembers(string id, IEnumerable<HeldFile> files)
+    {
+        List<PackageMember> members = _members.TryGetValue(id, out List<PackageMember>? known) ? known : _members[id] = [];
+        members.AddRange(files.Select(file => new PackageMember(file.Relative, null, file.Full)));
+    }
 
     public override PlacedBytes Of(string id, string file) =>
         _files.GetValueOrDefault((id, file)) is { } gathered

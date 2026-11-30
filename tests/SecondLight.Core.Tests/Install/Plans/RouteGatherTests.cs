@@ -50,6 +50,23 @@ public sealed class RouteGatherTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task Each_gathered_component_offers_its_files_for_a_pattern_and_one_never_gathered_is_an_error()
+    {
+        using GatherBed bed = new(testContext);
+        _ = bed.UsualMirror().Dxvk();
+
+        GatheredFiles files = await bed.GatherAsync(settings => settings with { Dxvk = true }, facts: GatherFiles.Rtx50Game with { Api = GraphicsApi.DX11 });
+
+        Assert.IsTrue(await HoldsAsync(files, "dxvk", "x64/dxgi.dll"));
+        Assert.IsTrue(await HoldsAsync(files, "reshade", ".dll"));
+        _ = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => HoldsAsync(files, "never-gathered", ".dll"));
+    }
+
+    // Whether component id's package holds a file whose path ends in ending, there in the cache.
+    private async Task<bool> HoldsAsync(GatheredFiles files, string id, string ending) =>
+        (await files.MembersAsync(id, testContext.CancellationToken))!.Any(member => member.Path.EndsWith(ending, StringComparison.Ordinal) && File.Exists(member.Cached));
+
+    [TestMethod]
     public async Task REFramework_is_gathered_for_an_RE_Engine_game()
     {
         using GatherBed bed = new GatherBed(testContext).UsualMirror().Reframework();

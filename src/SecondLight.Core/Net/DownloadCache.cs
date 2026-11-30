@@ -132,6 +132,14 @@ public sealed class DownloadCache
     /// </summary>
     public IReadOnlyList<string> CachedNames(string searchPattern) => CacheKeys.KeptNames(_cacheRoot, searchPattern);
 
+    /// <summary>
+    /// The full path of the newest download kept in the cache whose readable name matches <paramref name="searchPattern"/>
+    /// (<c>*</c> and <c>?</c>, ignoring case), for a preview that lists an archive an earlier install left; null when none is
+    /// kept. Nothing is fetched or checked.
+    /// </summary>
+    internal string? NewestKept(string searchPattern) =>
+        CacheKeys.NewestKept(_cacheRoot, searchPattern);
+
     // A finished entry that still checks out; a bad one is deleted.
     private async Task<CachedFile?> ReuseAsync(string entry, string fileName, Verification expected, IProgress<DownloadProgress>? progress, CancellationToken cancellationToken)
     {

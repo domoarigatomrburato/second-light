@@ -1,3 +1,4 @@
+using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Install;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.TestBeds;
@@ -28,5 +29,5 @@ internal static class PreviewScenes
 
     /// <summary>A shader file and a pattern for the files only the download names, beside it.</summary>
     public static InstallPlan PatternPlan(RefusalBed bed) =>
-        bed.Bed.Plan(RouteId.Feeder, new PlanGroup("Shaders", [new PlacePattern("reshade-shaders/Shaders/lumenite_*.fxh"), PlanBeds.Place("reshade-shaders/Shaders/DLSS5_Feed.fx", Ours)]));
+        bed.Bed.Plan(RouteId.Feeder, new PlanGroup("Shaders", [new PlacePattern("reshade-shaders/Shaders/lumenite_*.fxh", ComponentIds.Lumenite, "Shaders"), PlanBeds.Place("reshade-shaders/Shaders/DLSS5_Feed.fx", Ours)]));
 }

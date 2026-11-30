@@ -37,7 +37,7 @@ internal sealed class InstallDisk(InstallRecords records, IWriteSteps steps, Tim
         WriteLayerFile layer => WriteOverAsync(layer, cancellationToken),
         MoveFile move => MoveAsync(move.From, move.To, cancellationToken),
         BackUpFile backup => BackUpAsync(backup.From, backup.To, cancellationToken),
-        WriteFile write => WriteAsync(write.Path, write.Facts, write.Source, cancellationToken),
+        WriteFile write => WriteAsync(write, cancellationToken),
         DeleteFile delete => DeleteAsync(delete.Path, cancellationToken),
         CreateFolderChange folder => CreateFolderAsync(folder.Path),
         _ => throw new NotSupportedException($"no such change: {change}"),
@@ -123,8 +123,9 @@ internal sealed class InstallDisk(InstallRecords records, IWriteSteps steps, Tim
     private Task RetryAsync(Action change, IReadOnlyList<TimeSpan> waits, CancellationToken cancellationToken) =>
         AtomicFile.RetryWhileHeldAsync(change, waits, time, cancellationToken);
 
-    private Task WriteAsync(string path, FileFacts facts, FileSource source, CancellationToken cancellationToken) =>
-        WriteAsync(path, facts, source, seam.Move, WriteKind.Create, cancellationToken);
+    // A new file takes its name by a move to a free name; one written over the file there, by a replace.
+    private Task WriteAsync(WriteFile write, CancellationToken cancellationToken) =>
+        WriteAsync(write.Path, write.Facts, write.Source, write.Kind == WriteKind.Replace ? WriteFile.KeepingAttributes(seam.Replace) : seam.Move, write.Kind, cancellationToken);
 
     // A layer file is written over what is there; held by a running program, it says so as a layer file.
     private async Task WriteOverAsync(WriteLayerFile layer, CancellationToken cancellationToken)

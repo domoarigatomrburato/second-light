@@ -1080,6 +1080,9 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="RefusalUnreadable" xml:space="preserve">
     <value>A file the install must read first could not be read ({0}). Close the game and its launcher, then install again.</value>
   </data>
+  <data name="RefusalPatternUnrevealed" xml:space="preserve">
+    <value>The download of {1} holds no file for {0}: its layout changed, and a newer layout is not taken on trust. Nothing was written.</value>
+  </data>
   <data name="RefusalFreeSpace" xml:space="preserve">
     <value>Not enough space on {0}: {1} free, and the install needs {2}. Free some space on it, then install again.</value>
   </data>
@@ -1284,5 +1287,8 @@ Almost always this means the game (or its launcher) is running and holding the f
   </data>
   <data name="OutsideGraphicsPreference" xml:space="preserve">
     <value>Windows graphics setting: {0} set to 'High performance' (the NVIDIA card, not the {1} one) for this user. A choice you already made there is kept. 'uninstall' takes it back out.</value>
+  </data>
+  <data name="OutsideConfigEdit" xml:space="preserve">
+    <value>{0} ({1} = {2} - this one line, nothing else in the file is touched). 'uninstall' puts the line back as it was.</value>
   </data>
 </root>

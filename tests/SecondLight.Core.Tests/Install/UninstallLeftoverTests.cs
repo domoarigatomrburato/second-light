@@ -39,6 +39,7 @@ public sealed class UninstallLeftoverTests(TestContext testContext)
     public async Task Outside_changes_not_undone_yet_stay_on_the_record_and_the_message_says_so()
     {
         using TransactionBed bed = await WithOutsideChangesAsync(Ct);
+        await HoldConfigAsync(bed, Ct);
         bed.SetAttempts();
 
         UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);
@@ -47,6 +48,19 @@ public sealed class UninstallLeftoverTests(TestContext testContext)
         Assert.IsTrue(finished is { OutsideKept: true, Complete: false, Left: 0 } && !bed.Exists("a.dll"));
         Assert.EndsWith("the install record keeps them.", finished.Message, StringComparison.Ordinal);
         Assert.AreEqual(3, bed.Attempts());
+    }
+
+    [TestMethod]
+    public async Task A_config_edit_whose_file_is_gone_is_settled_and_the_record_goes()
+    {
+        using TransactionBed bed = await UninstallBed.OursAsync(Ct, "a.dll");
+        Recorded.Plant(bed.Tree.Root, (await bed.RecordAsync(Ct)) with { ConfigEdits = WithOutside(Recorded.Install()).ConfigEdits });
+
+        UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);
+
+        Assert.IsTrue(finished is { OutsideKept: false, Complete: true });
+        Assert.IsNull(await bed.FindAsync(Ct));
+        Assert.IsFalse(bed.Exists("rtx.conf"));
     }
 
     [TestMethod]
@@ -59,7 +73,9 @@ public sealed class UninstallLeftoverTests(TestContext testContext)
 
         Assert.IsTrue(finished.Complete);
         Assert.IsNull(await bed.FindAsync(Ct));
-        Assert.AreEqual(3, outside.Undone);
+        // The registration and the preference through the fake; the config edit, its file absent, settled by ConfigEditUndo.
+        Assert.AreEqual(2, outside.Undone);
+        Assert.IsFalse(bed.Exists("rtx.conf"));
     }
 
     [TestMethod]
@@ -100,19 +116,24 @@ public sealed class UninstallLeftoverTests(TestContext testContext)
         return bed;
     }
 
+    // The edited rtx.conf there, still holding the value written, and held by another program.
+    private static async Task HoldConfigAsync(TransactionBed bed, CancellationToken cancellationToken)
+    {
+        await File.WriteAllTextAsync(bed.Tree.PathOf("rtx.conf"), ConfigEditBeds.Written + "\n", cancellationToken);
+        bed.Seam = new HeldPaths().Hold(bed.Tree.PathOf("rtx.conf")).Seam;
+    }
+
     private static InstallRecord WithOutside(InstallRecord record) => record with
     {
         Registrations = [_registration],
         GraphicsPreferences = [new GraphicsPreferenceEdit(@"C:\Games\Game.exe", null, "GpuPreference=2;")],
-        ConfigEdits = [new ConfigEdit("rtx.conf", null, "rtx.neuralRendering.enable", null, false, true, "True", true)],
+        ConfigEdits = [new ConfigEdit("rtx.conf", null, GameFolders.RtxNeuralKey, null, false, true, "True", true)],
     };
 
-    /// <summary>Outside changes as a later sub-task undoes them: every one.</summary>
+    /// <summary>Every outside change undone, as with the registry and the layer folder there.</summary>
     private sealed class UndoAll : IOutsideChanges
     {
         public int Undone { get; private set; }
-
-        public Task<IReadOnlyList<ConfigEdit>> UndoConfigEditsAsync(IReadOnlyList<ConfigEdit> edits, InstallPaths paths, CancellationToken cancellationToken) => None(edits);
 
         public Task<IReadOnlyList<GraphicsPreferenceEdit>> UndoGraphicsPreferencesAsync(IReadOnlyList<GraphicsPreferenceEdit> preferences, CancellationToken cancellationToken) => None(preferences);
 

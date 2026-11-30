@@ -1,36 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
-using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install.Plans;
-
-/// <summary>What a file under one of ReShade's proxy names carries, when it is not the previous install's.</summary>
-internal enum ProxyContent
-{
-    /// <summary>ReShade.</summary>
-    ReShade,
-
-    /// <summary>OptiScaler installed by hand.</summary>
-    OptiScaler,
-
-    /// <summary>DXVK.</summary>
-    Dxvk,
-
-    /// <summary>REFramework.</summary>
-    Reframework,
-
-    /// <summary>Special K, which can load ReShade itself.</summary>
-    SpecialK,
-
-    /// <summary>Anything else: the game's own file, Special K, another injector.</summary>
-    Other,
-}
-
-/// <summary>A file the survey found: whether the previous install wrote it (and it is unchanged), and for a proxy name what it carries.</summary>
-/// <param name="Ours">Listed as written by the previous install, its content as written.</param>
-/// <param name="Content">For a ReShade proxy name not <paramref name="Ours"/>, what the file is; null for any other name, and for ours.</param>
-internal sealed record SurveyedFile(bool Ours, ProxyContent? Content);
 
 /// <summary>What the survey reads, and where.</summary>
 /// <param name="GameFolder">The game folder, full.</param>
@@ -41,17 +13,20 @@ internal sealed record SurveyRequest(string GameFolder, string InstallFolder, Re
 
 /// <summary>
 /// Everything the route plans read from the game folder, in one pass, so that <see cref="RoutePlans"/> is a pure function:
-/// which of the names a plan may touch are there and whose they are, the config files' bytes, and the game's and Windows'
-/// compiler versions. Reads only: writes nothing, requests nothing. Every path is relative to the game folder, <c>/</c>
-/// separated. Where the game keeps its own DLSS runtimes is in the route facts, not here.
+/// which of the names a plan may look at are there, whose they are and what their rows ask of them, the config files' bytes,
+/// and Windows' compiler version. Reads only: writes nothing, requests nothing. Every path is relative to the game folder,
+/// <c>/</c> separated. Where the game keeps its own DLSS runtimes is in the route facts, not here.
 /// </summary>
 internal sealed record FolderSurvey
 {
-    // The names looked at beside the executable, and whether each is one ReShade loads as, whose content is read.
-    private static readonly (string Name, bool Proxy)[] _looked =
+    // The one list of the files a plan may look at: each a path below the executable's folder, and what is read of it. A
+    // route that needs another file's facts adds its row here; a name not listed is never read.
+    private static readonly (string Name, SurveyReads Reads)[] _looked =
     [
-        .. PlanNames.ReShadeProxies.Select(name => (name, true)),
-        .. PlanNames.AllAddOns.Concat(PlanNames.OptiScalerCompanions).Append(KnownFiles.Compiler).Select(name => (name, false)),
+        .. PlanNames.ReShadeProxies.Select(name => (name, SurveyReads.Proxy)),
+        .. PlanNames.AllAddOns.Concat(PlanNames.OptiScalerCompanions).Select(name => (name, SurveyReads.None)),
+        (KnownFiles.Compiler, SurveyReads.Version),
+        .. SourceEngine.Folders.Select(folder => (SourceEngine.RendererIn(folder), SurveyReads.Architecture)),
     ];
 
     // The config files beside the executable whose bytes a plan edits.
@@ -78,17 +53,8 @@ internal sealed record FolderSurvey
     /// <summary>The bytes of each config file that is there, by path.</summary>
     public required IReadOnlyDictionary<string, ReadOnlyMemory<byte>> Contents { get; init; }
 
-    /// <summary>The file version of the game's <c>d3dcompiler_47.dll</c>; null when it has none there or the version cannot be read.</summary>
-    public required string? CompilerVersion { get; init; }
-
     /// <summary>The file version of Windows' own <c>d3dcompiler_47.dll</c>; null when it cannot be read.</summary>
     public required string? SystemCompilerVersion { get; init; }
-
-    /// <summary>
-    /// The architecture of each Source engine renderer found beside the executable (<see cref="SourceEngine"/>), by its folder
-    /// relative to the executable's; one whose architecture cannot be read is left out.
-    /// </summary>
-    public required IReadOnlyDictionary<string, Bitness> SourceRenderers { get; init; }
 
     /// <summary>The path of <paramref name="name"/> beside the executable; a relative path below it when it holds <c>/</c>.</summary>
     public string Beside(string name) => Join(InstallFolder, name);
@@ -114,9 +80,7 @@ internal sealed record FolderSurvey
         string install = paths.Relative(Path.GetFullPath(request.InstallFolder));
         Dictionary<string, SurveyedFile> present = await PresentAsync(paths, prior, install, cancellationToken);
         Dictionary<string, ReadOnlyMemory<byte>> contents = await ContentsAsync(paths, install, cancellationToken);
-        string? compiler = await VersionAsync(paths.Full(Join(install, KnownFiles.Compiler)), cancellationToken);
-        string? systemCompiler = await VersionAsync(Path.Join(request.SystemFolder, KnownFiles.Compiler), cancellationToken);
-        IReadOnlyDictionary<string, Bitness> renderers = await RenderersAsync(paths, install, cancellationToken);
+        string? systemCompiler = await SurveyedFile.VersionAsync(Path.Join(request.SystemFolder, KnownFiles.Compiler), cancellationToken);
         return new()
         {
             Present = present,
@@ -126,24 +90,21 @@ internal sealed record FolderSurvey
             PreviousChoices = prior.Choices,
             InstallFolder = install,
             Contents = contents,
-            CompilerVersion = compiler,
             SystemCompilerVersion = systemCompiler,
-            SourceRenderers = renderers,
         };
     }
 
-    // Every name looked at that is there: whether it is ours, and for a proxy not ours, what it carries.
+    // Every name looked at that is there: whether it is ours, and what its row reads of it.
     private static async Task<Dictionary<string, SurveyedFile>> PresentAsync(InstallPaths paths, PriorInstall prior, string install, CancellationToken cancellationToken)
     {
         Dictionary<string, SurveyedFile> present = [with(StringComparer.OrdinalIgnoreCase)];
-        foreach ((string name, bool proxy) in _looked)
+        foreach ((string name, SurveyReads reads) in _looked)
         {
             string relative = Join(install, name);
             string full = paths.Full(relative);
             if (File.Exists(full))
             {
-                bool ours = await prior.IsOursAsync(prior.At(full), full, cancellationToken);
-                present[relative] = new(ours, proxy && !ours ? await ContentAsync(full, cancellationToken) : null);
+                present[relative] = await SurveyedFile.ReadAsync(prior, full, reads, cancellationToken);
             }
         }
 
@@ -163,35 +124,6 @@ internal sealed record FolderSurvey
         }
 
         return contents;
-    }
-
-    // The Source engine renderers beside the executable, resolved through the game folder's paths.
-    private static Task<IReadOnlyDictionary<string, Bitness>> RenderersAsync(InstallPaths paths, string install, CancellationToken cancellationToken) =>
-        SourceEngine.RenderersAsync(relative => paths.Full(Join(install, relative)), cancellationToken);
-
-    // What the file carries, in one read: OptiScaler and Special K DLLs may name ReShade, and ReShade names neither.
-    private static async Task<ProxyContent> ContentAsync(string full, CancellationToken cancellationToken)
-    {
-        IReadOnlySet<string> marks = await ContentMarks.MarksAsync(full, cancellationToken);
-        return marks.Contains(ContentMarks.OptiScaler) ? ProxyContent.OptiScaler
-            : marks.Contains(ContentMarks.SpecialK) ? ProxyContent.SpecialK
-            : marks.Contains(ContentMarks.ReShade) ? ProxyContent.ReShade
-            : marks.Contains(ContentMarks.Dxvk) ? ProxyContent.Dxvk
-            : marks.Contains(ContentMarks.Reframework) ? ProxyContent.Reframework
-            : ProxyContent.Other;
-    }
-
-    // The version stamped in the file; null when there is none there, or it carries none or is not a Windows binary.
-    private static async Task<string?> VersionAsync(string path, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return File.Exists(path) && await Executable.FileVersionAsync(path, cancellationToken) is { Length: > 0 } version ? version : null;
-        }
-        catch (PeException)
-        {
-            return null;
-        }
     }
 
     private static string Join(string folder, string name) => folder.Length == 0 ? name : folder + "/" + name;

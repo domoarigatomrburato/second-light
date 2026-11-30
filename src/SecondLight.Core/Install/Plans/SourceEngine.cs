@@ -1,5 +1,3 @@
-using SecondLight.Core.Executables;
-
 namespace SecondLight.Core.Install.Plans;
 
 /// <summary>
@@ -14,23 +12,6 @@ internal static class SourceEngine
     /// <summary>Where the renderer sits, relative to the executable: the 64-bit build's <c>bin/win64</c> (the 2024 update) first, then <c>bin</c>.</summary>
     public static IReadOnlyList<string> Folders { get; } = ["bin/win64", "bin"];
 
-    /// <summary>
-    /// The architecture of each renderer, by its folder relative to the executable's; one whose architecture cannot be read is
-    /// left out. <paramref name="full"/> gives the full path of a path relative to the executable's folder.
-    /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public static async Task<IReadOnlyDictionary<string, Bitness>> RenderersAsync(Func<string, string> full, CancellationToken cancellationToken)
-    {
-        Dictionary<string, Bitness> renderers = [with(StringComparer.OrdinalIgnoreCase)];
-        foreach (string folder in Folders)
-        {
-            string path = full(folder + "/" + Renderer);
-            if (File.Exists(path) && await PeImage.BitnessOfAsync(path, cancellationToken) is { } bitness)
-            {
-                renderers[folder] = bitness;
-            }
-        }
-
-        return renderers;
-    }
+    /// <summary>The renderer in <paramref name="folder"/>, one of <see cref="Folders"/>, relative to the executable.</summary>
+    public static string RendererIn(string folder) => folder + "/" + Renderer;
 }

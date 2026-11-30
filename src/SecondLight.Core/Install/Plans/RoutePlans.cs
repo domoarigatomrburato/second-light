@@ -44,7 +44,7 @@ internal static class RoutePlans
         ArgumentNullException.ThrowIfNull(files);
         RouteSettings read = ShownSettings.Reset(request.Route, request.Facts, request.Settings);
         PlanDraft draft = new(request, read, survey, files);
-        if (RouteComponents.IsReShadeRoute(request.Route))
+        if (draft.Needs(ComponentIds.ReShade))
         {
             ReShadeBase.Add(draft, request.Route == RouteId.Renodx ? ShortFuseRoute.Ini(draft) : null);
         }
@@ -95,6 +95,9 @@ internal sealed class PlanDraft(PlanRequest request, RouteSettings read, FolderS
 {
     private readonly List<PlanGroup> _groups = [];
 
+    // The components the gather fetches for the request: the one list the plan's steps ask, so the two cannot disagree.
+    private readonly HashSet<string> _components = [with(StringComparer.Ordinal), .. RouteComponents.For(request.Route, request.Facts, request.Settings)];
+
     public PlanRequest Request => request;
 
     /// <summary>The settings as the route reads them: those it hides back at their defaults.</summary>
@@ -112,6 +115,9 @@ internal sealed class PlanDraft(PlanRequest request, RouteSettings read, FolderS
 
     /// <summary>Versions the plan records over the gathered ones: a component it keeps from the previous install.</summary>
     public Dictionary<string, string> Components { get; } = [with(StringComparer.Ordinal)];
+
+    /// <summary>Whether the route installs component <paramref name="id"/> on this game with these settings: whether the gather fetched it.</summary>
+    public bool Needs(string id) => _components.Contains(id);
 
     /// <summary>A group of <paramref name="steps"/> named by the text <paramref name="name"/>; none when there are no steps.</summary>
     public void Group(string name, IEnumerable<PlanStep> steps)

@@ -2,6 +2,7 @@ using SecondLight.Core.Components;
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.Sources;
 using SecondLight.Core.Graphics;
+using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Resources;
 using SecondLight.Core.Routes;
 
@@ -15,6 +16,18 @@ internal static class GatheredRefusals
 {
     /// <summary>The first ReShade GITC-Uplift runs on under Vulkan and OpenGL.</summary>
     private static readonly ComponentVersion _upliftReShade = new("6.8.0");
+
+    /// <summary>
+    /// Every refusal of <paramref name="route"/> for a game of <paramref name="facts"/> with <paramref name="settings"/> that needs
+    /// the versions <paramref name="gathered"/> holds: the one entry point the post-gather check asks, one case per route. A version
+    /// the gather did not record refuses nothing.
+    /// </summary>
+    public static IReadOnlyList<InstallBlocker> For(RouteId route, RouteFacts facts, RouteSettings settings, PlanFiles gathered) => route switch
+    {
+        RouteId.Feeder when VersionOf(gathered, ComponentIds.Feeder) is { } feeder => FeederBuild(feeder, facts.Api, ShownSettings.Reset(route, facts, settings)),
+        RouteId.Uplift when VersionOf(gathered, ComponentIds.ReShade) is { } reShade && UpliftReShade(reShade, facts.Api) is { } refused => [refused],
+        _ => [],
+    };
 
     /// <summary>
     /// What the feeder build <paramref name="feeder"/> refuses for a game on <paramref name="api"/> with <paramref name="read"/>:
@@ -46,4 +59,7 @@ internal static class GatheredRefusals
         api is GraphicsApi.Vulkan or GraphicsApi.OpenGL && reShade.CompareTo(_upliftReShade) == VersionOrder.Older
             ? new(BlockerKind.UpliftReShade, Texts.Format("RefusalUpliftReShade", reShade.Label, _upliftReShade.Label))
             : null;
+
+    private static ComponentVersion? VersionOf(PlanFiles gathered, string id) =>
+        gathered.Versions.TryGetValue(id, out string? label) ? new(label) : null;
 }

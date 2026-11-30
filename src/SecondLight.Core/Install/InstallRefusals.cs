@@ -105,3 +105,43 @@ internal static class BlockerLists
         }
     }
 }
+
+/// <summary>
+/// The check after the gather, beside phase 1 at the same seam. A caller runs, in order: phase 1
+/// (<see cref="InstallRefusals.CheckAsync"/> over the preview's plan), the gather (<see cref="Plans.PlanGather"/>), the plan
+/// again over the gathered files and its patterns expanded (<see cref="Plans.PatternExpansion"/>), this check over that plan, and
+/// phase 3 with the same plan (<see cref="InstallTransaction.RunAsync"/>), each only when the one before says yes.
+/// </summary>
+internal static class GatheredCheck
+{
+    /// <summary>
+    /// The check after the gather and before phase 3 (install.md, "Order of an install"): <see cref="InstallRefusals.CheckAsync"/> again over
+    /// <paramref name="request"/>'s plan as gathered and expanded (<see cref="Plans.PatternExpansion"/>), so the free space is
+    /// weighed over the real files and the game's running and the locks are asked again after minutes of downloads, and the
+    /// refusals that need the gathered versions (<see cref="GatheredRefusals.For"/>). A pattern the download did not reveal
+    /// refuses the install. Writes nothing.
+    /// </summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public static async Task<InstallCheck> CheckGatheredAsync(this InstallRefusals refusals, RefusalRequest request, Plans.PlanFiles gathered, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(gathered);
+        ArgumentNullException.ThrowIfNull(refusals);
+        InstallCheck check = await refusals.CheckAsync(request, cancellationToken);
+        return check with
+        {
+            Blockers =
+            [
+                .. check.Blockers,
+                .. Unrevealed(request.Plan),
+                .. GatheredRefusals.For(request.Route, request.Facts, request.Settings, gathered),
+            ],
+        };
+    }
+
+    // A pattern left after the expansion: its package holds no file it names, a layout not taken on trust.
+    private static IEnumerable<InstallBlocker> Unrevealed(InstallPlan plan) =>
+        plan.Groups.SelectMany(group => group.Steps).OfType<PlacePattern>()
+            .Select(pattern => new InstallBlocker(BlockerKind.Plan, Texts.Format("RefusalPatternUnrevealed", pattern.Path, pattern.Component)));
+
+}

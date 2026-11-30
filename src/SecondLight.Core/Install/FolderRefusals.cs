@@ -74,14 +74,8 @@ internal static class FolderRefusals
     // The existing files the install renames away or deletes: every file it overwrites is renamed first (backed up or held).
     private static IEnumerable<string> Touched(ResolvedInstall resolved) =>
         resolved.Changes
-            .Select(change => change switch
-            {
-                MoveFile move => move.From,
-                BackUpFile backup => backup.From,
-                DeleteFile delete => delete.Path,
-                WriteLayerFile layer => layer.Path,
-                _ => null,
-            })
-            .OfType<string>()
+            .SelectMany(change => change.Steps(_ => false))
+            .Where(step => step.Kind is WriteKind.Move or WriteKind.Replace or WriteKind.Delete)
+            .Select(step => step.Path)
             .Distinct(StringComparer.OrdinalIgnoreCase);
 }

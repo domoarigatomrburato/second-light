@@ -28,7 +28,7 @@ public sealed class ComponentFiles(DownloadCache cache)
 
         IReadOnlyDictionary<string, string> found = ComponentLayout.Match(release, held);
         await ComponentLayout.CheckAddonsAsync(release, found, cancellationToken);
-        return new(release, found, folders);
+        return new(release, found, folders) { Held = held };
     }
 
     /// <summary>
@@ -91,4 +91,8 @@ public sealed class ComponentFiles(DownloadCache cache)
 /// <param name="Release">What was resolved.</param>
 /// <param name="Files">Each expected file's full path in the cache, by its <see cref="ExpectedFile.Path"/>; an optional file the release lacks is absent.</param>
 /// <param name="Folders">The folders the archives unpacked to, for a component placed by folder (VORT's includes).</param>
-public sealed record FetchedComponent(ComponentRelease Release, IReadOnlyDictionary<string, string> Files, IReadOnlyList<string> Folders);
+public sealed record FetchedComponent(ComponentRelease Release, IReadOnlyDictionary<string, string> Files, IReadOnlyList<string> Folders)
+{
+    /// <summary>Every file the downloads hold, each by its path inside its archive (a raw download by its name): a pattern's members.</summary>
+    internal IReadOnlyList<HeldFile> Held { get; init; } = [];
+}

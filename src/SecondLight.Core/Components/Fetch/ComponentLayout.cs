@@ -64,7 +64,8 @@ internal static class ComponentLayout
         }
     }
 
-    private static bool Ends(string relative, string expected) =>
+    /// <summary>Whether <paramref name="relative"/> is <paramref name="expected"/> or ends in it after a <c>/</c>, any case.</summary>
+    internal static bool Ends(string relative, string expected) =>
         string.Equals(relative, expected, StringComparison.OrdinalIgnoreCase)
         || relative.EndsWith("/" + expected, StringComparison.OrdinalIgnoreCase);
 }
