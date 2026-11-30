@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Collections.ObjectModel;
 using System.IO.Enumeration;
 using System.Security.Cryptography;
 using SecondLight.Core.Gpu;
@@ -124,6 +125,43 @@ internal sealed record PlacePattern(string Path, string Component, string Member
 {
     public override bool NeedsGathering => true;
 
+    /// <summary>Globs (<c>*</c> and <c>?</c>, any case) of the file names the pattern leaves out, in any folder of the package: debug symbols, setup scripts, files the plan writes itself.</summary>
+    public IReadOnlyList<string> Excluded { get; init; } = [];
+
+    /// <summary>
+    /// Members placed under another name: each path below <see cref="MemberFolder"/>, with the path below the pattern's folder
+    /// it goes to (OptiScaler's DLL under the name the game loads). Keys match in any case, whatever the dictionary's comparer.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Renamed { get; init; } = ReadOnlyDictionary<string, string>.Empty;
+
+    /// <summary>
+    /// The path below the pattern's folder the member at <paramref name="relative"/> (below <see cref="MemberFolder"/>, <c>/</c>
+    /// between folders) is placed at; null when the pattern leaves it out. A left-out name wins over a rename.
+    /// </summary>
+    public string? PlacedAs(string relative)
+    {
+        ArgumentNullException.ThrowIfNull(relative);
+        string name = System.IO.Path.GetFileName(relative);
+        if (Excluded.Any(glob => Below(glob, name)))
+        {
+            return null;
+        }
+
+        return Renamed.FirstOrDefault(rename => string.Equals(rename.Key, relative, StringComparison.OrdinalIgnoreCase)).Value
+            ?? (Below(Pattern, relative) ? relative : null);
+    }
+
+    /// <summary>
+    /// Whether the previous install's file at <paramref name="full"/> is one this pattern, at <paramref name="pattern"/> (from
+    /// <see cref="FullIn"/>), stands for while it is not expanded yet: one a member is renamed to; or, when the previous
+    /// install placed the pattern's component (<paramref name="previousComponents"/>), a file it places under its own name.
+    /// Another component's file below the folder is not the download's to replace: the install takes it out.
+    /// </summary>
+    public bool Covers(string pattern, string full, IReadOnlyDictionary<string, string> previousComponents) =>
+        RecordPaths.KeyBelow(System.IO.Path.GetDirectoryName(pattern) ?? "", full) is { } relative
+        && (Renamed.Values.Contains(relative, StringComparer.OrdinalIgnoreCase)
+            || (previousComponents.ContainsKey(Component) && string.Equals(PlacedAs(relative), relative, StringComparison.OrdinalIgnoreCase)));
+
     /// <summary>The folder's part of <see cref="Path"/>, empty for the game folder itself.</summary>
     public string Folder => Path.LastIndexOfAny(['/', '\\']) is var last and >= 0 ? Path[..last] : "";
 
@@ -133,13 +171,6 @@ internal sealed record PlacePattern(string Path, string Component, string Member
     /// <summary>The folder checked as any step's path, the pattern joined to it as it is, since <c>*</c> and <c>?</c> are no name's characters.</summary>
     public override string FullIn(InstallPaths paths) =>
         System.IO.Path.Join(Folder.Length == 0 ? paths.GameFolder : paths.Full(Folder), Pattern);
-
-    /// <summary>
-    /// Whether the file at <paramref name="full"/> is one <paramref name="pattern"/> (a full pattern, from <see cref="FullIn"/>) stands
-    /// for: below its folder, its path from there matching.
-    /// </summary>
-    public static bool Matches(string pattern, string full) =>
-        RecordPaths.KeyBelow(System.IO.Path.GetDirectoryName(pattern) ?? "", full) is { } relative && Below(System.IO.Path.GetFileName(pattern), relative);
 
     /// <summary>Whether <paramref name="relative"/>, a path below the pattern's folder with <c>/</c> between folders, matches <paramref name="pattern"/>, any case.</summary>
     public static bool Below(string pattern, string relative) => FileSystemName.MatchesSimpleExpression(pattern, relative);

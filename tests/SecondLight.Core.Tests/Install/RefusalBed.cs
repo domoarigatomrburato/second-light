@@ -91,6 +91,9 @@ internal static class RefusalBedRuns
 /// <summary>What a test reads out of a check.</summary>
 internal static class CheckReads
 {
+    /// <summary>The blockers, in order, as <c>kind: text</c> lines; empty when none.</summary>
+    public static string Lines(this InstallCheck check) => string.Join("\n", check.Blockers.Select(blocker => $"{blocker.Kind}: {blocker.Text}"));
+
     /// <summary>The kinds of the blockers, in order, joined by <c>, </c>.</summary>
     public static string Kinds(this InstallCheck check) => string.Join(", ", check.Blockers.Select(blocker => blocker.Kind));
 

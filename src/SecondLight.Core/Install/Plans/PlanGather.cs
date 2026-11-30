@@ -16,6 +16,9 @@ internal sealed record GatherRequest(RouteId Route, RouteFacts Facts, RouteSetti
 {
     /// <summary>"Install anyway": an <c>nvngx_dlssnr.dll</c> build that does not match the card is placed (a one-off).</summary>
     public bool PlaceMismatch { get; init; }
+
+    /// <summary>The tool's own copy of the person's frame generation files (<c>own-fg</c> in its data folder), as phase 1 was given it; null when it has none.</summary>
+    public string? OwnFrameGenerationStore { get; init; }
 }
 
 /// <summary>
@@ -43,13 +46,15 @@ internal sealed class PlanGather(ComponentRun run, ComponentFiles files, ILogger
         [ComponentIds.Dlssg] = gathers => gathers.Runtimes.FrameGenerationAsync(),
         [ComponentIds.Feeder] = gathers => gathers.Releases.FeederAsync(),
         [ComponentIds.Lumenite] = gathers => gathers.Releases.LumeniteAsync(),
+        [ComponentIds.OptiScaler] = gathers => gathers.OptiScaler.PackageAsync(),
+        [ComponentIds.OwnFrameGeneration] = gathers => gathers.OptiScaler.OwnFilesAsync(),
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     // The ids gathered as their sources resolve them that the routes written so far need; h adds its own.
     private static readonly FrozenSet<string> _generic =
     [
         ComponentIds.Upstream, ComponentIds.Bridge, ComponentIds.Dxvk, ComponentIds.Reframework,
-        ComponentIds.ShaderHeaders, ComponentIds.Vort, ComponentIds.Standalone,
+        ComponentIds.ShaderHeaders, ComponentIds.Vort, ComponentIds.Standalone, ComponentIds.Uplift,
     ];
 
     /// <summary>Gathers what <paramref name="request"/>'s route installs.</summary>
@@ -70,7 +75,7 @@ internal sealed class PlanGather(ComponentRun run, ComponentFiles files, ILogger
     private Gathers GathersOf(GatherRequest request, BuildFetch fetch, CancellationToken cancellationToken)
     {
         RouteSettings read = ShownSettings.Reset(request.Route, request.Facts, request.Settings);
-        return new(new(run, fetch, request, read, cancellationToken), new(fetch, request, read, cancellationToken), new(fetch, read, logger));
+        return new(new(run, fetch, request, read, cancellationToken), new(fetch, request, read, cancellationToken), new(fetch, read, logger), new(run, fetch, request, read, cancellationToken));
     }
 
     // The route's ids, refused whole when one has no gather yet, before anything is asked.
@@ -93,5 +98,5 @@ internal sealed class PlanGather(ComponentRun run, ComponentFiles files, ILogger
         return gathered;
     }
 
-    private sealed record Gathers(ReleaseGather Releases, MirrorGather Mirror, RuntimeGather Runtimes);
+    private sealed record Gathers(ReleaseGather Releases, MirrorGather Mirror, RuntimeGather Runtimes, OptiScalerGather OptiScaler);
 }

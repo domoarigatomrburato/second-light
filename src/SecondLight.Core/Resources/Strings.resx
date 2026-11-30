@@ -1104,6 +1104,61 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="PlanNoteDlssgFailedKept" xml:space="preserve">
     <value>nvngx_dlssg.dll could not be downloaded ({0}): the one the previous install placed stays</value>
   </data>
+  <!-- The optiscaler and uplift routes' steps and what they say. {0} is a file name, a list of them, or the set of frame generation files, as named. -->
+  <data name="PlanStepOptiScaler" xml:space="preserve">
+    <value>Placing OptiScaler</value>
+  </data>
+  <data name="PlanStepOptiScalerIni" xml:space="preserve">
+    <value>Writing OptiScaler.ini</value>
+  </data>
+  <data name="PlanStepOwnFrameGeneration" xml:space="preserve">
+    <value>Placing your own frame generation files</value>
+  </data>
+  <data name="PlanStepUplift" xml:space="preserve">
+    <value>Placing the GITC-Uplift add-ons and shaders</value>
+  </data>
+  <data name="PlanStepUpliftNeighbour" xml:space="preserve">
+    <value>Moving another nvngx_dlssnr.dll out of GITC-Uplift's way</value>
+  </data>
+  <data name="PlanNoteOptiScalerProxy" xml:space="preserve">
+    <value>OptiScaler is installed instead of ReShade, loading as {0}</value>
+  </data>
+  <data name="PlanNoteOptiScalerSwitchOn" xml:space="preserve">
+    <value>in the game, press Insert to open OptiScaler and turn Neural Rendering on: it is off by default</value>
+  </data>
+  <data name="PlanNoteOptiScalerSwitchOnKey" xml:space="preserve">
+    <value>in the game, press the overlay key you chose to open OptiScaler and turn Neural Rendering on: it is off by default</value>
+  </data>
+  <data name="PlanNoteOptiScalerNoUpdateCheck" xml:space="preserve">
+    <value>OptiScaler's own update notice is switched off: this tool keeps the build current</value>
+  </data>
+  <data name="PlanNoteOptiScalerCopies" xml:space="preserve">
+    <value>another OptiScaler ({0}) was backed up and moved aside: two copies fight</value>
+  </data>
+  <data name="PlanNoteOptiScalerLeftovers" xml:space="preserve">
+    <value>files an OptiScaler before 0.9 left ({0}) were backed up and moved aside: they conflict with a newer one</value>
+  </data>
+  <data name="PlanNoteOptiScalerNoFrameGeneration" xml:space="preserve">
+    <value>frame generation: not written, since this OptiScaler build carries no AMD FSR 3.1 frame generation libraries</value>
+  </data>
+  <data name="PlanWarningOptiScalerMfgFrameGeneration" xml:space="preserve">
+    <value>frame generation and the wilsjo2-mfg build are both on: FSR 3.1 frame generation leaves the RTX 40 multi-frame unlock nothing to act on</value>
+  </data>
+  <data name="PlanWarningOwnFrameGeneration" xml:space="preserve">
+    <value>frame generation files ({0}): experimental, not run on this project's own card; please share the result</value>
+  </data>
+  <data name="PlanNoteOwnFrameGenerationSm86" xml:space="preserve">
+    <value>frame generation: {0}, from files you downloaded; turn frame generation on in the game's own menu. 'uninstall' takes them out and puts back anything they replaced</value>
+  </data>
+  <data name="PlanNoteOwnFrameGenerationEnabler" xml:space="preserve">
+    <value>frame generation: {0}, from files you downloaded; the game has to ship DLSS frame generation of its own. 'uninstall' takes them out and puts back anything they replaced</value>
+  </data>
+  <data name="PlanNoteUpliftSwitchedOff" xml:space="preserve">
+    <value>GITC-Uplift starts switched off: start the game, open ReShade, go to the GITC Uplift tab and tick Enable. The card at the top of that tab says whether it works; its lines in ReShade.log start with [Uplift]</value>
+  </data>
+  <data name="PlanNoteUpliftNeighbour" xml:space="preserve">
+    <value>a nvngx_dlssnr.dll beside the executable was backed up and moved aside: on RTX 50 it would load before GITC-Uplift's own</value>
+  </data>
   <!-- Refusals before an install (install.md, "Refusal checks"): each ends with what to do. {0} is a folder, a file or a reason as named. -->
   <data name="RefusalGame" xml:space="preserve">
     <value>{0} Nothing was installed; set it in the game's settings, then install again.</value>
@@ -1173,6 +1228,10 @@ Almost always this means the game (or its launcher) is running and holding the f
   </data>
   <data name="RefusalOwnFilesTaken" xml:space="preserve">
     <value>{0} is already in {2} and it is not the {1} file you added, nor one this tool placed. Move it out of the folder and install again, or set 'frame generation files' to none.</value>
+  </data>
+  <!-- {0} is the copy's DLL, {1} the set's project. -->
+  <data name="RefusalOwnFilesNot64" xml:space="preserve">
+    <value>The {1} file {0} you added is not a 64-bit Windows DLL. Add the files again under 'frame generation files', or set it to none.</value>
   </data>
   <data name="RefusalLocalAddOnMissing" xml:space="preserve">
     <value>Your own dlss5 add-on {0} is not there any more. Pick it again under 'dlss5 add-on', or choose a build from the list.</value>

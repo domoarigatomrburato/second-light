@@ -50,13 +50,15 @@ internal static class RoutePlans
         }
 
         Own(draft);
-        draft.Group("PlanStepPreference", Preference(request, read));
+        draft.Group("PlanStepPreference", Preference(draft));
         return draft.Plan();
     }
 
     /// <summary>
     /// The folder, relative to the install folder, where the route puts NVIDIA's runtimes and the add-on that calls them:
-    /// the feeder's helper folder in its split layout, where NGX runs in its host process; empty for beside the executable.
+    /// the feeder's helper folder in its split layout, where NGX runs in its host process; uplift's own folder (on RTX 50
+    /// NVIDIA's DLSS loads a <c>nvngx_dlssnr.dll</c> beside the executable first, and the add-on cannot use that copy); empty
+    /// for beside the executable.
     /// </summary>
     /// <param name="request">The install asked for.</param>
     /// <param name="settings">The settings as the route reads them (<see cref="ShownSettings.Reset"/>).</param>
@@ -66,6 +68,7 @@ internal static class RoutePlans
         return request.Route switch
         {
             _ when RouteComponents.SplitsFeeder(request.Route, request.Facts, settings) => KnownFiles.HelperFolder,
+            RouteId.Uplift => UpliftRoute.RuntimeFolder,
             _ => "",
         };
     }
@@ -75,7 +78,7 @@ internal static class RoutePlans
     {
         RouteId.Renodx => ShortFuseRoute.Ini(draft),
         RouteId.Feeder => FeederConfigs.Ini(draft),
-        RouteId.Standalone => ReShadeIni.SearchPaths,
+        RouteId.Standalone or RouteId.Uplift => ReShadeIni.SearchPaths,
         _ => null,
     };
 
@@ -104,6 +107,12 @@ internal static class RoutePlans
             case RouteId.Standalone:
                 StandaloneRoute.Add(draft);
                 break;
+            case RouteId.Uplift:
+                UpliftRoute.Add(draft, AddOns(draft, ComponentIds.Uplift));
+                break;
+            case RouteId.OptiScaler:
+                OptiScalerRoute.Add(draft);
+                break;
             default:
                 throw new NotSupportedException($"the {draft.Request.Route.Id()} plan is not written yet");
         }
@@ -121,8 +130,15 @@ internal static class RoutePlans
     internal static IEnumerable<PlanStep> AddOns(PlanDraft draft, string id) =>
         PlanNames.AddOnsOf(draft.Request.Route).Select(name => draft.Place(draft.Survey.Beside(name), id, name));
 
-    private static IReadOnlyList<PlanStep> Preference(PlanRequest request, RouteSettings read) =>
-        request.Facts.Gpu is { } gpu ? GraphicsPreferenceSteps.Of(gpu, read.UseNvidiaCard, request.Executable) : [];
+    private static IReadOnlyList<PlanStep> Preference(PlanDraft draft) =>
+        draft.Request.Facts.Gpu is { } gpu ? GraphicsPreferenceSteps.Of(gpu, draft.Read.UseNvidiaCard, [draft.Request.Executable, .. Helpers(draft)]) : [];
+
+    // install.md, "The Windows graphics preference": the helpers a route runs besides the game.
+    private static IEnumerable<string> Helpers(PlanDraft draft) => draft.Request.Route switch
+    {
+        RouteId.Uplift => UpliftRoute.Helpers(draft),
+        _ => [],
+    };
 }
 
 /// <summary>A plan being built: its groups in order, and what its header will say.</summary>
@@ -177,10 +193,11 @@ internal sealed class PlanDraft(PlanRequest request, RouteSettings read, FolderS
         return new(path, EntryClass.Component, bytes.Facts, bytes.Source);
     }
 
-    // The gathered versions, with those the plan keeps from the previous install over them.
+    // The gathered versions of the components the route installs, with those the plan keeps from the previous install over
+    // them: the record lists what this install placed, which a later pattern's coverage reads.
     private Dictionary<string, string> Versions()
     {
-        Dictionary<string, string> versions = new(files.Versions, StringComparer.Ordinal);
+        Dictionary<string, string> versions = new(files.Versions.Where(version => Needs(version.Key)), StringComparer.Ordinal);
         foreach ((string id, string label) in Components)
         {
             versions[id] = label;

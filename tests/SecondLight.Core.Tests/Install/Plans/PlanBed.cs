@@ -38,11 +38,22 @@ internal sealed class PlanBed(params IEnumerable<TreeFile> files) : IDisposable
     /// <summary>The install folders, full, of the person's other installs the survey may read ReShade settings from.</summary>
     public IReadOnlyList<string> OtherInstalls { get; set; } = [];
 
+    /// <summary>Where the tool keeps the person's own frame generation files, as the first phase's check is told; none when null.</summary>
+    public string? OwnFrameGenerationStore { get; set; }
+
     /// <summary>The game's route dropdown the check reads; null for one offering the plan's route alone, usable.</summary>
     public RouteChoice? Offer { get; set; }
 
     /// <summary>What the gather put in the cache: every component's files, version <c>1.0</c>.</summary>
     public GatheredFiles Files => _cache.Files;
+
+    /// <summary>The gather unpacked <paramref name="package"/> as the OptiScaler package, in place of the usual one.</summary>
+    public PlanBed WithOptiScaler(params (string Path, byte[] Data)[] package)
+    {
+        _cache.Dispose();
+        _cache = new(package);
+        return this;
+    }
 
     /// <summary>The folder as the last plan surveyed it.</summary>
     public FolderSurvey? Survey { get; private set; }
@@ -51,7 +62,7 @@ internal sealed class PlanBed(params IEnumerable<TreeFile> files) : IDisposable
     public PlanBed Lacking(params IEnumerable<(string Id, string File)> lacking)
     {
         _cache.Dispose();
-        _cache = new(lacking);
+        _cache = new(lacking: lacking);
         return this;
     }
 
@@ -107,6 +118,13 @@ internal static class PlanReads
     /// <summary>The steps of the group named <paramref name="name"/>, joined by <c>, </c>; empty when the plan has no such group.</summary>
     public static string Group(this InstallPlan plan, string name) =>
         string.Join(", ", plan.Groups.Where(group => group.Name == name).SelectMany(group => group.Steps).Select(Line));
+
+    /// <summary>The paths of the group named <paramref name="name"/>' steps, sorted by ordinal, joined by <c>, </c>: for a group whose order is the package's.</summary>
+    public static string SortedPaths(this InstallPlan plan, string name) =>
+        string.Join(", ", plan.Groups.Where(group => group.Name == name).SelectMany(group => group.Steps).Select(step => step.Path).Order(StringComparer.Ordinal));
+
+    /// <summary>The components the plan places by pattern.</summary>
+    public static string[] PatternComponents(this InstallPlan plan) => [.. plan.Groups.SelectMany(group => group.Steps).OfType<PlacePattern>().Select(pattern => pattern.Component)];
 
     /// <summary>The header's notes, joined by <c> | </c>.</summary>
     public static string Notes(this InstallPlan plan) => string.Join(" | ", plan.Header.Notes);
@@ -171,6 +189,23 @@ internal sealed class CachedComponents : IDisposable
         .. StandaloneComponent.StandaloneFiles.Select(file => (ComponentIds.Standalone, file)),
         (ComponentIds.Standalone, StandaloneComponent.StandaloneBoundary),
         (ComponentIds.Dlssg, KnownFiles.FrameGeneration),
+        .. PlanNames.AddOnsOf(RouteId.Uplift).Concat([ListedComponents.UpliftShader, ListedComponents.UpliftMaskShader]).Select(file => (ComponentIds.Uplift, file)),
+        .. PlanNames.OwnFrameGenerationNames.Select(file => (ComponentIds.OwnFrameGeneration, file)),
+    ];
+
+    /// <summary>The settings file OptiScaler's package ships, in the tests' packages.</summary>
+    public const string OptiScalerIniText = "; the package's own settings\r\n[DlssNr]\r\nEnabled=false\r\n";
+
+    /// <summary>The OptiScaler package a gather unpacks by default: its DLL and settings, the forwarder, the FSR 3.1 libraries, a licence, and what the route leaves out.</summary>
+    public static (string Path, byte[] Data)[] OptiScalerPackage { get; } =
+    [
+        (KnownFiles.OptiScalerDll, GameFolders.Dll("OptiScaler")),
+        (KnownFiles.OptiScalerIni, Encoding.UTF8.GetBytes(OptiScalerIniText)),
+        (KnownFiles.OptiScalerForwarder, GameFolders.Dll("forwarder")),
+        .. OptiScalerIni.FrameGenerationLibraries.Select(library => (library, GameFolders.Dll(library))),
+        ("Licenses/LICENSE.txt", Encoding.UTF8.GetBytes("GPL-3.0")),
+        ("OptiScaler.pdb", Encoding.UTF8.GetBytes("symbols")),
+        ("setup_windows.bat", Encoding.UTF8.GetBytes("@echo off")),
     ];
 
     /// <summary>VORT's includes, which only its download names: the pattern's files, as the archive holds them.</summary>
@@ -182,10 +217,26 @@ internal sealed class CachedComponents : IDisposable
 
     private readonly GameTree _cache = new("cache");
 
-    /// <param name="lacking">The files the releases did not hold, left out.</param>
-    public CachedComponents(params IEnumerable<(string Id, string File)> lacking)
+    /// <param name="optiScaler">The OptiScaler package the gather unpacked: <see cref="OptiScalerPackage"/> when null.</param>
+    /// <param name="lacking">The files the releases did not hold, left out; none when null.</param>
+    public CachedComponents(IEnumerable<(string Path, byte[] Data)>? optiScaler = null, IEnumerable<(string Id, string File)>? lacking = null)
     {
-        foreach ((string id, string file) in _components.Except(lacking))
+        string package = Path.Join(_cache.Root, ComponentIds.OptiScaler);
+        foreach ((string path, byte[] data) in optiScaler ?? OptiScalerPackage)
+        {
+            string full = Path.Join(package, path);
+            _ = Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+            File.WriteAllBytes(full, data);
+            if (path == KnownFiles.OptiScalerIni)
+            {
+                Files.Add(ComponentIds.OptiScaler, path, full, FileFacts.Of(data), data);
+            }
+        }
+
+        Files.AddMembers(ComponentIds.OptiScaler, ComponentLayout.Unpacked(package));
+        Files.Version(ComponentIds.OptiScaler, "1.0");
+
+        foreach ((string id, string file) in _components.Except(lacking ?? []))
         {
             string path = Path.Join(_cache.Root, id, file);
             _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -214,7 +265,9 @@ internal sealed class CachedComponents : IDisposable
 
     /// <summary>The bytes the gather fetched for <paramref name="file"/> of <paramref name="id"/>.</summary>
     public static byte[] Bytes(string id, string file) =>
-        file.EndsWith(".json", StringComparison.Ordinal) ? Encoding.UTF8.GetBytes($$$"""{"layer":{"name":"{{{file}}}"}}""") : GameFolders.Dll($"{id} {file}");
+        file.EndsWith(".json", StringComparison.Ordinal) ? Encoding.UTF8.GetBytes($$$"""{"layer":{"name":"{{{file}}}"}}""")
+        : file.EndsWith(".ini", StringComparison.Ordinal) || file.EndsWith(".fx", StringComparison.Ordinal) ? Encoding.UTF8.GetBytes($"{id} {file}\r\n")
+        : GameFolders.Dll($"{id} {file}");
 
     public void Dispose() => _cache.Dispose();
 }
@@ -283,22 +336,30 @@ internal static class PlanRuns
 
     /// <summary>The install of <paramref name="route"/>'s plan over <paramref name="files"/>, its patterns expanded over them, as the transaction runs it.</summary>
     public static async Task<InstallOutcome> InstallAsync(this PlanBed bed, RouteId route, GatheredFiles files, CancellationToken cancellationToken) =>
-        await bed.Bed.InstallAsync(await PatternExpansion.ExpandAsync(await bed.PlanAsync(cancellationToken, files, route), files, cancellationToken), cancellationToken);
+        await bed.Bed.InstallAsync(await bed.GatheredPlanAsync(route, cancellationToken, files), cancellationToken);
+
+    /// <summary><paramref name="route"/>'s plan over <paramref name="files"/> (the bed's cached files by default), its patterns expanded, as after the gather.</summary>
+    public static async Task<InstallPlan> GatheredPlanAsync(this PlanBed bed, RouteId route, CancellationToken cancellationToken, GatheredFiles? files = null)
+    {
+        files ??= bed.Files;
+        return await PatternExpansion.ExpandAsync(await bed.PlanAsync(cancellationToken, files, route), files, cancellationToken);
+    }
 
     /// <summary>The first phase's check of <paramref name="plan"/>, the survey passed so a taken proxy name is refused.</summary>
     public static Task<InstallCheck> CheckAsync(this PlanBed bed, InstallPlan plan, CancellationToken cancellationToken) =>
-        bed.Refusal.CheckAsync(new RefusalRequest(bed.Refusal.Game, bed.Offer ?? RefusalGames.Offer(plan.Header.Route), bed.Facts, bed.Settings, plan, bed.Survey), cancellationToken);
+        bed.Refusal.CheckAsync(bed.RefusalRequest(plan), cancellationToken);
+
+    /// <summary>The checks' request for <paramref name="plan"/>: the bed's game, offer, settings and survey, and where the tool keeps the person's own frame generation files.</summary>
+    public static RefusalRequest RefusalRequest(this PlanBed bed, InstallPlan plan) =>
+        new(bed.Refusal.Game, bed.Offer ?? RefusalGames.Offer(plan.Header.Route), bed.Facts, bed.Settings, plan, bed.Survey) { OwnFrameGenerationStore = bed.OwnFrameGenerationStore };
 
     /// <summary>The first phase's blockers over the plan of the folder as it is, as <c>kind: text</c> lines; empty when none.</summary>
     public static async Task<string> RefusedAsync(this PlanBed bed, CancellationToken cancellationToken) =>
         await bed.RefusedAsync(await bed.PlanAsync(cancellationToken), cancellationToken);
 
     /// <summary>The first phase's blockers over <paramref name="plan"/>, as <c>kind: text</c> lines; empty when none.</summary>
-    public static async Task<string> RefusedAsync(this PlanBed bed, InstallPlan plan, CancellationToken cancellationToken)
-    {
-        InstallCheck check = await bed.CheckAsync(plan, cancellationToken);
-        return string.Join("\n", check.Blockers.Select(blocker => $"{blocker.Kind}: {blocker.Text}"));
-    }
+    public static async Task<string> RefusedAsync(this PlanBed bed, InstallPlan plan, CancellationToken cancellationToken) =>
+        (await bed.CheckAsync(plan, cancellationToken)).Lines();
 
     /// <summary>What the preview of <paramref name="plan"/> lists: the files written, then those backed up.</summary>
     public static async Task<string> PreviewedAsync(this PlanBed bed, InstallPlan plan, CancellationToken cancellationToken)
@@ -335,4 +396,34 @@ internal static class PlanBedGames
     /// <summary>Gives the bed empty registries and the layer folder in its data folder, so a plan may register a layer.</summary>
     public static void WithLayerFolder(this PlanBed bed) =>
         bed.Bed.Shared = new SharedPlaces(new FakeUserRegistry(), new Library.Stores.FakeRegistry(), Path.Join(bed.Bed.DataRoot, "reshade-vulkan"));
+}
+
+/// <summary>What a test reads of a plan bed's folder, and asks of a plan once gathered.</summary>
+internal static class PlanBedFolder
+{
+    /// <summary>What the native route adds to an empty folder, as <see cref="AddedSince"/> lists it.</summary>
+    public const string NativeFiles = "dxgi.dll, nvngx_dlss.dll, nvngx_dlssnr.dll, renodx-dlss5.addon64, ReShade.ini, second-light.json";
+
+    /// <summary>The files the folder holds that it did not hold at <paramref name="before"/>, logs aside, as the snapshot sorts them.</summary>
+    public static string AddedSince(this PlanBed bed, TreeSnapshot before) =>
+        string.Join(", ", before.Change(bed.Bed.Snapshot()).Added.Where(path => !path.EndsWith(".log", StringComparison.Ordinal)));
+
+    /// <summary>
+    /// Installs <paramref name="route"/>, reads the folder with <paramref name="whileIn"/>, uninstalls, and asserts the folder is
+    /// byte for byte as it was before.
+    /// </summary>
+    /// <returns>What <paramref name="whileIn"/> read.</returns>
+    public static async Task<T> RoundTripAsync<T>(this PlanBed bed, RouteId route, Func<PlanBed, T> whileIn, CancellationToken cancellationToken)
+    {
+        TreeSnapshot before = bed.Bed.Snapshot();
+        Assert.IsInstanceOfType<InstallCommitted>(await bed.InstallAsync(route, cancellationToken));
+        T seen = whileIn(bed);
+        _ = await bed.Bed.UninstallFinishedAsync(cancellationToken);
+        before.AssertSame(bed.Bed.Snapshot());
+        return seen;
+    }
+
+    /// <summary>The blockers of the check after the gather of <paramref name="plan"/> over the bed's files, as <c>kind: text</c> lines; empty when none.</summary>
+    public static async Task<string> GatheredRefusedAsync(this PlanBed bed, InstallPlan plan, CancellationToken cancellationToken) =>
+        (await bed.Refusal.Refusals().CheckGatheredAsync(bed.RefusalRequest(plan), bed.Files, cancellationToken)).Lines();
 }

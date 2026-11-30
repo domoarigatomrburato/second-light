@@ -34,6 +34,16 @@ internal static class PlanNames
     /// <summary>What a hand-installed OptiScaler brings beside its DLL: its settings and its forwarder.</summary>
     public static IReadOnlyList<string> OptiScalerCompanions { get; } = [KnownFiles.OptiScalerIni, KnownFiles.OptiScalerForwarder];
 
+    /// <summary>The names OptiScaler loads as, in the order a blank choice tries them (routes.md, "The OptiScaler proxy name").</summary>
+    public static IReadOnlyList<string> OptiScalerProxies { get; } = [.. Enum.GetValues<OptiScalerProxy>().Select(proxy => proxy.FileName())];
+
+    /// <summary>What OptiScaler releases before 0.9 left beside the executable, which its own setup says conflict with a newer one.</summary>
+    public static IReadOnlyList<string> OptiScalerLeftovers { get; } = ["nvapi64.dll", "nvngx.dll", "OptiScaler.asi", "Remove OptiScaler.bat", "Remove_OptiScaler.bat"];
+
+    /// <summary>Every name the person's own frame generation files go in under, on any of their sets.</summary>
+    public static IReadOnlyList<string> OwnFrameGenerationNames { get; } =
+        [.. Enum.GetValues<OwnFrameGeneration>().SelectMany(files => files.FileNames()).Distinct(StringComparer.OrdinalIgnoreCase)];
+
     // routes.md, "Route-switch purging": each route's own add-ons.
     private static readonly (RouteId Route, string[] Files)[] _addOns =
     [

@@ -81,10 +81,13 @@ public static class RouteComponents
     // overlay (#808, #886: Mafia II: Definitive Edition, two reports, the same fix by hand).
     private static readonly string[] _startHookOff = ["mafia ii definitive edition.exe"];
 
+    private static readonly Dictionary<string, int> _catalogOrder = ComponentCatalog.Ids.Select((id, at) => (id, at)).ToDictionary(row => row.id, row => row.at, StringComparer.Ordinal);
+
     /// <summary>
     /// The components <paramref name="route"/> installs, in catalog order: what every ReShade
     /// route installs, the route's own parts, DXVK when the game goes through it, REFramework on an RE
-    /// Engine game. Only the settings the route shows for this game are read (<see cref="ShownSettings"/>).
+    /// Engine game; an id with no catalog row (the person's own frame generation files) after every one that has. Only the
+    /// settings the route shows for this game are read (<see cref="ShownSettings"/>).
     /// </summary>
     /// <param name="route">The chosen route.</param>
     /// <param name="facts">The game as read.</param>
@@ -109,7 +112,7 @@ public static class RouteComponents
             _ = ids.Add(ComponentIds.Reframework);
         }
 
-        return [.. ComponentCatalog.Ids.Where(ids.Contains)];
+        return [.. ids.OrderBy(CatalogOrder).ThenBy(id => id, StringComparer.Ordinal)];
     }
 
     /// <summary>
@@ -174,6 +177,9 @@ public static class RouteComponents
     /// <summary>Whether <paramref name="route"/> places Krish's <c>renodx-dlss5</c> add-on, whose build the person can choose.</summary>
     internal static bool LoadsRenodx(RouteId route) => route is RouteId.Native or RouteId.Bridge or RouteId.Feeder or RouteId.Renodx;
 
+    // An id's place in the catalog; one with no catalog row after every one that has.
+    private static int CatalogOrder(string id) => _catalogOrder.GetValueOrDefault(id, int.MaxValue);
+
     private static IEnumerable<string> Own(RouteId route, RouteFacts facts, RouteSettings read) => route switch
     {
         RouteId.Native => [ComponentIds.Renodx],
@@ -187,7 +193,12 @@ public static class RouteComponents
         RouteId.Renodx => [ComponentIds.RenodxSf],
         RouteId.Uplift => [ComponentIds.Uplift],
 
-        RouteId.OptiScaler => PlacesDlss(route, facts) ? [ComponentIds.OptiScaler, ComponentIds.Dlss] : [ComponentIds.OptiScaler],
+        RouteId.OptiScaler =>
+        [
+            ComponentIds.OptiScaler,
+            .. PlacesDlss(route, facts) ? [ComponentIds.Dlss] : Array.Empty<string>(),
+            .. read.OwnFrameGeneration is null ? Array.Empty<string>() : [ComponentIds.OwnFrameGeneration],
+        ],
         _ => read.SwapRemixRuntime ? [ComponentIds.RemixRuntime] : [],
     };
 

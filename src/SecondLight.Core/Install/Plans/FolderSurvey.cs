@@ -24,19 +24,6 @@ internal sealed record SurveyRequest(string GameFolder, string InstallFolder, Re
 /// </summary>
 internal sealed record FolderSurvey
 {
-    // The one list of the files a plan may look at: each a path below the executable's folder, and what is read of it. A
-    // route that needs another file's facts adds its row here; a name not listed is never read.
-    private static readonly (string Name, SurveyReads Reads)[] _looked =
-    [
-        .. PlanNames.ReShadeProxies.Select(name => (name, SurveyReads.Proxy)),
-        .. PlanNames.AllAddOns.Concat(PlanNames.OptiScalerCompanions).Select(name => (name, SurveyReads.None)),
-        (KnownFiles.Compiler, SurveyReads.Version),
-        .. SourceEngine.Folders.Select(folder => (SourceEngine.RendererIn(folder), SurveyReads.Architecture)),
-    ];
-
-    // The config files beside the executable whose bytes a plan edits.
-    private static readonly string[] _configs = [PlanNames.ReShadeIni, PlanNames.BridgeConfig, PlanNames.ReShadePreset, PlanNames.FeederConfig, PlanNames.HelperReShadeIni];
-
     /// <summary>The names looked at that are there, and what each is.</summary>
     public required IReadOnlyDictionary<string, SurveyedFile> Present { get; init; }
 
@@ -82,8 +69,14 @@ internal sealed record FolderSurvey
     /// <summary>What is at <paramref name="path"/>; null when nothing the survey looked at is there.</summary>
     public SurveyedFile? At(string path) => Present.GetValueOrDefault(path);
 
+    /// <summary>Whether a file that is not ours is at <paramref name="path"/> now: one the plan moves aside, unlike one an earlier install already did.</summary>
+    public bool Foreign(string path) => At(path) is { Ours: false };
+
+    /// <summary>Whether the survey read an OptiScaler under <paramref name="name"/> beside the executable: by the name its version resource gives.</summary>
+    public bool HoldsOptiScaler(string name) => At(Beside(name)) is { IsOptiScaler: true };
+
     /// <summary>The bytes of the config file at <paramref name="path"/>; null when there is none.</summary>
-    public ReadOnlyMemory<byte>? Content(string path) => Contents.TryGetValue(path, out ReadOnlyMemory<byte> bytes) ? bytes : null;
+    public ReadOnlyMemory<byte>? Content(string path) => Contents.TryGetValue(path, out ReadOnlyMemory<byte> bytes) ? bytes : default(ReadOnlyMemory<byte>?);
 
     /// <summary>Reads the folder.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
@@ -118,7 +111,7 @@ internal sealed record FolderSurvey
     private static async Task<Dictionary<string, SurveyedFile>> PresentAsync(InstallPaths paths, PriorInstall prior, string install, CancellationToken cancellationToken)
     {
         Dictionary<string, SurveyedFile> present = [with(StringComparer.OrdinalIgnoreCase)];
-        foreach ((string name, SurveyReads reads) in _looked)
+        foreach ((string name, SurveyReads reads) in SurveyedNames.Looked)
         {
             string relative = Join(install, name);
             string full = paths.Full(relative);
@@ -135,7 +128,7 @@ internal sealed record FolderSurvey
     private static async Task<Dictionary<string, ReadOnlyMemory<byte>>> ContentsAsync(InstallPaths paths, string install, CancellationToken cancellationToken)
     {
         Dictionary<string, ReadOnlyMemory<byte>> contents = [with(StringComparer.OrdinalIgnoreCase)];
-        foreach (string relative in _configs.Select(name => Join(install, name)))
+        foreach (string relative in SurveyedNames.Configs.Select(name => Join(install, name)))
         {
             if (File.Exists(paths.Full(relative)))
             {
@@ -173,4 +166,34 @@ internal sealed record FolderSurvey
         with(StringComparer.OrdinalIgnoreCase),
         .. prior.Entries.Select(entry => entry.Value.Entry).Where(entry => !movedAsideOnly || entry.State == EntryState.MovedAside).Select(entry => RecordPaths.Key(entry.Path)),
     ];
+}
+
+/// <summary>The names <see cref="FolderSurvey"/> looks at beside the executable, and the config files whose bytes it reads.</summary>
+internal static class SurveyedNames
+{
+    /// <summary>
+    /// The one list of the files a plan may look at: each a path below the executable's folder, and what is read of it. A
+    /// route that needs another file's facts adds its row here; a name not listed is never read. A name listed twice is read
+    /// once, for everything its rows ask.
+    /// </summary>
+    public static readonly (string Name, SurveyReads Reads)[] Looked = Merged(
+    [
+        .. PlanNames.ReShadeProxies.Select(name => (name, SurveyReads.Proxy)),
+        .. PlanNames.AllAddOns.Concat(PlanNames.OptiScalerCompanions).Select(name => (name, SurveyReads.None)),
+        (KnownFiles.Compiler, SurveyReads.Version),
+        .. SourceEngine.Folders.Select(folder => (SourceEngine.RendererIn(folder), SurveyReads.Architecture)),
+
+        // optiscaler: the names it may load as, each told apart as OptiScaler or not (the own frame generation files' DLL
+        // names are among them); the own files' other names, and what its releases before 0.9 left. uplift: a
+        // nvngx_dlssnr.dll beside the executable.
+        .. PlanNames.OptiScalerProxies.Select(name => (name, SurveyReads.Proxy)),
+        .. PlanNames.OwnFrameGenerationNames.Concat(PlanNames.OptiScalerLeftovers).Select(name => (name, SurveyReads.None)),
+        (KnownFiles.NeuralRendering, SurveyReads.None),
+    ]);
+
+    /// <summary>The config files beside the executable whose bytes a plan edits.</summary>
+    public static readonly string[] Configs = [PlanNames.ReShadeIni, PlanNames.BridgeConfig, PlanNames.ReShadePreset, PlanNames.FeederConfig, PlanNames.HelperReShadeIni, KnownFiles.OptiScalerIni];
+
+    private static (string Name, SurveyReads Reads)[] Merged(IEnumerable<(string Name, SurveyReads Reads)> rows) =>
+        [.. rows.GroupBy(row => row.Name, StringComparer.OrdinalIgnoreCase).Select(name => (name.Key, name.Aggregate(SurveyReads.None, (reads, row) => reads | row.Reads)))];
 }

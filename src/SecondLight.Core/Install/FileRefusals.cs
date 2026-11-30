@@ -10,28 +10,36 @@ internal static class FileRefusals
 {
     /// <summary>
     /// Why <paramref name="files"/> cannot be placed: OptiScaler loading under a name they need, the tool's copy
-    /// gone, or a file under one of their names that is neither on <paramref name="prior"/>'s record nor the same
-    /// bytes as the copy; null when they can.
+    /// gone or its DLL no 64-bit Windows binary, or a file under one of their names that is neither on
+    /// <paramref name="prior"/>'s record, nor an OptiScaler (which the install moves aside), nor the same bytes as the copy;
+    /// null when they can. OptiScaler is told by the survey's read of the name; without a survey, no file passes for one.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<string?> OwnFilesAsync(RefusalRequest request, RouteSettings read, OwnFrameGeneration files, PriorInstall prior, CancellationToken cancellationToken)
     {
         IReadOnlyList<string> names = files.FileNames();
-        if (read.OptiScalerLoadsAs is { } proxy && names.Contains(proxy.FileName(), StringComparer.OrdinalIgnoreCase))
+        if (read.OptiScalerLoadsAs?.FileName() is { } proxy && names.Contains(proxy, StringComparer.OrdinalIgnoreCase))
         {
-            return Texts.Format("RefusalOwnFilesName", proxy.FileName(), files.Label());
+            return Texts.Format("RefusalOwnFilesName", proxy, files.Label());
         }
 
-        string? store = request.OwnFrameGenerationStore is { } root ? Path.Join(root, files.StoreFolder()) : null;
-        if (store is null || !names.All(name => File.Exists(Path.Join(store, name))))
+        return request.OwnFrameGenerationStore is not { } store || !names.All(name => File.Exists(files.StoredAt(store, name)))
+            ? Texts.Format("RefusalOwnFilesGone", files.Label())
+            : await StoredAsync(request, files, names, store, prior, cancellationToken);
+    }
+
+    // The tool's copy in store: its DLL a 64-bit Windows binary, and every name it needs free of anything foreign.
+    private static async Task<string?> StoredAsync(RefusalRequest request, OwnFrameGeneration files, IReadOnlyList<string> names, string store, PriorInstall prior, CancellationToken cancellationToken)
+    {
+        if (await PeImage.BitnessOfAsync(files.StoredAt(store, names[0]), cancellationToken) != Bitness.Bits64)
         {
-            return Texts.Format("RefusalOwnFilesGone", files.Label());
+            return Texts.Format("RefusalOwnFilesNot64", names[0], files.Label());
         }
 
         foreach (string name in names)
         {
             string there = Path.Join(request.InstallFolder, name);
-            if (File.Exists(there) && prior.At(there) is null && !await HoldsCopyAsync(there, Path.Join(store, name), cancellationToken))
+            if (File.Exists(there) && prior.At(there) is null && request.Survey?.HoldsOptiScaler(name) != true && !await HoldsCopyAsync(there, files.StoredAt(store, name), cancellationToken))
             {
                 return Texts.Format("RefusalOwnFilesTaken", name, files.Label(), request.InstallFolder);
             }

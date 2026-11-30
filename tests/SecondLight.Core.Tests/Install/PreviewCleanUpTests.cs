@@ -1,3 +1,4 @@
+using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Install;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.TestBeds;
@@ -15,11 +16,21 @@ public sealed class PreviewCleanUpTests(TestContext testContext)
     [TestMethod]
     public async Task A_pattern_stands_for_the_previous_installs_files_it_names()
     {
-        using RefusalBed bed = PreviousShaderAndAddOn();
+        using RefusalBed bed = PreviousShaderAndAddOn(lumenite: true);
 
         InstallPreview preview = await bed.PreviewAsync(bed.Request(PreviewScenes.PatternPlan(bed)), Ct);
 
         Assert.AreEqual("old.addon64", string.Join(", ", preview.CleanedUp), "the previous lumenite file is the download's to replace");
+    }
+
+    [TestMethod]
+    public async Task A_pattern_stands_for_none_of_them_when_the_previous_install_did_not_place_its_component()
+    {
+        using RefusalBed bed = PreviousShaderAndAddOn(lumenite: false);
+
+        InstallPreview preview = await bed.PreviewAsync(bed.Request(PreviewScenes.PatternPlan(bed)), Ct);
+
+        Assert.AreEqual(OldShader + ", old.addon64", string.Join(", ", preview.CleanedUp), "another component's file below the folder is taken out");
     }
 
     [TestMethod]
@@ -32,11 +43,13 @@ public sealed class PreviewCleanUpTests(TestContext testContext)
         Assert.Contains("dxgi.dll", preview.CleanedUp);
     }
 
-    // A previous install's lumenite shader and add-on, both recorded.
-    private static RefusalBed PreviousShaderAndAddOn()
+    // A previous install's lumenite shader and add-on, both recorded; its record lists lumenite among its components when it
+    // placed lumenite's files.
+    private static RefusalBed PreviousShaderAndAddOn(bool lumenite)
     {
         RefusalBed bed = new(TreeFile.Bytes(OldShader, PreviewScenes.Ours), TreeFile.Bytes("old.addon64", PreviewScenes.Ours));
-        Recorded.Plant(bed.Tree.Root, Recorded.Install("", Recorded.Ours(OldShader, PlanBeds.Facts(PreviewScenes.Ours)), Recorded.Ours("old.addon64", PlanBeds.Facts(PreviewScenes.Ours))));
+        InstallRecord record = Recorded.Install("", Recorded.Ours(OldShader, PlanBeds.Facts(PreviewScenes.Ours)), Recorded.Ours("old.addon64", PlanBeds.Facts(PreviewScenes.Ours)));
+        Recorded.Plant(bed.Tree.Root, lumenite ? record with { Components = new Dictionary<string, string> { [ComponentIds.Lumenite] = "1.0" } } : record);
         return bed;
     }
 

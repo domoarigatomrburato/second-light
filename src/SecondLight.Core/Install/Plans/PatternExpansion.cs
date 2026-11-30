@@ -126,7 +126,7 @@ internal static class PatternExpansion
         return placed.Count > 0 ? placed : [pattern];
     }
 
-    // Each member below the pattern's member folder whose path from there matches, with that path.
+    // Each member below the pattern's member folder that the pattern places, with the path below its folder it goes to.
     private static IEnumerable<(PackageMember Member, string Relative)> Matched(PlacePattern pattern, IReadOnlyList<PackageMember> members)
     {
         string? root = pattern.MemberFolder.Length == 0 ? "" : FolderOf(pattern.MemberFolder, members);
@@ -134,8 +134,9 @@ internal static class PatternExpansion
             ? []
             : members
                 .Where(member => member.Path.Length > root.Length && member.Path.StartsWith(root, StringComparison.OrdinalIgnoreCase))
-                .Select(member => (member, member.Path[root.Length..]))
-                .Where(found => PlacePattern.Below(pattern.Pattern, found.Item2));
+                .Select(member => (Member: member, Placed: pattern.PlacedAs(member.Path[root.Length..])))
+                .Where(found => found.Placed is not null)
+                .Select(found => (found.Member, found.Placed!));
     }
 
     // The package's folder ending in the member folder nearest the root, with its trailing '/'; null when there is none.

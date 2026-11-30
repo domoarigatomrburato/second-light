@@ -55,6 +55,23 @@ internal static class FetchFixtures
         }
     }
 
+    /// <summary>GITC-Uplift v2.1.0's captured sums file, listing <paramref name="zip"/> under the release's name.</summary>
+    public static string UpliftSums(byte[] zip) =>
+        ReleaseFixtures.Fixture("gitc-uplift-v2.1.0-SHA256SUMS.txt")
+            .Replace("f10f4a6d5f6c1b41b19971172d5b69d26cad5ad70afa1e2c2d433097672d73e9", CacheFixtures.DigestOf(zip), StringComparison.Ordinal);
+
+    /// <summary>GITC-Uplift v2.1.0's zip as published: its add-ons and helper under <c>Addons/</c>, its shaders under <c>Shaders/</c>.</summary>
+    public static byte[] UpliftArchive() =>
+        Archive(
+            ArchiveFormat.Zip,
+            Text("Addons/GITC-Uplift/Put nvngx_dlssnr.dll here.txt"),
+            new("Addons/gitc-uplift-helper64.exe", Addon64),
+            new("Addons/gitc-uplift.addon32", Addon32),
+            new("Addons/gitc-uplift.addon64", Addon64),
+            Text("Shaders/Uplift.fx"),
+            Text("Shaders/UpliftMask.fx"),
+            Text("README.md"));
+
     /// <summary>The path of a fetched file, with '/' between folders.</summary>
     public static string PathOf(FetchedComponent fetched, string file) => fetched.Files[file].Replace('\\', '/');
 }

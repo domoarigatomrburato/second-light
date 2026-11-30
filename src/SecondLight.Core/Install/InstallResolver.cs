@@ -120,7 +120,7 @@ internal sealed partial class InstallResolver(ILogger logger)
             _ => throw new NotSupportedException($"no places for {step.GetType().Name}"),
         };
 
-        private IReadOnlyList<InstallAction> Pattern(PlacePattern pattern) => _files.Pattern(Named(pattern), _named);
+        private IReadOnlyList<InstallAction> Pattern(PlacePattern pattern) => _files.Pattern(pattern, Named(pattern), _named);
 
         // The step's full path, which the plan now names.
         private string Named(PlanStep step)

@@ -402,6 +402,9 @@ public static class SettingNames
     /// </summary>
     public static string StoreFolder(this OwnFrameGeneration files) => Kebab(files);
 
+    /// <summary>Where the tool keeps its copy of <paramref name="files"/>' file <paramref name="name"/>, under <paramref name="store"/>.</summary>
+    public static string StoredAt(this OwnFrameGeneration files, string store, string name) => Path.Join(store, files.StoreFolder(), name);
+
     /// <summary>The project's name, as the person reads it.</summary>
     public static string Label(this OwnFrameGeneration files) => files == OwnFrameGeneration.Enabler ? "DLSS Enabler" : "dlssg_for_sm86";
 

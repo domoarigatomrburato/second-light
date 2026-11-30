@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.Mirror;
@@ -23,6 +24,9 @@ internal sealed class GatherBed : IDisposable
 {
     /// <summary>The tag of the pinned RTX 40 <c>nvngx_dlssnr.dll</c> build, whose pin lists sm 89 and 120.</summary>
     public const string RtxFortyTag = "dlssnr-310.8.0-RTX40";
+
+    /// <summary>The tag of the default OptiScaler build's newest release, as <see cref="GatherBedReleases.OptiScaler"/> serves it.</summary>
+    public const string OptiScalerTag = "v0.2.0-dlssnr";
 
     /// <summary>The setup reshade-home.html links.</summary>
     public const string Setup = "https://reshade.me/downloads/ReShade_Setup_6.8.0_Addon.exe";
@@ -79,9 +83,10 @@ internal sealed class GatherBed : IDisposable
 
     /// <summary>
     /// Native on <paramref name="facts"/> (an RTX 5070 game shipping ray reconstruction by default), the person's own add-on,
-    /// ray reconstruction swapped, <paramref name="settings"/> on top.
+    /// ray reconstruction swapped, <paramref name="settings"/> on top; the person's own frame generation files kept in
+    /// <paramref name="ownFrameGenerationStore"/>.
     /// </summary>
-    public Task<GatheredFiles> GatherAsync(Func<RouteSettings, RouteSettings>? settings = null, RouteId route = RouteId.Native, RouteFacts? facts = null)
+    public Task<GatheredFiles> GatherAsync(Func<RouteSettings, RouteSettings>? settings = null, RouteId route = RouteId.Native, RouteFacts? facts = null, string? ownFrameGenerationStore = null)
     {
         RouteSettings chosen = RouteSettings.Default with { RenodxFile = OwnAddon, RayReconstructionLabel = "310.9.16" };
         if (!_nvidiaAnswered)
@@ -91,7 +96,8 @@ internal sealed class GatherBed : IDisposable
         }
 
         PlanGather gather = new(Components.Run, Components.Files, NullLogger.Instance);
-        return gather.GatherAsync(new(route, facts ?? GatherFiles.Rtx50Game, (settings ?? (read => read))(chosen)), null, Components.Cancellation);
+        GatherRequest request = new(route, facts ?? GatherFiles.Rtx50Game, (settings ?? (read => read))(chosen)) { OwnFrameGenerationStore = ownFrameGenerationStore };
+        return gather.GatherAsync(request, null, Components.Cancellation);
     }
 
     /// <summary>The download entries in the cache named <paramref name="file"/>, unpacked folders left out.</summary>
@@ -119,6 +125,35 @@ internal static class GatherBedReleases
     /// <summary>REFramework's nightly is <c>nightly-01</c>, its <c>REFramework.zip</c> holding <c>dinput8.dll</c>.</summary>
     public static GatherBed Reframework(this GatherBed bed) =>
         bed.Latest(ComponentRepositories.Reframework, "nightly-01", ("REFramework.zip", GatherFiles.Zip((KnownFiles.Dinput8, GatherFiles.Dll("REFramework")))));
+
+    /// <summary>
+    /// The default OptiScaler build's newest release is <see cref="GatherBed.OptiScalerTag"/>, its package holding the DLL, the
+    /// settings file the tests' packages ship (<see cref="CachedComponents.OptiScalerIniText"/>) and the first of the two FSR
+    /// libraries.
+    /// </summary>
+    public static GatherBed OptiScaler(this GatherBed bed) =>
+        bed.Latest(
+            OptiScalerBuild.Default.Repository.ToString(),
+            GatherBed.OptiScalerTag,
+            ("OptiScaler-DLSSNR-v0.2.0.zip",
+             GatherFiles.Zip(
+                 (KnownFiles.OptiScalerDll, GatherFiles.Dll("OptiScaler")),
+                 (KnownFiles.OptiScalerIni, Encoding.UTF8.GetBytes(CachedComponents.OptiScalerIniText)),
+                 (OptiScalerIni.FrameGenerationLibraries[0], GatherFiles.Dll("loader")))));
+
+    /// <summary>GITC-Uplift's captured list, its v2.1.0 zip as published and the sums file listing it.</summary>
+    public static GatherBed Uplift(this GatherBed bed)
+    {
+        byte[] zip = FetchFixtures.UpliftArchive();
+        _ = bed.Components.Fixture(ComponentsBed.ApiList(ComponentRepositories.Uplift, ListedComponents.UpliftReleases), "gitc-uplift-releases.json");
+        _ = bed.Components.Server.AnswerBytes(ComponentsBed.Download(ComponentRepositories.Uplift, "v2.1.0", "GITC-Uplift-2.1.0.zip"), zip);
+        _ = bed.Components.Server.Answer(ComponentsBed.Download(ComponentRepositories.Uplift, "v2.1.0", "SHA256SUMS.txt"), System.Net.HttpStatusCode.OK, FetchFixtures.UpliftSums(zip));
+        return bed;
+    }
+
+    /// <summary>The optiscaler route gathered with dlssg_for_sm86 chosen, the tool's copy of the files kept in <paramref name="store"/>.</summary>
+    public static Task<GatheredFiles> GatherSm86Async(this GatherBed bed, string store) =>
+        bed.GatherAsync(read => read with { OwnFrameGeneration = OwnFrameGeneration.Sm86 }, RouteId.OptiScaler, ownFrameGenerationStore: store);
 
     /// <summary><paramref name="repository"/>'s newest release is <paramref name="tag"/>, each of its assets served as its data.</summary>
     public static GatherBed Latest(this GatherBed bed, string repository, string tag, params (string Name, byte[] Data)[] assets)
@@ -170,6 +205,10 @@ internal static class GatherFiles
 
     /// <summary>A <c>nvngx_dlssnr.dll</c> whose fatbin carries code for <paramref name="architectures"/>.</summary>
     public static byte[] Dlssnr(params int[] architectures) => [.. Dll("dlssnr"), .. FatbinTests.FatbinBytes(24, architectures)];
+
+    /// <summary>The tool's copy of dlssg_for_sm86's files: <c>version.dll</c> holding <paramref name="dll"/>, and its <c>dlssg_sm86.ini</c>.</summary>
+    public static GameTree OwnStore(byte[] dll) =>
+        GameTree.Of(TreeFile.Bytes(@"sm86\version.dll", dll), TreeFile.Text(@"sm86\dlssg_sm86.ini", "[dlssg]\r\n"));
 
     public static byte[] Zip(params (string Name, byte[] Data)[] members) =>
         FetchFixtures.Archive(ArchiveFormat.Zip, [.. members.Select(member => new TestMember(member.Name, member.Data))]);

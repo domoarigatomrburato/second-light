@@ -43,12 +43,18 @@ internal sealed partial class ListedComponents(GitHubReleases releases)
     /// <summary>GITC-Uplift's helper.</summary>
     internal const string UpliftHelper = "gitc-uplift-helper64.exe";
 
+    /// <summary>GITC-Uplift's shader.</summary>
+    internal const string UpliftShader = "Uplift.fx";
+
+    /// <summary>GITC-Uplift's mask shader.</summary>
+    internal const string UpliftMaskShader = "UpliftMask.fx";
+
     private const string MfgPrefix = "universal-rtx-40-mfg-unlock";
 
     private static readonly string[] _remixRuntimeFiles = [KnownFiles.D3d9, KnownFiles.RemixNgx];
 
     private static readonly ExpectedFile[] _upliftLayout =
-        [.. new[] { UpliftAddon64, UpliftAddon32, UpliftHelper, "Uplift.fx", "UpliftMask.fx" }.Select(name => new ExpectedFile(name))];
+        [.. new[] { UpliftAddon64, UpliftAddon32, UpliftHelper, UpliftShader, UpliftMaskShader }.Select(name => new ExpectedFile(name))];
 
     /// <summary>The files an RTX40MFG-Unlock release carries, by name.</summary>
     internal static readonly IReadOnlyList<string> MfgFiles = ["RTX40MFGCore.dll", "RTX40MFG.asi", "RTX40MFG-UI.addon64"];

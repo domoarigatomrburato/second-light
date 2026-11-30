@@ -16,7 +16,7 @@ internal static class CleanUpSteps
     {
         FolderSurvey survey = draft.Survey;
         List<string> aside = [.. OtherReShades(survey), .. PlanNames.PurgedOn(draft.Request.Route).Select(survey.Beside)];
-        if (proxy is not null && survey.At(survey.Beside(proxy)) is { Content: ProxyContent.OptiScaler })
+        if (proxy is not null && survey.HoldsOptiScaler(proxy))
         {
             draft.Notes.Add(Texts.Format("PlanNoteOptiScalerMoved", proxy));
             aside.AddRange(PlanNames.OptiScalerCompanions.Select(survey.Beside));
@@ -25,9 +25,9 @@ internal static class CleanUpSteps
         return Aside(survey, aside);
     }
 
-    /// <summary>Each of <paramref name="paths"/> a plan moves aside (<see cref="FolderSurvey.KeptAside"/>), backed up.</summary>
+    /// <summary>Each of <paramref name="paths"/> the plan moves aside (<see cref="FolderSurvey.KeptAside"/>), backed up, once: a name two lists hold moves once.</summary>
     internal static IEnumerable<PlanStep> Aside(FolderSurvey survey, IEnumerable<string> paths) =>
-        paths.Where(survey.KeptAside).Select(path => new MoveAside(path, BackupKind.Backup));
+        paths.Distinct(StringComparer.OrdinalIgnoreCase).Where(survey.KeptAside).Select(path => new MoveAside(path, BackupKind.Backup));
 
     // ReShade under any of its names, or a name a previous install kept aside: the one ReShade loads as, and DXVK's, are
     // placed over, which backs up what is there, so the plan drops their moves.

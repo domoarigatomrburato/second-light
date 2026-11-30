@@ -18,6 +18,9 @@ internal sealed class BuildFetch(MirrorCatalog mirror, ComponentFiles files, Gat
 
     public GatheredFiles Gathered => gathered;
 
+    /// <summary>Where downloads report.</summary>
+    public IProgress<DownloadProgress>? Progress => progress;
+
     /// <summary>The build lists, read once per gather.</summary>
     public Task<BuildCatalog> CatalogAsync() => _catalog ??= mirror.GetAsync(cancellation);
 

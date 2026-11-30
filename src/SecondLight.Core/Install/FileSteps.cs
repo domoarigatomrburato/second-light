@@ -44,9 +44,9 @@ internal sealed class FileSteps(InstallPaths paths, PriorInstall prior, BackupDe
     /// The folders a pattern's files need, and the pattern. The previous install's files it stands for join
     /// <paramref name="named"/>: they are the download's to replace, never set aside.
     /// </summary>
-    public IReadOnlyList<InstallAction> Pattern(string full, HashSet<string> named)
+    public IReadOnlyList<InstallAction> Pattern(PlacePattern pattern, string full, HashSet<string> named)
     {
-        named.UnionWith(prior.Entries.Select(entry => entry.Key).Where(previous => PlacePattern.Matches(full, previous)));
+        named.UnionWith(prior.Entries.Select(entry => entry.Key).Where(previous => pattern.Covers(full, previous, prior.Components)));
         return [.. FoldersOf(Path.GetDirectoryName(full)!), new WritePattern(paths.Relative(full))];
     }
 

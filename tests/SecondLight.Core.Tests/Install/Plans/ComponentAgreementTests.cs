@@ -15,7 +15,7 @@ namespace SecondLight.Core.Tests.Install.Plans;
 [TestClass]
 public sealed class ComponentAgreementTests(TestContext testContext)
 {
-    private static readonly RouteId[] _written = [RouteId.Native, RouteId.Upstream, RouteId.Bridge, RouteId.Renodx, RouteId.Feeder, RouteId.Standalone];
+    private static readonly RouteId[] _written = [RouteId.Native, RouteId.Upstream, RouteId.Bridge, RouteId.Renodx, RouteId.Feeder, RouteId.Standalone, RouteId.OptiScaler, RouteId.Uplift];
 
     private CancellationToken Ct => testContext.CancellationToken;
 
@@ -41,6 +41,8 @@ public sealed class ComponentAgreementTests(TestContext testContext)
     [DataRow("its own frame generation beside, swapped")]
     [DataRow("VORT chosen")]
     [DataRow("the feeder's own motion vectors chosen")]
+    [DataRow("FSR, no DLSS")]
+    [DataRow("own frame generation files")]
     public async Task Every_component_gathered_is_placed_and_nothing_else(string shape)
     {
         foreach (RouteId route in _written)
@@ -56,8 +58,8 @@ public sealed class ComponentAgreementTests(TestContext testContext)
     {
         using PlanBed bed = AgreementShapes.Of(shape);
         RecordingFiles files = new(bed.Files);
-        _ = await bed.PlanAsync(Ct, files, route);
-        return (Joined(RouteComponents.For(route, bed.Facts, bed.Settings)), Joined(files.Asked));
+        string[] patterns = (await bed.PlanAsync(Ct, files, route)).PatternComponents();
+        return (Joined(RouteComponents.For(route, bed.Facts, bed.Settings)), Joined(files.Asked.Union(patterns)));
     }
 
     private static string Joined(IEnumerable<string> ids) => string.Join(", ", ids.Order(StringComparer.Ordinal));
@@ -111,6 +113,8 @@ internal static class AgreementShapes
         ["its own frame generation beside, swapped"] = () => new PlanBed(PlanFolders.GameDlssg) { Settings = RouteSettings.Default with { KeepGameDlss = false } },
         ["VORT chosen"] = () => new PlanBed { Settings = RouteSettings.Default with { MotionProvider = MotionProvider.Vort } },
         ["the feeder's own motion vectors chosen"] = () => new PlanBed { Settings = RouteSettings.Default with { MotionProvider = MotionProvider.BuiltIn } },
+        ["FSR, no DLSS"] = () => new PlanBed(TreeFile.Bytes("ffx_fsr2_api_x64.dll", GameFolders.Dll("the game's FSR"))),
+        ["own frame generation files"] = () => new PlanBed { Settings = RouteSettings.Default with { OwnFrameGeneration = OwnFrameGeneration.Sm86Winmm } },
     };
 
     /// <summary>A new bed of the game named <paramref name="shape"/>.</summary>

@@ -29,6 +29,9 @@ public static class ComponentIds
     public const string Mfg = "mfg";
     public const string AsiLoader = "asi_loader";
     public const string RemixRuntime = "remix_runtime";
+
+    /// <summary>The person's own frame generation files: no catalog row, since the tool never downloads them (routes.md, "Frame generation").</summary>
+    public const string OwnFrameGeneration = "own_fg";
 }
 
 /// <summary>How a component's files prove they are the publisher's, as one of net's verification kinds.</summary>

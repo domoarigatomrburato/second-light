@@ -54,6 +54,9 @@ internal sealed record SurveyedFile(bool Ours, ProxyContent? Content)
     /// <summary>Its file version, where its row reads it; null otherwise, or when it carries none.</summary>
     public string? Version { get; init; }
 
+    /// <summary>Whether it is an OptiScaler, by the name its version resource gives.</summary>
+    public bool IsOptiScaler => Content == ProxyContent.OptiScaler;
+
     /// <summary>The file at <paramref name="full"/>: ours or not by <paramref name="prior"/>, and each fact <paramref name="reads"/> asks for, read once.</summary>
     /// <exception cref="IOException">The file could not be read.</exception>
     /// <exception cref="UnauthorizedAccessException">The file could not be opened.</exception>
