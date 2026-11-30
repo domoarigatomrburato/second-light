@@ -175,6 +175,16 @@ specified.
   - [x] g. route plans: the ReShade base, native, upstream, bridge, renodx,
         DXVK, REFramework, the "route not offered" refusal;
   - [ ] h. route plans: feeder, standalone, uplift, optiscaler, remix, MFG;
+        in four parts, h1 first, then h2, h3 and h4 side by side:
+    - [ ] h1. what the h routes share: the survey's per-file facts below
+          the executable, the plan and the gather agreeing on components,
+          pattern steps expanded after the gather with the gathered
+          refusals and a second free-space check, the config-edit step and
+          its undo;
+    - [ ] h2. feeder and standalone;
+    - [ ] h3. optiscaler (with the person's own frame-generation files)
+          and uplift;
+    - [ ] h4. remix and RTX 40 multi-frame generation;
   - [ ] j. the staleness check, the end-to-end tests (preview equals
         install, byte-for-byte survival, crash-point replay), one
         cross-cutting `/simplify`.

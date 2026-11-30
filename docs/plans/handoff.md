@@ -57,6 +57,14 @@ spec needs it.
 
 ## Next: M4 sub-task h, then j
 
+**In flight when this was written (2026-11-30):** h1 was running from its
+brief, `docs/plans/briefs/m4-h1.md`, with nothing of it committed. If the
+branch `claude/brave-pasteur-d8vhqr` or `main` holds no commit named
+"M4h1", start h1 again from that brief. h is split into h1 → h2 ∥ h3 ∥ h4
+(`rewrite.md`); h2–h4's briefs are written after h1, from its report's "For
+h2–h4" section. Each sub-task: brief → implementer → `/simplify` →
+`/code-review` high → `gate fix` → commit → push, then fast-forward `main`.
+
 Plan and order in `rewrite.md` (a → b1∥b2 → c → d → e∥f∥i → k → g → h → j).
 **g is done** (g1: the plan infrastructure, the ReShade base, native; g2:
 upstream, bridge, renodx, DXVK, REFramework, the "route not offered"
@@ -221,7 +229,8 @@ For g and h:
   milestone run one narrow cross-cutting `/simplify` (reuse and altitude)
   over the whole milestone. M3 was reviewed once over about 15k lines and
   needed two `/simplify` rounds plus a third after the namespace split.
-- One brief per sub-task in the scratchpad: context and spec sections to
+- One brief per sub-task in `docs/plans/briefs/` (`m4-h1.md` is the
+  model; the scratchpad does not outlive a session): context and spec sections to
   read, settled design, tests first, the stop sentence, checks
   (`dotnet test --project ...` while iterating, `dotnet run gate.cs -- fix`
   once at the end), report with the tree fingerprint. Review each diff,
