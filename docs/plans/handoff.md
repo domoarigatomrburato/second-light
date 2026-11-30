@@ -1,7 +1,7 @@
 # Handoff: Second Light during M4
 
 Written 2026-11-27 at the end of the session that planned M4 and did its
-sub-task a, updated after sub-tasks e, f, i and h1. Start the next session
+sub-task a, updated after sub-tasks e, f, i and h. Start the next session
 from this file.
 
 ## State
@@ -12,8 +12,8 @@ from this file.
 - The Python reference is tag `python-reference`; check it out read-only
   beside the repository as `second-light-reference` when a spec needs it.
 - M0–M3 ticked in `docs/plans/rewrite.md`; M4 planned there as sub-tasks
-  a–j, with **a, b1, b2, c, d, e, f, i, k, g and h1 done**. Gate green: 2904
-  tests, 98.05% line coverage, floor 98 in `coverage-floor.txt`.
+  a–j, with **all but j done**. Gate green: 3093 tests, 98.18% line
+  coverage, floor 98 in `coverage-floor.txt`.
 - **The tool is now Second Light** (renamed from Invidia Claritatis on
   2026-11-29; Decisions in `rewrite.md`); every name the tool gives is
   `second-light`, in the specs and in the code, and the projects and
@@ -43,19 +43,78 @@ the floor). Parallel sub-tasks run in hand-made worktrees beside the clone
 (`git worktree add -b m4/<x> ../second-light-<x> main`). Windows checks stay on
 Ale's machines.
 
-## Next: M4 sub-task h, then j
+## Next: M4 sub-task j
 
-**h1 is done** (commit "M4h1"). Next, side by side, each in its own worktree
-from `main`: h2 (feeder, standalone), h3 (optiscaler with the person's own
-frame-generation files, uplift), h4 (remix, RTX 40 multi-frame generation),
-from their briefs `docs/plans/briefs/m4-h2.md`, `m4-h3.md`, `m4-h4.md`. They
-add rows to the same tables (survey rows, `PlanNames`, `PatternComponents`,
-the gather's ids, `GatheredRefusals.For`, `RoutePlans.For`, `Strings.resx`):
-merge their branches one after the other, each rebased on the last. Each
-sub-task: brief → implementer → `/simplify` → `/code-review` high →
-`gate fix` → commit → push, then fast-forward `main`. Then j.
+**h is done** (commits "M4h1" to "M4h4"): every route plans, gathers and
+installs on the bed, and no route is "not written yet" any more. Next is j,
+from a brief still to write (`docs/plans/briefs/m4-j.md`, `m4-h1.md` the
+model): the staleness check, the end-to-end tests (preview equals install,
+byte-for-byte survival, crash-point replay), then one cross-cutting
+`/simplify` over the whole of M4 with the items listed under "For j" below.
 
 Plan and order in `rewrite.md` (a → b1∥b2 → c → d → e∥f∥i → k → g → h → j).
+
+Where h2–h4 put things (`src/SecondLight.Core/Install/Plans/` unless named):
+
+- **Routes:** `FeederRoute`, `FeederConfigs` (ReShade.ini keys, the preset),
+  `FeederCfg` (`dlss5-feed.cfg`), `StandaloneRoute`, `ShaderSteps`,
+  `OtherReShadeIni`; `OptiScalerRoute`, `OptiScalerIni` (with
+  `OptiScalerIniUnset`), `OptiScalerGather`, `UpliftRoute`; `RemixRoute`,
+  `RemixRuntimeSwap`, `MultiFrameGeneration` (`LoaderFacts`, `LoaderName`),
+  `KeysOrOwnFile`. `RoutePlans.For` runs `Own`/`Routed` (one case per route),
+  then the MFG group, then the graphics preference.
+- **Runtimes elsewhere than beside the executable:**
+  `RoutePlans.RuntimeFolder` (one switch: the feeder's split layout
+  `host64`, uplift `GITC-Uplift`) and `PlanDraft.Runtime(name)`;
+  `PlanDraft.Splits` for the feeder's split layout.
+- **Shared helpers:** `PlaceFile.Generated(path, class, bytes)`;
+  `CleanUpSteps.Aside` (repeats dropped); `PlanFiles.Holds` (`bool?`, null in
+  the preview: the boundary shader, OptiScaler's FSR libraries and shipped
+  ini); `KeyValueText.SetChosen` (a choice put back writes the default) and
+  `IsCommaDecimal`; `ReShadeIni.SearchPaths` appends ours after the person's;
+  `ReleaseGather.OptionalAsync` for extras the install carries on without.
+- **Patterns:** `PlacePattern.Excluded` and `Renamed` (OptiScaler's DLL under
+  the proxy name); before its download a pattern covers earlier files only
+  when the previous record lists its component.
+- **The survey:** its rows live in `SurveyedNames` (a path listed twice gets
+  its reads OR-ed); `SurveyRequest.Executable` and `RemixRuntime` are
+  required (M7 states them), `OtherInstallFolders` empty until M7;
+  `SurveyReads.RemixFlavour`; `FolderSurvey.HoldsOptiScaler`, `Foreign`,
+  `NamedPreset`, `Loader`, `RemixFolder`.
+- **The record:** a new plan step `LeaveEntry` releases a file to its owner
+  (on disk, off the record); the header records only components whose bytes
+  the plan places or keeps. `GatheredRefusals.OverSurvey` beside `For`.
+
+Open points from h2–h4:
+
+- **Spec gaps** (routes.md, remix.md): in the feeder's split layout `host64\`
+  always gets `nvngx_dlss.dll` and the build dial shows ("keep the game's
+  own" protects only the file beside the executable); a ReShade.ini naming
+  another preset: that preset is edited when below the install folder, else
+  ours is named with a note; `host_window` put back as 0 (neither spec nor
+  reference names a default); a missing or unreadable `.trex\d3d9.dll` is
+  refused whatever the swap (remix.md's table reads unreadable as "none").
+- **M7 wiring:** `SurveyRequest.Executable`, `RemixRuntime`,
+  `OtherInstallFolders` (feeder only), `GatherRequest.OwnFrameGenerationStore`,
+  `RouteFolderFacts.FrameGenerationBesideExecutable`; derive
+  `RouteFacts.LoaderNameFree` from `MultiFrameGeneration.LoaderName(...)
+  .CanGoIn`. The route list's reliability ignores the Remix swap; only the
+  install's warning and note follow it.
+- **To check:** the fallbacks `OptiScalerIniUnset` writes when the package's
+  ini lacks a key (`auto`, `0`, `false`) against a real `OptiScaler.ini`; the
+  HDR minimum stays a warning (GpuFacts has no display HDR state).
+- **Known, left:** feeder → standalone leaves an empty `host64\` (uninstall
+  removes it); a new `dlss5-feed.cfg` is LF, new `.ini` files CRLF; the
+  OptiScaler preview shows a pattern line (no kept-download row: the cache
+  name cannot tell builds apart); `ComponentAgreementTests` cannot cover a
+  gathered component left unplaced (MFG skipped, loader reused, no swap).
+  `typos --write-changes` turns "VORTs" into "FORTs": never write the plural.
+- **For j's cross-cutting `/simplify`:** the survey hashes a
+  `nvngx_dlssnr.dll` beside the executable and reads `OtherInstallFolders` on
+  every route (a per-route survey or a lazy `Ours`); a `SurveyReads.Content`
+  flag in place of the separate config list; the two `*BesideExecutable`
+  bools as one set; the hash and fork reads of a swapped Remix runtime in one
+  pass.
 
 Where h1 put things (`src/SecondLight.Core/Install/`):
 
@@ -203,27 +262,16 @@ Where things are:
   start, and must give `InstallRefusals.Shared` the same places as the
   transaction.
 
-For g and h:
+Still open, and rules every plan keeps:
 
-- **Patterns:** wire `GatheredRefusals` and expand `PlacePattern` steps into
-  real files after the gather; the free-space check runs again then.
-- **Refusals still to write:** a proxy name already taken (e's
-  `ContentMarks` recognises ReShade, DXVK and REFramework by content); a
-  route not offered for the game; the feeder's HDR minimum.
-- **OptiScaler:** its first free proxy name must avoid the game's own
-  frame-generation names.
-- **Settings:** the bridge's ofa settings; `OverlayKey` is per game in the
-  code, global in app.md: settle one.
-- **h** owns the config-edit step (`rtx.conf` and the like): its undo slot is
-  `IOutsideChanges.UndoConfigEditsAsync`, a no-op today.
 - **j:** `ResolvedInstall.Steps()` does not predict the release steps at
   commit; the crash-point replay must account for them.
 - The preview's held-layer-file refusal reuses `RefusalLocked`, whose
   "often the game's launcher" hint is off for a layer DLL.
-- **g/h:** a plan names every previous entry it keeps with `KeepEntry`;
-  anything it forgets is removed at commit.
-- **g/h:** a `ComponentRelease` for an id with several catalog rows (`dlss`,
-  `dlssd`, `dlssg`, `optiscaler`) must carry its row: `ComponentLayout` and
+- A plan names every previous entry it keeps with `KeepEntry` (or hands it
+  to its owner with `LeaveEntry`); anything it forgets is removed at commit.
+- A `ComponentRelease` for an id with several catalog rows (`dlss`, `dlssd`,
+  `dlssg`, `optiscaler`) must carry its row: `ComponentLayout` and
   `ReleaseAssets` look rows up by id, and `ComponentCatalog.Of(id)` refuses
   such ids.
 
