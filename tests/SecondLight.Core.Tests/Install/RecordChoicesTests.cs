@@ -58,6 +58,8 @@ public sealed class RecordChoicesTests(TestContext testContext)
     [DataRow("modelResolution", "20", DisplayName = "a model resolution below 25")]
     [DataRow("modelResolution", "72", DisplayName = "a model resolution off the steps of 5")]
     [DataRow("overlayKey", "256", DisplayName = "an overlay key no Windows key has")]
+    [DataRow("ofaGrid", "4", DisplayName = "an optical-flow grid as the bridge's number")]
+    [DataRow("ofaPerf", "\"glacial\"", DisplayName = "an optical-flow level the bridge does not have")]
     public async Task A_setting_of_the_wrong_shape_makes_the_record_unreadable(string key, string json)
     {
         using RecordBed bed = new();

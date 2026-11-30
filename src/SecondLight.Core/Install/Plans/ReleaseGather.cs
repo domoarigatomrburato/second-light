@@ -21,7 +21,7 @@ internal sealed class ReleaseGather(ComponentRun run, BuildFetch fetch, Cancella
             // An optional file the release lacks is not there.
             if (fetched.Files.TryGetValue(file.Path, out string? path))
             {
-                await fetch.AddAsync(id, file.Path, path);
+                await fetch.AddAsync(id, file.Name, path);
             }
         }
 

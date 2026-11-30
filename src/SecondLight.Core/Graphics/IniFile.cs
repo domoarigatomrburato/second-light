@@ -45,18 +45,28 @@ internal static class IniFile
     /// <summary>A text file's bytes as text: UTF-16 with or without a BOM (a NUL early on gives it away), UTF-8 with a BOM, else Latin-1.</summary>
     public static string Decode(byte[] bytes)
     {
+        (Encoding encoding, int mark) = EncodingOf(bytes);
+        return encoding.GetString(bytes, mark, bytes.Length - mark);
+    }
+
+    /// <summary>
+    /// The encoding <see cref="Decode"/> reads <paramref name="bytes"/> in, and the length of their byte-order mark. Latin-1 maps
+    /// each byte to one character, so text read in it, UTF-8 without a mark included, is written back byte for byte.
+    /// </summary>
+    public static (Encoding Encoding, int Mark) EncodingOf(byte[] bytes)
+    {
+        ArgumentNullException.ThrowIfNull(bytes);
         if (bytes is [0xFE, 0xFF, ..])
         {
-            return Encoding.BigEndianUnicode.GetString(bytes, 2, bytes.Length - 2);
+            return (Encoding.BigEndianUnicode, 2);
         }
 
         if (bytes is [0xFF, 0xFE, ..] || bytes.AsSpan(0, Math.Min(bytes.Length, NulProbe)).Contains((byte)0))
         {
-            int start = bytes is [0xFF, 0xFE, ..] ? 2 : 0;
-            return Encoding.Unicode.GetString(bytes, start, bytes.Length - start);
+            return (Encoding.Unicode, bytes is [0xFF, 0xFE, ..] ? 2 : 0);
         }
 
-        return bytes is [0xEF, 0xBB, 0xBF, ..] ? Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3) : Encoding.Latin1.GetString(bytes);
+        return bytes is [0xEF, 0xBB, 0xBF, ..] ? (Encoding.UTF8, 3) : (Encoding.Latin1, 0);
     }
 
     private static string Value(string raw)

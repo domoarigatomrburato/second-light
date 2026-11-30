@@ -17,14 +17,14 @@ internal static class InstallWarnings
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<IReadOnlyList<string>> ForAsync(RefusalRequest request, PriorInstall prior, CancellationToken cancellationToken)
     {
-        List<string> warnings = [.. OfRoute(request.Route), .. Launcher(request.Game), .. OtherHooks(request.InstallFolder, prior)];
+        List<string> warnings = [.. OfRoute(request.Option), .. Launcher(request.Game), .. OtherHooks(request.InstallFolder, prior)];
         AntiCheatFinding antiCheat = await AntiCheat.DetectAsync(request.InstallFolder, request.GameFolder, cancellationToken);
         if (antiCheat.Verdict != AntiCheatVerdict.None)
         {
             warnings.Add(antiCheat.Explain());
         }
 
-        if (request.Facts.IsReEngine && request.Route.Route != RouteId.Remix)
+        if (RouteComponents.UsesReframework(request.Route, request.Facts))
         {
             warnings.Add(ReEngine.Warning);
         }
@@ -37,9 +37,14 @@ internal static class InstallWarnings
         return warnings;
     }
 
-    // What the driver means for the route, and its reliability when it is not stable.
-    private static IEnumerable<string> OfRoute(RouteOption route)
+    // What the driver means for the route, and its reliability when it is not stable; nothing for a route not offered, which is refused.
+    private static IEnumerable<string> OfRoute(RouteOption? route)
     {
+        if (route is null)
+        {
+            yield break;
+        }
+
         foreach (RouteMessage warning in route.Warnings)
         {
             yield return warning.Text();

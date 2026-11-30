@@ -941,12 +941,71 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="PlanStepRenodx" xml:space="preserve">
     <value>Placing the renodx-dlss5 add-on</value>
   </data>
+  <data name="PlanStepDxvk" xml:space="preserve">
+    <value>Placing DXVK</value>
+  </data>
+  <data name="PlanStepReframework" xml:space="preserve">
+    <value>Placing REFramework</value>
+  </data>
+  <data name="PlanStepUpstream" xml:space="preserve">
+    <value>Placing the neural-upstream add-on</value>
+  </data>
+  <data name="PlanStepBridge" xml:space="preserve">
+    <value>Placing the bridge and renodx-dlss5 add-ons</value>
+  </data>
+  <data name="PlanStepBridgeConfig" xml:space="preserve">
+    <value>Writing dlss5-bridge.cfg</value>
+  </data>
+  <data name="PlanStepRenodxSf" xml:space="preserve">
+    <value>Placing ShortFuse's renodx-dlss add-on</value>
+  </data>
   <data name="PlanStepPreference" xml:space="preserve">
     <value>Setting Windows' graphics preference</value>
   </data>
   <!-- What a route plan says in the report. {0} and {1} are as named. -->
   <data name="PlanNoteOptiScalerMoved" xml:space="preserve">
     <value>an OptiScaler installed by hand as {0} was backed up and moved aside with its settings: two injectors cannot share the name</value>
+  </data>
+  <data name="PlanNoteUpstreamCadence" xml:space="preserve">
+    <value>neural-upstream is set up from its 'NR Pre-Upscale' tab in the ReShade overlay; with DLSS frame generation on, set its cadence to Quality (every frame) or expect stutter</value>
+  </data>
+  <data name="PlanNoteUpstreamDarker" xml:space="preserve">
+    <value>if the picture only gets darker, the game exposes no exposure buffer: use the native route</value>
+  </data>
+  <data name="PlanNoteDxvkBorderless" xml:space="preserve">
+    <value>the game runs on Vulkan through DXVK: use a borderless window, not exclusive fullscreen</value>
+  </data>
+  <!-- {0} is the game's executable. -->
+  <data name="PlanNoteHookStageSet" xml:space="preserve">
+    <value>{0} closes itself when neural rendering is hooked at start, so it starts with the hook off (DirectNeuralRenderingHookStage=0 in ReShade.ini): start the game, open the ReShade overlay and switch neural rendering on there</value>
+  </data>
+  <data name="PlanNoteHookStageKept" xml:space="preserve">
+    <value>DirectNeuralRenderingHookStage is already set in ReShade.ini and was left as it is; set it to 0 if {0} closes itself at start</value>
+  </data>
+  <!-- {0} is the value written to dlss5-bridge.cfg. -->
+  <data name="PlanNoteBridgeSynth" xml:space="preserve">
+    <value>dlss5-bridge.cfg: synth=1, synth_after={0}, the substitute contract on, since the game has no DLSS of its own</value>
+  </data>
+  <data name="PlanNoteBridgeOfaGridOff" xml:space="preserve">
+    <value>dlss5-bridge.cfg: ofa_grid=0, optical flow off (no motion vectors)</value>
+  </data>
+  <data name="PlanNoteBridgeOfaGridFinest" xml:space="preserve">
+    <value>dlss5-bridge.cfg: ofa_grid=1, the finest grid, the most expensive</value>
+  </data>
+  <data name="PlanNoteBridgeOfaGridBalanced" xml:space="preserve">
+    <value>dlss5-bridge.cfg: ofa_grid=2, the default, balanced</value>
+  </data>
+  <data name="PlanNoteBridgeOfaGridCoarse" xml:space="preserve">
+    <value>dlss5-bridge.cfg: ofa_grid=4, a coarser grid, the cheapest</value>
+  </data>
+  <data name="PlanNoteBridgeOfaPerfFast" xml:space="preserve">
+    <value>dlss5-bridge.cfg: ofa_perf=20, fast, the default</value>
+  </data>
+  <data name="PlanNoteBridgeOfaPerfMedium" xml:space="preserve">
+    <value>dlss5-bridge.cfg: ofa_perf=10, medium</value>
+  </data>
+  <data name="PlanNoteBridgeOfaPerfSlow" xml:space="preserve">
+    <value>dlss5-bridge.cfg: ofa_perf=5, slow, the best quality and the most expensive</value>
   </data>
   <data name="PlanVersionUnknown" xml:space="preserve">
     <value>unknown</value>
@@ -1061,6 +1120,13 @@ Almost always this means the game (or its launcher) is running and holding the f
     <value>GITC-Uplift needs ReShade {1} or newer on Vulkan and OpenGL games, and the newest this PC can get is {0}. Try again later, or choose another route.</value>
   </data>
   <!-- A ReShade route's proxy name taken by something that is not ReShade. {0} is the file, {1} what it was recognised as. -->
+  <!-- {0} is the route's name; {1} the dropdown's notes on why it cannot work. -->
+  <data name="RefusalRouteNotOffered" xml:space="preserve">
+    <value>The {0} route is not offered for this game, so it cannot be chosen. Choose one of the routes the game's page lists, then install again.</value>
+  </data>
+  <data name="RefusalRouteNotUsable" xml:space="preserve">
+    <value>The {0} route cannot work for this game: {1}. Choose another of the routes the game's page lists, then install again.</value>
+  </data>
   <data name="RefusalProxyTaken" xml:space="preserve">
     <value>{0} already exists but is not ReShade (DXVK, Special K or another injector?). Remove it first, or choose another name under 'ReShade loads as', then install again.</value>
   </data>

@@ -32,6 +32,15 @@ internal static class BaseSteps
     }
 
     /// <summary>
+    /// library.md, "RE Engine": REFramework's <c>dinput8.dll</c> beside the executable of an RE Engine game, on every route but
+    /// remix, placed before ReShade. One there that is not ours is backed up by the placing: the record decides, never the content.
+    /// </summary>
+    public static IEnumerable<PlanStep> Reframework(PlanDraft draft) =>
+        RouteComponents.UsesReframework(draft.Request.Route, draft.Request.Facts)
+            ? [draft.Place(draft.Survey.Beside(KnownFiles.Dinput8), ComponentIds.Reframework, KnownFiles.Dinput8)]
+            : [];
+
+    /// <summary>
     /// <c>nvngx_dlss.dll</c> beside the executable, over the game's own (backed up), unless the route places none or the game's
     /// own beside it is kept; when the game's own are not kept, every copy it ships deeper (Unreal's plugins) is swapped too.
     /// </summary>

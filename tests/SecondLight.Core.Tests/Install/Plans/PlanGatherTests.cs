@@ -1,6 +1,5 @@
 using SecondLight.Core.Components;
 using SecondLight.Core.Install.Plans;
-using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Tests.Install.Plans;
 
@@ -14,7 +13,7 @@ public sealed class PlanGatherTests(TestContext testContext)
 
         GatheredFiles files = await bed.GatherAsync();
 
-        Assert.AreEqual("dlss=310.9.16, dlssd=310.9.16, dlssnr=310.9.16-nvidia, renodx=own file, reshade=6.8.0", Versions(files));
+        Assert.AreEqual("dlss=310.9.16, dlssd=310.9.16, dlssnr=310.9.16-nvidia, renodx=own file, reshade=6.8.0", GatherBedRuns.Versions(files));
         CollectionAssert.AreEqual(GatherFiles.Dlssnr(120), await File.ReadAllBytesAsync(GatherBedRuns.PathOf(files, "dlssnr", "nvngx_dlssnr.dll"), testContext.CancellationToken));
         CollectionAssert.AreEqual("{}"u8.ToArray(), files.Content("reshade", "ReShade64.json").ToArray());
         Assert.AreEqual(bed.OwnAddon, GatherBedRuns.PathOf(files, "renodx", "renodx-dlss5.addon64"));
@@ -97,17 +96,4 @@ public sealed class PlanGatherTests(TestContext testContext)
         Assert.AreEqual(1, bed.Components.Server.RequestsTo(GatherFiles.NvidiaRaw("nvngx_dlss.dll")));
         Assert.AreEqual(0, bed.Downloads("nvngx_dlss.dll"));
     }
-
-    [TestMethod]
-    public async Task A_route_whose_gather_is_not_written_yet_is_refused_before_anything_is_asked()
-    {
-        using GatherBed bed = new(testContext);
-
-        NotSupportedException refused = await Assert.ThrowsExactlyAsync<NotSupportedException>(() => bed.GatherAsync(route: RouteId.Upstream));
-
-        Assert.Contains("'upstream'", refused.Message);
-        Assert.IsEmpty(bed.Components.Server.Requests);
-    }
-
-    private static string Versions(GatheredFiles files) => string.Join(", ", files.Versions.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}={pair.Value}"));
 }

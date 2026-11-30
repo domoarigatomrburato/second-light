@@ -30,46 +30,61 @@ internal sealed record PlanRequest(
 /// <summary>
 /// The <see cref="InstallPlan"/> of a route, as a function of the request, the folder as surveyed and the files source: the
 /// one plan the preview prints and the transaction runs (routes.md, "What each route installs"). Groups come in a fixed
-/// order: what is taken out of the way, the compiler, ReShade, its settings, the runtimes, the route's own files, the
-/// graphics preference.
+/// order: what is taken out of the way, the compiler, DXVK, REFramework, ReShade, its settings, the runtimes, the route's own
+/// files, the route's own settings file, the graphics preference.
 /// </summary>
 internal static class RoutePlans
 {
     /// <summary>The plan of <paramref name="request"/>'s route over the folder <paramref name="survey"/> read, placing <paramref name="files"/>' bytes.</summary>
-    /// <exception cref="NotSupportedException">The route's plan is not written yet, or the game goes through DXVK (sub-task g2).</exception>
+    /// <exception cref="NotSupportedException">The route's plan is not written yet (sub-task h).</exception>
     public static InstallPlan For(PlanRequest request, FolderSurvey survey, PlanFiles files)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(survey);
         ArgumentNullException.ThrowIfNull(files);
         RouteSettings read = ShownSettings.Reset(request.Route, request.Facts, request.Settings);
-        if (RouteComponents.UsesDxvk(request.Route, request.Facts, read.Dxvk))
-        {
-            throw new NotSupportedException($"the {request.Route.Id()} plan through DXVK is not written yet");
-        }
-
         PlanDraft draft = new(request, read, survey, files);
         if (RouteComponents.IsReShadeRoute(request.Route))
         {
-            ReShadeBase.Add(draft);
+            ReShadeBase.Add(draft, request.Route == RouteId.Renodx ? ShortFuseRoute.Ini(draft) : null);
         }
 
-        switch (request.Route)
-        {
-            case RouteId.Native:
-                draft.Group("PlanStepRenodx", Native(draft));
-                break;
-            default:
-                throw new NotSupportedException($"the {request.Route.Id()} plan is not written yet");
-        }
-
+        Own(draft);
         draft.Group("PlanStepPreference", Preference(request, read));
         return draft.Plan();
     }
 
-    // routes.md, the native row: Krish's add-on beside the executable, or the person's own file in its place.
-    private static IEnumerable<PlanStep> Native(PlanDraft draft) =>
-        [draft.Place(draft.Survey.Beside(KnownFiles.RenodxAddon), ComponentIds.Renodx, KnownFiles.RenodxAddon)];
+    // The route's own files, then its own settings file.
+    private static void Own(PlanDraft draft)
+    {
+        switch (draft.Request.Route)
+        {
+            case RouteId.Native:
+                draft.Group("PlanStepRenodx", [Renodx(draft)]);
+                break;
+            case RouteId.Upstream:
+                draft.Group("PlanStepUpstream", AddOns(draft, ComponentIds.Upstream));
+                draft.Notes.AddRange([Texts.Text("PlanNoteUpstreamCadence"), Texts.Text("PlanNoteUpstreamDarker")]);
+                break;
+            case RouteId.Bridge:
+                draft.Group("PlanStepBridge", [.. AddOns(draft, ComponentIds.Bridge), Renodx(draft)]);
+                draft.Group("PlanStepBridgeConfig", [BridgeConfig.Of(draft)]);
+                break;
+            case RouteId.Renodx:
+                draft.Group("PlanStepRenodxSf", AddOns(draft, ComponentIds.RenodxSf));
+                break;
+            default:
+                throw new NotSupportedException($"the {draft.Request.Route.Id()} plan is not written yet");
+        }
+    }
+
+    // routes.md, the native and bridge rows: Krish's add-on beside the executable, or the person's own file in its place.
+    private static PlaceFile Renodx(PlanDraft draft) => draft.Place(draft.Survey.Beside(KnownFiles.RenodxAddon), ComponentIds.Renodx, KnownFiles.RenodxAddon);
+
+    // The route's own add-ons beside the executable, named as the purge table names them, so placing and purging agree; the
+    // gather keeps each under that name.
+    private static IEnumerable<PlanStep> AddOns(PlanDraft draft, string id) =>
+        PlanNames.AddOnsOf(draft.Request.Route).Select(name => draft.Place(draft.Survey.Beside(name), id, name));
 
     private static IReadOnlyList<PlanStep> Preference(PlanRequest request, RouteSettings read) =>
         request.Facts.Gpu is { } gpu ? GraphicsPreferenceSteps.Of(gpu, read.UseNvidiaCard, request.Executable) : [];
@@ -127,6 +142,10 @@ internal sealed class PlanDraft(PlanRequest request, RouteSettings read, FolderS
         return versions;
     }
 
+    /// <summary>
+    /// The plan, each path named once: a path a step places is not also moved aside, since placing backs up whatever is there
+    /// that is not ours (DXVK's names, a ReShade under the name ReShade now loads as).
+    /// </summary>
     public InstallPlan Plan() => new(
         request.GameFolder,
         request.InstallFolder,
@@ -139,5 +158,12 @@ internal sealed class PlanDraft(PlanRequest request, RouteSettings read, FolderS
             [.. files.Notes, .. Notes],
             [.. files.Warnings, .. Warnings],
             [.. files.Skipped, .. Skipped]),
-        _groups);
+        Placing());
+
+    // The groups with every move aside of a path the plan places taken out, and a group left empty dropped.
+    private List<PlanGroup> Placing()
+    {
+        HashSet<string> placed = [with(StringComparer.OrdinalIgnoreCase), .. _groups.SelectMany(group => group.Steps).OfType<PlaceFile>().Select(step => step.Path)];
+        return [.. _groups.Select(group => group with { Steps = [.. group.Steps.Where(step => step is not MoveAside || !placed.Contains(step.Path))] }).Where(group => group.Steps.Count > 0)];
+    }
 }

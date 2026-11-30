@@ -1,5 +1,6 @@
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.GitHub;
+using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
 
 namespace SecondLight.Core.Components.Sources;
@@ -15,10 +16,14 @@ internal sealed class ReleaseComponents(GitHubReleases releases)
     /// <summary>The upstream add-on's name, which is load-bearing: the NGX hook only serves a module whose path holds <c>nvngx.dll</c>.</summary>
     public const string UpstreamAsset = "nvngx.dll.addon64";
 
-    private static readonly ExpectedFile[] _dxvkLayout =
-        [.. new[] { "x64", "x32" }.SelectMany(folder => KnownFiles.DxvkProxies.Select(name => new ExpectedFile($"{folder}/{name}")))];
+    /// <summary>DXVK's archive as the tool takes it: each of its DLLs under the folder of each architecture.</summary>
+    public static IReadOnlyList<ExpectedFile> DxvkLayout { get; } =
+        [.. new[] { Bitness.Bits64, Bitness.Bits32 }.SelectMany(bitness => KnownFiles.DxvkProxies.Select(name => new ExpectedFile(DxvkFile(bitness, name))))];
 
-    /// <summary>The first <c>.addon64</c> of the newest release.</summary>
+    /// <summary>The path of DXVK's <paramref name="name"/> for <paramref name="bitness"/> in its archive (<c>x64/d3d11.dll</c>).</summary>
+    public static string DxvkFile(Bitness bitness, string name) => (bitness == Bitness.Bits32 ? "x32/" : "x64/") + name;
+
+    /// <summary>The first <c>.addon64</c> of the newest release, placed as <see cref="KnownFiles.BridgeAddon"/>.</summary>
     public async Task<ComponentRelease> BridgeAsync(CancellationToken cancellationToken)
     {
         ReleaseAnswer latest = await ReleaseAssets.LatestAsync(releases, ComponentIds.Bridge, cancellationToken);
@@ -27,7 +32,7 @@ internal sealed class ReleaseComponents(GitHubReleases releases)
             latest.Release,
             asset => asset.Name.EndsWith(".addon64", StringComparison.OrdinalIgnoreCase),
             ".addon64");
-        return ReleaseAssets.Of(ComponentIds.Bridge, latest, [addon], [new(addon.Name)]);
+        return ReleaseAssets.Of(ComponentIds.Bridge, latest, [addon], [new(addon.Name) { PlacedAs = KnownFiles.BridgeAddon }]);
     }
 
     public Task<ComponentRelease> UpstreamAsync(CancellationToken cancellationToken) =>
@@ -44,7 +49,7 @@ internal sealed class ReleaseComponents(GitHubReleases releases)
                 && asset.Name.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase)
                 && !asset.Name.Contains("native", StringComparison.OrdinalIgnoreCase),
             "dxvk-<version>.tar.gz");
-        return ReleaseAssets.Of(ComponentIds.Dxvk, latest, [archive], _dxvkLayout);
+        return ReleaseAssets.Of(ComponentIds.Dxvk, latest, [archive], DxvkLayout);
     }
 
     /// <summary>The nightly repository's <c>REFramework.zip</c>, holding its one <c>dinput8.dll</c>.</summary>

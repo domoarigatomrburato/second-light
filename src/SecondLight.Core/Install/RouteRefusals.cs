@@ -15,8 +15,9 @@ internal static class RouteRefusals
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<IReadOnlyList<InstallBlocker>> CheckAsync(RefusalRequest request, PriorInstall prior, CancellationToken cancellationToken)
     {
-        RouteSettings read = ShownSettings.Reset(request.Route.Route, request.Facts, request.Settings);
-        List<InstallBlocker> found = [.. Game(request), .. await RemixAsync(request, read, cancellationToken), .. Card(request, read)];
+        RouteSettings read = ShownSettings.Reset(request.Route, request.Facts, request.Settings);
+        InstallBlocker? game = Game(request);
+        List<InstallBlocker> found = [.. game is null ? Offered(request) : [game], .. await RemixAsync(request, read, cancellationToken), .. Card(request, read)];
         if (read.MotionProvider == MotionProvider.QuantMotion)
         {
             found.Add(new(BlockerKind.MotionProvider, Texts.Text("RouteProviderQuantMotion")));
@@ -32,7 +33,7 @@ internal static class RouteRefusals
             found.Add(new(BlockerKind.LocalAddOn, local));
         }
 
-        if (request.Survey is { } survey && FileRefusals.ProxyTaken(request.Route.Route, request.Facts, read, survey) is { } taken)
+        if (request.Survey is { } survey && FileRefusals.ProxyTaken(request.Route, request.Facts, read, survey) is { } taken)
         {
             found.Add(new(BlockerKind.ProxyTaken, taken));
         }
@@ -41,15 +42,22 @@ internal static class RouteRefusals
     }
 
     // The game as read: the library's own verdict first, then an API no route can be installed for.
-    private static IEnumerable<InstallBlocker> Game(RefusalRequest request)
+    private static InstallBlocker? Game(RefusalRequest request) =>
+        request.Game.Unsupported is { } unsupported ? new(BlockerKind.Game, Texts.Format("RefusalGame", unsupported))
+        : request.Facts.Api is GraphicsApi.Unknown or GraphicsApi.Dxgi ? new(BlockerKind.Api, Texts.Text("RefusalApi"))
+        : null;
+
+    // routes.md, "What the person can override": only a route on the game's dropdown can be chosen, and only while it can work.
+    // Asked only of a game the routes can serve: one they cannot has an empty dropdown and its own refusal.
+    private static IEnumerable<InstallBlocker> Offered(RefusalRequest request)
     {
-        if (request.Game.Unsupported is { } unsupported)
+        if (request.Option is not { } option)
         {
-            yield return new(BlockerKind.Game, Texts.Format("RefusalGame", unsupported));
+            yield return new(BlockerKind.RouteNotOffered, Texts.Format("RefusalRouteNotOffered", request.Route.Name()));
         }
-        else if (request.Facts.Api is GraphicsApi.Unknown or GraphicsApi.Dxgi)
+        else if (!option.Usable)
         {
-            yield return new(BlockerKind.Api, Texts.Text("RefusalApi"));
+            yield return new(BlockerKind.RouteNotOffered, Texts.Format("RefusalRouteNotUsable", request.Route.Name(), string.Join("; ", option.Notes.Select(note => note.Text()))));
         }
     }
 
@@ -57,7 +65,7 @@ internal static class RouteRefusals
     private static async Task<IEnumerable<InstallBlocker>> RemixAsync(RefusalRequest request, RouteSettings read, CancellationToken cancellationToken)
     {
         string? trex = request.Facts.Runtimes.RemixRuntime;
-        bool remix = request.Route.Route == RouteId.Remix;
+        bool remix = request.Route == RouteId.Remix;
         if (trex is not null && !remix)
         {
             return [new(BlockerKind.RemixOnly, Texts.Text("RefusalRemixOnly"))];
@@ -97,7 +105,7 @@ internal static class RouteRefusals
             yield return new(BlockerKind.Card, Texts.Format("RefusalCard", refusal.Explain()));
         }
 
-        if (request.Route.Route == RouteId.OptiScaler && read.OptiScaler.CardRefusal(request.Facts.Gpu?.Card) is { } card)
+        if (request.Route == RouteId.OptiScaler && read.OptiScaler.CardRefusal(request.Facts.Gpu?.Card) is { } card)
         {
             yield return new(BlockerKind.OptiScalerBuild, card);
         }

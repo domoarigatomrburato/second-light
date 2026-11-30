@@ -101,9 +101,9 @@ public sealed class ShownSettingsTests
     }
 
     [TestMethod]
-    public void The_dlss5_add_ons_build_shows_where_the_route_loads_it() =>
+    public void The_dlss5_add_ons_build_shows_where_the_route_loads_it_and_not_on_renodx_which_takes_ShortFuses_newest() =>
         Assert.AreEqual(
-            "Native, Bridge, Feeder, Renodx",
+            "Native, Bridge, Feeder",
             string.Join(", ", Enum.GetValues<RouteId>().Where(route => Shown(route, Game()).Contains(RouteSetting.RenodxBuild))));
 
     [TestMethod]

@@ -11,10 +11,10 @@ internal static class ReShadeIni
 
     /// <summary>
     /// routes.md: add-on loading; <c>renodx-dlss5</c>'s own switch only when absent (a deliberate off survives), and only on the
-    /// routes that load that add-on besides renodx; the overlay key; every other line as the person left it. ShortFuse's
-    /// renodx add-on keeps its own section, which its route writes.
+    /// routes that load that add-on besides renodx; the route's own keys, which <paramref name="own"/> sets; the overlay key;
+    /// every other line as the person left it.
     /// </summary>
-    public static PlaceFile Of(PlanDraft draft)
+    public static PlaceFile Of(PlanDraft draft, Action<IniText>? own)
     {
         IniText ini = IniText.Parse(draft.Survey.Content(draft.Survey.Beside(PlanNames.ReShadeIni))).Set(AddonSection, "AddonPath", @".\");
         if (RouteComponents.LoadsRenodx(draft.Request.Route) && draft.Request.Route != RouteId.Renodx)
@@ -22,6 +22,7 @@ internal static class ReShadeIni
             _ = ini.SetIfAbsent(AddonSwitchSection, "NeuralUplift", "1");
         }
 
+        own?.Invoke(ini);
         if (draft.Read.OverlayKey is { } key)
         {
             _ = ini.Set(InputSection, "KeyOverlay", FormattableString.Invariant($"{key},0,0,0"));

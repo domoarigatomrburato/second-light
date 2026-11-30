@@ -36,13 +36,14 @@ internal sealed class PlanGather(ComponentRun run, ComponentFiles files, ILogger
     {
         [ComponentIds.ReShade] = gathers => gathers.Releases.ReShadeAsync(),
         [ComponentIds.Renodx] = gathers => gathers.Mirror.RenodxAsync(),
+        [ComponentIds.RenodxSf] = gathers => gathers.Mirror.ShortFuseAsync(),
         [ComponentIds.Dlssnr] = gathers => gathers.Mirror.DlssnrAsync(),
         [ComponentIds.Dlss] = gathers => gathers.Runtimes.DlssAsync(),
         [ComponentIds.Dlssd] = gathers => gathers.Runtimes.RayReconstructionAsync(),
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
-    // The ids gathered as their sources resolve them that the routes written so far need: none yet; g2 and h add theirs.
-    private static readonly FrozenSet<string> _generic = [];
+    // The ids gathered as their sources resolve them that the routes written so far need; h adds its own.
+    private static readonly FrozenSet<string> _generic = [ComponentIds.Upstream, ComponentIds.Bridge, ComponentIds.Dxvk, ComponentIds.Reframework];
 
     /// <summary>Gathers what <paramref name="request"/>'s route installs.</summary>
     /// <exception cref="NotSupportedException">The route needs a component this gather does not fetch yet; nothing was asked.</exception>

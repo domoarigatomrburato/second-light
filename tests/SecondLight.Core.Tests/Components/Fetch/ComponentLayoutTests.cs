@@ -10,9 +10,6 @@ namespace SecondLight.Core.Tests.Components.Fetch;
 [TestClass]
 public sealed class ComponentLayoutTests(TestContext testContext)
 {
-    private static readonly string[] _folders = ["x64", "x32"];
-    private static readonly string[] _dxvkDlls = ["dxgi.dll", "d3d11.dll", "d3d9.dll", "d3d8.dll", "d3d10core.dll"];
-
     [TestMethod]
     public async Task An_mfg_zip_of_another_shape_is_refused_naming_what_is_missing()
     {
@@ -31,7 +28,7 @@ public sealed class ComponentLayoutTests(TestContext testContext)
     public async Task Dxvk_files_are_found_by_their_folder_in_the_tar_gz()
     {
         using ComponentsBed bed = new(testContext);
-        ComponentRelease release = FetchFixtures.Served(bed, ComponentIds.Dxvk, "dxvk-3.2.tar.gz", DxvkArchive(), "x64/d3d11.dll", "x32/d3d11.dll");
+        ComponentRelease release = FetchFixtures.Served(bed, ComponentIds.Dxvk, "dxvk-3.2.tar.gz", FetchFixtures.DxvkArchive("3.2", _ => FetchFixtures.Addon64), "x64/d3d11.dll", "x32/d3d11.dll");
 
         FetchedComponent fetched = await bed.Files.FetchAsync(release, null, bed.Cancellation);
 
@@ -67,11 +64,6 @@ public sealed class ComponentLayoutTests(TestContext testContext)
 
     private static byte[] MfgWithoutAsi() =>
         FetchFixtures.Archive(ArchiveFormat.Zip, new("RTX40MFGCore.dll", FetchFixtures.Addon64), new("RTX40MFG-UI.addon64", FetchFixtures.Addon64), FetchFixtures.Text("README.md"));
-
-    private static byte[] DxvkArchive() =>
-        FetchFixtures.Archive(
-            ArchiveFormat.TarGz,
-            [.. _folders.SelectMany(folder => _dxvkDlls.Select(name => new TestMember($"dxvk-3.2/{folder}/{name}", FetchFixtures.Addon64)))]);
 
     // The add-on and its shader published loose, without the boundary shader later releases carry.
     private static ComponentRelease LooseStandalone(ComponentsBed bed)

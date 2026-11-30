@@ -59,7 +59,7 @@ public sealed class InstallWarningTests(TestContext testContext)
         using RefusalBed bed = new();
         RouteOption uplift = new(RouteId.Uplift, true, [], RouteReliability.Experimental, [new RouteMessage("RouteDriverTryStandalone", [])]);
 
-        InstallCheck check = await bed.CheckAsync(bed.Request(RouteId.Uplift) with { Route = uplift }, Ct);
+        InstallCheck check = await bed.CheckAsync(bed.Request(RouteId.Uplift) with { Offer = RefusalGames.Offer(uplift) }, Ct);
 
         Assert.HasCount(2, check.Warnings);
         Assert.StartsWith("gitc-uplift is experimental on this game", check.Warnings[1]);
@@ -70,7 +70,7 @@ public sealed class InstallWarningTests(TestContext testContext)
     {
         using RefusalBed bed = new();
 
-        InstallCheck check = await bed.CheckAsync(bed.Request(RouteId.Bridge) with { Route = RefusalGames.Option(RouteId.Bridge, RouteReliability.Beta) }, Ct);
+        InstallCheck check = await bed.CheckAsync(bed.Request(RouteId.Bridge) with { Offer = RefusalGames.Offer(RouteId.Bridge, RouteReliability.Beta) }, Ct);
 
         Assert.StartsWith("bridge is beta on this game", check.Warnings.Single());
     }

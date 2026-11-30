@@ -21,8 +21,8 @@ public sealed class IniTextTests
     [TestMethod]
     public void Set_if_absent_keeps_a_deliberate_value()
     {
-        Assert.AreEqual("[S]\nk=0\n", Edit("[S]\nk=0\n", ini => ini.SetIfAbsent("s", "K", "1")));
-        Assert.AreEqual("[S]\n; k=2\nk = 0\n", Edit("[S]\n; k=2\nk = 0\n", ini => ini.SetIfAbsent("S", "k", "1")));
+        Assert.AreEqual("[S]\nk=0\n", Edit("[S]\nk=0\n", ini => ini.SetIfAbsent("s", "K", "1") ? ini : ini));
+        Assert.AreEqual("[S]\n; k=2\nk = 0\n", Edit("[S]\n; k=2\nk = 0\n", ini => ini.SetIfAbsent("S", "k", "1") ? ini : ini));
     }
 
     [TestMethod]
@@ -34,7 +34,10 @@ public sealed class IniTextTests
         byte[] edited = [0xEF, 0xBB, 0xBF, .. "[A]\r\nx=1\r\nk=v\r\n"u8];
 
         CollectionAssert.AreEqual(edited, IniText.Parse(bom).Set("A", "k", "v").ToBytes());
-        CollectionAssert.AreEqual(latin1, IniText.Parse(latin1).SetIfAbsent("A", "name", "x").ToBytes());
+        var kept = IniText.Parse(latin1);
+
+        Assert.IsFalse(kept.SetIfAbsent("A", "name", "x"));
+        CollectionAssert.AreEqual(latin1, kept.ToBytes());
     }
 
     [TestMethod]

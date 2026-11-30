@@ -53,7 +53,14 @@ public sealed record ComponentDownload(string FileName, Uri Url, Verification Ve
 /// with <c>/</c> between folders and case ignored.
 /// </param>
 /// <param name="Optional">A file some releases carry and others do not (<c>StandaloneBoundary.fx</c>).</param>
-public sealed record ExpectedFile(string Path, bool Optional = false);
+public sealed record ExpectedFile(string Path, bool Optional = false)
+{
+    /// <summary>The name the file is placed as when its release names it otherwise (the bridge's add-on); null for <see cref="Path"/>'s own name.</summary>
+    public string? PlacedAs { get; init; }
+
+    /// <summary>The name the file is known by once gathered: <see cref="PlacedAs"/>, else <see cref="Path"/>.</summary>
+    public string Name => PlacedAs ?? Path;
+}
 
 /// <summary>Why a component could not be resolved or fetched.</summary>
 public enum ComponentFailure

@@ -1,3 +1,4 @@
+using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Routes;
@@ -31,6 +32,15 @@ internal static class PlanFolders
         return await bed.RefusedAsync(cancellationToken);
     }
 
+    /// <summary>The game's own <c>nvngx_dlss.dll</c>, beside the executable.</summary>
+    public static TreeFile GameDlss => TreeFile.Bytes("nvngx_dlss.dll", GameFolders.Dll("the game's dlss"));
+
+    /// <summary>The person's own <c>dinput8.dll</c>, REFramework or not.</summary>
+    public static TreeFile OwnDinput8 => TreeFile.Bytes("dinput8.dll", GameFolders.Dll("the person's own REFramework"));
+
+    /// <summary>A ReShade under <c>dxgi.dll</c> and <c>d3d9.dll</c>, and the person's own <c>dinput8.dll</c>: names DXVK, ReShade and REFramework take.</summary>
+    public static TreeFile[] Taken => [TreeFile.Bytes("dxgi.dll", Markers.ReShadeDll), TreeFile.Bytes("d3d9.dll", Markers.ReShadeDll), OwnDinput8];
+
     // A folder every base rule acts on: a second ReShade, a feeder add-on, an older compiler, the person's ReShade.ini, the game's DLSS.
     public static TreeFile[] Busy =>
     [
@@ -38,7 +48,7 @@ internal static class PlanFolders
         TreeFile.Bytes("dlss5-feed.addon64", GameFolders.Dll("the feeder")),
         TreeFile.Bytes("d3dcompiler_47.dll", PlanRuns.Compiler("10.0.17763.1")),
         TreeFile.Text("ReShade.ini", "[GENERAL]\r\nEffectSearchPaths=.\\my-shaders\r\n"),
-        TreeFile.Bytes("nvngx_dlss.dll", GameFolders.Dll("the game's dlss")),
+        GameDlss,
         TreeFile.Bytes("nvngx_dlssd.dll", GameFolders.Dll("the game's dlssd")),
     ];
 }
@@ -51,7 +61,7 @@ public sealed class PlanPreviewTests(TestContext testContext)
     [TestMethod]
     public async Task The_preview_of_a_Vulkan_game_lists_the_layer_without_its_bytes()
     {
-        using PlanBed bed = new() { Facts = RouteFactsBeds.Game(Core.Graphics.GraphicsApi.Vulkan, executable: "Game.exe") };
+        using PlanBed bed = new() { Facts = RouteFactsBeds.Game(GraphicsApi.Vulkan, executable: "Game.exe") };
         bed.WithLayerFolder();
 
         InstallPlan preview = await bed.PlanAsync(Ct, PreviewFiles.Instance);
@@ -80,6 +90,28 @@ public sealed class PlanPreviewTests(TestContext testContext)
         Assert.IsTrue(preview.NeedsGathering);
         Assert.IsFalse(gathered.NeedsGathering);
         Assert.AreEqual(await bed.PreviewedAsync(gathered, Ct), await bed.PreviewedAsync(preview, Ct));
+    }
+
+    [TestMethod]
+    [DataRow(RouteId.Upstream, GraphicsApi.DX12)]
+    [DataRow(RouteId.Bridge, GraphicsApi.DX12)]
+    [DataRow(RouteId.Renodx, GraphicsApi.DX12)]
+    [DataRow(RouteId.Native, GraphicsApi.DX9)]
+    [DataRow(RouteId.Bridge, GraphicsApi.DX11)]
+    public async Task The_preview_of_each_route_reads_the_same_plan_and_writes_nothing(RouteId route, GraphicsApi api)
+    {
+        using PlanBed bed = PlanFolders.BusyBed().ReEngine().Drawing(api).ThroughDxvk();
+        bed.WithLayerFolder();
+        TreeSnapshot before = bed.Bed.Snapshot();
+
+        InstallPlan gathered = await bed.PlanAsync(Ct, route: route);
+        InstallPlan preview = await bed.PlanAsync(Ct, PreviewFiles.Instance, route);
+
+        Assert.AreEqual(gathered.Lines(), preview.Lines());
+        Assert.AreEqual(gathered.Notes(), preview.Notes());
+        Assert.AreEqual(await bed.PreviewedAsync(gathered, Ct), await bed.PreviewedAsync(preview, Ct));
+        Assert.AreEqual("", await bed.RefusedAsync(preview, Ct));
+        before.AssertSame(bed.Bed.Snapshot());
     }
 
     [TestMethod]

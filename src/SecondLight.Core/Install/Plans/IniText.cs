@@ -77,7 +77,20 @@ internal sealed class IniText
     }
 
     /// <summary>Sets <paramref name="key"/> only when the section does not have it: a value the person chose stays.</summary>
-    public IniText SetIfAbsent(string section, string key, string value) => Find(section, key) is null ? Add(section, key, value) : this;
+    /// <returns>Whether the key was absent and is now set.</returns>
+    public bool SetIfAbsent(string section, string key, string value)
+    {
+        if (Find(section, key) is not null)
+        {
+            return false;
+        }
+
+        _ = Add(section, key, value);
+        return true;
+    }
+
+    /// <summary>The value of <paramref name="key"/> in <paramref name="section"/>, trimmed; null when the section does not have it.</summary>
+    public string? Value(string section, string key) => Find(section, key) is { } at ? _lines[at].Text[(_lines[at].Text.IndexOf('=', StringComparison.Ordinal) + 1)..].Trim() : null;
 
     /// <summary>The file's bytes, in its own encoding, with its mark when it had one.</summary>
     public byte[] ToBytes() => [.. _mark, .. _encoding.GetBytes(string.Concat(_lines.Select(line => line.Text + line.Ending)))];

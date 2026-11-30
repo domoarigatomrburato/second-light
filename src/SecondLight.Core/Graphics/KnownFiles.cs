@@ -92,6 +92,12 @@ internal static class KnownFiles
     /// <summary>Krish's <c>renodx-dlss5</c> add-on.</summary>
     public const string RenodxAddon = "renodx-dlss5.addon64";
 
+    /// <summary>ShortFuse's <c>renodx-dlss</c> add-on, the renodx route's.</summary>
+    public const string ShortFuseAddon = "renodx-dlss.addon64";
+
+    /// <summary>The bridge's add-on, placed under this name whatever its release calls it.</summary>
+    public const string BridgeAddon = "dlss5-bridge.addon64";
+
     /// <summary>The older bridge add-on, which loads beside a new one.</summary>
     public const string OldBridgeAddon = "dlss5-dx11-bridge.addon64";
 
@@ -161,9 +167,9 @@ internal static class KnownFiles
     public static readonly FrozenSet<string> OurAddons = Set(
         "dlss5-feed.addon64",
         "dlss5-feed.addon32",
-        "dlss5-bridge.addon64",
+        BridgeAddon,
         RenodxAddon,
-        "renodx-dlss.addon64",
+        ShortFuseAddon,
         "nvngx.dll.addon64",
         "standalone-dlssnr.addon64",
         "rtx40mfg-ui.addon64",

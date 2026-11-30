@@ -60,8 +60,11 @@ public sealed record RouteChoice
     public SharedMove? MovedBy { get; init; }
 
     /// <summary>The recommended entry of <see cref="Options"/>, with its notes and warnings; null when nothing is recommended.</summary>
-    public RouteOption? RecommendedOption => Options.FirstOrDefault(option => option.Route == Recommended);
+    public RouteOption? RecommendedOption => Recommended is { } recommended ? OptionOf(recommended) : null;
 
     /// <summary>Whether the person may use <paramref name="route"/> for this game: only an offered route can be chosen.</summary>
-    public bool Allows(RouteId route) => Options.Any(option => option.Route == route);
+    public bool Allows(RouteId route) => OptionOf(route) is not null;
+
+    /// <summary>The entry of <see cref="Options"/> for <paramref name="route"/>, with its notes and warnings; null when the game is not offered it.</summary>
+    public RouteOption? OptionOf(RouteId route) => Options.FirstOrDefault(option => option.Route == route);
 }

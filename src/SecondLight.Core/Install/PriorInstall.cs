@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Logging;
 
+using SecondLight.Core.Routes;
+
 namespace SecondLight.Core.Install;
 
 /// <summary>
@@ -44,6 +46,12 @@ internal sealed class PriorInstall
 
     /// <summary>The previous record, whole; null on a fresh install.</summary>
     public InstallRecord? Record { get; }
+
+    /// <summary>The settings the previous install read, as its record keeps them; null on a fresh install.</summary>
+    public RouteSettings? Choices => Record?.Choices;
+
+    /// <summary>Each component's id and version as the previous install's record lists them; empty on a fresh install.</summary>
+    public IReadOnlyDictionary<string, string> Components => Record?.Components ?? new Dictionary<string, string>();
 
     /// <summary>Every placed entry inside the game folder, by full path.</summary>
     public IEnumerable<KeyValuePair<string, Prior>> Entries => _entries;

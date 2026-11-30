@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.Mirror;
+using SecondLight.Core.Components.Sources;
+using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Routes;
@@ -63,12 +65,17 @@ internal sealed class GatherBed : IDisposable
     /// The usual mirror: a dlssnr build for RTX 50, the pinned RTX 40 build (its file is not the pinned one, so it is never
     /// placed), one for RTX 30 and RTX 50, a <c>nvngx_dlss.dll</c> and a <c>nvngx_dlssd.dll</c>.
     /// </summary>
-    public GatherBed UsualMirror() => Mirror(
+    public GatherBed UsualMirror() => Mirror(UsualRows);
+
+    /// <summary>The usual mirror's releases (<see cref="UsualMirror"/>), newest first.</summary>
+    public static (string Tag, string Member, byte[] Data)[] UsualRows =>
+    [
         ("dlssnr-310.9.16-nvidia", "nvngx_dlssnr.dll", GatherFiles.Dlssnr(120)),
         (RtxFortyTag, "nvngx_dlssnr.dll", GatherFiles.Dlssnr(89, 120)),
         ("dlssnr-310.8.0", "nvngx_dlssnr.dll", GatherFiles.Dlssnr(86, 120)),
         ("dlss-310.9.16", "nvngx_dlss.dll", GatherFiles.Dll("mirror dlss")),
-        ("dlssd-310.9.16", "nvngx_dlssd.dll", GatherFiles.Dll("mirror dlssd")));
+        ("dlssd-310.9.16", "nvngx_dlssd.dll", GatherFiles.Dll("mirror dlssd")),
+    ];
 
     /// <summary>
     /// Native on <paramref name="facts"/> (an RTX 5070 game shipping ray reconstruction by default), the person's own add-on,
@@ -87,8 +94,6 @@ internal sealed class GatherBed : IDisposable
         return gather.GatherAsync(new(route, facts ?? GatherFiles.Rtx50Game, (settings ?? (read => read))(chosen)), null, Components.Cancellation);
     }
 
-
-
     /// <summary>The download entries in the cache named <paramref name="file"/>, unpacked folders left out.</summary>
     public int Downloads(string file) => GatherFiles.Downloads(Components.Net.CacheRoot, file);
 
@@ -102,12 +107,24 @@ internal sealed class GatherBed : IDisposable
 /// <summary>What a test does with a gather bed besides a whole gather.</summary>
 internal static class GatherBedRuns
 {
-    /// <summary>The bridge's newest release on GitHub is <c>v2.0.0</c>, its add-on served as <see cref="FetchFixtures.Addon64"/>.</summary>
-    public static GatherBed Bridge(this GatherBed bed)
+    /// <summary>The bridge's newest release on GitHub is <c>v2.0.0</c>, its add-on <paramref name="asset"/> served as <see cref="FetchFixtures.Addon64"/>.</summary>
+    public static GatherBed Bridge(this GatherBed bed, string asset = "dlss5-bridge.addon64") => bed.Latest(ComponentRepositories.Bridge, "v2.0.0", asset, FetchFixtures.Addon64);
+
+    /// <summary>neural-upstream's newest release is <c>v1.1</c>, its <c>nvngx.dll.addon64</c> served as <see cref="FetchFixtures.Addon64"/>.</summary>
+    public static GatherBed Upstream(this GatherBed bed) => bed.Latest(ComponentRepositories.Upstream, "v1.1", ReleaseComponents.UpstreamAsset, FetchFixtures.Addon64);
+
+    /// <summary>DXVK's newest release is <c>v2.7</c>, its archive holding each of its DLLs per architecture, naming its folder and name.</summary>
+    public static GatherBed Dxvk(this GatherBed bed) => bed.Latest(ComponentRepositories.Dxvk, "v2.7", "dxvk-2.7.tar.gz", FetchFixtures.DxvkArchive("2.7", file => GameFolders.Dll("dxvk " + file)));
+
+    /// <summary>REFramework's nightly is <c>nightly-01</c>, its <c>REFramework.zip</c> holding <c>dinput8.dll</c>.</summary>
+    public static GatherBed Reframework(this GatherBed bed) =>
+        bed.Latest(ComponentRepositories.Reframework, "nightly-01", "REFramework.zip", GatherFiles.Zip((KnownFiles.Dinput8, GatherFiles.Dll("REFramework"))));
+
+    // repository's newest release is tag, its one asset served as data.
+    private static GatherBed Latest(this GatherBed bed, string repository, string tag, string asset, byte[] data)
     {
-        const string repository = "NIGos/dlss5-bridge";
-        _ = bed.Components.Json(ComponentsBed.Api(repository, "/latest"), ReleaseJsonText.Release(repository, "v2.0.0", 0, "dlss5-bridge.addon64"));
-        _ = bed.Components.Server.AnswerBytes(ComponentsBed.Download(repository, "v2.0.0", "dlss5-bridge.addon64"), FetchFixtures.Addon64);
+        _ = bed.Components.Json(ComponentsBed.Api(repository, "/latest"), ReleaseJsonText.Release(repository, tag, 0, asset));
+        _ = bed.Components.Server.AnswerBytes(ComponentsBed.Download(repository, tag, asset), data);
         return bed;
     }
 
@@ -122,6 +139,12 @@ internal static class GatherBedRuns
     /// <summary>The requests made for the mirror's release <paramref name="tag"/>'s zip.</summary>
     public static int RequestsForMirror(this GatherBed bed, string tag) => bed.Components.Server.RequestsTo(ComponentsBed.Download(ComponentRepositories.Mirror, tag, tag + ".zip"));
 
+    /// <summary>Each component's id and version, sorted by id, as <c>id=version</c> joined by <c>, </c>.</summary>
+    public static string Versions(GatheredFiles files) => string.Join(", ", files.Versions.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}={pair.Value}"));
+
+    /// <summary>The bytes of the file <paramref name="file"/> of <paramref name="id"/> was gathered as.</summary>
+    public static byte[] Read(GatheredFiles files, string id, string file) => File.ReadAllBytes(PathOf(files, id, file));
+
     /// <summary>The file <paramref name="file"/> of <paramref name="id"/> was gathered at, full.</summary>
     public static string PathOf(GatheredFiles files, string id, string file) => ((CachedSource)files.Of(id, file).Source).Path;
 }
@@ -129,6 +152,7 @@ internal static class GatherBedRuns
 /// <summary>The files a gather bed serves.</summary>
 internal static class GatherFiles
 {
+
     /// <summary>A 64-bit DLL large enough for NVIDIA's raw-file checks, naming <paramref name="text"/>.</summary>
     public static byte[] Dll(string text) => [.. GameFolders.Dll(text), .. new byte[NvidiaFiles.MinRawSize]];
 

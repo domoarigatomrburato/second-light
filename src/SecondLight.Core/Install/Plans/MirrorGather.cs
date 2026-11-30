@@ -8,7 +8,8 @@ using SecondLight.Core.Routes;
 namespace SecondLight.Core.Install.Plans;
 
 /// <summary>
-/// The builds a gather takes from the mirror's own families: the <c>renodx-dlss5</c> add-on and the card's <c>nvngx_dlssnr.dll</c>.
+/// The builds a gather takes from the mirror's own families: the <c>renodx-dlss5</c> add-on, ShortFuse's <c>renodx-dlss</c>
+/// add-on and the card's <c>nvngx_dlssnr.dll</c>.
 /// </summary>
 /// <param name="fetch">Fetches and records each build.</param>
 /// <param name="request">The route, the game and the card.</param>
@@ -23,17 +24,22 @@ internal sealed class MirrorGather(BuildFetch fetch, GatherRequest request, Rout
     {
         if (read.RenodxFile is { } own)
         {
-            await fetch.AddAsync(ComponentIds.Renodx, KnownFiles.RenodxAddon, own);
-            Gathered.Version(ComponentIds.Renodx, PlanGather.OwnFileLabel);
+            await fetch.AddOwnAsync(ComponentIds.Renodx, KnownFiles.RenodxAddon, own);
             return;
         }
 
         BuildCatalog catalog = await fetch.CatalogAsync();
         RenodxDecision decision = RenodxPins.Decide(new(read.RenodxLabel, false, request.Facts.Gpu?.Driver, request.Facts.Api, null));
         PickedBuild picked = RenodxPins.Pick(catalog, decision);
-        Gathered.Note(picked.WantedMissing ? Texts.Format("PlanNoteWantedMissing", read.RenodxLabel, KnownFiles.RenodxAddon, picked.Entry.Label) : decision.Evidence);
-        await fetch.AddBuildAsync(picked.Entry, catalog, KnownFiles.RenodxAddon, await fetch.FetchAsync(picked.Entry, catalog, KnownFiles.RenodxAddon));
+        Gathered.Note(picked.WantedMissing ? null : decision.Evidence);
+        await fetch.AddPickedAsync(picked, catalog, KnownFiles.RenodxAddon, read.RenodxLabel);
     }
+
+    /// <summary>
+    /// On the renodx route, ShortFuse's add-on: always the newest build, with no choice. The <c>renodx-dlss5</c> build
+    /// setting is Krish's and is not read here, and Krish's pins are not ShortFuse's.
+    /// </summary>
+    public Task ShortFuseAsync() => fetch.NewestAsync(BuildFamily.RenodxSf, KnownFiles.ShortFuseAddon);
 
     /// <summary>
     /// The card's build (gpu.md), each candidate read and checked before one is chosen; none usable stops the install. On

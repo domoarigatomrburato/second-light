@@ -48,6 +48,8 @@ namespace SecondLight.Core.Install;
         typeof(KebabNamedOnly<MotionProvider>),
         typeof(KebabNamedOnly<DlssPreset>),
         typeof(KebabNamedOnly<FeederHdr>),
+        typeof(KebabNamedOnly<OpticalFlowGrid>),
+        typeof(KebabNamedOnly<OpticalFlowLevel>),
         typeof(KebabNamedOnly<FeederPick>),
     ])]
 [JsonSerializable(typeof(InstallRecord))]

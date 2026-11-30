@@ -71,6 +71,9 @@ public enum BlockerKind
 
     /// <summary>The name ReShade loads as is taken by something that is not ReShade (DXVK, REFramework, Special K, another injector).</summary>
     ProxyTaken,
+
+    /// <summary>The route is not offered for the game, or is offered but cannot work for it.</summary>
+    RouteNotOffered,
 }
 
 /// <summary>One reason an install cannot go ahead, ending with what to do.</summary>

@@ -66,8 +66,12 @@ public sealed record RouteFolderFacts(bool IsReEngine, bool DlssBesideExecutable
 /// <summary>Which catalog components a route installs, from the route, the game, and the options only the install knows.</summary>
 public static class RouteComponents
 {
-    // They close themselves the moment a ReShade DLL hooks Direct3D 11.
+    // The executables known by name. These close themselves the moment a ReShade DLL hooks Direct3D 11.
     private static readonly string[] _needDxvk = ["mgsvtpp.exe", "mgsvmgo.exe", "mgsgzs.exe"];
+
+    // These close themselves when renodx-dlss hooks neural rendering at start, and run once it is switched on from the
+    // overlay (#808, #886: Mafia II: Definitive Edition, two reports, the same fix by hand).
+    private static readonly string[] _startHookOff = ["mafia ii definitive edition.exe"];
 
     /// <summary>
     /// The components <paramref name="route"/> installs, in catalog order: what every ReShade
@@ -92,7 +96,7 @@ public static class RouteComponents
             _ = ids.Add(ComponentIds.Dxvk);
         }
 
-        if (facts.IsReEngine && route != RouteId.Remix)
+        if (UsesReframework(route, facts))
         {
             _ = ids.Add(ComponentIds.Reframework);
         }
@@ -111,11 +115,13 @@ public static class RouteComponents
     };
 
     /// <summary>Whether the executable, by name or Windows path, is one known to close itself on a ReShade DLL, which DXVK serves by default.</summary>
-    public static bool NeedsDxvk(string executableName)
-    {
-        ArgumentNullException.ThrowIfNull(executableName);
-        return _needDxvk.Contains(executableName[(executableName.LastIndexOfAny(['/', '\\']) + 1)..], StringComparer.OrdinalIgnoreCase);
-    }
+    public static bool NeedsDxvk(string executableName) => Known(_needDxvk, executableName);
+
+    /// <summary>Whether the executable, by name or Windows path, is one known to close itself when ShortFuse's add-on hooks neural rendering at start.</summary>
+    internal static bool StartsHookOff(string executableName) => Known(_startHookOff, executableName);
+
+    /// <summary>Whether <paramref name="route"/> installs REFramework first: on an RE Engine game, every route but remix (library.md, "RE Engine").</summary>
+    internal static bool UsesReframework(RouteId route, RouteFacts facts) => facts.IsReEngine && route != RouteId.Remix;
 
     /// <summary>Whether <paramref name="route"/> installs ReShade: every route but OptiScaler and remix.</summary>
     internal static bool IsReShadeRoute(RouteId route) => route is not (RouteId.OptiScaler or RouteId.Remix);
@@ -205,4 +211,11 @@ public static class RouteComponents
             GraphicsApi.DX11 => box ?? false,
             _ => false,
         };
+
+    // The executable's file name, path stripped, among names, any case.
+    private static bool Known(string[] names, string executableName)
+    {
+        ArgumentNullException.ThrowIfNull(executableName);
+        return names.Contains(executableName[(executableName.LastIndexOfAny(['/', '\\']) + 1)..], StringComparer.OrdinalIgnoreCase);
+    }
 }

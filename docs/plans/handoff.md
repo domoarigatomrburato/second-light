@@ -12,8 +12,8 @@ from this file.
 - The Python reference is tag `python-reference`; check it out read-only
   beside the repository as `second-light-reference` when a spec needs it.
 - M0–M3 ticked in `docs/plans/rewrite.md`; M4 planned there as sub-tasks
-  a–j, with **a, b1, b2, c, d, e, f, i, k and g1 done**. Gate green: 2759 tests,
-  98.06% line coverage, floor 98 in `coverage-floor.txt`.
+  a–j, with **a, b1, b2, c, d, e, f, i, k and g done**. Gate green: 2840 tests,
+  98.05% line coverage, floor 98 in `coverage-floor.txt`.
 - **The tool is now Second Light** (renamed from Invidia Claritatis on
   2026-11-29; Decisions in `rewrite.md`); every name the tool gives is
   `second-light`, in the specs and in the code, and the projects and
@@ -55,15 +55,53 @@ dotnet run gate.cs -- fix'`. The Python reference is the
 tag `python-reference` of this repository: check it out in a worktree when a
 spec needs it.
 
-## Next: M4 sub-task g2, then h
+## Next: M4 sub-task h, then j
 
 Plan and order in `rewrite.md` (a → b1∥b2 → c → d → e∥f∥i → k → g → h → j).
-g is split in two: **g1 is done** (the plan infrastructure, the ReShade base,
-native); **g2** is next: upstream, bridge (with `dlss5-bridge.cfg` and the
-bridge's ofa settings), renodx (`[RENODX-DLSS]`, the game that closes itself
-at start), DXVK (native, bridge; the feeder reuses it in h), REFramework on RE
-Engine games, and the "route not offered for the game" refusal. Write g2's
-brief fresh, on g1's shape (below).
+**g is done** (g1: the plan infrastructure, the ReShade base, native; g2:
+upstream, bridge, renodx, DXVK, REFramework, the "route not offered"
+refusal). **h** is next: feeder, standalone, uplift, optiscaler, remix, MFG.
+Write h's brief fresh, on g's shape (below and "Where g2 put things").
+
+Where g2 put things (same folder):
+
+- **One rule for clean-up:** `PlanDraft.Plan()` drops a `MoveAside` whose path
+  a `PlaceFile` of the same plan targets (placing backs up what is there), so
+  `CleanUpSteps` lists every ReShade copy and knows no route.
+- **`ReShadeIni.Of(draft, own)`** writes the shared keys; a route passes its
+  own edits (`ShortFuseRoute.Ini`). The feeder's `DLSS5_MV_PROVIDER` and the
+  search paths of feeder, standalone and uplift go the same way.
+- **`KeyValueText`** beside `IniText`: sectionless `key=value` files, lenient,
+  ordered, the comma-or-full-stop number (#69), written back in the encoding
+  read. `dlss5-feed.cfg` reuses it; `BridgeConfig` holds only the bridge's
+  stamp and carry-over policy.
+- **DXVK** (`DxvkSteps`, `SourceEngine`) covers D3D11, D3D9 (Source engine's
+  `bin` folders) and D3D8 already: the feeder only calls it.
+- **Known executables** (`NeedsDxvk`, `StartsHookOff`) live together in
+  `RouteComponents`; `UsesReframework` is the one REFramework rule.
+- **A release asset placed under a stable name** declares it in its source
+  (`ExpectedFile.PlacedAs`, the bridge's), never in the gather.
+- **The refusal plumbing:** `RefusalRequest` takes the game's `RouteChoice`;
+  `Route` comes from the plan's header, `Option` from `RouteChoice.OptionOf`.
+  No production code builds a `RefusalRequest` yet (M7 will).
+- **Decided:** the renodx route takes ShortFuse's newest build with no
+  choice; the `renodx-dlss5` build row is not shown there (routes.md's two
+  settings tables still list renodx for it, and list neither `ofa_grid` nor
+  `ofa_perf`: spec gaps to fix in the spec). An ofa setting put back to
+  default writes the bridge's default when the previous install chose one,
+  and keeps a hand edit otherwise.
+- **For h:** the survey has one-off fields (`SourceRenderers`,
+  `CompilerVersion`); the feeder's `host64/` and standalone's shader folders
+  will want per-file facts below the executable: generalise `SurveyedFile`
+  (relative names, optional bitness and version) rather than add fields.
+  Consider `draft.Needs(id)` from the gathered component set, so the plan and
+  the gather cannot disagree on a component.
+- **To check:** the member name inside a real `renodx-dlss-SF-*` zip (the
+  gather expects `renodx-dlss.addon64`; the reference took the first
+  `.addon64`). Under DXVK each placing backs up then writes its own file, so
+  backups are not all made before the first DLL as the spec says; rollback
+  covers it. Skipped on purpose: parallel release lookups in the gather,
+  hashing only the DXVK DLLs the plan places.
 
 Where g1 put things (`src/SecondLight.Core/Install/Plans/`):
 

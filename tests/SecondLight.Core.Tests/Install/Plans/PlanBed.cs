@@ -34,6 +34,9 @@ internal sealed class PlanBed(params IEnumerable<TreeFile> files) : IDisposable
 
     public RouteSettings Settings { get; set; } = RouteSettings.Default;
 
+    /// <summary>The game's route dropdown the check reads; null for one offering the plan's route alone, usable.</summary>
+    public RouteChoice? Offer { get; set; }
+
     /// <summary>What the gather put in the cache: every component's files, version <c>1.0</c>.</summary>
     public GatheredFiles Files => _cache.Files;
 
@@ -92,6 +95,13 @@ internal static class PlanReads
     public static string Group(this InstallPlan plan, string name) =>
         string.Join(", ", plan.Groups.Where(group => group.Name == name).SelectMany(group => group.Steps).Select(Line));
 
+    /// <summary>The header's notes, joined by <c> | </c>.</summary>
+    public static string Notes(this InstallPlan plan) => string.Join(" | ", plan.Header.Notes);
+
+    /// <summary>Every path more than one step names, joined by <c>, </c>; empty when each is named once.</summary>
+    public static string NamedTwice(this InstallPlan plan) =>
+        string.Join(", ", plan.Groups.SelectMany(group => group.Steps).Where(step => step.NamesPath).GroupBy(step => step.Path, StringComparer.OrdinalIgnoreCase).Where(named => named.Count() > 1).Select(named => named.Key));
+
     /// <summary>The header's warnings, joined by <c> | </c>.</summary>
     public static string Warnings(this InstallPlan plan) => string.Join(" | ", plan.Header.Warnings);
 
@@ -133,6 +143,11 @@ internal sealed class CachedComponents : IDisposable
         (ComponentIds.Dlssnr, KnownFiles.NeuralRendering),
         (ComponentIds.Dlss, KnownFiles.Dlss),
         (ComponentIds.Dlssd, KnownFiles.RayReconstruction),
+        (ComponentIds.Upstream, ReleaseComponents.UpstreamAsset),
+        (ComponentIds.Bridge, KnownFiles.BridgeAddon),
+        (ComponentIds.RenodxSf, KnownFiles.ShortFuseAddon),
+        (ComponentIds.Reframework, KnownFiles.Dinput8),
+        .. ReleaseComponents.DxvkLayout.Select(file => (ComponentIds.Dxvk, file.Path)),
     ];
 
     private readonly GameTree _cache = new("cache");
@@ -153,7 +168,7 @@ internal sealed class CachedComponents : IDisposable
 
     /// <summary>The bytes the gather fetched for <paramref name="file"/> of <paramref name="id"/>.</summary>
     public static byte[] Bytes(string id, string file) =>
-        file.EndsWith(".json", StringComparison.Ordinal) ? Encoding.UTF8.GetBytes($$"""{"layer":"{{file}}"}""") : GameFolders.Dll($"{id} {file}");
+        file.EndsWith(".json", StringComparison.Ordinal) ? Encoding.UTF8.GetBytes($$$"""{"layer":{"name":"{{{file}}}"}}""") : GameFolders.Dll($"{id} {file}");
 
     public void Dispose() => _cache.Dispose();
 }
@@ -180,11 +195,15 @@ internal static class PlanRuns
     public static byte[] Compiler(string version) => new TestPe().WithVersion(new VersionBlock(version)).ToBytes();
 
     /// <summary>The plan's install, as the transaction runs it.</summary>
-    public static async Task<InstallOutcome> InstallAsync(this PlanBed bed, CancellationToken cancellationToken) => await bed.Bed.InstallAsync(await bed.PlanAsync(cancellationToken), cancellationToken);
+    public static Task<InstallOutcome> InstallAsync(this PlanBed bed, CancellationToken cancellationToken) => bed.InstallAsync(RouteId.Native, cancellationToken);
+
+    /// <summary>The install of <paramref name="route"/>'s plan, as the transaction runs it.</summary>
+    public static async Task<InstallOutcome> InstallAsync(this PlanBed bed, RouteId route, CancellationToken cancellationToken) =>
+        await bed.Bed.InstallAsync(await bed.PlanAsync(cancellationToken, route: route), cancellationToken);
 
     /// <summary>The first phase's check of <paramref name="plan"/>, the survey passed so a taken proxy name is refused.</summary>
     public static Task<InstallCheck> CheckAsync(this PlanBed bed, InstallPlan plan, CancellationToken cancellationToken) =>
-        bed.Refusal.CheckAsync(new RefusalRequest(bed.Refusal.Game, RefusalGames.Option(plan.Header.Route), bed.Facts, bed.Settings, plan, bed.Survey), cancellationToken);
+        bed.Refusal.CheckAsync(new RefusalRequest(bed.Refusal.Game, bed.Offer ?? RefusalGames.Offer(plan.Header.Route), bed.Facts, bed.Settings, plan, bed.Survey), cancellationToken);
 
     /// <summary>The first phase's blockers over the plan of the folder as it is, as <c>kind: text</c> lines; empty when none.</summary>
     public static async Task<string> RefusedAsync(this PlanBed bed, CancellationToken cancellationToken) =>
@@ -205,9 +224,30 @@ internal static class PlanRuns
     }
 }
 
-/// <summary>The places outside the game folder a plan bed can give a plan.</summary>
-internal static class PlanBedPlaces
+/// <summary>The game a test sets on a plan bed, and the places outside the game folder it can give a plan.</summary>
+internal static class PlanBedGames
 {
+    /// <summary>The game draws with <paramref name="api"/>, is <paramref name="bitness"/>, and runs <paramref name="executable"/>; the rest stays.</summary>
+    public static PlanBed Drawing(this PlanBed bed, GraphicsApi api, Bitness bitness = Bitness.Bits64, string executable = "Game.exe")
+    {
+        bed.Facts = bed.Facts with { Api = api, Bitness = bitness, ExecutableName = executable };
+        return bed;
+    }
+
+    /// <summary>The DXVK box ticked.</summary>
+    public static PlanBed ThroughDxvk(this PlanBed bed)
+    {
+        bed.Settings = bed.Settings with { Dxvk = true };
+        return bed;
+    }
+
+    /// <summary>A Capcom RE Engine game.</summary>
+    public static PlanBed ReEngine(this PlanBed bed)
+    {
+        bed.Facts = bed.Facts with { IsReEngine = true };
+        return bed;
+    }
+
     /// <summary>Gives the bed empty registries and the layer folder in its data folder, so a plan may register a layer.</summary>
     public static void WithLayerFolder(this PlanBed bed) =>
         bed.Bed.Shared = new SharedPlaces(new FakeUserRegistry(), new Library.Stores.FakeRegistry(), Path.Join(bed.Bed.DataRoot, "reshade-vulkan"));

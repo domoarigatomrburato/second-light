@@ -86,6 +86,12 @@ public enum RouteSetting
     /// <summary>The overlay key.</summary>
     OverlayKey,
 
+    /// <summary>The bridge's optical-flow grid.</summary>
+    OfaGrid,
+
+    /// <summary>The bridge's optical-flow performance level.</summary>
+    OfaPerf,
+
     /// <summary>The VR headset.</summary>
     VrHeadset,
 
@@ -124,7 +130,7 @@ public static class ShownSettings
         Row.Hidden(RouteSetting.FeederBuild, OnFeeder, settings => settings.FeederBuild, (settings, value) => settings with { FeederBuild = value }),
         Row.Hidden(RouteSetting.HelperProcess, game => OnFeeder(game) && game.Facts.Bitness == Bitness.Bits64, settings => settings.HelperProcess, (settings, value) => settings with { HelperProcess = value }),
         Row.Hidden(RouteSetting.ReShadeLoadsAs, ShowsReShadeLoadsAs, settings => settings.ReShadeLoadsAs, (settings, value) => settings with { ReShadeLoadsAs = value }),
-        Row.Hidden(RouteSetting.RenodxBuild, game => RouteComponents.LoadsRenodx(game.Route), settings => (settings.RenodxLabel, settings.RenodxFile), (settings, value) => settings with { RenodxLabel = value.RenodxLabel, RenodxFile = value.RenodxFile }),
+        Row.Hidden(RouteSetting.RenodxBuild, ShowsRenodxBuild, settings => (settings.RenodxLabel, settings.RenodxFile), (settings, value) => settings with { RenodxLabel = value.RenodxLabel, RenodxFile = value.RenodxFile }),
         Row.Hidden(RouteSetting.DlssnrBuild, _ => true, settings => settings.DlssnrLabel, (settings, value) => settings with { DlssnrLabel = value }),
         Row.Hidden(RouteSetting.DlssBuild, ShowsDlssBuild, settings => settings.DlssLabel, (settings, value) => settings with { DlssLabel = value }),
         Row.Hidden(RouteSetting.KeepGameDlss, game => RouteComponents.PlacesDlss(game.Route, game.Facts) && game.Facts.Bitness != Bitness.Bits32, settings => settings.KeepGameDlss, (settings, value) => settings with { KeepGameDlss = value }),
@@ -132,6 +138,8 @@ public static class ShownSettings
         Row.Hidden(RouteSetting.Dxvk, ShowsDxvk, settings => settings.Dxvk, (settings, value) => settings with { Dxvk = value }),
         Row.Hidden(RouteSetting.MultiFrameGeneration, game => RouteComponents.OffersMultiFrameGeneration(game.Route, game.Facts), settings => settings.MultiFrameGeneration, (settings, value) => settings with { MultiFrameGeneration = value }),
         Row.Hidden(RouteSetting.OverlayKey, game => game.Route != RouteId.Remix, settings => settings.OverlayKey, (settings, value) => settings with { OverlayKey = value }),
+        Row.Hidden(RouteSetting.OfaGrid, OnBridge, settings => settings.OfaGrid, (settings, value) => settings with { OfaGrid = value }),
+        Row.Hidden(RouteSetting.OfaPerf, OnBridge, settings => settings.OfaPerf, (settings, value) => settings with { OfaPerf = value }),
         Row.Hidden(RouteSetting.VrHeadset, game => RouteComponents.IsReShadeRoute(game.Route) && game.Facts.Bitness == Bitness.Bits64, settings => settings.VrHeadset, (settings, value) => settings with { VrHeadset = value }),
         Row.Hidden(RouteSetting.SwapRemixRuntime, game => game.Route == RouteId.Remix, settings => settings.SwapRemixRuntime, (settings, value) => settings with { SwapRemixRuntime = value }),
         Row.Hidden(RouteSetting.GraphicsPreference, game => game.Facts.Gpu?.TwoGpus == true, settings => settings.UseNvidiaCard, (settings, value) => settings with { UseNvidiaCard = value }),
@@ -172,6 +180,8 @@ public static class ShownSettings
 
     private static bool OnFeeder(Game game) => game.Route == RouteId.Feeder;
 
+    private static bool OnBridge(Game game) => game.Route == RouteId.Bridge;
+
     private static bool OptiScalerOnD3d12(Game game) => OnOptiScaler(game) && game.Facts.Api == Graphics.GraphicsApi.DX12;
 
     // The feeder's work resolution: a 64-bit Direct3D 11 game drawing itself, not through DXVK, not in the helper.
@@ -188,6 +198,9 @@ public static class ShownSettings
         RouteComponents.IsReShadeRoute(game.Route)
         && game.Facts.Api is not (Graphics.GraphicsApi.Vulkan or Graphics.GraphicsApi.DX9 or Graphics.GraphicsApi.DX8)
         && !RouteComponents.UsesDxvk(game.Route, game.Facts, game.Settings.Dxvk);
+
+    // Krish's add-on's build, where the route loads it; renodx loads ShortFuse's instead, always its newest build.
+    private static bool ShowsRenodxBuild(Game game) => RouteComponents.LoadsRenodx(game.Route) && game.Route != RouteId.Renodx;
 
     private static bool ShowsDlssBuild(Game game) =>
         RouteComponents.PlacesDlss(game.Route, game.Facts) && !(game.Settings.KeepGameDlss && game.Facts.DlssBesideExecutable);

@@ -2,6 +2,7 @@ using System.Text;
 using SecondLight.Core.Components;
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.Fetch;
+using SecondLight.Core.Components.Sources;
 using SecondLight.Core.Net;
 using SecondLight.Core.Tests.Archives;
 using SecondLight.Core.Tests.Executables;
@@ -34,6 +35,10 @@ internal static class FetchFixtures
 
     public static ComponentDownload Download(string fileName, string url, byte[] content) =>
         new(fileName, new(url), new Sha256Verification(CacheFixtures.DigestOf(content)));
+
+    /// <summary>DXVK <paramref name="version"/>'s archive: every file of its layout under <c>dxvk-&lt;version&gt;/</c>, holding <paramref name="content"/> of its path.</summary>
+    public static byte[] DxvkArchive(string version, Func<string, byte[]> content) =>
+        Archive(ArchiveFormat.TarGz, [.. ReleaseComponents.DxvkLayout.Select(file => new TestMember($"dxvk-{version}/{file.Path}", content(file.Path)))]);
 
     /// <summary>An archive of <paramref name="members"/>, as bytes.</summary>
     public static byte[] Archive(ArchiveFormat format, params TestMember[] members)

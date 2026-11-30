@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
+using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install.Plans;
 
@@ -54,7 +55,7 @@ internal sealed record FolderSurvey
     ];
 
     // The config files beside the executable whose bytes a plan edits.
-    private static readonly string[] _configs = [PlanNames.ReShadeIni];
+    private static readonly string[] _configs = [PlanNames.ReShadeIni, PlanNames.BridgeConfig];
 
     /// <summary>The names looked at that are there, and what each is.</summary>
     public required IReadOnlyDictionary<string, SurveyedFile> Present { get; init; }
@@ -68,6 +69,9 @@ internal sealed record FolderSurvey
     /// <summary>Each component's id and version as the previous install's record lists them; empty on a fresh install.</summary>
     public required IReadOnlyDictionary<string, string> PreviousComponents { get; init; }
 
+    /// <summary>The settings the previous install read; null on a fresh install.</summary>
+    public required RouteSettings? PreviousChoices { get; init; }
+
     /// <summary>The install folder, relative to the game folder: empty when they are one.</summary>
     public required string InstallFolder { get; init; }
 
@@ -80,7 +84,13 @@ internal sealed record FolderSurvey
     /// <summary>The file version of Windows' own <c>d3dcompiler_47.dll</c>; null when it cannot be read.</summary>
     public required string? SystemCompilerVersion { get; init; }
 
-    /// <summary>The path of <paramref name="name"/> beside the executable.</summary>
+    /// <summary>
+    /// The architecture of each Source engine renderer found beside the executable (<see cref="SourceEngine"/>), by its folder
+    /// relative to the executable's; one whose architecture cannot be read is left out.
+    /// </summary>
+    public required IReadOnlyDictionary<string, Bitness> SourceRenderers { get; init; }
+
+    /// <summary>The path of <paramref name="name"/> beside the executable; a relative path below it when it holds <c>/</c>.</summary>
     public string Beside(string name) => Join(InstallFolder, name);
 
     /// <summary>Whether a plan moves <paramref name="path"/> aside: a file there that is not ours, or one the previous install keeps aside.</summary>
@@ -106,16 +116,19 @@ internal sealed record FolderSurvey
         Dictionary<string, ReadOnlyMemory<byte>> contents = await ContentsAsync(paths, install, cancellationToken);
         string? compiler = await VersionAsync(paths.Full(Join(install, KnownFiles.Compiler)), cancellationToken);
         string? systemCompiler = await VersionAsync(Path.Join(request.SystemFolder, KnownFiles.Compiler), cancellationToken);
+        IReadOnlyDictionary<string, Bitness> renderers = await RenderersAsync(paths, install, cancellationToken);
         return new()
         {
             Present = present,
             MovedAside = Keys(prior, movedAsideOnly: true),
             Previous = Keys(prior, movedAsideOnly: false),
-            PreviousComponents = prior.Record?.Components ?? new Dictionary<string, string>(),
+            PreviousComponents = prior.Components,
+            PreviousChoices = prior.Choices,
             InstallFolder = install,
             Contents = contents,
             CompilerVersion = compiler,
             SystemCompilerVersion = systemCompiler,
+            SourceRenderers = renderers,
         };
     }
 
@@ -151,6 +164,10 @@ internal sealed record FolderSurvey
 
         return contents;
     }
+
+    // The Source engine renderers beside the executable, resolved through the game folder's paths.
+    private static Task<IReadOnlyDictionary<string, Bitness>> RenderersAsync(InstallPaths paths, string install, CancellationToken cancellationToken) =>
+        SourceEngine.RenderersAsync(relative => paths.Full(Join(install, relative)), cancellationToken);
 
     // What the file carries, in one read: OptiScaler and Special K DLLs may name ReShade, and ReShade names neither.
     private static async Task<ProxyContent> ContentAsync(string full, CancellationToken cancellationToken)

@@ -166,8 +166,8 @@ public sealed class ReShadeBaseTests(TestContext testContext)
     [TestMethod]
     public async Task The_games_own_nvngx_dlss_is_kept_when_asked_and_swapped_otherwise()
     {
-        using PlanBed keep = new(TreeFile.Bytes("nvngx_dlss.dll", GameFolders.Dll("the game's dlss")));
-        using PlanBed swap = new(TreeFile.Bytes("nvngx_dlss.dll", GameFolders.Dll("the game's dlss"))) { Settings = RouteSettings.Default with { KeepGameDlss = false } };
+        using PlanBed keep = new(PlanFolders.GameDlss);
+        using PlanBed swap = new(PlanFolders.GameDlss) { Settings = RouteSettings.Default with { KeepGameDlss = false } };
 
         InstallPlan kept = await keep.PlanAsync(Ct);
         InstallPlan swapped = await swap.PlanAsync(Ct);
@@ -194,7 +194,7 @@ public sealed class ReShadeBaseTests(TestContext testContext)
     public async Task Swapping_reaches_every_copy_the_game_ships_beside_and_nested()
     {
         const string nested = "Engine/Plugins/DLSS/Binaries/ThirdParty/Win64/";
-        using PlanBed dlss = new(TreeFile.Bytes("nvngx_dlss.dll", GameFolders.Dll("the game's dlss")), TreeFile.Bytes(nested + "nvngx_dlss.dll", GameFolders.Dll("the plugin's dlss")))
+        using PlanBed dlss = new(PlanFolders.GameDlss, TreeFile.Bytes(nested + "nvngx_dlss.dll", GameFolders.Dll("the plugin's dlss")))
         {
             Settings = RouteSettings.Default with { KeepGameDlss = false },
         };

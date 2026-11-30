@@ -24,7 +24,7 @@ internal static class PreviewScenes
         new PlanGroup("Add-on", [PlanBeds.Place("renodx-dlss5.addon64", Ours), PlanBeds.Place("nvngx_dlssnr.dll", Ours), new MoveAside("dlss5-bridge.addon64", BackupKind.Backup)]));
 
     /// <summary><see cref="Plan"/>'s request, on a route that is beta on this game.</summary>
-    public static RefusalRequest BetaRequest(RefusalBed bed) => bed.Request(Plan(bed)) with { Route = RefusalGames.Option(RouteId.Native, RouteReliability.Beta) };
+    public static RefusalRequest BetaRequest(RefusalBed bed) => bed.Request(Plan(bed)) with { Offer = RefusalGames.Offer(RouteId.Native, RouteReliability.Beta) };
 
     /// <summary>A shader file and a pattern for the files only the download names, beside it.</summary>
     public static InstallPlan PatternPlan(RefusalBed bed) =>

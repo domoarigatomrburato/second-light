@@ -94,6 +94,12 @@ public sealed record RouteSettings
     /// <summary>The Windows virtual-key code of the key that opens the overlay; <see langword="null"/> for the route's default.</summary>
     public int? OverlayKey { get; init; }
 
+    /// <summary>The bridge's optical-flow grid (<c>ofa_grid</c> in <c>dlss5-bridge.cfg</c>); <see langword="null"/> for the bridge's default, balanced.</summary>
+    public OpticalFlowGrid? OfaGrid { get; init; }
+
+    /// <summary>The bridge's optical-flow performance level (<c>ofa_perf</c> in <c>dlss5-bridge.cfg</c>); <see langword="null"/> for the bridge's default, fast.</summary>
+    public OpticalFlowLevel? OfaPerf { get; init; }
+
     /// <summary>Also register ReShade's OpenXR layer, for a VR headset.</summary>
     public bool VrHeadset { get; init; }
 
@@ -267,6 +273,41 @@ public enum FeederHdr
     Hdr,
 }
 
+/// <summary>
+/// The bridge's optical-flow grid (<c>ofa_grid</c> in <c>dlss5-bridge.cfg</c>); <see cref="SettingNames.Number(OpticalFlowGrid)"/>
+/// is the number it writes. Not numbered as the bridge numbers them: 0, 1, 2 and 4 read as flags to the analyzers.
+/// </summary>
+public enum OpticalFlowGrid
+{
+    /// <summary>0, optical flow off: no motion vectors.</summary>
+    Off,
+
+    /// <summary>1, the finest grid, the most expensive.</summary>
+    Finest,
+
+    /// <summary>2, the bridge's default, balanced.</summary>
+    Balanced,
+
+    /// <summary>4, a coarser grid, the cheapest.</summary>
+    Coarse,
+}
+
+/// <summary>
+/// The bridge's optical-flow performance level (<c>ofa_perf</c> in <c>dlss5-bridge.cfg</c>);
+/// <see cref="SettingNames.Number(OpticalFlowLevel)"/> is the number it writes, which has no zero.
+/// </summary>
+public enum OpticalFlowLevel
+{
+    /// <summary>20, fast: the bridge's default.</summary>
+    Fast,
+
+    /// <summary>10, medium.</summary>
+    Medium,
+
+    /// <summary>5, slow: the best quality, the most expensive.</summary>
+    Slow,
+}
+
 /// <summary>The frame generation files a person can download and have placed beside OptiScaler (routes.md, "Frame generation").</summary>
 public enum OwnFrameGeneration
 {
@@ -292,6 +333,25 @@ public enum OwnFrameGeneration
 /// <summary>The file names each setting's choices stand for.</summary>
 public static class SettingNames
 {
+    /// <summary>The number <c>dlss5-bridge.cfg</c> holds for <paramref name="grid"/>.</summary>
+    public static int Number(this OpticalFlowGrid grid) => grid switch
+    {
+        OpticalFlowGrid.Off => 0,
+        OpticalFlowGrid.Finest => 1,
+        OpticalFlowGrid.Balanced => 2,
+        OpticalFlowGrid.Coarse => 4,
+        _ => throw new ArgumentOutOfRangeException(nameof(grid), grid, "not an optical-flow grid"),
+    };
+
+    /// <summary>The number <c>dlss5-bridge.cfg</c> holds for <paramref name="level"/>.</summary>
+    public static int Number(this OpticalFlowLevel level) => level switch
+    {
+        OpticalFlowLevel.Fast => 20,
+        OpticalFlowLevel.Medium => 10,
+        OpticalFlowLevel.Slow => 5,
+        _ => throw new ArgumentOutOfRangeException(nameof(level), level, "not an optical-flow level"),
+    };
+
     /// <summary>The file ReShade loads as.</summary>
     public static string FileName(this ReShadeProxy proxy) => proxy switch
     {

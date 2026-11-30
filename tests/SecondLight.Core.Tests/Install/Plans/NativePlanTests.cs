@@ -1,7 +1,5 @@
-using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Routes;
-using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Install.Plans;
 
@@ -47,12 +45,10 @@ public sealed class NativePlanTests(TestContext testContext)
     }
 
     [TestMethod]
-    public async Task Routes_not_written_yet_and_native_through_DXVK_are_refused_whole()
+    public async Task A_route_whose_plan_is_not_written_yet_is_refused_whole()
     {
         using PlanBed bed = new();
-        using PlanBed dxvk = new() { Facts = RouteFactsBeds.Game(GraphicsApi.DX9, executable: "Game.exe"), Settings = RouteSettings.Default with { Dxvk = true } };
 
-        _ = await Assert.ThrowsExactlyAsync<NotSupportedException>(() => bed.PlanAsync(Ct, route: RouteId.Upstream));
-        _ = await Assert.ThrowsExactlyAsync<NotSupportedException>(() => dxvk.PlanAsync(Ct));
+        _ = await Assert.ThrowsExactlyAsync<NotSupportedException>(() => bed.PlanAsync(Ct, route: RouteId.Feeder));
     }
 }

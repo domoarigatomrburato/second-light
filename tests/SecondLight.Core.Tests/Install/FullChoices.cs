@@ -33,6 +33,8 @@ internal static class FullChoices
         RayReconstructionLabel = "310.2.1",
         MultiFrameGeneration = true,
         OverlayKey = 0x24,
+        OfaGrid = OpticalFlowGrid.Coarse,
+        OfaPerf = OpticalFlowLevel.Medium,
         VrHeadset = true,
         SwapRemixRuntime = true,
         UseNvidiaCard = false,

@@ -10,6 +10,9 @@ internal static class PlanNames
     /// <summary>ReShade's settings file, beside the executable.</summary>
     public const string ReShadeIni = "ReShade.ini";
 
+    /// <summary>The bridge's settings file, beside the executable.</summary>
+    public const string BridgeConfig = "dlss5-bridge.cfg";
+
     /// <summary>Every name ReShade loads as beside an executable: the five of "ReShade loads as", and Direct3D 9's.</summary>
     public static IReadOnlyList<string> ReShadeProxies { get; } = [.. Enum.GetValues<ReShadeProxy>().Select(proxy => proxy.FileName()), KnownFiles.D3d9];
 
@@ -20,8 +23,8 @@ internal static class PlanNames
     private static readonly (RouteId Route, string[] Files)[] _addOns =
     [
         (RouteId.Feeder, [FeederRelease.Addon64, FeederRelease.Addon32, FeederRelease.HelperAddon]),
-        (RouteId.Bridge, ["dlss5-bridge.addon64"]),
-        (RouteId.Renodx, ["renodx-dlss.addon64"]),
+        (RouteId.Bridge, [KnownFiles.BridgeAddon]),
+        (RouteId.Renodx, [KnownFiles.ShortFuseAddon]),
         (RouteId.Upstream, [ReleaseComponents.UpstreamAsset]),
         (RouteId.Standalone, [StandaloneComponent.StandaloneAddon, StandaloneComponent.StandaloneForwarder]),
         (RouteId.Uplift, [ListedComponents.UpliftAddon64, ListedComponents.UpliftAddon32, ListedComponents.UpliftHelper]),

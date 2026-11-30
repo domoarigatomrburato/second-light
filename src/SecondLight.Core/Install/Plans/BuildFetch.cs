@@ -2,6 +2,7 @@ using SecondLight.Core.Components;
 using SecondLight.Core.Components.Fetch;
 using SecondLight.Core.Components.Mirror;
 using SecondLight.Core.Net;
+using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Install.Plans;
 
@@ -37,6 +38,30 @@ internal sealed class BuildFetch(MirrorCatalog mirror, ComponentFiles files, Gat
         gathered.Add(id, file, path, await FactsAsync(entry.Contents, path, cancellation), null);
         gathered.Version(id, entry.Label);
         gathered.Note(catalog.Source.Notice);
+    }
+
+    /// <summary>The newest build of <paramref name="family"/>, as its <paramref name="file"/> fetched, checked and recorded.</summary>
+    public async Task NewestAsync(BuildFamily family, string file)
+    {
+        BuildCatalog catalog = await CatalogAsync();
+        await AddPickedAsync(catalog.Pick(family, null), catalog, file, null);
+    }
+
+    /// <summary>
+    /// <paramref name="picked"/>'s <paramref name="file"/> fetched, checked and recorded; when it stands in for
+    /// <paramref name="label"/>, no longer listed, a note says so.
+    /// </summary>
+    public async Task AddPickedAsync(PickedBuild picked, BuildCatalog catalog, string file, string? label)
+    {
+        gathered.Note(picked.WantedMissing ? Texts.Format("PlanNoteWantedMissing", label, file, picked.Entry.Label) : null);
+        await AddBuildAsync(picked.Entry, catalog, file, await FetchAsync(picked.Entry, catalog, file));
+    }
+
+    /// <summary>The person's own add-on at <paramref name="path"/> as <paramref name="id"/>'s <paramref name="file"/>, recorded as their own file.</summary>
+    public async Task AddOwnAsync(string id, string file, string path)
+    {
+        await AddAsync(id, file, path);
+        gathered.Version(id, PlanGather.OwnFileLabel);
     }
 
     /// <summary>Records the file at <paramref name="path"/> as <paramref name="id"/>'s <paramref name="file"/>, hashed.</summary>

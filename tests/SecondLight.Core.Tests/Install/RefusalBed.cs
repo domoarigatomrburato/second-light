@@ -58,6 +58,12 @@ internal static class RefusalGames
     public static RouteFacts Facts => RouteFactsBeds.Game(executable: "Game.exe");
 
     public static RouteOption Option(RouteId route, RouteReliability reliability = RouteReliability.Stable) => new(route, true, [], reliability, []);
+
+    /// <summary>A dropdown offering <paramref name="options"/>.</summary>
+    public static RouteChoice Offer(params RouteOption[] options) => new() { Options = options, Reason = new("RouteFitNative", []) };
+
+    /// <summary>A dropdown offering <paramref name="route"/> alone, usable and <paramref name="reliability"/>.</summary>
+    public static RouteChoice Offer(RouteId route, RouteReliability reliability = RouteReliability.Stable) => Offer(Option(route, reliability));
 }
 
 /// <summary>What a test does to a refusal bed besides checking.</summary>
@@ -65,7 +71,7 @@ internal static class RefusalBedRuns
 {
     /// <summary>A request to install <paramref name="plan"/>'s route, stable and without warnings, with <paramref name="settings"/>; the card not read.</summary>
     public static RefusalRequest Request(this RefusalBed bed, InstallPlan plan, RouteSettings? settings = null) =>
-        new(bed.Game, RefusalGames.Option(plan.Header.Route), RefusalGames.Facts, settings ?? RouteSettings.Default, plan, null);
+        new(bed.Game, RefusalGames.Offer(plan.Header.Route), RefusalGames.Facts, settings ?? RouteSettings.Default, plan, null);
 
     /// <summary>A request for <paramref name="route"/> placing one add-on (or <paramref name="placed"/>) in the game folder, with <paramref name="settings"/>.</summary>
     public static RefusalRequest Request(this RefusalBed bed, RouteId route, RouteSettings? settings = null, string placed = "some.addon64") =>
