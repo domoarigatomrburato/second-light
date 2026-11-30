@@ -99,12 +99,24 @@ internal sealed record MoveAside(string Path, BackupKind Backup) : PlanStep(Path
 /// <param name="Path">The folder.</param>
 internal sealed record CreateFolder(string Path) : PlanStep(Path);
 
+/// <summary>A step over an entry of the previous install, kept or left; the previous record must list the path.</summary>
+/// <param name="Path">The entry's path.</param>
+internal abstract record RecordedEntryStep(string Path) : PlanStep(Path);
+
 /// <summary>
 /// An entry of the previous install left as it is (a runtime an update keeps). Every previous entry the plan
-/// neither places, moves aside nor keeps is held and deleted at commit. The previous record must list the path.
+/// neither places, moves aside, keeps nor leaves is held and deleted at commit.
 /// </summary>
 /// <param name="Path">The entry's path.</param>
-internal sealed record KeepEntry(string Path) : PlanStep(Path);
+internal sealed record KeepEntry(string Path) : RecordedEntryStep(Path);
+
+/// <summary>
+/// An entry of the previous install that stops being ours: left on disk as it is and off the new record, as a file of ours
+/// the game or a mod replaced since is (a Remix runtime's loader once the mod updated the runtime beside it). A valid backup
+/// of the game's original is superseded, or put back when nothing is there.
+/// </summary>
+/// <param name="Path">The entry's path.</param>
+internal sealed record LeaveEntry(string Path) : RecordedEntryStep(Path);
 
 /// <summary>
 /// Files known only by a pattern until a download reveals them (a shader pack, an OptiScaler package not in the cache):

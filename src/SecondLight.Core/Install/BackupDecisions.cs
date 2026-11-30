@@ -51,7 +51,7 @@ internal sealed partial class BackupDecisions(InstallPaths paths, PriorInstall p
         List<InstallAction> released = [];
         foreach ((string full, Prior before) in prior.Entries.Where(entry => !named.Contains(entry.Key)))
         {
-            released.AddRange(await ReleaseAsync(full, before, cancellationToken));
+            released.AddRange(await ReleaseAsync(full, before, disowned: false, cancellationToken));
         }
 
         return released;
@@ -60,12 +60,13 @@ internal sealed partial class BackupDecisions(InstallPaths paths, PriorInstall p
     /// <summary>
     /// An entry of the previous install the new one does not name: our file, still ours, is held until commit;
     /// the game's original comes back from a valid backup where nothing else is; a file the game replaced since
-    /// stays, its stale backup superseded.
+    /// stays, its stale backup superseded. A <paramref name="disowned"/> entry (<see cref="LeaveEntry"/>) is taken for
+    /// such a file whatever its content.
     /// </summary>
-    public async Task<IReadOnlyList<InstallAction>> ReleaseAsync(string full, Prior before, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<InstallAction>> ReleaseAsync(string full, Prior before, bool disowned, CancellationToken cancellationToken)
     {
         FileFacts? current = await FileFacts.OfAsync(full, cancellationToken);
-        bool ours = prior.IsOurs(before, full, current);
+        bool ours = !disowned && prior.IsOurs(before, full, current);
         bool restorable = await prior.IsBackupValidAsync(before, cancellationToken);
         if (before.Entry.Original is not null && !restorable)
         {

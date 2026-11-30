@@ -43,6 +43,8 @@ public sealed class ComponentAgreementTests(TestContext testContext)
     [DataRow("the feeder's own motion vectors chosen")]
     [DataRow("FSR, no DLSS")]
     [DataRow("own frame generation files")]
+    [DataRow("RTX 40 multi-frame generation")]
+    [DataRow("RTX 40 multi-frame generation, RE Engine")]
     public async Task Every_component_gathered_is_placed_and_nothing_else(string shape)
     {
         foreach (RouteId route in _written)
@@ -51,6 +53,17 @@ public sealed class ComponentAgreementTests(TestContext testContext)
 
             Assert.AreEqual(gathered, placed, $"{route.Id()}, {shape}");
         }
+    }
+
+    [TestMethod]
+    [DataRow("a Remix runtime with the pass")]
+    [DataRow("a Remix runtime with the pass below bin")]
+    [DataRow("NVIDIA's Remix runtime, swapped")]
+    public async Task Remix_places_every_component_gathered_and_nothing_else(string shape)
+    {
+        (string gathered, string placed) = await ComponentsAsync(shape, RouteId.Remix);
+
+        Assert.AreEqual(gathered, placed, shape);
     }
 
     // The components the gather fetches and those the plan places, each sorted and joined.
@@ -115,6 +128,11 @@ internal static class AgreementShapes
         ["the feeder's own motion vectors chosen"] = () => new PlanBed { Settings = RouteSettings.Default with { MotionProvider = MotionProvider.BuiltIn } },
         ["FSR, no DLSS"] = () => new PlanBed(TreeFile.Bytes("ffx_fsr2_api_x64.dll", GameFolders.Dll("the game's FSR"))),
         ["own frame generation files"] = () => new PlanBed { Settings = RouteSettings.Default with { OwnFrameGeneration = OwnFrameGeneration.Sm86Winmm } },
+        ["RTX 40 multi-frame generation"] = () => MfgBeds.Game([KnownFiles.Dinput8]),
+        ["RTX 40 multi-frame generation, RE Engine"] = () => MfgBeds.Game([KnownFiles.Dinput8, KnownFiles.Winmm]).ReEngine(),
+        ["a Remix runtime with the pass"] = () => RemixBeds.Game(".trex", "rtx.neuralRendering"),
+        ["a Remix runtime with the pass below bin"] = () => RemixBeds.Game("bin/.trex", "rtx.neuralUplift", RemixBeds.Conf("rtx.conf")),
+        ["NVIDIA's Remix runtime, swapped"] = () => RemixBeds.Game(".trex", null).WithRuntimeSwap(),
     };
 
     /// <summary>A new bed of the game named <paramref name="shape"/>.</summary>

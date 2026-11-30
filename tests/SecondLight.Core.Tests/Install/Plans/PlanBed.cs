@@ -86,7 +86,12 @@ internal sealed class PlanBed(params IEnumerable<TreeFile> files) : IDisposable
     {
         RecordedInstall? recorded = await new InstallRecords(NullLogger<InstallRecords>.Instance, Bed.Time).FindAsync(Tree.PathOf(Bed.InstallFolder), cancellationToken);
         Facts = await PlanRuns.WithRuntimesAsync(Facts, Tree, Bed.InstallFolder, recorded, cancellationToken);
-        SurveyRequest request = new(Tree.Root, Tree.PathOf(Bed.InstallFolder), recorded, _system.Root) { OtherInstallFolders = OtherInstalls };
+        SurveyRequest request = new(Tree.Root, Tree.PathOf(Bed.InstallFolder), recorded, _system.Root)
+        {
+            OtherInstallFolders = OtherInstalls,
+            Executable = Tree.PathOf("Game.exe"),
+            RemixRuntime = Facts.Runtimes.RemixRuntime,
+        };
         return await FolderSurvey.ReadAsync(request, cancellationToken);
     }
 
@@ -153,6 +158,9 @@ internal static class PlanReads
 
     public static string Text(this InstallPlan plan, string path) => Encoding.UTF8.GetString(plan.Placed(path));
 
+    /// <summary>The one config edit <paramref name="plan"/> makes.</summary>
+    public static SetConfigKey Edit(this InstallPlan plan) => plan.Groups.SelectMany(group => group.Steps).OfType<SetConfigKey>().Single();
+
     private static string Line(PlanStep step) => step switch
     {
         PlaceFile place => $"place {place.Path}",
@@ -191,6 +199,12 @@ internal sealed class CachedComponents : IDisposable
         (ComponentIds.Dlssg, KnownFiles.FrameGeneration),
         .. PlanNames.AddOnsOf(RouteId.Uplift).Concat([ListedComponents.UpliftShader, ListedComponents.UpliftMaskShader]).Select(file => (ComponentIds.Uplift, file)),
         .. PlanNames.OwnFrameGenerationNames.Select(file => (ComponentIds.OwnFrameGeneration, file)),
+
+        // remix's runtime swap, and RTX 40 multi-frame generation's unlock and loader.
+        (ComponentIds.RemixRuntime, KnownFiles.D3d9),
+        (ComponentIds.RemixRuntime, KnownFiles.RemixNgx),
+        .. ListedComponents.MfgFiles.Select(file => (ComponentIds.Mfg, file)),
+        (ComponentIds.AsiLoader, KnownFiles.Dinput8),
     ];
 
     /// <summary>The settings file OptiScaler's package ships, in the tests' packages.</summary>
@@ -267,6 +281,7 @@ internal sealed class CachedComponents : IDisposable
     public static byte[] Bytes(string id, string file) =>
         file.EndsWith(".json", StringComparison.Ordinal) ? Encoding.UTF8.GetBytes($$$"""{"layer":{"name":"{{{file}}}"}}""")
         : file.EndsWith(".ini", StringComparison.Ordinal) || file.EndsWith(".fx", StringComparison.Ordinal) ? Encoding.UTF8.GetBytes($"{id} {file}\r\n")
+        : id == ComponentIds.RemixRuntime && file == KnownFiles.D3d9 ? GameFolders.Dll($"{id} {file} rtx.neuralRendering") // lunks' runtime names its fork, as the real one does.
         : GameFolders.Dll($"{id} {file}");
 
     public void Dispose() => _cache.Dispose();
@@ -366,6 +381,38 @@ internal static class PlanRuns
     {
         var preview = InstallPreview.Of(await bed.CheckAsync(plan, cancellationToken));
         return string.Join(", ", preview.Written.Select(file => file.Path)) + " | " + string.Join(", ", preview.BackedUp);
+    }
+}
+
+/// <summary>What a test runs on a plan bed to check the folder: writes over it, and runs that must leave it as it was.</summary>
+internal static class PlanBedChecks
+{
+    /// <summary>Writes <paramref name="bytes"/> over the file at <paramref name="path"/>, as a mod's update or the person would.</summary>
+    public static Task WriteAsync(this PlanBed bed, string path, byte[] bytes, CancellationToken cancellationToken) => File.WriteAllBytesAsync(bed.Tree.PathOf(path), bytes, cancellationToken);
+
+    /// <summary>
+    /// Installs <paramref name="route"/> with the bed's settings, then uninstalls to the end, and fails the test unless the folder
+    /// is as it was, <paramref name="rewritten"/> byte for byte with a new modified time.
+    /// </summary>
+    public static async Task AssertUninstallRestoresAsync(this PlanBed bed, RouteId route, CancellationToken cancellationToken, params string[] rewritten)
+    {
+        TreeSnapshot before = bed.Bed.Snapshot();
+        Assert.IsInstanceOfType<InstallCommitted>(await bed.InstallAsync(route, cancellationToken));
+        _ = await bed.Bed.UninstallFinishedAsync(cancellationToken);
+        before.AssertSame(bed.Bed.Snapshot(), rewritten);
+    }
+
+    /// <summary>The check after the gather over <paramref name="plan"/>, as the bed's gathered files.</summary>
+    public static Task<InstallCheck> CheckGatheredAsync(this PlanBed bed, InstallPlan plan, CancellationToken cancellationToken) =>
+        bed.Refusal.Refusals().CheckGatheredAsync(new RefusalRequest(bed.Refusal.Game, bed.Offer ?? RefusalGames.Offer(plan.Header.Route), bed.Facts, bed.Settings, plan, bed.Survey), bed.Files, cancellationToken);
+
+    /// <summary>The first phase's blockers over <paramref name="route"/>'s plan, failing the test if the check changed the folder.</summary>
+    public static async Task<string> RefusedWritingNothingAsync(this PlanBed bed, RouteId route, CancellationToken cancellationToken)
+    {
+        TreeSnapshot before = bed.Bed.Snapshot();
+        string refused = await bed.RefusedAsync(await bed.PlanAsync(cancellationToken, route: route), cancellationToken);
+        before.AssertSame(bed.Bed.Snapshot());
+        return refused;
     }
 }
 

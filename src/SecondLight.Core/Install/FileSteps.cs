@@ -1,7 +1,7 @@
 namespace SecondLight.Core.Install;
 
 /// <summary>
-/// A placed file, a file moved aside, a folder and a kept entry, resolved against the disk and the previous
+/// A placed file, a file moved aside, a folder and a kept or left entry, resolved against the disk and the previous
 /// install; it owns the entries the journal opens with, which only it adds to.
 /// </summary>
 /// <param name="paths">The game folder.</param>
@@ -50,10 +50,19 @@ internal sealed class FileSteps(InstallPaths paths, PriorInstall prior, BackupDe
         return [.. FoldersOf(Path.GetDirectoryName(full)!), new WritePattern(paths.Relative(full))];
     }
 
-    /// <summary>The previous install's entry at <paramref name="full"/>, kept as it is.</summary>
-    public IReadOnlyList<InstallAction> Keep(string full)
+    /// <summary>
+    /// The previous install's entry at <paramref name="full"/>: kept as it is, which the new record carries; or left, off the
+    /// record and on disk, as <see cref="BackupDecisions.ReleaseAsync"/> leaves a file that is no longer ours.
+    /// </summary>
+    public async Task<IReadOnlyList<InstallAction>> EntryAsync(RecordedEntryStep step, string full, CancellationToken cancellationToken)
     {
-        _carried.Add(prior.At(full)!.Entry);
+        Prior before = prior.At(full)!;
+        if (step is LeaveEntry)
+        {
+            return await backups.ReleaseAsync(full, before, disowned: true, cancellationToken);
+        }
+
+        _carried.Add(before.Entry);
         return [];
     }
 

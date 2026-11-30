@@ -43,12 +43,4 @@ public sealed class NativePlanTests(TestContext testContext)
         Assert.AreEqual(RouteId.Native, plan.Header.Route);
         Assert.IsNull(plan.Header.Choices.OptiScalerPasses);
     }
-
-    [TestMethod]
-    public async Task A_route_whose_plan_is_not_written_yet_is_refused_whole()
-    {
-        using PlanBed bed = new();
-
-        _ = await Assert.ThrowsExactlyAsync<NotSupportedException>(() => bed.PlanAsync(Ct, route: RouteId.Remix));
-    }
 }

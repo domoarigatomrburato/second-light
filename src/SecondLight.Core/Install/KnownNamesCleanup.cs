@@ -153,7 +153,7 @@ internal static class KnownNames
         .. KnownFiles.OurAddons
             .Concat(FeederRelease.LooseNames.Select(FeederPath))
             .Concat(ListedComponents.MfgFiles)
-            .Concat(ListedComponents.MfgFiles.Where(name => !name.EndsWith(".addon64", StringComparison.OrdinalIgnoreCase)).Select(name => "plugins/" + name))
+            .Concat(ListedComponents.MfgFiles.Where(name => !name.EndsWith(".addon64", StringComparison.OrdinalIgnoreCase)).Select(name => FolderSurvey.Join(MultiFrameGeneration.Plugins, name)))
             .Concat(_alsoOurs)
             .Distinct(StringComparer.OrdinalIgnoreCase),
     ];

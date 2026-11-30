@@ -155,10 +155,33 @@ internal static class GatherBedReleases
     public static Task<GatheredFiles> GatherSm86Async(this GatherBed bed, string store) =>
         bed.GatherAsync(read => read with { OwnFrameGeneration = OwnFrameGeneration.Sm86 }, RouteId.OptiScaler, ownFrameGenerationStore: store);
 
+    /// <summary>The pinned Remix runtime release, <see cref="ListedComponents.RemixRuntimePin"/>, its two files served as lunks' build, each naming <paramref name="marker"/>.</summary>
+    public static GatherBed RemixRuntime(this GatherBed bed, string marker = "") =>
+        bed.Pinned(ComponentRepositories.RemixRuntime, ListedComponents.RemixRuntimePin, [.. ListedComponents.RemixRuntimeFiles.Select(file => (file, GatherFiles.Dll("lunks " + file + marker)))]);
+
+    /// <summary>RTX40MFG-Unlock's pinned release, its universal zip holding <paramref name="files"/> (all of the release's by default).</summary>
+    public static GatherBed Mfg(this GatherBed bed, IEnumerable<string>? files = null) =>
+        bed.Pinned(
+            ComponentRepositories.Mfg,
+            ListedComponents.MfgPin,
+            ($"Universal-RTX-40-MFG-Unlock-{ListedComponents.MfgPin}.zip", GatherFiles.Zip([.. (files ?? ListedComponents.MfgFiles).Select(file => (file, GatherFiles.Dll(file)))])));
+
+    /// <summary>Ultimate ASI Loader's pinned release, its 64-bit zip holding the loader as <c>dinput8.dll</c>.</summary>
+    public static GatherBed AsiLoader(this GatherBed bed) =>
+        bed.Pinned(ComponentRepositories.AsiLoader, ListedComponents.AsiLoaderPin, ("Ultimate-ASI-Loader_x64.zip", GatherFiles.Zip((KnownFiles.Dinput8, GatherFiles.Dll("loader")))));
+
     /// <summary><paramref name="repository"/>'s newest release is <paramref name="tag"/>, each of its assets served as its data.</summary>
-    public static GatherBed Latest(this GatherBed bed, string repository, string tag, params (string Name, byte[] Data)[] assets)
+    public static GatherBed Latest(this GatherBed bed, string repository, string tag, params (string Name, byte[] Data)[] assets) =>
+        bed.Release(repository, "/latest", tag, assets);
+
+    // repository's release tagged tag, asked by its tag (the pins), each asset served as its data.
+    private static GatherBed Pinned(this GatherBed bed, string repository, string tag, params (string Name, byte[] Data)[] assets) =>
+        bed.Release(repository, "/tags/" + tag, tag, assets);
+
+    // repository's release tag, answered at the API path asked, each asset served as its data.
+    private static GatherBed Release(this GatherBed bed, string repository, string asked, string tag, (string Name, byte[] Data)[] assets)
     {
-        _ = bed.Components.Json(ComponentsBed.Api(repository, "/latest"), ReleaseJsonText.Release(repository, tag, 0, [.. assets.Select(asset => asset.Name)]));
+        _ = bed.Components.Json(ComponentsBed.Api(repository, asked), ReleaseJsonText.Release(repository, tag, 0, [.. assets.Select(asset => asset.Name)]));
         foreach ((string name, byte[] data) in assets)
         {
             _ = bed.Components.Server.AnswerBytes(ComponentsBed.Download(repository, tag, name), data);

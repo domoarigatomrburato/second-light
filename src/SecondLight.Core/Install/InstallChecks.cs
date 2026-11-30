@@ -92,7 +92,7 @@ internal static class InstallChecks
             }
 
             string full = step.FullIn(paths);
-            if (!named.Add(full) || (step is KeepEntry && prior.At(full) is null))
+            if (!named.Add(full) || (step is RecordedEntryStep && prior.At(full) is null))
             {
                 return true;
             }

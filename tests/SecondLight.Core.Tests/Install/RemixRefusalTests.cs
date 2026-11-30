@@ -53,6 +53,16 @@ public sealed class RemixRefusalTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task A_runtime_folder_without_its_d3d9_is_refused_with_the_swap_on_too()
+    {
+        using RefusalBed bed = new(TreeFile.Text(@".trex\readme.txt", "no runtime"));
+
+        InstallCheck check = await bed.CheckAsync(bed.Request(RouteId.Remix, new RouteSettings { SwapRemixRuntime = true }) with { Facts = RemixGame(bed) }, Ct);
+
+        check.AssertSays(BlockerKind.RemixRuntimeUnreadable, "d3d9.dll is missing");
+    }
+
+    [TestMethod]
     public async Task A_runtime_that_cannot_be_opened_names_the_file_instead_of_asking_for_the_swap()
     {
         using RefusalBed bed = new(TreeFile.Bytes(@".trex\d3d9.dll", GameFolders.Dll()));

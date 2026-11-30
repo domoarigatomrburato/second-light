@@ -30,6 +30,15 @@ internal static class GatheredRefusals
     };
 
     /// <summary>
+    /// The refusals that need, beside what <paramref name="gathered"/> holds, the folder as <paramref name="survey"/> read it (null
+    /// for a plan built by hand, which refuses nothing here): a Remix runtime swap that is needed and whose download failed.
+    /// </summary>
+    public static IReadOnlyList<InstallBlocker> OverSurvey(RouteId route, RouteFacts facts, RouteSettings settings, PlanFiles gathered, FolderSurvey? survey) =>
+        route == RouteId.Remix && survey is not null && RemixRuntimeSwap.Failed(survey, gathered, ShownSettings.Reset(route, facts, settings).SwapRemixRuntime)
+            ? [new(BlockerKind.RemixRuntimeNotGathered, Texts.Format("RefusalRemixRuntimeNotGathered", gathered.Failure(ComponentIds.RemixRuntime)))]
+            : [];
+
+    /// <summary>
     /// What the feeder build <paramref name="feeder"/> refuses for a game on <paramref name="api"/> with <paramref name="read"/>:
     /// Direct3D 10, the helper process and the built-in provider each need a first build. Wired once the build is gathered.
     /// </summary>

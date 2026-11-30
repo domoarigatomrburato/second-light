@@ -2,6 +2,8 @@ using SecondLight.Core.Components;
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.Fetch;
 using SecondLight.Core.Components.Sources;
+using SecondLight.Core.Graphics;
+using SecondLight.Core.Net;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install.Plans;
@@ -60,6 +62,32 @@ internal sealed class ReleaseGather(ComponentRun run, BuildFetch fetch, GatherRe
         fetch.Gathered.Version(id, release.Version.Label);
         fetch.Gathered.Note(release.Notice);
         fetch.Gathered.Note(notice);
+    }
+
+    /// <summary>
+    /// Component <paramref name="id"/> as <see cref="ComponentAsync"/> takes it, for an extra the install carries on without: a
+    /// release that changed shape, a refusal or a download that failed is kept as its failure, which the plan says as a warning.
+    /// </summary>
+    public async Task OptionalAsync(string id)
+    {
+        try
+        {
+            await ComponentAsync(id);
+        }
+        catch (Exception failure) when (failure is ComponentException or NetException or Archives.ArchiveException)
+        {
+            fetch.Gathered.Fail(id, failure.Message);
+        }
+    }
+
+    /// <summary>The pinned Remix runtime as <see cref="OptionalAsync"/> takes it, and which fork it is, read from its download.</summary>
+    public async Task RemixRuntimeAsync()
+    {
+        await OptionalAsync(ComponentIds.RemixRuntime);
+        if (fetch.Gathered.Failure(ComponentIds.RemixRuntime) is null && fetch.Gathered.Of(ComponentIds.RemixRuntime, KnownFiles.D3d9).Source is CachedSource cached)
+        {
+            fetch.Gathered.SwappedFlavour = await RemixNeuralPass.FlavourAsync(cached.Path, cancellation);
+        }
     }
 
     /// <summary>The setup's runtimes and layer manifests, the manifests' bytes kept for the layer step.</summary>

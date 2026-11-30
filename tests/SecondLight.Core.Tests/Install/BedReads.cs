@@ -51,6 +51,9 @@ internal static class BedReads
 
     public static bool Exists(this TransactionBed bed, string relative) => File.Exists(bed.Tree.PathOf(relative));
 
+    /// <summary>The bytes of the file at <paramref name="relative"/>.</summary>
+    public static byte[] Bytes(this TransactionBed bed, string relative) => File.ReadAllBytes(bed.Tree.PathOf(relative));
+
     /// <summary>The held files' names, sorted and joined by <c>|</c>.</summary>
     public static string HeldFiles(this TransactionBed bed) =>
         string.Join("|", Directory.EnumerateFiles(bed.Tree.Root, "*" + KnownFiles.HeldSuffix, SearchOption.AllDirectories).Select(Path.GetFileName).Order(StringComparer.Ordinal));

@@ -38,13 +38,17 @@ internal static class GameFolders
     public static TreeFile[] Remix(RtxConf conf) =>
     [
         TreeFile.Bytes(@".trex\d3d9.dll", Dll()),
-        TreeFile.Text("rtx.conf", conf switch
-        {
-            RtxConf.NoFinalNewline => "rtx.enableRaytracing = True\nrtx.fallbackLightMode = 2",
-            RtxConf.KeyFalse => $"rtx.enableRaytracing = True\n{RtxNeuralKey} = False\nrtx.fallbackLightMode = 2\n",
-            _ => "rtx.enableRaytracing = True\nrtx.fallbackLightMode = 2\n",
-        }),
+        RtxConfAt("rtx.conf", conf),
     ];
+
+    /// <summary>An RTX Remix mod's <c>rtx.conf</c> at <paramref name="path"/>, written as <paramref name="conf"/> says.</summary>
+    public static TreeFile RtxConfAt(string path, RtxConf conf) => TreeFile.Text(path, conf switch
+    {
+        RtxConf.NoFinalNewline => "rtx.enableRaytracing = True\nrtx.fallbackLightMode = 2",
+        RtxConf.KeyFalse => $"rtx.enableRaytracing = True\n{RtxNeuralKey} = False\nrtx.fallbackLightMode = 2\n",
+        RtxConf.Crlf => "rtx.enableRaytracing = True\r\nrtx.fallbackLightMode = 2",
+        _ => "rtx.enableRaytracing = True\nrtx.fallbackLightMode = 2\n",
+    });
 
     /// <summary>Unreal's layout: the launcher stub at the root, the game under <c>Binaries\Win64</c>, and a plugin's own <c>nvngx_dlss.dll</c> deep below.</summary>
     public static TreeFile[] Unreal =>
@@ -69,6 +73,9 @@ public enum RtxConf
 
     /// <summary>Holds the neural key already, set to <c>False</c>.</summary>
     KeyFalse,
+
+    /// <summary>In CRLF, ending without a newline, without the neural key, as GTA IV's mod ships it.</summary>
+    Crlf,
 }
 
 /// <summary>

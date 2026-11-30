@@ -61,7 +61,8 @@ internal static class RouteRefusals
         }
     }
 
-    // A Remix game takes the Remix route only, which needs a runtime, and one with the neural pass unless it is swapped.
+    // A Remix game takes the Remix route only, which needs a runtime that can be read, and one with the neural pass unless it
+    // is swapped: the swap too reads it, since a runtime with the pass that is not ours is never replaced.
     private static async Task<IEnumerable<InstallBlocker>> RemixAsync(RefusalRequest request, RouteSettings read, CancellationToken cancellationToken)
     {
         string? trex = request.Facts.Runtimes.RemixRuntime;
@@ -76,24 +77,37 @@ internal static class RouteRefusals
             return [new(BlockerKind.NoRemixRuntime, Texts.Text("RefusalNoRemixRuntime"))];
         }
 
-        return remix && !read.SwapRemixRuntime ? await NeuralPassAsync(trex!, cancellationToken) : [];
+        return remix ? await NeuralPassAsync(request, trex!, read.SwapRemixRuntime, cancellationToken) : [];
     }
 
     // Nvidia's own runtime has no neural pass; one that is missing or cannot be read is named, never taken for it.
-    private static async Task<IEnumerable<InstallBlocker>> NeuralPassAsync(string trex, CancellationToken cancellationToken)
+    private static async Task<IEnumerable<InstallBlocker>> NeuralPassAsync(RefusalRequest request, string trex, bool swap, CancellationToken cancellationToken)
     {
         string runtime = RemixNeuralPass.RuntimeOf(trex);
-        if (!File.Exists(runtime))
+        (bool present, RemixFlavour? flavour) = await RuntimeAsync(request.Survey, runtime, cancellationToken);
+        if (!present)
         {
             return [new(BlockerKind.RemixRuntimeUnreadable, Texts.Format("RefusalRemixRuntimeMissing", runtime))];
         }
 
-        return await RemixNeuralPass.HasAsync(trex, cancellationToken) switch
+        return flavour switch
         {
             null => [new(BlockerKind.RemixRuntimeUnreadable, Texts.Format("RefusalRemixRuntimeUnreadable", runtime))],
-            false => [new(BlockerKind.RemixWithoutNeuralPass, Texts.Text("RefusalRemixNoNeuralPass"))],
-            true => [],
+            RemixFlavour.None when !swap => [new(BlockerKind.RemixWithoutNeuralPass, Texts.Text("RefusalRemixNoNeuralPass"))],
+            _ => [],
         };
+    }
+
+    // Whether the runtime is there, and its fork: as the plan's survey read it, else read here for a plan built by hand.
+    private static async Task<(bool Present, RemixFlavour? Flavour)> RuntimeAsync(Plans.FolderSurvey? survey, string runtime, CancellationToken cancellationToken)
+    {
+        if (survey is { RemixFolder: { } trex })
+        {
+            Plans.SurveyedFile? surveyed = survey.At(Plans.FolderSurvey.Join(trex, KnownFiles.D3d9));
+            return (surveyed is not null, surveyed?.Flavour);
+        }
+
+        return File.Exists(runtime) ? (true, await RemixNeuralPass.FlavourAsync(runtime, cancellationToken)) : (false, null);
     }
 
     // The card no route can run on, unless "install anyway"; the RTX 40 MFG package on another card. Both read the

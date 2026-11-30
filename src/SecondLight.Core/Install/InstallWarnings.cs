@@ -17,7 +17,7 @@ internal static class InstallWarnings
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<IReadOnlyList<string>> ForAsync(RefusalRequest request, PriorInstall prior, CancellationToken cancellationToken)
     {
-        List<string> warnings = [.. OfRoute(request.Option), .. Launcher(request.Game), .. OtherHooks(request.InstallFolder, prior)];
+        List<string> warnings = [.. OfRoute(request.Option, ShownSettings.Reset(request.Route, request.Facts, request.Settings)), .. Launcher(request.Game), .. OtherHooks(request.InstallFolder, prior)];
         AntiCheatFinding antiCheat = await AntiCheat.DetectAsync(request.InstallFolder, request.GameFolder, cancellationToken);
         if (antiCheat.Verdict != AntiCheatVerdict.None)
         {
@@ -37,8 +37,9 @@ internal static class InstallWarnings
         return warnings;
     }
 
-    // What the driver means for the route, and its reliability when it is not stable; nothing for a route not offered, which is refused.
-    private static IEnumerable<string> OfRoute(RouteOption? route)
+    // What the driver means for the route, and its reliability with these settings when it is not stable; nothing for a route
+    // not offered, which is refused.
+    private static IEnumerable<string> OfRoute(RouteOption? route, RouteSettings read)
     {
         if (route is null)
         {
@@ -50,9 +51,10 @@ internal static class InstallWarnings
             yield return warning.Text();
         }
 
-        if (route.Reliability != RouteReliability.Stable)
+        RouteReliability level = RouteFit.Level(route.Reliability, route.Route, read);
+        if (level != RouteReliability.Stable)
         {
-            yield return Texts.Format(route.Reliability == RouteReliability.Beta ? "WarningBeta" : "WarningExperimental", route.Route.Name());
+            yield return Texts.Format(level == RouteReliability.Beta ? "WarningBeta" : "WarningExperimental", route.Route.Name());
         }
     }
 

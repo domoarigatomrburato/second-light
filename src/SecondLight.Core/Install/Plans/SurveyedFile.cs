@@ -1,4 +1,5 @@
 using SecondLight.Core.Executables;
+using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install.Plans;
 
@@ -39,6 +40,9 @@ internal enum SurveyReads
 
     /// <summary>Its file version.</summary>
     Version = 4,
+
+    /// <summary>Which DLSS 5 fork it is: a Remix runtime's <c>d3d9.dll</c>.</summary>
+    RemixFlavour = 8,
 }
 
 /// <summary>
@@ -57,6 +61,9 @@ internal sealed record SurveyedFile(bool Ours, ProxyContent? Content)
     /// <summary>Whether it is an OptiScaler, by the name its version resource gives.</summary>
     public bool IsOptiScaler => Content == ProxyContent.OptiScaler;
 
+    /// <summary>Which DLSS 5 fork it is, where its row reads it (a Remix runtime); null otherwise, or when it cannot be read.</summary>
+    public RemixFlavour? Flavour { get; init; }
+
     /// <summary>The file at <paramref name="full"/>: ours or not by <paramref name="prior"/>, and each fact <paramref name="reads"/> asks for, read once.</summary>
     /// <exception cref="IOException">The file could not be read.</exception>
     /// <exception cref="UnauthorizedAccessException">The file could not be opened.</exception>
@@ -68,6 +75,7 @@ internal sealed record SurveyedFile(bool Ours, ProxyContent? Content)
         {
             Architecture = reads.HasFlag(SurveyReads.Architecture) ? await PeImage.BitnessOfAsync(full, cancellationToken) : null,
             Version = reads.HasFlag(SurveyReads.Version) ? await VersionAsync(full, cancellationToken) : null,
+            Flavour = reads.HasFlag(SurveyReads.RemixFlavour) ? await RemixNeuralPass.FlavourAsync(full, cancellationToken) : null,
         };
     }
 

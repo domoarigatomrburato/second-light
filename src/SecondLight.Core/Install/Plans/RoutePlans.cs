@@ -31,12 +31,11 @@ internal sealed record PlanRequest(
 /// The <see cref="InstallPlan"/> of a route, as a function of the request, the folder as surveyed and the files source: the
 /// one plan the preview prints and the transaction runs (routes.md, "What each route installs"). Groups come in a fixed
 /// order: what is taken out of the way, the compiler, DXVK, REFramework, ReShade, its settings, the runtimes, the route's own
-/// files, the route's own settings file, the graphics preference.
+/// files, the route's own settings file, the RTX 40 multi-frame generation unlock, the graphics preference.
 /// </summary>
 internal static class RoutePlans
 {
     /// <summary>The plan of <paramref name="request"/>'s route over the folder <paramref name="survey"/> read, placing <paramref name="files"/>' bytes.</summary>
-    /// <exception cref="NotSupportedException">The route's plan is not written yet (sub-task h).</exception>
     public static InstallPlan For(PlanRequest request, FolderSurvey survey, PlanFiles files)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -50,6 +49,7 @@ internal static class RoutePlans
         }
 
         Own(draft);
+        MultiFrameGeneration.Add(draft);
         draft.Group("PlanStepPreference", Preference(draft));
         return draft.Plan();
     }
@@ -101,20 +101,32 @@ internal static class RoutePlans
             case RouteId.Renodx:
                 draft.Group("PlanStepRenodxSf", AddOns(draft, ComponentIds.RenodxSf));
                 break;
+            case RouteId.Uplift:
+                UpliftRoute.Add(draft, AddOns(draft, ComponentIds.Uplift));
+                break;
+            default:
+                Routed(draft);
+                break;
+        }
+    }
+
+    // The routes whose own groups their own class adds.
+    private static void Routed(PlanDraft draft)
+    {
+        switch (draft.Request.Route)
+        {
             case RouteId.Feeder:
                 FeederRoute.Add(draft);
                 break;
             case RouteId.Standalone:
                 StandaloneRoute.Add(draft);
                 break;
-            case RouteId.Uplift:
-                UpliftRoute.Add(draft, AddOns(draft, ComponentIds.Uplift));
-                break;
             case RouteId.OptiScaler:
                 OptiScalerRoute.Add(draft);
                 break;
-            default:
-                throw new NotSupportedException($"the {draft.Request.Route.Id()} plan is not written yet");
+            case RouteId.Remix:
+                RemixRoute.Add(draft);
+                break;
         }
     }
 
@@ -145,6 +157,9 @@ internal static class RoutePlans
 internal sealed class PlanDraft(PlanRequest request, RouteSettings read, FolderSurvey survey, PlanFiles files)
 {
     private readonly List<PlanGroup> _groups = [];
+
+    // The components the plan takes bytes of: with those it keeps, the ones the header records.
+    private readonly HashSet<string> _placed = [with(StringComparer.Ordinal)];
 
     // The components the gather fetches for the request: the one list the plan's steps ask, so the two cannot disagree.
     private readonly HashSet<string> _components = [with(StringComparer.Ordinal), .. RouteComponents.For(request.Route, request.Facts, request.Settings)];
@@ -189,15 +204,24 @@ internal sealed class PlanDraft(PlanRequest request, RouteSettings read, FolderS
     /// <summary>A file of component <paramref name="id"/> placed at <paramref name="path"/>.</summary>
     public PlaceFile Place(string path, string id, string file)
     {
-        PlacedBytes bytes = files.Of(id, file);
+        PlacedBytes bytes = Bytes(id, file);
         return new(path, EntryClass.Component, bytes.Facts, bytes.Source);
     }
 
-    // The gathered versions of the components the route installs, with those the plan keeps from the previous install over
-    // them: the record lists what this install placed, which a later pattern's coverage reads.
+    /// <summary>The bytes of <paramref name="file"/> of component <paramref name="id"/>, which the plan places: its version goes in the header.</summary>
+    public PlacedBytes Bytes(string id, string file)
+    {
+        _ = _placed.Add(id);
+        return files.Of(id, file);
+    }
+
+    // The gathered versions of the components the plan places, file by file or by a pattern, with those it keeps from the
+    // previous install over them: the record lists what this install placed, which a later pattern's coverage reads, and a
+    // component gathered and not placed (an extra skipped, a loader already there, a swap not needed) is not recorded.
     private Dictionary<string, string> Versions()
     {
-        Dictionary<string, string> versions = new(files.Versions.Where(version => Needs(version.Key)), StringComparer.Ordinal);
+        HashSet<string> placed = [with(StringComparer.Ordinal), .. _placed, .. _groups.SelectMany(group => group.Steps).OfType<PlacePattern>().Select(pattern => pattern.Component)];
+        Dictionary<string, string> versions = new(files.Versions.Where(gathered => placed.Contains(gathered.Key)), StringComparer.Ordinal);
         foreach ((string id, string label) in Components)
         {
             versions[id] = label;

@@ -13,6 +13,18 @@ internal sealed record SurveyRequest(string GameFolder, string InstallFolder, Re
 {
     /// <summary>The install folders, full, of the person's other installs: where their ReShade settings are looked for, and nowhere else.</summary>
     public IReadOnlyList<string> OtherInstallFolders { get; init; } = [];
+
+    /// <summary>
+    /// The game's executable, full, whose imports name the loader the multi-frame generation unlock can go in as; null to read
+    /// none. Required, so no caller leaves it out by mistake.
+    /// </summary>
+    public required string? Executable { get; init; }
+
+    /// <summary>
+    /// The RTX Remix <c>.trex</c> folder, full, as the game's runtimes found it; null when the game has none. Required, so no
+    /// caller leaves it out by mistake: the remix plan refuses facts naming a runtime the survey did not read.
+    /// </summary>
+    public required string? RemixRuntime { get; init; }
 }
 
 /// <summary>
@@ -60,6 +72,12 @@ internal sealed record FolderSurvey
     /// </summary>
     public OtherReShadeIni? OtherReShade { get; init; }
 
+    /// <summary>What the multi-frame generation unlock's loader finds: the names the executable imports, and a loader's plugins.</summary>
+    public LoaderFacts Loader { get; init; } = LoaderFacts.None;
+
+    /// <summary>The RTX Remix <c>.trex</c> folder, relative to the game folder; null when the game has none.</summary>
+    public string? RemixFolder { get; init; }
+
     /// <summary>The path of <paramref name="name"/> beside the executable; a relative path below it when it holds <c>/</c>.</summary>
     public string Beside(string name) => Join(InstallFolder, name);
 
@@ -88,32 +106,47 @@ internal sealed record FolderSurvey
         InstallPaths paths = new(request.GameFolder);
         var prior = PriorInstall.Of(request.Recorded, paths, NullLogger.Instance);
         string install = paths.Relative(Path.GetFullPath(request.InstallFolder));
-        Dictionary<string, SurveyedFile> present = await PresentAsync(paths, prior, install, cancellationToken);
+        string? remix = RemixBelow(request, paths);
+        Dictionary<string, SurveyedFile> present = await PresentAsync(paths, prior, install, remix, cancellationToken);
         Dictionary<string, ReadOnlyMemory<byte>> contents = await ContentsAsync(paths, install, cancellationToken);
         string? preset = await NamedPresetAsync(paths, install, contents, cancellationToken);
         string? systemCompiler = await SurveyedFile.VersionAsync(Path.Join(request.SystemFolder, KnownFiles.Compiler), cancellationToken);
-        return new()
-        {
-            OtherReShade = await OtherReShadeIni.NewestAsync(request.InstallFolder, request.OtherInstallFolders, cancellationToken),
-            Present = present,
-            MovedAside = Keys(prior, movedAsideOnly: true),
-            Previous = Keys(prior, movedAsideOnly: false),
-            PreviousComponents = prior.Components,
-            PreviousChoices = prior.Choices,
-            InstallFolder = install,
-            NamedPreset = preset,
-            Contents = contents,
-            SystemCompilerVersion = systemCompiler,
-        };
+        return await BesideAsync(
+            new()
+            {
+                RemixFolder = remix,
+                Present = present,
+                MovedAside = Keys(prior, movedAsideOnly: true),
+                Previous = Keys(prior, movedAsideOnly: false),
+                PreviousComponents = prior.Components,
+                PreviousChoices = prior.Choices,
+                InstallFolder = install,
+                NamedPreset = preset,
+                Contents = contents,
+                SystemCompilerVersion = systemCompiler,
+            },
+            request,
+            prior,
+            cancellationToken);
     }
 
-    // Every name looked at that is there: whether it is ours, and what its row reads of it.
-    private static async Task<Dictionary<string, SurveyedFile>> PresentAsync(InstallPaths paths, PriorInstall prior, string install, CancellationToken cancellationToken)
+    // survey with what lies beside the folder's own files: the person's other ReShade settings, and the executable's loader facts.
+    private static async Task<FolderSurvey> BesideAsync(FolderSurvey survey, SurveyRequest request, PriorInstall prior, CancellationToken cancellationToken) => survey with
+    {
+        OtherReShade = await OtherReShadeIni.NewestAsync(request.InstallFolder, request.OtherInstallFolders, cancellationToken),
+        Loader = await LoaderFacts.ReadAsync(request.Executable, prior, cancellationToken),
+    };
+
+    // The .trex folder the request names, relative to the game folder; null when the game has none.
+    private static string? RemixBelow(SurveyRequest request, InstallPaths paths) =>
+        request.RemixRuntime is { } trex ? RecordPaths.KeyBelow(paths.GameFolder, trex) : null;
+
+    // Every path looked at that is there: whether it is ours, and what its row reads of it.
+    private static async Task<Dictionary<string, SurveyedFile>> PresentAsync(InstallPaths paths, PriorInstall prior, string install, string? remix, CancellationToken cancellationToken)
     {
         Dictionary<string, SurveyedFile> present = [with(StringComparer.OrdinalIgnoreCase)];
-        foreach ((string name, SurveyReads reads) in SurveyedNames.Looked)
+        foreach ((string relative, SurveyReads reads) in SurveyedNames.Below(install, remix))
         {
-            string relative = Join(install, name);
             string full = paths.Full(relative);
             if (File.Exists(full))
             {
@@ -143,7 +176,7 @@ internal sealed record FolderSurvey
     // under a name the person chose.
     private static async Task<string?> NamedPresetAsync(InstallPaths paths, string install, Dictionary<string, ReadOnlyMemory<byte>> contents, CancellationToken cancellationToken)
     {
-        string? named = contents.TryGetValue(Join(install, PlanNames.ReShadeIni), out ReadOnlyMemory<byte> ini) ? ReShadeIni.NamedPreset(IniText.Parse(ini)) : null;
+        string? named = contents.TryGetValue(Join(install, PlanNames.ReShadeIni), out ReadOnlyMemory<byte> ini) ? ReShadeIni.NamedPreset(ini) : null;
         if (ReShadeIni.PresetBelow(named, install.Length == 0 ? paths.GameFolder : paths.Full(install)) is not { } below)
         {
             return null;
@@ -158,7 +191,8 @@ internal sealed record FolderSurvey
         return preset;
     }
 
-    private static string Join(string folder, string name) => folder.Length == 0 ? name : folder + "/" + name;
+    /// <summary><paramref name="name"/> in <paramref name="folder"/>, both relative to the game folder; the name alone for the game folder itself.</summary>
+    internal static string Join(string folder, string name) => folder.Length == 0 ? name : folder + "/" + name;
 
     // The paths the previous install's record lists, or only those it keeps moved aside.
     private static HashSet<string> Keys(PriorInstall prior, bool movedAsideOnly) =>
@@ -189,10 +223,21 @@ internal static class SurveyedNames
         .. PlanNames.OptiScalerProxies.Select(name => (name, SurveyReads.Proxy)),
         .. PlanNames.OwnFrameGenerationNames.Concat(PlanNames.OptiScalerLeftovers).Select(name => (name, SurveyReads.None)),
         (KnownFiles.NeuralRendering, SurveyReads.None),
+
+        // RTX 40 multi-frame generation: the names its loader can take, and the loader's settings beside each.
+        .. MultiFrameGeneration.LoaderNames.SelectMany(name => new[] { name, MultiFrameGeneration.IniOf(name) }).Select(name => (name, SurveyReads.None)),
     ]);
 
     /// <summary>The config files beside the executable whose bytes a plan edits.</summary>
     public static readonly string[] Configs = [PlanNames.ReShadeIni, PlanNames.BridgeConfig, PlanNames.ReShadePreset, PlanNames.FeederConfig, PlanNames.HelperReShadeIni, KnownFiles.OptiScalerIni];
+
+    /// <summary>
+    /// Every path looked at, relative to the game folder: <see cref="Looked"/> below <paramref name="install"/>, and Remix's
+    /// rows below its <c>.trex</c> at <paramref name="remix"/> (null: none); a path listed twice read once, for everything its
+    /// rows ask.
+    /// </summary>
+    public static (string Name, SurveyReads Reads)[] Below(string install, string? remix) =>
+        Merged([.. Looked.Select(row => (FolderSurvey.Join(install, row.Name), row.Reads)), .. RemixRoute.SurveyRows(remix)]);
 
     private static (string Name, SurveyReads Reads)[] Merged(IEnumerable<(string Name, SurveyReads Reads)> rows) =>
         [.. rows.GroupBy(row => row.Name, StringComparer.OrdinalIgnoreCase).Select(name => (name.Key, name.Aggregate(SurveyReads.None, (reads, row) => reads | row.Reads)))];

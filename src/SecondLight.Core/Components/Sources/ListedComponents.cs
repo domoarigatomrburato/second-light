@@ -51,7 +51,8 @@ internal sealed partial class ListedComponents(GitHubReleases releases)
 
     private const string MfgPrefix = "universal-rtx-40-mfg-unlock";
 
-    private static readonly string[] _remixRuntimeFiles = [KnownFiles.D3d9, KnownFiles.RemixNgx];
+    /// <summary>The files the pinned Remix runtime release carries, by name: the runtime and its NGX loader, which go into the <c>.trex</c>.</summary>
+    internal static readonly IReadOnlyList<string> RemixRuntimeFiles = [KnownFiles.D3d9, KnownFiles.RemixNgx];
 
     private static readonly ExpectedFile[] _upliftLayout =
         [.. new[] { UpliftAddon64, UpliftAddon32, UpliftHelper, UpliftShader, UpliftMaskShader }.Select(name => new ExpectedFile(name))];
@@ -118,10 +119,10 @@ internal sealed partial class ListedComponents(GitHubReleases releases)
                 ComponentIds.RemixRuntime,
                 new(RemixRuntimePin),
                 name => repository.ReleaseDownload(RemixRuntimePin, name),
-                _remixRuntimeFiles);
+                RemixRuntimeFiles);
         }
 
-        return ReleaseAssets.ByName(ComponentIds.RemixRuntime, pinned, _remixRuntimeFiles, [.. _remixRuntimeFiles.Select(name => new ExpectedFile(name))]);
+        return ReleaseAssets.ByName(ComponentIds.RemixRuntime, pinned, RemixRuntimeFiles, [.. RemixRuntimeFiles.Select(name => new ExpectedFile(name))]);
     }
 
     /// <summary>The release tagged <paramref name="tag"/>, the one this tool places.</summary>

@@ -1159,6 +1159,60 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="PlanNoteUpliftNeighbour" xml:space="preserve">
     <value>a nvngx_dlssnr.dll beside the executable was backed up and moved aside: on RTX 50 it would load before GITC-Uplift's own</value>
   </data>
+  <data name="RefusalRemixRuntimeNotGathered" xml:space="preserve">
+    <value>The Remix runtime with the neural pass could not be downloaded ({0}), and the mod's own runtime has none, so the pass cannot be switched on. Nothing was installed: try again later.</value>
+  </data>
+  <data name="PlanStepRemixRuntime" xml:space="preserve">
+    <value>Swapping the Remix runtime</value>
+  </data>
+  <data name="PlanStepRtxConf" xml:space="preserve">
+    <value>Switching the neural pass on in rtx.conf</value>
+  </data>
+  <data name="PlanWarningRemixSwap" xml:space="preserve">
+    <value>the mod's own Remix runtime is being replaced; it is backed up and 'uninstall' puts it back.</value>
+  </data>
+  <data name="PlanNoteRemixOwnRuntime" xml:space="preserve">
+    <value>the mod's own Remix runtime already has the neural pass, so it was not replaced: a mod's runtime often carries fixes for this exact game</value>
+  </data>
+  <data name="PlanNoteRemixMenu" xml:space="preserve">
+    <value>in the game, Alt+X opens the Remix menu: Developer Settings Menu, then Post-Processing, where the neural pass is toggled</value>
+  </data>
+  <data name="PlanNoteRemixAfterDlss" xml:space="preserve">
+    <value>the neural pass runs inside the Remix runtime after DLSS, so the game's own DLSS and ray reconstruction settings still apply; no ReShade, feeder or add-on goes into a Remix game</value>
+  </data>
+  <data name="PlanNoteRemixBeta" xml:space="preserve">
+    <value>beta: all this does is put nvngx_dlssnr.dll beside the Remix runtime and switch the pass on in rtx.conf; nothing is injected, and only a handful of Remix mods ship a runtime with the pass</value>
+  </data>
+  <data name="PlanNoteRemixExperimental" xml:space="preserve">
+    <value>experimental: a mod's runtime is often a fork carrying fixes for this exact game, and swapping it can break the mod itself (the game not starting, or stopping at the Remix console)</value>
+  </data>
+  <data name="PlanStepMfg" xml:space="preserve">
+    <value>Placing the RTX 40 multi-frame generation unlock</value>
+  </data>
+  <data name="PlanWarningMfgSkipped" xml:space="preserve">
+    <value>RTX 40 multi-frame generation was not installed: {0}. Everything else installed normally.</value>
+  </data>
+  <data name="PlanWarningMfgKept" xml:space="preserve">
+    <value>RTX 40 multi-frame generation could not be updated ({0}): the unlock the previous install placed stays.</value>
+  </data>
+  <data name="PlanSkippedMfg" xml:space="preserve">
+    <value>RTX 40 multi-frame generation: not installed</value>
+  </data>
+  <data name="PlanWhyMfgNoImport" xml:space="preserve">
+    <value>{0} imports none of {1}, so Ultimate ASI Loader has no name it would be loaded under</value>
+  </data>
+  <data name="PlanWhyMfgNamesTaken" xml:space="preserve">
+    <value>{0} beside the executable belongs to the game or another mod, and is not overwritten</value>
+  </data>
+  <data name="PlanNoteMfgLoaderPresent" xml:space="preserve">
+    <value>a loader is already here as {0}: the unlock's plugins went into {1}\ for it to load, and no second loader was placed</value>
+  </data>
+  <data name="PlanNoteMfgTab" xml:space="preserve">
+    <value>multi-frame generation: the game's own DLSS Frame Generation must be on; pick the multiplier in the ReShade overlay's "DLSS MFG" tab: follow the game, a fixed one, or dynamic</value>
+  </data>
+  <data name="PlanNoteMfgResearch" xml:space="preserve">
+    <value>the multi-frame generation unlock is research software: a frozen picture or a crash is possible at the higher multipliers and on Vulkan</value>
+  </data>
   <!-- Refusals before an install (install.md, "Refusal checks"): each ends with what to do. {0} is a folder, a file or a reason as named. -->
   <data name="RefusalGame" xml:space="preserve">
     <value>{0} Nothing was installed; set it in the game's settings, then install again.</value>
@@ -1212,7 +1266,7 @@ Almost always this means the game (or its launcher) is running and holding the f
     <value>This game's Remix runtime has no DLSS 5 neural pass (NVIDIA's own runtime has none). Turn on 'swap the Remix runtime' to replace it with a community one - experimental: it also replaces any game-specific fixes the mod's own runtime carries.</value>
   </data>
   <data name="RefusalRemixRuntimeMissing" xml:space="preserve">
-    <value>{0} is missing: the Remix runtime in this folder is incomplete. Reinstall the RTX Remix mod for this game, or turn on 'swap the Remix runtime', then install again.</value>
+    <value>{0} is missing: the Remix runtime in this folder is incomplete. Reinstall the RTX Remix mod for this game, then install again.</value>
   </data>
   <data name="RefusalRemixRuntimeUnreadable" xml:space="preserve">
     <value>{0} could not be opened: another program may hold it, or Windows denies access. Close the game and any mod tool, then install again.</value>

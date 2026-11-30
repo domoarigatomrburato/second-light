@@ -84,6 +84,9 @@ internal static class ReShadeIni
     /// <summary>The preset <paramref name="ini"/> names (<c>PresetPath</c>) as written; null when it names none.</summary>
     public static string? NamedPreset(IniText ini) => ini?.Value(GeneralSection, PresetPath) is { Length: > 0 } named ? named : null;
 
+    /// <summary>The preset the <c>ReShade.ini</c> whose bytes are <paramref name="ini"/> names, as <see cref="NamedPreset(IniText)"/> reads it.</summary>
+    public static string? NamedPreset(ReadOnlyMemory<byte> ini) => NamedPreset(IniText.Parse(ini));
+
     /// <summary>Names <c>ReShadePreset.ini</c> beside the executable as ReShade's preset.</summary>
     public static void NameOurPreset(IniText ini) => _ = ini?.Set(GeneralSection, PresetPath, OurPreset);
 

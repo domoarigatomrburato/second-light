@@ -48,17 +48,17 @@ internal sealed class PlanGather(ComponentRun run, ComponentFiles files, ILogger
         [ComponentIds.Lumenite] = gathers => gathers.Releases.LumeniteAsync(),
         [ComponentIds.OptiScaler] = gathers => gathers.OptiScaler.PackageAsync(),
         [ComponentIds.OwnFrameGeneration] = gathers => gathers.OptiScaler.OwnFilesAsync(),
+
+        // RTX 40 multi-frame generation is an extra the install carries on without (routes.md, "Frame generation").
+        [ComponentIds.Mfg] = gathers => gathers.Releases.OptionalAsync(ComponentIds.Mfg),
+        [ComponentIds.AsiLoader] = gathers => gathers.Releases.OptionalAsync(ComponentIds.AsiLoader),
+
+        // The Remix runtime swap replaces nothing when the mod's runtime has the pass or is ours: the check after the gather
+        // refuses only a needed swap whose download failed.
+        [ComponentIds.RemixRuntime] = gathers => gathers.Releases.RemixRuntimeAsync(),
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
-    // The ids gathered as their sources resolve them that the routes written so far need; h adds its own.
-    private static readonly FrozenSet<string> _generic =
-    [
-        ComponentIds.Upstream, ComponentIds.Bridge, ComponentIds.Dxvk, ComponentIds.Reframework,
-        ComponentIds.ShaderHeaders, ComponentIds.Vort, ComponentIds.Standalone, ComponentIds.Uplift,
-    ];
-
     /// <summary>Gathers what <paramref name="request"/>'s route installs.</summary>
-    /// <exception cref="NotSupportedException">The route needs a component this gather does not fetch yet; nothing was asked.</exception>
     /// <exception cref="ComponentException">A component could not be resolved, its release changed shape, no build fits, or a pin is missing.</exception>
     /// <exception cref="NetException">A download failed or was refused.</exception>
     /// <exception cref="Archives.ArchiveException">An archive was refused.</exception>
@@ -66,7 +66,7 @@ internal sealed class PlanGather(ComponentRun run, ComponentFiles files, ILogger
     public Task<GatheredFiles> GatherAsync(GatherRequest request, IProgress<DownloadProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        IReadOnlyList<string> ids = Supported(request);
+        IReadOnlyList<string> ids = RouteComponents.For(request.Route, request.Facts, request.Settings);
         BuildFetch fetch = new(run.Mirror, files, new GatheredFiles(), progress, cancellationToken);
         return EachAsync(ids, GathersOf(request, fetch, cancellationToken), fetch.Gathered);
     }
@@ -76,15 +76,6 @@ internal sealed class PlanGather(ComponentRun run, ComponentFiles files, ILogger
     {
         RouteSettings read = ShownSettings.Reset(request.Route, request.Facts, request.Settings);
         return new(new(run, fetch, request, read, cancellationToken), new(fetch, request, read, cancellationToken), new(fetch, read, logger), new(run, fetch, request, read, cancellationToken));
-    }
-
-    // The route's ids, refused whole when one has no gather yet, before anything is asked.
-    private static IReadOnlyList<string> Supported(GatherRequest request)
-    {
-        IReadOnlyList<string> ids = RouteComponents.For(request.Route, request.Facts, request.Settings);
-        return ids.FirstOrDefault(id => !_special.ContainsKey(id) && !_generic.Contains(id)) is { } unknown
-            ? throw new NotSupportedException($"gathering '{unknown}' is not written yet")
-            : ids;
     }
 
     // Each id in the route's order, so a required file that fails stops the gather before the later ones are fetched.

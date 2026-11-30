@@ -118,7 +118,8 @@ internal static class GatheredCheck
     /// The check after the gather and before phase 3 (install.md, "Order of an install"): <see cref="InstallRefusals.CheckAsync"/> again over
     /// <paramref name="request"/>'s plan as gathered and expanded (<see cref="Plans.PatternExpansion"/>), so the free space is
     /// weighed over the real files and the game's running and the locks are asked again after minutes of downloads, and the
-    /// refusals that need the gathered versions (<see cref="GatheredRefusals.For"/>). A pattern the download did not reveal
+    /// refusals that need the gathered versions (<see cref="GatheredRefusals.For"/>) or them with the folder as surveyed
+    /// (<see cref="GatheredRefusals.OverSurvey"/>). A pattern the download did not reveal
     /// refuses the install. Writes nothing.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
@@ -135,6 +136,7 @@ internal static class GatheredCheck
                 .. check.Blockers,
                 .. Unrevealed(request.Plan),
                 .. GatheredRefusals.For(request.Route, request.Facts, request.Settings, gathered),
+                .. GatheredRefusals.OverSurvey(request.Route, request.Facts, request.Settings, gathered, request.Survey),
             ],
         };
     }

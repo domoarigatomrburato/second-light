@@ -62,7 +62,7 @@ internal static class ReShadeBase
             return draft.Place(draft.Survey.Beside(proxy), ComponentIds.ReShade, kind.Library);
         }
 
-        PlacedBytes bytes = draft.Files.Of(ComponentIds.ReShade, kind.Library);
+        PlacedBytes bytes = draft.Bytes(ComponentIds.ReShade, kind.Library);
         return new RegisterLayer(layer, bytes.Facts, bytes.Source, draft.Files.Content(ComponentIds.ReShade, kind.Manifest));
     }
 }

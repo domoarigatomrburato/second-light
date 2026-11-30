@@ -1,4 +1,5 @@
 using SecondLight.Core.Components.Fetch;
+using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install.Plans;
 
@@ -29,6 +30,9 @@ internal abstract class PlanFiles
 
     /// <summary>What the gather skipped.</summary>
     public IReadOnlyList<string> Skipped => _skipped;
+
+    /// <summary>Which fork the gathered Remix runtime is, read from its download; null when none was gathered, and for the preview.</summary>
+    public RemixFlavour? SwappedFlavour { get; internal set; }
 
     /// <summary>The bytes of <paramref name="file"/> of component <paramref name="id"/>.</summary>
     /// <exception cref="InvalidOperationException">The component was not gathered: the plan asks for what its route does not install.</exception>

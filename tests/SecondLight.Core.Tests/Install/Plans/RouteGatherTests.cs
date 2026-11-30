@@ -97,17 +97,6 @@ public sealed class RouteGatherTests(TestContext testContext)
         Assert.DoesNotContain("not on the build list", string.Join(" | ", files.Notes));
     }
 
-    [TestMethod]
-    public async Task A_route_whose_gather_is_not_written_yet_is_refused_before_anything_is_asked()
-    {
-        using GatherBed bed = new(testContext);
-
-        NotSupportedException refused = await Assert.ThrowsExactlyAsync<NotSupportedException>(() => bed.GatherAsync(settings => settings with { SwapRemixRuntime = true }, RouteId.Remix));
-
-        Assert.Contains("is not written yet", refused.Message);
-        Assert.IsEmpty(bed.Components.Server.Requests);
-    }
-
     // The usual mirror with ShortFuse's two builds and Krish's one.
     private GatherBed ShortFuseBed() => new GatherBed(testContext).Mirror(
         [

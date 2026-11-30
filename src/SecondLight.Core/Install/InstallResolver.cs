@@ -107,7 +107,7 @@ internal sealed partial class InstallResolver(ILogger logger)
             PlaceFile place => _files.PlaceAsync(place, Named(place), cancellationToken),
             MoveAside aside => _files.AsideAsync(aside, Named(aside), cancellationToken),
             CreateFolder folder => Task.FromResult<IReadOnlyList<InstallAction>>(_files.FoldersOf(Named(folder))),
-            KeepEntry keep => Task.FromResult(_files.Keep(Named(keep))),
+            RecordedEntryStep entry => _files.EntryAsync(entry, Named(entry), cancellationToken),
             PlacePattern pattern => Task.FromResult(Pattern(pattern)),
             SetConfigKey edit => _configs.EditAsync(edit, cancellationToken),
             _ => throw new NotSupportedException($"no resolution for {step.GetType().Name}"),

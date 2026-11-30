@@ -40,6 +40,13 @@ internal static class RouteFit
         _ => RouteReliability.Experimental,
     };
 
+    /// <summary>
+    /// The level <paramref name="offered"/> becomes with the person's settings as <paramref name="route"/> reads them: remix with the
+    /// runtime swapped is experimental (remix.md, "Reliability").
+    /// </summary>
+    public static RouteReliability Level(RouteReliability offered, RouteId route, RouteSettings read) =>
+        route == RouteId.Remix && read.SwapRemixRuntime ? RouteReliability.Experimental : offered;
+
     private static RouteReliability FeederLevel(GraphicsApi api, Bitness bitness)
     {
         // D3D8 and D3D9 go through DXVK, and 32-bit games through the helper process.

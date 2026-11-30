@@ -74,6 +74,9 @@ public enum BlockerKind
 
     /// <summary>The route is not offered for the game, or is offered but cannot work for it.</summary>
     RouteNotOffered,
+
+    /// <summary>The Remix runtime swap is needed (the mod's runtime has no neural pass) and its download failed.</summary>
+    RemixRuntimeNotGathered,
 }
 
 /// <summary>One reason an install cannot go ahead, ending with what to do.</summary>

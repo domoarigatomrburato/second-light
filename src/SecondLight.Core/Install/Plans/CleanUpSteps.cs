@@ -15,7 +15,7 @@ internal static class CleanUpSteps
     public static IEnumerable<PlanStep> Of(PlanDraft draft, string? proxy)
     {
         FolderSurvey survey = draft.Survey;
-        List<string> aside = [.. OtherReShades(survey), .. PlanNames.PurgedOn(draft.Request.Route).Select(survey.Beside)];
+        List<string> aside = [.. OtherReShades(survey, survey.InstallFolder), .. PlanNames.PurgedOn(draft.Request.Route).Select(survey.Beside)];
         if (proxy is not null && survey.HoldsOptiScaler(proxy))
         {
             draft.Notes.Add(Texts.Format("PlanNoteOptiScalerMoved", proxy));
@@ -29,8 +29,16 @@ internal static class CleanUpSteps
     internal static IEnumerable<PlanStep> Aside(FolderSurvey survey, IEnumerable<string> paths) =>
         paths.Distinct(StringComparer.OrdinalIgnoreCase).Where(survey.KeptAside).Select(path => new MoveAside(path, BackupKind.Backup));
 
-    // ReShade under any of its names, or a name a previous install kept aside: the one ReShade loads as, and DXVK's, are
-    // placed over, which backs up what is there, so the plan drops their moves.
-    private static IEnumerable<string> OtherReShades(FolderSurvey survey) =>
-        PlanNames.ReShadeProxies.Select(survey.Beside).Where(path => survey.At(path) is null or { Content: ProxyContent.ReShade });
+    /// <summary>
+    /// ReShade under any of its names in <paramref name="folder"/>, relative to the game folder, out of its reach: the folder an
+    /// RTX Remix game starts in, below the executable's. A file of ours is held by the transaction; one not on the record is
+    /// backed up; one the previous install keeps aside stays aside.
+    /// </summary>
+    public static IEnumerable<PlanStep> ReShadesIn(FolderSurvey survey, string folder) =>
+        Aside(survey, OtherReShades(survey, folder));
+
+    // ReShade under any of its names in folder, or a name a previous install kept aside: the one ReShade loads as, and DXVK's,
+    // are placed over, which backs up what is there, so the plan drops their moves.
+    private static IEnumerable<string> OtherReShades(FolderSurvey survey, string folder) =>
+        PlanNames.ReShadeProxies.Select(name => FolderSurvey.Join(folder, name)).Where(path => survey.At(path) is null or { Content: ProxyContent.ReShade });
 }
