@@ -108,7 +108,8 @@ Open points from h2–h4:
   OptiScaler preview shows a pattern line (no kept-download row: the cache
   name cannot tell builds apart); `ComponentAgreementTests` cannot cover a
   gathered component left unplaced (MFG skipped, loader reused, no swap).
-  `typos --write-changes` turns "VORTs" into "FORTs": never write the plural.
+  `typos --write-changes` misreads the plural of VORT as a typo: write
+  "VORT's" or "the VORT shaders" in names.
 - **For j's cross-cutting `/simplify`:** the survey hashes a
   `nvngx_dlssnr.dll` beside the executable and reads `OtherInstallFolders` on
   every route (a per-route survey or a lazy `Ours`); a `SurveyReads.Content`
