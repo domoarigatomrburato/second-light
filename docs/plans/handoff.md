@@ -1,7 +1,7 @@
 # Handoff: Second Light during M4
 
 Written 2026-11-27 at the end of the session that planned M4 and did its
-sub-task a, updated after sub-tasks e, f and i. Start the next session
+sub-task a, updated after sub-tasks e, f, i and h1. Start the next session
 from this file.
 
 ## State
@@ -12,8 +12,8 @@ from this file.
 - The Python reference is tag `python-reference`; check it out read-only
   beside the repository as `second-light-reference` when a spec needs it.
 - M0–M3 ticked in `docs/plans/rewrite.md`; M4 planned there as sub-tasks
-  a–j, with **a, b1, b2, c, d, e, f, i, k and g done**. Gate green: 2840 tests,
-  98.05% line coverage, floor 98 in `coverage-floor.txt`.
+  a–j, with **a, b1, b2, c, d, e, f, i, k, g and h1 done**. Gate green: 2904
+  tests, 98.05% line coverage, floor 98 in `coverage-floor.txt`.
 - **The tool is now Second Light** (renamed from Invidia Claritatis on
   2026-11-29; Decisions in `rewrite.md`); every name the tool gives is
   `second-light`, in the specs and in the code, and the projects and
@@ -32,44 +32,68 @@ from this file.
 
 ## Where we work
 
-From 2026-11-29 the work runs in Claude's cloud sessions, on a clone of the
-repository; Windows checks stay on Ale's machines. A fresh cloud workspace has
-none of the gate's tools, so set them up first (Ubuntu, x86-64):
-
-```
-curl -sSL -o /tmp/dotnet-install.sh https://dot.net/v1/dotnet-install.sh
-bash /tmp/dotnet-install.sh --jsonfile global.json --install-dir ~/.dotnet
-pip install --break-system-packages typos
-GOBIN=~/.local/bin go install github.com/zricethezav/gitleaks/v8@latest
-export PATH=~/.dotnet:~/.local/bin:$PATH
-```
-
-GitHub release downloads of other repositories are refused from the
-workspace, hence gitleaks through `go install`. Run the gate as an unprivileged
-user, never as root: as root the 22 tests that check refused permissions are
-inconclusive, and line coverage drops to 97.86%, under the floor. In the
-workspace: `useradd -m builder`, the SDK copied to `/opt/dotnet`, `typos` and
-`gitleaks` in `/usr/local/bin`, the clone owned by `builder`, then
-`su builder -c 'PATH=/opt/dotnet:/usr/local/bin:$PATH DOTNET_ROOT=/opt/dotnet
-dotnet run gate.cs -- fix'`. The Python reference is the
-tag `python-reference` of this repository: check it out in a worktree when a
-spec needs it.
+From 2026-11-30 the work runs on Ale's Mac mini: the clone is
+`~/coding/second-light`, the Python reference a read-only worktree of the tag
+`python-reference` at `~/coding/second-light-reference`, lab notes in
+`~/coding/second-light-lab`. The gate's tools are installed (.NET SDK of
+`global.json` in `~/.dotnet`, `typos` and `gitleaks` from Homebrew): run
+`dotnet run gate.cs -- fix` as the normal user, never as root (as root the 22
+tests that check refused permissions are inconclusive and coverage drops under
+the floor). Parallel sub-tasks run in hand-made worktrees beside the clone
+(`git worktree add -b m4/<x> ../second-light-<x> main`). Windows checks stay on
+Ale's machines.
 
 ## Next: M4 sub-task h, then j
 
-**In flight when this was written (2026-11-30):** h1 was running from its
-brief, `docs/plans/briefs/m4-h1.md`, with nothing of it committed. If the
-branch `claude/brave-pasteur-d8vhqr` or `main` holds no commit named
-"M4h1", start h1 again from that brief. h is split into h1 → h2 ∥ h3 ∥ h4
-(`rewrite.md`); h2–h4's briefs are written after h1, from its report's "For
-h2–h4" section. Each sub-task: brief → implementer → `/simplify` →
-`/code-review` high → `gate fix` → commit → push, then fast-forward `main`.
+**h1 is done** (commit "M4h1"). Next, side by side, each in its own worktree
+from `main`: h2 (feeder, standalone), h3 (optiscaler with the person's own
+frame-generation files, uplift), h4 (remix, RTX 40 multi-frame generation),
+from their briefs `docs/plans/briefs/m4-h2.md`, `m4-h3.md`, `m4-h4.md`. They
+add rows to the same tables (survey rows, `PlanNames`, `PatternComponents`,
+the gather's ids, `GatheredRefusals.For`, `RoutePlans.For`, `Strings.resx`):
+merge their branches one after the other, each rebased on the last. Each
+sub-task: brief → implementer → `/simplify` → `/code-review` high →
+`gate fix` → commit → push, then fast-forward `main`. Then j.
 
 Plan and order in `rewrite.md` (a → b1∥b2 → c → d → e∥f∥i → k → g → h → j).
-**g is done** (g1: the plan infrastructure, the ReShade base, native; g2:
-upstream, bridge, renodx, DXVK, REFramework, the "route not offered"
-refusal). **h** is next: feeder, standalone, uplift, optiscaler, remix, MFG.
-Write h's brief fresh, on g's shape (below and "Where g2 put things").
+
+Where h1 put things (`src/SecondLight.Core/Install/`):
+
+- **Survey rows:** `Plans/FolderSurvey._looked` lists every file a plan may
+  look at, as `(relative path, SurveyReads)`; `Plans/SurveyedFile` holds
+  ours, proxy content, architecture and version, read once. A route needing a
+  file's facts adds a row and reads `survey.At(path)`.
+- **Components agree:** `PlanDraft.Needs(id)` asks `RouteComponents.For`;
+  `ComponentAgreementTests` checks plan and gather over every route and the
+  bed's game shapes.
+- **Patterns:** `PlacePattern(Path, Component, MemberFolder)`;
+  `Plans/PatternExpansion` makes the files from `GatheredFiles` (members
+  recorded by every gather path that unpacks a package, `AddMembers`) or, for
+  the preview, `KeptPackages` (the newest kept download listed, a row in
+  `PatternComponents.KeptDownloads`). A pattern left after the gather refuses.
+- **The post-gather check:** `GatheredCheck.CheckGatheredAsync` beside
+  `InstallRefusals.CheckAsync`. A caller runs phase 1 over the preview plan,
+  the gather, the plan again over the gathered files and expanded, this check,
+  then `InstallTransaction.RunAsync`. `GatheredRefusals.For` is the one entry
+  point (feeder build, uplift's ReShade wired).
+- **Config edits:** `SetConfigKey(Path, Section, Key, Value)` →
+  `ConfigEdits.cs` (`ConfigSteps`: one parse and one rewrite per file;
+  `ConfigEditUndo`: grouped per file, never deleting). The edit is
+  `IniText.SetOwned`/`Restore` (remix.md: first line replaced, duplicates
+  dropped as `DroppedLine` with their endings, the missing final newline
+  recorded). Recorded in `ConfigEdits`, never `Entries`; a reinstall that
+  changes the value chains the earlier edit (`ConfigEdit.Earlier`); a
+  released key goes through `SharedRelease.ConfigEdits`. The file must exist:
+  a plan that needs a new one places a generated file. Rewrites keep the
+  file's attributes, read-only included (`WriteFile.KeepingAttributes`).
+- **Open points:** a trailing comment on an edited line is dropped while the
+  edit stands; `Releases.Leftover` compares relative paths when the previous
+  and new game folders differ; a rollback whose own undo cannot rewrite the
+  file leaves the new value while the record says the old one; the
+  `Set`/`SetOwned` pair in `IniText` stays (one `Set` would need five layout
+  switches). **To check:** a drive filling at the commit of a reinstall over
+  the same add-on left `some.addon64.second-light-held` behind in an h1 test
+  (moved past by the test, not investigated; may predate h1): look at it in j.
 
 Where g2 put things (same folder):
 
@@ -98,12 +122,6 @@ Where g2 put things (same folder):
   `ofa_perf`: spec gaps to fix in the spec). An ofa setting put back to
   default writes the bridge's default when the previous install chose one,
   and keeps a hand edit otherwise.
-- **For h:** the survey has one-off fields (`SourceRenderers`,
-  `CompilerVersion`); the feeder's `host64/` and standalone's shader folders
-  will want per-file facts below the executable: generalise `SurveyedFile`
-  (relative names, optional bitness and version) rather than add fields.
-  Consider `draft.Needs(id)` from the gathered component set, so the plan and
-  the gather cannot disagree on a component.
 - **To check:** the member name inside a real `renodx-dlss-SF-*` zip (the
   gather expects `renodx-dlss.addon64`; the reference took the first
   `.addon64`). Under DXVK each placing backs up then writes its own file, so

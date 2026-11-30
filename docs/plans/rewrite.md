@@ -176,7 +176,7 @@ specified.
         DXVK, REFramework, the "route not offered" refusal;
   - [ ] h. route plans: feeder, standalone, uplift, optiscaler, remix, MFG;
         in four parts, h1 first, then h2, h3 and h4 side by side:
-    - [ ] h1. what the h routes share: the survey's per-file facts below
+    - [x] h1. what the h routes share: the survey's per-file facts below
           the executable, the plan and the gather agreeing on components,
           pattern steps expanded after the gather with the gathered
           refusals and a second free-space check, the config-edit step and
