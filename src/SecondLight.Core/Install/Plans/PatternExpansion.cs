@@ -1,5 +1,7 @@
 using SecondLight.Core.Archives;
+using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.Fetch;
+using SecondLight.Core.Components.Sources;
 using SecondLight.Core.Net;
 
 namespace SecondLight.Core.Install.Plans;
@@ -27,7 +29,11 @@ internal interface IPackageMembers
 internal static class PatternComponents
 {
     /// <summary>Each pattern component's kept download, by component id.</summary>
-    public static IReadOnlyDictionary<string, string> KeptDownloads { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
+    public static IReadOnlyDictionary<string, string> KeptDownloads { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        // VORT's commit archive, whose includes only the download names.
+        [ComponentIds.Vort] = BranchSnapshots.KeptArchive(ComponentIds.Vort),
+    };
 }
 
 /// <summary>

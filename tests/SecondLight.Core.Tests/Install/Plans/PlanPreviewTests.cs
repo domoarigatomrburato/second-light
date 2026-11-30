@@ -35,6 +35,9 @@ internal static class PlanFolders
     /// <summary>The game's own <c>nvngx_dlss.dll</c>, beside the executable.</summary>
     public static TreeFile GameDlss => TreeFile.Bytes("nvngx_dlss.dll", GameFolders.Dll("the game's dlss"));
 
+    /// <summary>The game's own <c>nvngx_dlssg.dll</c>, beside the executable.</summary>
+    public static TreeFile GameDlssg => TreeFile.Bytes("nvngx_dlssg.dll", GameFolders.Dll("the game's dlssg"));
+
     /// <summary>The person's own <c>dinput8.dll</c>, REFramework or not.</summary>
     public static TreeFile OwnDinput8 => TreeFile.Bytes("dinput8.dll", GameFolders.Dll("the person's own REFramework"));
 

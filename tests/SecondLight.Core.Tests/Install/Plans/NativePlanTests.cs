@@ -49,6 +49,6 @@ public sealed class NativePlanTests(TestContext testContext)
     {
         using PlanBed bed = new();
 
-        _ = await Assert.ThrowsExactlyAsync<NotSupportedException>(() => bed.PlanAsync(Ct, route: RouteId.Feeder));
+        _ = await Assert.ThrowsExactlyAsync<NotSupportedException>(() => bed.PlanAsync(Ct, route: RouteId.Remix));
     }
 }

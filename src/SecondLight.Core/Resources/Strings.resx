@@ -1043,6 +1043,67 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="PlanWarningRuntimeFailed" xml:space="preserve">
     <value>{0} was not swapped: the download did not arrive ({1}). The game keeps the one it shipped, and everything else installed normally.</value>
   </data>
+  <!-- The feeder and standalone routes' plans (routes.md, their rows). -->
+  <data name="PlanStepFeeder" xml:space="preserve">
+    <value>Placing the feeder and renodx-dlss5 add-ons</value>
+  </data>
+  <data name="PlanStepFeederHost" xml:space="preserve">
+    <value>Placing the feeder's host process and its ReShade in host64</value>
+  </data>
+  <data name="PlanStepShaders" xml:space="preserve">
+    <value>Placing the shaders</value>
+  </data>
+  <data name="PlanStepFeederConfig" xml:space="preserve">
+    <value>Writing ReShadePreset.ini and dlss5-feed.cfg</value>
+  </data>
+  <data name="PlanStepStandalone" xml:space="preserve">
+    <value>Placing the standalone-dlssnr add-on</value>
+  </data>
+  <data name="PlanStepDlssg" xml:space="preserve">
+    <value>Placing nvngx_dlssg.dll</value>
+  </data>
+  <data name="PlanNoteFeederSmoothMotion" xml:space="preserve">
+    <value>in the game: switch NVIDIA Smooth Motion off; the feeder always runs DLAA and ignores the game's own DLSS</value>
+  </data>
+  <data name="PlanWarningFeederGeneric" xml:space="preserve">
+    <value>motion vectors come from a generic texMotionVectors shader you install yourself: put its technique above DLSS5_Feed in ReShade, or the feed gets no motion vectors and ReShade shows a red error</value>
+  </data>
+  <data name="PlanWarningFeederLaunchpad" xml:space="preserve">
+    <value>motion vectors come from iMMERSE Launchpad, which you install yourself: put its technique above DLSS5_Feed in ReShade, or the feed gets no motion vectors and ReShade shows a red error</value>
+  </data>
+  <data name="PlanNoteFeederBuiltIn" xml:space="preserve">
+    <value>motion vectors: DLSS5_Feed.fx's own, built in; nothing else to install or switch on</value>
+  </data>
+  <data name="PlanNoteFeederOpenGlVort" xml:space="preserve">
+    <value>an OpenGL game gets its motion vectors from VORT: LumeniteFX reads none under OpenGL</value>
+  </data>
+  <!-- {0} is the preset path as ReShade.ini wrote it. -->
+  <data name="PlanNoteFeederPresetElsewhere" xml:space="preserve">
+    <value>ReShade.ini named the preset {0}, which the tool does not edit: it is left as it was, and ReShade.ini now names ReShadePreset.ini, which runs the feed</value>
+  </data>
+  <!-- {0} is the folder of the other install. -->
+  <data name="PlanNoteFeederCarried" xml:space="preserve">
+    <value>ReShade key bindings and overlay settings carried over from {0}</value>
+  </data>
+  <data name="PlanNoteStandalone" xml:space="preserve">
+    <value>standalone-dlssnr: turn the game's own DLSS, frame generation and anti-aliasing off. The game's resolution at the monitor's gives DLAA, a lower one DLSS super resolution; F10 compares. Leave DLSS5_AIO_Feed and vort_MotionEffects unticked in ReShade: the add-on runs them. Its log is %LOCALAPPDATA%\RHI\Logs\standalone-dlssnr.log</value>
+  </data>
+  <data name="PlanNoteStandaloneBridge" xml:space="preserve">
+    <value>the nvngx.dll beside standalone-dlssnr is the add-on's own caller bridge, not a driver file: uninstall removes it</value>
+  </data>
+  <data name="PlanNoteStandaloneRealFrames" xml:space="preserve">
+    <value>frame generation needs an RTX 40 or 50 card: on this one the add-on falls back to real frames</value>
+  </data>
+  <data name="PlanSkippedDlssgKept" xml:space="preserve">
+    <value>nvngx_dlssg.dll: the game's own is kept, as 'keep the game's own' asks</value>
+  </data>
+  <!-- {0} is each source's reason. -->
+  <data name="PlanNoteDlssgFailed" xml:space="preserve">
+    <value>nvngx_dlssg.dll could not be downloaded ({0}): frame generation stays off; neural rendering and DLAA or DLSS super resolution still run</value>
+  </data>
+  <data name="PlanNoteDlssgFailedKept" xml:space="preserve">
+    <value>nvngx_dlssg.dll could not be downloaded ({0}): the one the previous install placed stays</value>
+  </data>
   <!-- Refusals before an install (install.md, "Refusal checks"): each ends with what to do. {0} is a folder, a file or a reason as named. -->
   <data name="RefusalGame" xml:space="preserve">
     <value>{0} Nothing was installed; set it in the game's settings, then install again.</value>

@@ -203,7 +203,7 @@ public static class ShownSettings
     private static bool ShowsRenodxBuild(Game game) => RouteComponents.LoadsRenodx(game.Route) && game.Route != RouteId.Renodx;
 
     private static bool ShowsDlssBuild(Game game) =>
-        RouteComponents.PlacesDlss(game.Route, game.Facts) && !(game.Settings.KeepGameDlss && game.Facts.DlssBesideExecutable);
+        RouteComponents.PlacesDlss(game.Route, game.Facts) && !RouteComponents.KeepsGameDlss(game.Route, game.Facts, game.Settings);
 
     private static bool ShowsDxvk(Game game) =>
         game.Route is RouteId.Native or RouteId.Bridge or RouteId.Feeder

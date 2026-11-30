@@ -17,6 +17,7 @@ internal static class RouteFactsBeds
             Executables = 1,
             DlssBesideExecutable = false,
             LoaderNameFree = false,
+            FrameGenerationBesideExecutable = false,
             Gpu = null,
         };
 

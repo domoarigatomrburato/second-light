@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SecondLight.Core.Components.Sources;
 using SecondLight.Core.Graphics;
+using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Platform;
 using SecondLight.Core.Resources;
 using SecondLight.Core.Routes;
@@ -138,8 +139,8 @@ internal static class KnownNames
     /// <summary>The names the reference lists beside the components' own (<c>installer.py:5433-5460</c>): their configs and shaders.</summary>
     private static readonly string[] _alsoOurs =
     [
-        "dlss5-bridge.cfg", "dlss5-feed.cfg", "reshade-shaders/Shaders/DLSS5_AIO_Feed.fx", "reshade-shaders/Shaders/vort_Motion.fx",
-        "reshade-shaders/Textures/vort_BlueNoise.png",
+        PlanNames.BridgeConfig, PlanNames.FeederConfig, PlanNames.Shaders + "/" + StandaloneComponent.StandaloneShader,
+        PlanNames.Shaders + "/" + Path.GetFileName(BranchSnapshots.VortMotion), PlanNames.Textures + "/" + Path.GetFileName(BranchSnapshots.VortTexture),
     ];
 
     /// <summary>
@@ -158,7 +159,7 @@ internal static class KnownNames
     ];
 
     /// <summary>Names games and people commonly have themselves: never deleted by name alone. No route writes a marker that proves one ours yet.</summary>
-    public static readonly IReadOnlyList<string> CommonlyShipped = [KnownFiles.Dlss, KnownFiles.FrameGeneration, KnownFiles.NeuralRendering, "ReShade.ini", "ReShadePreset.ini"];
+    public static readonly IReadOnlyList<string> CommonlyShipped = [KnownFiles.Dlss, KnownFiles.FrameGeneration, KnownFiles.NeuralRendering, PlanNames.ReShadeIni, PlanNames.ReShadePreset];
 
     /// <summary>Names a component's DLL may sit under, and the marks that prove it the component's.</summary>
     public static readonly IReadOnlyList<(string Path, string[] Marks)> ByContent =
@@ -184,7 +185,7 @@ internal static class KnownNames
     // The feeder's shader goes with ReShade's shaders, its helper in its own folder, the rest beside the game.
     private static string FeederPath(string name) => Path.GetExtension(name).ToUpperInvariant() switch
     {
-        ".FX" => "reshade-shaders/Shaders/" + name,
+        ".FX" => PlanNames.Shaders + "/" + name,
         ".EXE" => KnownFiles.HelperFolder + "/" + name,
         _ => name,
     };

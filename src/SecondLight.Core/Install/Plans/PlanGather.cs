@@ -35,15 +35,22 @@ internal sealed class PlanGather(ComponentRun run, ComponentFiles files, ILogger
     private static readonly FrozenDictionary<string, Func<Gathers, Task>> _special = new Dictionary<string, Func<Gathers, Task>>(StringComparer.Ordinal)
     {
         [ComponentIds.ReShade] = gathers => gathers.Releases.ReShadeAsync(),
-        [ComponentIds.Renodx] = gathers => gathers.Mirror.RenodxAsync(),
+        [ComponentIds.Renodx] = async gathers => await gathers.Mirror.RenodxAsync(await gathers.Releases.FeederTagAsync()),
         [ComponentIds.RenodxSf] = gathers => gathers.Mirror.ShortFuseAsync(),
         [ComponentIds.Dlssnr] = gathers => gathers.Mirror.DlssnrAsync(),
         [ComponentIds.Dlss] = gathers => gathers.Runtimes.DlssAsync(),
         [ComponentIds.Dlssd] = gathers => gathers.Runtimes.RayReconstructionAsync(),
+        [ComponentIds.Dlssg] = gathers => gathers.Runtimes.FrameGenerationAsync(),
+        [ComponentIds.Feeder] = gathers => gathers.Releases.FeederAsync(),
+        [ComponentIds.Lumenite] = gathers => gathers.Releases.LumeniteAsync(),
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     // The ids gathered as their sources resolve them that the routes written so far need; h adds its own.
-    private static readonly FrozenSet<string> _generic = [ComponentIds.Upstream, ComponentIds.Bridge, ComponentIds.Dxvk, ComponentIds.Reframework];
+    private static readonly FrozenSet<string> _generic =
+    [
+        ComponentIds.Upstream, ComponentIds.Bridge, ComponentIds.Dxvk, ComponentIds.Reframework,
+        ComponentIds.ShaderHeaders, ComponentIds.Vort, ComponentIds.Standalone,
+    ];
 
     /// <summary>Gathers what <paramref name="request"/>'s route installs.</summary>
     /// <exception cref="NotSupportedException">The route needs a component this gather does not fetch yet; nothing was asked.</exception>
@@ -63,7 +70,7 @@ internal sealed class PlanGather(ComponentRun run, ComponentFiles files, ILogger
     private Gathers GathersOf(GatherRequest request, BuildFetch fetch, CancellationToken cancellationToken)
     {
         RouteSettings read = ShownSettings.Reset(request.Route, request.Facts, request.Settings);
-        return new(new(run, fetch, cancellationToken), new(fetch, request, read, cancellationToken), new(fetch, read, logger));
+        return new(new(run, fetch, request, read, cancellationToken), new(fetch, request, read, cancellationToken), new(fetch, read, logger));
     }
 
     // The route's ids, refused whole when one has no gather yet, before anything is asked.

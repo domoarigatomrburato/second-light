@@ -9,13 +9,18 @@ namespace SecondLight.Core.Install.Plans;
 /// <param name="InstallFolder">The install folder (the executable's), full.</param>
 /// <param name="Recorded">The folder's record as <see cref="InstallRecords"/> found it; null when there is none.</param>
 /// <param name="SystemFolder">Windows' <c>System32</c> folder, whose <c>d3dcompiler_47.dll</c> the game's is compared with.</param>
-internal sealed record SurveyRequest(string GameFolder, string InstallFolder, RecordedInstall? Recorded, string SystemFolder);
+internal sealed record SurveyRequest(string GameFolder, string InstallFolder, RecordedInstall? Recorded, string SystemFolder)
+{
+    /// <summary>The install folders, full, of the person's other installs: where their ReShade settings are looked for, and nowhere else.</summary>
+    public IReadOnlyList<string> OtherInstallFolders { get; init; } = [];
+}
 
 /// <summary>
-/// Everything the route plans read from the game folder, in one pass, so that <see cref="RoutePlans"/> is a pure function:
-/// which of the names a plan may look at are there, whose they are and what their rows ask of them, the config files' bytes,
-/// and Windows' compiler version. Reads only: writes nothing, requests nothing. Every path is relative to the game folder,
-/// <c>/</c> separated. Where the game keeps its own DLSS runtimes is in the route facts, not here.
+/// Everything the route plans read from the game folder (and the person's ReShade settings from their other installs), in one
+/// pass, so that <see cref="RoutePlans"/> is a pure function: which of the names a plan may look at are there, whose they are
+/// and what their rows ask of them, the config files' bytes, and Windows' compiler version. Reads only: writes nothing,
+/// requests nothing. Every path is relative to the game folder, <c>/</c> separated. Where the game keeps its own DLSS runtimes
+/// is in the route facts, not here.
 /// </summary>
 internal sealed record FolderSurvey
 {
@@ -30,7 +35,7 @@ internal sealed record FolderSurvey
     ];
 
     // The config files beside the executable whose bytes a plan edits.
-    private static readonly string[] _configs = [PlanNames.ReShadeIni, PlanNames.BridgeConfig];
+    private static readonly string[] _configs = [PlanNames.ReShadeIni, PlanNames.BridgeConfig, PlanNames.ReShadePreset, PlanNames.FeederConfig, PlanNames.HelperReShadeIni];
 
     /// <summary>The names looked at that are there, and what each is.</summary>
     public required IReadOnlyDictionary<string, SurveyedFile> Present { get; init; }
@@ -50,11 +55,23 @@ internal sealed record FolderSurvey
     /// <summary>The install folder, relative to the game folder: empty when they are one.</summary>
     public required string InstallFolder { get; init; }
 
+    /// <summary>
+    /// The preset the <c>ReShade.ini</c> beside the executable names, when it lies below the install folder; null otherwise.
+    /// Its bytes are among <see cref="Contents"/> when it is there.
+    /// </summary>
+    public string? NamedPreset { get; init; }
+
     /// <summary>The bytes of each config file that is there, by path.</summary>
     public required IReadOnlyDictionary<string, ReadOnlyMemory<byte>> Contents { get; init; }
 
     /// <summary>The file version of Windows' own <c>d3dcompiler_47.dll</c>; null when it cannot be read.</summary>
     public required string? SystemCompilerVersion { get; init; }
+
+    /// <summary>
+    /// The newest <c>ReShade.ini</c> among the person's other installs that holds keys of <see cref="ReShadeIni.CarriedSections"/>;
+    /// null when none does.
+    /// </summary>
+    public OtherReShadeIni? OtherReShade { get; init; }
 
     /// <summary>The path of <paramref name="name"/> beside the executable; a relative path below it when it holds <c>/</c>.</summary>
     public string Beside(string name) => Join(InstallFolder, name);
@@ -80,15 +97,18 @@ internal sealed record FolderSurvey
         string install = paths.Relative(Path.GetFullPath(request.InstallFolder));
         Dictionary<string, SurveyedFile> present = await PresentAsync(paths, prior, install, cancellationToken);
         Dictionary<string, ReadOnlyMemory<byte>> contents = await ContentsAsync(paths, install, cancellationToken);
+        string? preset = await NamedPresetAsync(paths, install, contents, cancellationToken);
         string? systemCompiler = await SurveyedFile.VersionAsync(Path.Join(request.SystemFolder, KnownFiles.Compiler), cancellationToken);
         return new()
         {
+            OtherReShade = await OtherReShadeIni.NewestAsync(request.InstallFolder, request.OtherInstallFolders, cancellationToken),
             Present = present,
             MovedAside = Keys(prior, movedAsideOnly: true),
             Previous = Keys(prior, movedAsideOnly: false),
             PreviousComponents = prior.Components,
             PreviousChoices = prior.Choices,
             InstallFolder = install,
+            NamedPreset = preset,
             Contents = contents,
             SystemCompilerVersion = systemCompiler,
         };
@@ -124,6 +144,25 @@ internal sealed record FolderSurvey
         }
 
         return contents;
+    }
+
+    // The preset ReShade.ini names below the install folder, read into contents when it is there: the one file a plan edits
+    // under a name the person chose.
+    private static async Task<string?> NamedPresetAsync(InstallPaths paths, string install, Dictionary<string, ReadOnlyMemory<byte>> contents, CancellationToken cancellationToken)
+    {
+        string? named = contents.TryGetValue(Join(install, PlanNames.ReShadeIni), out ReadOnlyMemory<byte> ini) ? ReShadeIni.NamedPreset(IniText.Parse(ini)) : null;
+        if (ReShadeIni.PresetBelow(named, install.Length == 0 ? paths.GameFolder : paths.Full(install)) is not { } below)
+        {
+            return null;
+        }
+
+        string preset = Join(install, below);
+        if (File.Exists(paths.Full(preset)))
+        {
+            contents[preset] = await File.ReadAllBytesAsync(paths.Full(preset), cancellationToken);
+        }
+
+        return preset;
     }
 
     private static string Join(string folder, string name) => folder.Length == 0 ? name : folder + "/" + name;

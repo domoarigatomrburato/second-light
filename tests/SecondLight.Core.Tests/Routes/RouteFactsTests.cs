@@ -26,11 +26,11 @@ public sealed class RouteFactsTests
             Protected = true,
         };
 
-        var facts = RouteFacts.Of(game, RouteGames.Runtimes(ownDlss: true), RouteFactsBeds.TwoCards, new(IsReEngine: true, DlssBesideExecutable: true, LoaderNameFree: true));
+        var facts = RouteFacts.Of(game, RouteGames.Runtimes(ownDlss: true), RouteFactsBeds.TwoCards, new(IsReEngine: true, DlssBesideExecutable: true, LoaderNameFree: true, FrameGenerationBesideExecutable: true));
 
         Assert.AreEqual(
-            "DX11 Game.exe Bits32 read:False candidates:2 re:True beside:True loader:True two:True",
-            $"{facts.Api} {facts.ExecutableName} {facts.Bitness} read:{facts.ArchitectureRead} candidates:{facts.Executables} re:{facts.IsReEngine} beside:{facts.DlssBesideExecutable} loader:{facts.LoaderNameFree} two:{facts.Gpu?.TwoGpus}");
+            "DX11 Game.exe Bits32 read:False candidates:2 re:True beside:True fg beside:True loader:True two:True",
+            $"{facts.Api} {facts.ExecutableName} {facts.Bitness} read:{facts.ArchitectureRead} candidates:{facts.Executables} re:{facts.IsReEngine} beside:{facts.DlssBesideExecutable} fg beside:{facts.FrameGenerationBesideExecutable} loader:{facts.LoaderNameFree} two:{facts.Gpu?.TwoGpus}");
         Assert.IsTrue(facts.Runtimes.OwnDlss);
     }
 
@@ -43,7 +43,7 @@ public sealed class RouteFactsTests
     {
         GameEntry game = new() { Name = "Game", Folder = "Game", Source = GameSource.Steam, Executable = "Game/Game.exe", Protected = isProtected, Bitness = RouteGames.Bits(bits) };
 
-        var facts = RouteFacts.Of(game, RouteGames.Runtimes(), null, new(false, false, false));
+        var facts = RouteFacts.Of(game, RouteGames.Runtimes(), null, new(false, false, false, false));
 
         Assert.AreEqual(read, facts.ArchitectureRead);
         Assert.AreEqual(!read, ShownSettings.For(RouteId.Native, facts, RouteSettings.Default).Contains(RouteSetting.Architecture));

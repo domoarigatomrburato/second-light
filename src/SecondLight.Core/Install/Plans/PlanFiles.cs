@@ -37,6 +37,12 @@ internal abstract class PlanFiles
     /// <summary>The content of a small file of component <paramref name="id"/> (a layer manifest); empty when only its name is known.</summary>
     public abstract ReadOnlyMemory<byte> Content(string id, string file);
 
+    /// <summary>
+    /// Whether component <paramref name="id"/>'s package holds <paramref name="path"/> (its path inside the package, any case): a
+    /// fact only the download reveals; null when not known: the preview's.
+    /// </summary>
+    public abstract bool? Holds(string id, string path);
+
     /// <summary>Why component <paramref name="id"/> could not be fetched, which the plan skips with a warning (ray reconstruction); null when it was.</summary>
     public abstract string? Failure(string id);
 
@@ -77,6 +83,8 @@ internal sealed class PreviewFiles : PlanFiles
     public override PlacedBytes Of(string id, string file) => _pending;
 
     public override ReadOnlyMemory<byte> Content(string id, string file) => ReadOnlyMemory<byte>.Empty;
+
+    public override bool? Holds(string id, string path) => null;
 
     public override string? Failure(string id) => null;
 }
@@ -119,6 +127,10 @@ internal sealed class GatheredFiles : PlanFiles, IPackageMembers
         _files.GetValueOrDefault((id, file))?.Content ?? throw new InvalidOperationException($"{file} of '{id}' was not gathered");
 
     public override string? Failure(string id) => _failed.GetValueOrDefault(id);
+
+    public override bool? Holds(string id, string path) =>
+        _files.ContainsKey((id, path))
+        || (_members.TryGetValue(id, out List<PackageMember>? members) && members.Exists(member => string.Equals(member.Path, path, StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>Adds a file at <paramref name="path"/>, with its facts and, for a small file the plan reads, its content (null otherwise).</summary>
     internal void Add(string id, string file, string path, FileFacts facts, ReadOnlyMemory<byte>? content) =>

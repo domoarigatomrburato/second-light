@@ -46,13 +46,38 @@ internal static class RoutePlans
         PlanDraft draft = new(request, read, survey, files);
         if (draft.Needs(ComponentIds.ReShade))
         {
-            ReShadeBase.Add(draft, request.Route == RouteId.Renodx ? ShortFuseRoute.Ini(draft) : null);
+            ReShadeBase.Add(draft, OwnIni(draft));
         }
 
         Own(draft);
         draft.Group("PlanStepPreference", Preference(request, read));
         return draft.Plan();
     }
+
+    /// <summary>
+    /// The folder, relative to the install folder, where the route puts NVIDIA's runtimes and the add-on that calls them:
+    /// the feeder's helper folder in its split layout, where NGX runs in its host process; empty for beside the executable.
+    /// </summary>
+    /// <param name="request">The install asked for.</param>
+    /// <param name="settings">The settings as the route reads them (<see cref="ShownSettings.Reset"/>).</param>
+    public static string RuntimeFolder(PlanRequest request, RouteSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return request.Route switch
+        {
+            _ when RouteComponents.SplitsFeeder(request.Route, request.Facts, settings) => KnownFiles.HelperFolder,
+            _ => "",
+        };
+    }
+
+    // The route's own keys in ReShade.ini.
+    private static Action<IniText>? OwnIni(PlanDraft draft) => draft.Request.Route switch
+    {
+        RouteId.Renodx => ShortFuseRoute.Ini(draft),
+        RouteId.Feeder => FeederConfigs.Ini(draft),
+        RouteId.Standalone => ReShadeIni.SearchPaths,
+        _ => null,
+    };
 
     // The route's own files, then its own settings file.
     private static void Own(PlanDraft draft)
@@ -73,17 +98,27 @@ internal static class RoutePlans
             case RouteId.Renodx:
                 draft.Group("PlanStepRenodxSf", AddOns(draft, ComponentIds.RenodxSf));
                 break;
+            case RouteId.Feeder:
+                FeederRoute.Add(draft);
+                break;
+            case RouteId.Standalone:
+                StandaloneRoute.Add(draft);
+                break;
             default:
                 throw new NotSupportedException($"the {draft.Request.Route.Id()} plan is not written yet");
         }
     }
 
-    // routes.md, the native and bridge rows: Krish's add-on beside the executable, or the person's own file in its place.
-    private static PlaceFile Renodx(PlanDraft draft) => draft.Place(draft.Survey.Beside(KnownFiles.RenodxAddon), ComponentIds.Renodx, KnownFiles.RenodxAddon);
+    /// <summary>
+    /// routes.md, the native, bridge and feeder rows: Krish's add-on beside the runtimes, or the person's own file in its place.
+    /// </summary>
+    internal static PlaceFile Renodx(PlanDraft draft) => draft.Place(draft.Runtime(KnownFiles.RenodxAddon), ComponentIds.Renodx, KnownFiles.RenodxAddon);
 
-    // The route's own add-ons beside the executable, named as the purge table names them, so placing and purging agree; the
-    // gather keeps each under that name.
-    private static IEnumerable<PlanStep> AddOns(PlanDraft draft, string id) =>
+    /// <summary>
+    /// The route's own add-ons beside the executable, named as the purge table names them, so placing and purging agree; the
+    /// gather keeps each under that name.
+    /// </summary>
+    internal static IEnumerable<PlanStep> AddOns(PlanDraft draft, string id) =>
         PlanNames.AddOnsOf(draft.Request.Route).Select(name => draft.Place(draft.Survey.Beside(name), id, name));
 
     private static IReadOnlyList<PlanStep> Preference(PlanRequest request, RouteSettings read) =>
@@ -106,6 +141,12 @@ internal sealed class PlanDraft(PlanRequest request, RouteSettings read, FolderS
     public FolderSurvey Survey => survey;
 
     public PlanFiles Files => files;
+
+    /// <summary>The feeder's split layout: NGX in its host process, in the helper folder.</summary>
+    public bool Splits { get; } = RouteComponents.SplitsFeeder(request.Route, request.Facts, read);
+
+    /// <summary>The path of NVIDIA's runtime <paramref name="name"/> (or the add-on calling it), in the route's <see cref="RoutePlans.RuntimeFolder"/>.</summary>
+    public string Runtime(string name) => RoutePlans.RuntimeFolder(request, read) is { Length: > 0 } folder ? survey.Beside(folder + "/" + name) : survey.Beside(name);
 
     public List<string> Notes { get; } = [];
 

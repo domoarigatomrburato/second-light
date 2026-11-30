@@ -200,14 +200,27 @@ public sealed class ShownSettingsTests
     }
 
     [TestMethod]
-    public void A_reset_that_hides_another_setting_resets_that_one_too()
+    public void A_build_dial_the_kept_game_file_hides_resets_its_label()
     {
-        // A 32-bit game hides "keep the game's own", whose default (on) hides the build for a game whose own file sits beside the executable.
-        RouteSettings swapped = new() { KeepGameDlss = false, DlssLabel = "310.3.0", MotionProvider = MotionProvider.Vort };
-        RouteFacts game = Game() with { Bitness = Bitness.Bits32, DlssBesideExecutable = true };
+        // A 64-bit game on the feeder, its own file beside the executable and kept: the build is hidden, and its label goes back.
+        RouteSettings kept = new() { DlssLabel = "310.3.0", MotionProvider = MotionProvider.Vort };
+        RouteFacts game = Game() with { DlssBesideExecutable = true };
 
-        Assert.AreEqual(new RouteSettings { MotionProvider = MotionProvider.Vort }, ShownSettings.Reset(RouteId.Feeder, game, swapped));
-        Assert.AreEqual(RouteSettings.Default, ShownSettings.Reset(RouteId.Remix, game, swapped));
+        Assert.AreEqual(new RouteSettings { MotionProvider = MotionProvider.Vort }, ShownSettings.Reset(RouteId.Feeder, game, kept));
+        Assert.AreEqual(RouteSettings.Default, ShownSettings.Reset(RouteId.Remix, game, kept));
+    }
+
+    [TestMethod]
+    [DataRow(Bitness.Bits32, false, DisplayName = "a 32-bit game")]
+    [DataRow(Bitness.Bits64, true, DisplayName = "a 64-bit game in helper mode")]
+    public void The_feeders_split_layout_shows_the_build_dial_over_a_kept_game_file(Bitness bitness, bool helper)
+    {
+        // The host in host64\ always gets our nvngx_dlss.dll; the game's own beside the executable is left as it is.
+        RouteSettings chosen = new() { DlssLabel = "310.3.0", HelperProcess = helper };
+        RouteFacts game = Game() with { Bitness = bitness, DlssBesideExecutable = true };
+
+        Assert.Contains(RouteSetting.DlssBuild, Shown(RouteId.Feeder, game, chosen));
+        Assert.AreEqual("310.3.0", ShownSettings.Reset(RouteId.Feeder, game, chosen).DlssLabel);
     }
 
     [TestMethod]

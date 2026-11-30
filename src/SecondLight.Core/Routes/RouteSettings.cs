@@ -352,6 +352,14 @@ public static class SettingNames
         _ => throw new ArgumentOutOfRangeException(nameof(level), level, "not an optical-flow level"),
     };
 
+    /// <summary>The number <c>dlss5-feed.cfg</c> holds for <paramref name="hdr"/>: -1 for auto.</summary>
+    public static int Number(this FeederHdr hdr) => hdr switch
+    {
+        FeederHdr.Sdr => 0,
+        FeederHdr.Hdr => 1,
+        _ => -1,
+    };
+
     /// <summary>The file ReShade loads as.</summary>
     public static string FileName(this ReShadeProxy proxy) => proxy switch
     {

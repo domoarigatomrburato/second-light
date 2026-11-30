@@ -41,8 +41,9 @@ internal static class BaseSteps
             : [];
 
     /// <summary>
-    /// <c>nvngx_dlss.dll</c> beside the executable, over the game's own (backed up), unless the route places none or the game's
-    /// own beside it is kept; when the game's own are not kept, every copy it ships deeper (Unreal's plugins) is swapped too.
+    /// <c>nvngx_dlss.dll</c> beside the runtimes (the executable, or the feeder's host), over the game's own (backed up), unless
+    /// the route places none or the game's own beside the executable is kept; when the game's own are not kept, every other copy
+    /// it ships (Unreal's plugins) is swapped too.
     /// </summary>
     public static IEnumerable<PlanStep> Dlss(PlanDraft draft)
     {
@@ -53,7 +54,7 @@ internal static class BaseSteps
             return [];
         }
 
-        string beside = draft.Survey.Beside(KnownFiles.Dlss);
+        string beside = draft.Runtime(KnownFiles.Dlss);
         IEnumerable<string> nested = draft.Read.KeepGameDlss ? [] : GameFiles(facts, KnownFiles.Dlss).Where(own => !SamePath(own, beside));
         return [.. nested.Prepend(beside).Select(path => draft.Place(path, ComponentIds.Dlss, KnownFiles.Dlss))];
     }

@@ -57,14 +57,10 @@ public sealed class RouteGatherTests(TestContext testContext)
 
         GatheredFiles files = await bed.GatherAsync(settings => settings with { Dxvk = true }, facts: GatherFiles.Rtx50Game with { Api = GraphicsApi.DX11 });
 
-        Assert.IsTrue(await HoldsAsync(files, "dxvk", "x64/dxgi.dll"));
-        Assert.IsTrue(await HoldsAsync(files, "reshade", ".dll"));
-        _ = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => HoldsAsync(files, "never-gathered", ".dll"));
+        Assert.IsTrue(await GatherBedRuns.HoldsAsync(files, "dxvk", "x64/dxgi.dll", testContext.CancellationToken));
+        Assert.IsTrue(await GatherBedRuns.HoldsAsync(files, "reshade", ".dll", testContext.CancellationToken));
+        _ = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => GatherBedRuns.HoldsAsync(files, "never-gathered", ".dll", testContext.CancellationToken));
     }
-
-    // Whether component id's package holds a file whose path ends in ending, there in the cache.
-    private async Task<bool> HoldsAsync(GatheredFiles files, string id, string ending) =>
-        (await files.MembersAsync(id, testContext.CancellationToken))!.Any(member => member.Path.EndsWith(ending, StringComparison.Ordinal) && File.Exists(member.Cached));
 
     [TestMethod]
     public async Task REFramework_is_gathered_for_an_RE_Engine_game()
@@ -106,7 +102,7 @@ public sealed class RouteGatherTests(TestContext testContext)
     {
         using GatherBed bed = new(testContext);
 
-        NotSupportedException refused = await Assert.ThrowsExactlyAsync<NotSupportedException>(() => bed.GatherAsync(route: RouteId.Feeder));
+        NotSupportedException refused = await Assert.ThrowsExactlyAsync<NotSupportedException>(() => bed.GatherAsync(settings => settings with { SwapRemixRuntime = true }, RouteId.Remix));
 
         Assert.Contains("is not written yet", refused.Message);
         Assert.IsEmpty(bed.Components.Server.Requests);

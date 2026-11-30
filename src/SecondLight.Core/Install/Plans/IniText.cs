@@ -66,8 +66,12 @@ internal sealed partial class IniText
         return new(lines, lines.Select(line => line.Ending).FirstOrDefault(ending => ending.Length > 0) ?? plainEnding, mark, encoding);
     }
 
-    /// <summary>Sets <paramref name="key"/> in <paramref name="section"/> to <paramref name="value"/>: the first such line rewritten, else one added at the section's end, the section added at the file's end when absent.</summary>
-    public IniText Set(string section, string key, string value)
+    /// <summary>
+    /// Sets <paramref name="key"/> in <paramref name="section"/> to <paramref name="value"/>: the first such line rewritten, else one
+    /// added at the section's end, the section added at the file's end when absent. A null section is the lines before the first
+    /// header (ReShade's preset keeps its techniques there).
+    /// </summary>
+    public IniText Set(string? section, string key, string value)
     {
         if (Find(section, key) is { } at)
         {
@@ -81,7 +85,7 @@ internal sealed partial class IniText
 
     /// <summary>Sets <paramref name="key"/> only when the section does not have it: a value the person chose stays.</summary>
     /// <returns>Whether the key was absent and is now set.</returns>
-    public bool SetIfAbsent(string section, string key, string value)
+    public bool SetIfAbsent(string? section, string key, string value)
     {
         if (Find(section, key) is not null)
         {
@@ -93,28 +97,31 @@ internal sealed partial class IniText
     }
 
     /// <summary>The value of <paramref name="key"/> in <paramref name="section"/>, trimmed; null when the section does not have it.</summary>
-    public string? Value(string section, string key) => Find(section, key) is { } at ? ValueOf(_lines[at].Text) : null;
+    public string? Value(string? section, string key) => Find(section, key) is { } at ? ValueOf(_lines[at].Text) : null;
+
+    /// <summary>Every key of <paramref name="section"/> and its value, trimmed, in order; none when the section is absent.</summary>
+    public IEnumerable<(string Key, string Value)> KeysIn(string section) =>
+        KeyLinesIn(section).Select(at => (KeyOf(_lines[at].Text).Trim(), ValueOf(_lines[at].Text)));
 
     /// <summary>The file's bytes, in its own encoding, with its mark when it had one.</summary>
     public byte[] ToBytes() => [.. _mark, .. _encoding.GetBytes(string.Concat(_lines.Select(line => line.Text + line.Ending)))];
 
-    private IniText Add(string section, string key, string value)
+    private IniText Add(string? section, string key, string value)
     {
-        int? header = Header(section);
-        if (header is null)
+        if (Body(section) is { } body)
         {
-            EndLastLine();
-            if (_lines.Count > 0 && _lines[^1].Text.Trim().Length > 0)
-            {
-                _lines.Add(new("", _ending));
-            }
-
-            _lines.Add(new($"[{section}]", _ending));
-            _lines.Add(new($"{key}={value}", _ending));
+            InsertInBody(body.Start, body.End, $"{key}={value}");
             return this;
         }
 
-        InsertInBody(header.Value + 1, SectionEnd(header.Value), $"{key}={value}");
+        EndLastLine();
+        if (_lines.Count > 0 && _lines[^1].Text.Trim().Length > 0)
+        {
+            _lines.Add(new("", _ending));
+        }
+
+        _lines.Add(new($"[{section}]", _ending));
+        _lines.Add(new($"{key}={value}", _ending));
         return this;
     }
 
@@ -150,28 +157,16 @@ internal sealed partial class IniText
         }
     }
 
-    private int? Find(string section, string key) => KeyLines(section, key) is [int first, ..] ? first : null;
+    private int? Find(string? section, string key) => KeyLines(section, key) is [int first, ..] ? first : null;
 
     // Every line of the section setting key, in order; none when the section is absent. A null section is the lines before
     // the first header: a file without sections is all of it.
-    private List<int> KeyLines(string? section, string key)
-    {
-        List<int> lines = [];
-        if (Body(section) is not { } body)
-        {
-            return lines;
-        }
+    private List<int> KeyLines(string? section, string key) =>
+        [.. KeyLinesIn(section).Where(at => string.Equals(KeyOf(_lines[at].Text).Trim(), key, StringComparison.OrdinalIgnoreCase))];
 
-        for (int at = body.Start; at < body.End; at++)
-        {
-            if (IsKey(_lines[at].Text) && string.Equals(KeyOf(_lines[at].Text).Trim(), key, StringComparison.OrdinalIgnoreCase))
-            {
-                lines.Add(at);
-            }
-        }
-
-        return lines;
-    }
+    // Every key line of the section, in order; none when the section is absent.
+    private IEnumerable<int> KeyLinesIn(string? section) =>
+        Body(section) is { } body ? Enumerable.Range(body.Start, body.End - body.Start).Where(at => IsKey(_lines[at].Text)) : [];
 
     // The lines of a section below its header, from start up to end; null when the section is absent.
     private (int Start, int End)? Body(string? section)

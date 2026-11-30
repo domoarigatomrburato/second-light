@@ -165,9 +165,15 @@ public sealed record FeederRelease(string Tag, GitHubAsset? Package, IReadOnlyLi
     /// <summary>The feeder's helper add-on.</summary>
     internal const string HelperAddon = "dlss5-feed-helper.addon64";
 
+    /// <summary>The feeder's 64-bit host process, which runs NGX for a 32-bit game or in helper mode.</summary>
+    internal const string Host = "dlss5-feed-host64.exe";
+
+    /// <summary>The feeder's shader.</summary>
+    internal const string Shader = "DLSS5_Feed.fx";
+
     /// <summary>The files a feeder release publishes loose, before 0.10.0 put them in one zip.</summary>
     public static IReadOnlyList<string> LooseNames { get; } =
-        [Addon64, Addon32, HelperAddon, "dlss5-feed-host64.exe", "DLSS5_Feed.fx"];
+        [Addon64, Addon32, HelperAddon, Host, Shader];
 
     public ComponentVersion Version => new(Tag);
 
@@ -182,6 +188,18 @@ public sealed record FeederRelease(string Tag, GitHubAsset? Package, IReadOnlyLi
     {
         ArgumentNullException.ThrowIfNull(asset);
         return ComponentCatalog.Of(ComponentIds.Feeder).DigestOr(asset);
+    }
+
+    /// <summary>
+    /// The release as a component holding <paramref name="files"/>: its zip, else those of its loose files; each checked by
+    /// the digest GitHub gives for it.
+    /// </summary>
+    /// <exception cref="ComponentException">The release publishes loose files and one of <paramref name="files"/> is not among them.</exception>
+    internal ComponentRelease Holding(IReadOnlyList<string> files)
+    {
+        CatalogEntry entry = ComponentCatalog.Of(ComponentIds.Feeder);
+        GitHubAsset[] assets = Package is { } package ? [package] : ReleaseAssets.Named(ComponentIds.Feeder, Tag, LooseFiles, files);
+        return new(entry, Version, [.. assets.Select(asset => new ComponentDownload(asset.Name, asset.Url, VerificationOf(asset)))], [.. files.Select(file => new ExpectedFile(file))], Source);
     }
 
     /// <exception cref="ComponentException">The release carries no feeder files.</exception>

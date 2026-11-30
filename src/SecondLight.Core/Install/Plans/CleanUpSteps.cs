@@ -22,8 +22,12 @@ internal static class CleanUpSteps
             aside.AddRange(PlanNames.OptiScalerCompanions.Select(survey.Beside));
         }
 
-        return aside.Where(survey.KeptAside).Select(path => new MoveAside(path, BackupKind.Backup));
+        return Aside(survey, aside);
     }
+
+    /// <summary>Each of <paramref name="paths"/> a plan moves aside (<see cref="FolderSurvey.KeptAside"/>), backed up.</summary>
+    internal static IEnumerable<PlanStep> Aside(FolderSurvey survey, IEnumerable<string> paths) =>
+        paths.Where(survey.KeptAside).Select(path => new MoveAside(path, BackupKind.Backup));
 
     // ReShade under any of its names, or a name a previous install kept aside: the one ReShade loads as, and DXVK's, are
     // placed over, which backs up what is there, so the plan drops their moves.

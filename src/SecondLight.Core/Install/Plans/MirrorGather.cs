@@ -19,8 +19,11 @@ internal sealed class MirrorGather(BuildFetch fetch, GatherRequest request, Rout
 {
     private GatheredFiles Gathered => fetch.Gathered;
 
-    /// <summary>The person's own add-on where it is, else the build the pins and the person's label decide; a pin not listed stops the install.</summary>
-    public async Task RenodxAsync()
+    /// <summary>
+    /// The person's own add-on where it is, else the build the pins and the person's label decide, the feeder build installed
+    /// beside it among them (<paramref name="feederTag"/>, null when the route installs none); a pin not listed stops the install.
+    /// </summary>
+    public async Task RenodxAsync(string? feederTag)
     {
         if (read.RenodxFile is { } own)
         {
@@ -29,7 +32,7 @@ internal sealed class MirrorGather(BuildFetch fetch, GatherRequest request, Rout
         }
 
         BuildCatalog catalog = await fetch.CatalogAsync();
-        RenodxDecision decision = RenodxPins.Decide(new(read.RenodxLabel, false, request.Facts.Gpu?.Driver, request.Facts.Api, null));
+        RenodxDecision decision = RenodxPins.Decide(new(read.RenodxLabel, false, request.Facts.Gpu?.Driver, request.Facts.Api, feederTag));
         PickedBuild picked = RenodxPins.Pick(catalog, decision);
         Gathered.Note(picked.WantedMissing ? null : decision.Evidence);
         await fetch.AddPickedAsync(picked, catalog, KnownFiles.RenodxAddon, read.RenodxLabel);

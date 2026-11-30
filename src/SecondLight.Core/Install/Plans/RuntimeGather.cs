@@ -10,7 +10,10 @@ using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install.Plans;
 
-/// <summary>NVIDIA's runtimes a gather takes, NVIDIA's own first, then the mirror's: <c>nvngx_dlss.dll</c> and <c>nvngx_dlssd.dll</c>.</summary>
+/// <summary>
+/// NVIDIA's runtimes a gather takes, NVIDIA's own first, then the mirror's: <c>nvngx_dlss.dll</c>, <c>nvngx_dlssd.dll</c> and
+/// <c>nvngx_dlssg.dll</c>.
+/// </summary>
 /// <param name="fetch">Fetches and records each build.</param>
 /// <param name="read">The settings as the route reads them.</param>
 /// <param name="logger">Where a runtime source that failed before the next one served is logged.</param>
@@ -31,12 +34,22 @@ internal sealed partial class RuntimeGather(BuildFetch fetch, RouteSettings read
     /// The ray-reconstruction build; one that cannot be fetched is a skipped line, not a failure (routes.md), and its reason
     /// is kept for the plan's warning, which depends on what the previous install swapped.
     /// </summary>
-    public async Task RayReconstructionAsync()
+    public Task RayReconstructionAsync() => OptionalAsync(BuildFamily.Dlssd, ComponentIds.Dlssd, read.RayReconstructionLabel);
+
+    /// <summary>
+    /// <c>nvngx_dlssg.dll</c>, NVIDIA's newest: frame generation is optional to the standalone add-on, so one that cannot be
+    /// fetched is a skipped line, its reason kept for the plan's note.
+    /// </summary>
+    public Task FrameGenerationAsync() => OptionalAsync(BuildFamily.Dlssg, ComponentIds.Dlssg, null);
+
+    // A runtime the route can go without: one no source serves is failed with its reasons and a skipped line, and the plan
+    // says the rest.
+    private async Task OptionalAsync(BuildFamily family, string id, string? label)
     {
-        if (await RuntimeAsync(BuildFamily.Dlssd, read.RayReconstructionLabel) is { } why)
+        if (await RuntimeAsync(family, label) is { } why)
         {
-            Gathered.Fail(ComponentIds.Dlssd, why);
-            Gathered.Skip(Texts.Format("PlanSkippedRuntimeFailed", KnownFiles.RayReconstruction));
+            Gathered.Fail(id, why);
+            Gathered.Skip(Texts.Format("PlanSkippedRuntimeFailed", MirrorFamilies.NameOf(family)));
         }
     }
 

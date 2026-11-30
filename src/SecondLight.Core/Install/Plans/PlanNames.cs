@@ -13,6 +13,21 @@ internal static class PlanNames
     /// <summary>The bridge's settings file, beside the executable.</summary>
     public const string BridgeConfig = "dlss5-bridge.cfg";
 
+    /// <summary>ReShade's preset, beside the executable: the techniques it runs, in order.</summary>
+    public const string ReShadePreset = "ReShadePreset.ini";
+
+    /// <summary>The feeder's settings file, beside the executable.</summary>
+    public const string FeederConfig = "dlss5-feed.cfg";
+
+    /// <summary>The 64-bit ReShade's settings in the feeder's helper folder: add-ons only.</summary>
+    public const string HelperReShadeIni = KnownFiles.HelperFolder + "/" + ReShadeIni;
+
+    /// <summary>Where ReShade finds shaders, below the executable's folder.</summary>
+    public const string Shaders = "reshade-shaders/Shaders";
+
+    /// <summary>Where ReShade finds textures, below the executable's folder.</summary>
+    public const string Textures = "reshade-shaders/Textures";
+
     /// <summary>Every name ReShade loads as beside an executable: the five of "ReShade loads as", and Direct3D 9's.</summary>
     public static IReadOnlyList<string> ReShadeProxies { get; } = [.. Enum.GetValues<ReShadeProxy>().Select(proxy => proxy.FileName()), KnownFiles.D3d9];
 

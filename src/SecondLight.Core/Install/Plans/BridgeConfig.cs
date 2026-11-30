@@ -1,5 +1,4 @@
 using System.Collections.Frozen;
-using System.Globalization;
 using SecondLight.Core.Resources;
 using SecondLight.Core.Routes;
 
@@ -54,8 +53,7 @@ internal static class BridgeConfig
         RouteSettings? before = draft.Survey.PreviousChoices;
         Chosen(draft, config, Grid, (draft.Read.OfaGrid?.Number(), before?.OfaGrid is not null), "PlanNoteBridgeOfaGrid" + draft.Read.OfaGrid);
         Chosen(draft, config, Perf, (draft.Read.OfaPerf?.Number(), before?.OfaPerf is not null), "PlanNoteBridgeOfaPerf" + draft.Read.OfaPerf);
-        byte[] bytes = config.ToBytes(Stamp, Comment);
-        return new(path, EntryClass.Config, FileFacts.Of(bytes), new GeneratedSource(bytes));
+        return PlaceFile.Generated(path, EntryClass.Config, config.ToBytes(Stamp, Comment));
     }
 
     // The route's contract: the mirror on, and the substitute contract on only for a game without DLSS of its own (synth is
@@ -96,14 +94,9 @@ internal static class BridgeConfig
     // bridge's default is written back where the previous install wrote a choice; else the file's value stays, a hand edit.
     private static void Chosen(PlanDraft draft, KeyValueText config, string key, (int? Number, bool Before) choice, string note)
     {
-        if (choice.Number is { } chosen)
+        if (config.SetChosen(key, choice.Number, choice.Before, _carried[key]))
         {
-            config.Set(key, chosen.ToString(CultureInfo.InvariantCulture));
             draft.Notes.Add(Texts.Text(note));
-        }
-        else if (choice.Before)
-        {
-            config.Set(key, _carried[key]);
         }
     }
 }

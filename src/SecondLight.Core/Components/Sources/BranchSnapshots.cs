@@ -20,6 +20,21 @@ internal sealed class BranchSnapshots(NetClient client, TimeProvider time, ILogg
     public static readonly string[] LumeniteIncludes =
         ["lumenite_Projections.fxh", "lumenite_Helpers.fxh", "lumenite_Compute.fxh", "lumenite_ColorManagement.fxh"];
 
+    /// <summary>LumeniteFX's kernel, the feeder's provider 3, as its archive holds it.</summary>
+    public const string LumeniteKernel = "Shaders/lumenite_Kernel.fx";
+
+    /// <summary>LumeniteFX's texture, as its archive holds it.</summary>
+    public const string LumeniteTexture = "Textures/lumenite_bluenoise256.png";
+
+    /// <summary>VORT's motion shader, as its archive holds it.</summary>
+    public const string VortMotion = "Shaders/vort_Motion.fx";
+
+    /// <summary>The archive's folder holding VORT's includes, which only the download names.</summary>
+    public const string VortIncludes = "Shaders/Includes";
+
+    /// <summary>VORT's texture, as its archive holds it.</summary>
+    public const string VortTexture = "Textures/vort_BlueNoise.png";
+
     /// <summary>The headers the feeder's and the standalone add-on's shaders include.</summary>
     public static readonly string[] Headers = ["ReShade.fxh", "ReShadeUI.fxh", "DrawText.fxh"];
 
@@ -31,7 +46,7 @@ internal sealed class BranchSnapshots(NetClient client, TimeProvider time, ILogg
         ArchiveAsync(
             ComponentIds.Lumenite,
             "mainline",
-            [new("Shaders/lumenite_Kernel.fx"), .. LumeniteIncludes.Select(include => new ExpectedFile(include)), new("Textures/lumenite_bluenoise256.png")],
+            [new(LumeniteKernel), .. LumeniteIncludes.Select(include => new ExpectedFile(include)), new(LumeniteTexture)],
             cancellationToken);
 
     /// <summary>VORT at the head of <c>main</c>: <c>vort_Motion.fx</c>, its includes under <c>Shaders/Includes</c>, its texture.</summary>
@@ -39,7 +54,7 @@ internal sealed class BranchSnapshots(NetClient client, TimeProvider time, ILogg
         ArchiveAsync(
             ComponentIds.Vort,
             "main",
-            [new("Shaders/vort_Motion.fx"), new("Textures/vort_BlueNoise.png")],
+            [new(VortMotion), new(VortTexture)],
             cancellationToken);
 
     /// <summary>The three shader headers at the head of <c>slim</c>, as raw files of that commit.</summary>
@@ -57,12 +72,17 @@ internal sealed class BranchSnapshots(NetClient client, TimeProvider time, ILogg
             source);
     }
 
+    /// <summary>The name component <paramref name="id"/>'s commit archive is kept under in the download cache, any commit.</summary>
+    public static string KeptArchive(string id) => ArchiveName(ComponentCatalog.Of(id).Repository, "*");
+
+    private static string ArchiveName(GitHubRepository repo, string commit) => $"{repo.Name}-{commit}.zip";
+
     private async Task<ComponentRelease> ArchiveAsync(string id, string branch, IReadOnlyList<ExpectedFile> files, CancellationToken cancellationToken)
     {
         CatalogEntry entry = ComponentCatalog.Of(id);
         GitHubRepository repo = entry.Repository;
         (string commit, ReleaseSource source) = await HeadAsync(repo, branch, cancellationToken);
-        ComponentDownload archive = new($"{repo.Name}-{commit}.zip", repo.CommitArchive(commit), entry.Unchecked());
+        ComponentDownload archive = new(ArchiveName(repo, commit), repo.CommitArchive(commit), entry.Unchecked());
         return new(entry, new(commit), [archive], files, source);
     }
 

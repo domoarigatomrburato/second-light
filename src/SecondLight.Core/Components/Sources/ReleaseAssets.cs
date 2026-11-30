@@ -37,16 +37,16 @@ internal static class ReleaseAssets
     /// <summary>The assets named, from the answer's release, holding <paramref name="files"/>.</summary>
     /// <exception cref="ComponentException">The release lacks one, or the publisher puts sums in every release and this one carries none.</exception>
     public static ComponentRelease ByName(string id, ReleaseAnswer answer, IReadOnlyList<string> names, IReadOnlyList<ExpectedFile> files) =>
-        Of(id, answer, Named(id, answer.Release, names), files);
+        Of(id, answer, Named(id, answer.Release.Tag, answer.Release.Assets, names), files);
 
-    /// <summary>Every asset named, case ignored.</summary>
+    /// <summary>Every asset named, case ignored, among <paramref name="assets"/> of the release tagged <paramref name="tag"/>.</summary>
     /// <exception cref="ComponentException">One is missing: the release is of another shape.</exception>
-    private static GitHubAsset[] Named(string id, GitHubRelease release, IReadOnlyList<string> names)
+    public static GitHubAsset[] Named(string id, string tag, IReadOnlyList<GitHubAsset> assets, IReadOnlyList<string> names)
     {
-        string[] missing = [.. names.Where(name => !release.Assets.Any(asset => Is(asset, name)))];
+        string[] missing = [.. names.Where(name => !assets.Any(asset => Is(asset, name)))];
         return missing.Length == 0
-            ? [.. names.Select(name => release.Assets.First(asset => Is(asset, name)))]
-            : throw ComponentCatalog.Of(id).LayoutChanged(release.Tag, string.Join(", ", missing));
+            ? [.. names.Select(name => assets.First(asset => Is(asset, name)))]
+            : throw ComponentCatalog.Of(id).LayoutChanged(tag, string.Join(", ", missing));
     }
 
     /// <summary>The first asset of <paramref name="release"/> that <paramref name="predicate"/> accepts.</summary>

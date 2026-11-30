@@ -28,6 +28,9 @@ public sealed record RouteFacts(GraphicsApi Api, GameRuntimes Runtimes, bool IsR
     /// <summary>The executable imports one of the multi-frame-generation loader's names that no other mod uses.</summary>
     public required bool LoaderNameFree { get; init; }
 
+    /// <summary>A game's own <c>nvngx_dlssg.dll</c> sits beside the executable.</summary>
+    public required bool FrameGenerationBesideExecutable { get; init; }
+
     /// <summary>The card and the driver, as the routes and the install read them; null when they could not be read.</summary>
     public required GpuFacts? Gpu { get; init; }
 
@@ -39,7 +42,10 @@ public sealed record RouteFacts(GraphicsApi Api, GameRuntimes Runtimes, bool IsR
     /// <param name="game">The game: its API, its executable and its candidates, its architecture.</param>
     /// <param name="runtimes">What it ships of its own.</param>
     /// <param name="gpu">The card and the driver; null when they could not be read.</param>
-    /// <param name="files">What its folder says besides: an RE Engine game, its own DLSS beside the executable, a loader name free.</param>
+    /// <param name="files">
+    /// What its folder says besides: an RE Engine game, its own DLSS and frame generation beside the executable, a loader name
+    /// free.
+    /// </param>
     public static RouteFacts Of(GameEntry game, GameRuntimes runtimes, GpuFacts? gpu, RouteFolderFacts files)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -52,6 +58,7 @@ public sealed record RouteFacts(GraphicsApi Api, GameRuntimes Runtimes, bool IsR
             Executables = game.Candidates.Count,
             DlssBesideExecutable = files.DlssBesideExecutable,
             LoaderNameFree = files.LoaderNameFree,
+            FrameGenerationBesideExecutable = files.FrameGenerationBesideExecutable,
             Gpu = gpu,
         };
     }
@@ -61,7 +68,8 @@ public sealed record RouteFacts(GraphicsApi Api, GameRuntimes Runtimes, bool IsR
 /// <param name="IsReEngine">A Capcom RE Engine game (see <see cref="Library.Protection.ReEngine.IsReEngine"/>).</param>
 /// <param name="DlssBesideExecutable">A game's own <c>nvngx_dlss.dll</c> sits beside the executable.</param>
 /// <param name="LoaderNameFree">The executable imports one of the multi-frame-generation loader's names that no other mod uses.</param>
-public sealed record RouteFolderFacts(bool IsReEngine, bool DlssBesideExecutable, bool LoaderNameFree);
+/// <param name="FrameGenerationBesideExecutable">A game's own <c>nvngx_dlssg.dll</c> sits beside the executable.</param>
+public sealed record RouteFolderFacts(bool IsReEngine, bool DlssBesideExecutable, bool LoaderNameFree, bool FrameGenerationBesideExecutable);
 
 /// <summary>Which catalog components a route installs, from the route, the game, and the options only the install knows.</summary>
 public static class RouteComponents
@@ -85,7 +93,7 @@ public static class RouteComponents
     {
         ArgumentNullException.ThrowIfNull(facts);
         RouteSettings read = ShownSettings.Reset(route, facts, settings);
-        HashSet<string> ids = [ComponentIds.Dlssnr, .. Own(route, facts, read.MotionProvider, read.SwapRemixRuntime)];
+        HashSet<string> ids = [ComponentIds.Dlssnr, .. Own(route, facts, read)];
         if (IsReShadeRoute(route))
         {
             ids.UnionWith(EveryReShadeRoute(route, facts, read));
@@ -120,6 +128,20 @@ public static class RouteComponents
     /// <summary>Whether the executable, by name or Windows path, is one known to close itself when ShortFuse's add-on hooks neural rendering at start.</summary>
     internal static bool StartsHookOff(string executableName) => Known(_startHookOff, executableName);
 
+    /// <summary>
+    /// Whether the feeder runs NGX in its own 64-bit host process, in the helper folder: a game that is not 64-bit, or the
+    /// helper process asked for on a 64-bit one (routes.md, the feeder row: "the split layout").
+    /// </summary>
+    internal static bool SplitsFeeder(RouteId route, RouteFacts facts, RouteSettings read) =>
+        route == RouteId.Feeder && (facts.Bitness != Bitness.Bits64 || read.HelperProcess);
+
+    /// <summary>
+    /// Whether "keep the game's own" leaves <c>nvngx_dlss.dll</c> out: the game's own sits beside the executable and is kept.
+    /// In the feeder's split layout NGX runs in the host, which always gets one; the game's file stays untouched either way.
+    /// </summary>
+    internal static bool KeepsGameDlss(RouteId route, RouteFacts facts, RouteSettings read) =>
+        read.KeepGameDlss && facts.DlssBesideExecutable && !SplitsFeeder(route, facts, read);
+
     /// <summary>Whether <paramref name="route"/> installs REFramework first: on an RE Engine game, every route but remix (library.md, "RE Engine").</summary>
     internal static bool UsesReframework(RouteId route, RouteFacts facts) => facts.IsReEngine && route != RouteId.Remix;
 
@@ -152,18 +174,21 @@ public static class RouteComponents
     /// <summary>Whether <paramref name="route"/> places Krish's <c>renodx-dlss5</c> add-on, whose build the person can choose.</summary>
     internal static bool LoadsRenodx(RouteId route) => route is RouteId.Native or RouteId.Bridge or RouteId.Feeder or RouteId.Renodx;
 
-    private static IEnumerable<string> Own(RouteId route, RouteFacts facts, MotionProvider? provider, bool swapRemixRuntime) => route switch
+    private static IEnumerable<string> Own(RouteId route, RouteFacts facts, RouteSettings read) => route switch
     {
         RouteId.Native => [ComponentIds.Renodx],
         RouteId.Upstream => [ComponentIds.Upstream],
         RouteId.Bridge => [ComponentIds.Bridge, ComponentIds.Renodx],
-        RouteId.Feeder => [ComponentIds.Feeder, ComponentIds.Renodx, ComponentIds.ShaderHeaders, .. ProviderShaders(ProviderFor(facts.Api, provider))],
-        RouteId.Standalone => [ComponentIds.Standalone, ComponentIds.ShaderHeaders, ComponentIds.Vort, ComponentIds.Dlssg],
+        RouteId.Feeder => [ComponentIds.Feeder, ComponentIds.Renodx, ComponentIds.ShaderHeaders, .. ProviderShaders(ProviderFor(facts.Api, read.MotionProvider))],
+
+        // Frame generation unless the game has its own beside the executable and "keep" is on.
+        RouteId.Standalone =>
+            [ComponentIds.Standalone, ComponentIds.ShaderHeaders, ComponentIds.Vort, .. read.KeepGameDlss && facts.FrameGenerationBesideExecutable ? Array.Empty<string>() : [ComponentIds.Dlssg]],
         RouteId.Renodx => [ComponentIds.RenodxSf],
         RouteId.Uplift => [ComponentIds.Uplift],
 
         RouteId.OptiScaler => PlacesDlss(route, facts) ? [ComponentIds.OptiScaler, ComponentIds.Dlss] : [ComponentIds.OptiScaler],
-        _ => swapRemixRuntime ? [ComponentIds.RemixRuntime] : [],
+        _ => read.SwapRemixRuntime ? [ComponentIds.RemixRuntime] : [],
     };
 
     // Providers 0 and 1 are shaders the person installs, and 5 is the feeder's own. QuantMotion is refused
@@ -180,7 +205,7 @@ public static class RouteComponents
     private static IEnumerable<string> EveryReShadeRoute(RouteId route, RouteFacts facts, RouteSettings read)
     {
         yield return ComponentIds.ReShade;
-        if (PlacesDlss(route, facts) && !(read.KeepGameDlss && facts.DlssBesideExecutable))
+        if (PlacesDlss(route, facts) && !KeepsGameDlss(route, facts, read))
         {
             yield return ComponentIds.Dlss;
         }

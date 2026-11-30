@@ -80,6 +80,9 @@ internal abstract record PlanStep(string Path)
 internal sealed record PlaceFile(string Path, EntryClass Class, FileFacts Facts, FileSource Source) : PlanStep(Path)
 {
     public override bool NeedsGathering => Source is PendingSource;
+
+    /// <summary>A file the plan writes whole at <paramref name="path"/>, as <paramref name="bytes"/>.</summary>
+    public static PlaceFile Generated(string path, EntryClass entryClass, byte[] bytes) => new(path, entryClass, FileFacts.Of(bytes), new GeneratedSource(bytes));
 }
 
 /// <summary>

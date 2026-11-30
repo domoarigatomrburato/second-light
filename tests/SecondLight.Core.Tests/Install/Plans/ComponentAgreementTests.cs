@@ -1,3 +1,4 @@
+using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Install.Plans;
@@ -14,7 +15,7 @@ namespace SecondLight.Core.Tests.Install.Plans;
 [TestClass]
 public sealed class ComponentAgreementTests(TestContext testContext)
 {
-    private static readonly RouteId[] _written = [RouteId.Native, RouteId.Upstream, RouteId.Bridge, RouteId.Renodx];
+    private static readonly RouteId[] _written = [RouteId.Native, RouteId.Upstream, RouteId.Bridge, RouteId.Renodx, RouteId.Feeder, RouteId.Standalone];
 
     private CancellationToken Ct => testContext.CancellationToken;
 
@@ -34,6 +35,12 @@ public sealed class ComponentAgreementTests(TestContext testContext)
     [DataRow("its own DLSS in a plugin folder")]
     [DataRow("ray reconstruction swapped")]
     [DataRow("ray reconstruction asked for and not shipped")]
+    [DataRow("32-bit, Direct3D 11")]
+    [DataRow("the helper process, its own DLSS beside, kept")]
+    [DataRow("its own frame generation beside, kept")]
+    [DataRow("its own frame generation beside, swapped")]
+    [DataRow("VORT chosen")]
+    [DataRow("the feeder's own motion vectors chosen")]
     public async Task Every_component_gathered_is_placed_and_nothing_else(string shape)
     {
         foreach (RouteId route in _written)
@@ -47,33 +54,13 @@ public sealed class ComponentAgreementTests(TestContext testContext)
     // The components the gather fetches and those the plan places, each sorted and joined.
     private async Task<(string Gathered, string Placed)> ComponentsAsync(string shape, RouteId route)
     {
-        using PlanBed bed = Shaped(shape);
+        using PlanBed bed = AgreementShapes.Of(shape);
         RecordingFiles files = new(bed.Files);
         _ = await bed.PlanAsync(Ct, files, route);
         return (Joined(RouteComponents.For(route, bed.Facts, bed.Settings)), Joined(files.Asked));
     }
 
     private static string Joined(IEnumerable<string> ids) => string.Join(", ", ids.Order(StringComparer.Ordinal));
-
-    private static PlanBed Shaped(string shape) => shape switch
-    {
-        "Direct3D 12" => new PlanBed(),
-        "Direct3D 11" => new PlanBed().Drawing(GraphicsApi.DX11),
-        "Direct3D 11, the DXVK box ticked" => new PlanBed().Drawing(GraphicsApi.DX11).ThroughDxvk(),
-        "Direct3D 11, a game known to need DXVK" => new PlanBed().Drawing(GraphicsApi.DX11, executable: "mgsvtpp.exe"),
-        "Direct3D 9" => new PlanBed().Drawing(GraphicsApi.DX9),
-        "Direct3D 9, Source engine" => new PlanBed(TreeFile.Bytes("bin/win64/shaderapidx9.dll", new TestPe().ToBytes())).Drawing(GraphicsApi.DX9),
-        "Direct3D 8" => new PlanBed().Drawing(GraphicsApi.DX8, Bitness.Bits32),
-        "Vulkan" => new PlanBed().Drawing(GraphicsApi.Vulkan),
-        "OpenGL" => new PlanBed().Drawing(GraphicsApi.OpenGL),
-        "RE Engine" => new PlanBed().ReEngine(),
-        "its own DLSS beside, kept" => new PlanBed(PlanFolders.GameDlss) { Settings = RouteSettings.Default with { KeepGameDlss = true } },
-        "its own DLSS beside, swapped" => new PlanBed(PlanFolders.GameDlss) { Settings = RouteSettings.Default with { KeepGameDlss = false } },
-        "its own DLSS in a plugin folder" => new PlanBed(TreeFile.Bytes("Engine/Plugins/DLSS/nvngx_dlss.dll", GameFolders.Dll("the game's dlss"))) { Settings = RouteSettings.Default with { KeepGameDlss = false } },
-        "ray reconstruction swapped" => new PlanBed(TreeFile.Bytes("nvngx_dlssd.dll", GameFolders.Dll("the game's dlssd"))) { Settings = RouteSettings.Default with { RayReconstructionLabel = "1.0" } },
-        "ray reconstruction asked for and not shipped" => new PlanBed { Settings = RouteSettings.Default with { RayReconstructionLabel = "1.0" } },
-        _ => throw new ArgumentOutOfRangeException(nameof(shape), shape, "no such game"),
-    };
 
     /// <summary>The gathered files, with every component the plan asks for a file of.</summary>
     private sealed class RecordingFiles(PlanFiles gathered) : PlanFiles
@@ -92,6 +79,41 @@ public sealed class ComponentAgreementTests(TestContext testContext)
             return gathered.Content(id, file);
         }
 
+        public override bool? Holds(string id, string path) => gathered.Holds(id, path);
+
         public override string? Failure(string id) => gathered.Failure(id);
     }
+}
+
+/// <summary>The games the agreement is checked over, each a plan bed made fresh.</summary>
+internal static class AgreementShapes
+{
+    private static readonly Dictionary<string, Func<PlanBed>> _shapes = new(StringComparer.Ordinal)
+    {
+        ["Direct3D 12"] = () => new PlanBed(),
+        ["Direct3D 11"] = () => new PlanBed().Drawing(GraphicsApi.DX11),
+        ["Direct3D 11, the DXVK box ticked"] = () => new PlanBed().Drawing(GraphicsApi.DX11).ThroughDxvk(),
+        ["Direct3D 11, a game known to need DXVK"] = () => new PlanBed().Drawing(GraphicsApi.DX11, executable: "mgsvtpp.exe"),
+        ["Direct3D 9"] = () => new PlanBed().Drawing(GraphicsApi.DX9),
+        ["Direct3D 9, Source engine"] = () => new PlanBed(TreeFile.Bytes("bin/win64/shaderapidx9.dll", new TestPe().ToBytes())).Drawing(GraphicsApi.DX9),
+        ["Direct3D 8"] = () => new PlanBed().Drawing(GraphicsApi.DX8, Bitness.Bits32),
+        ["Vulkan"] = () => new PlanBed().Drawing(GraphicsApi.Vulkan),
+        ["OpenGL"] = () => new PlanBed().Drawing(GraphicsApi.OpenGL),
+        ["RE Engine"] = () => new PlanBed().ReEngine(),
+        ["its own DLSS beside, kept"] = () => new PlanBed(PlanFolders.GameDlss) { Settings = RouteSettings.Default with { KeepGameDlss = true } },
+        ["its own DLSS beside, swapped"] = () => new PlanBed(PlanFolders.GameDlss) { Settings = RouteSettings.Default with { KeepGameDlss = false } },
+        ["its own DLSS in a plugin folder"] = () => new PlanBed(TreeFile.Bytes("Engine/Plugins/DLSS/nvngx_dlss.dll", GameFolders.Dll("the game's dlss"))) { Settings = RouteSettings.Default with { KeepGameDlss = false } },
+        ["ray reconstruction swapped"] = () => new PlanBed(TreeFile.Bytes("nvngx_dlssd.dll", GameFolders.Dll("the game's dlssd"))) { Settings = RouteSettings.Default with { RayReconstructionLabel = "1.0" } },
+        ["ray reconstruction asked for and not shipped"] = () => new PlanBed { Settings = RouteSettings.Default with { RayReconstructionLabel = "1.0" } },
+        ["32-bit, Direct3D 11"] = () => new PlanBed().Drawing(GraphicsApi.DX11, Bitness.Bits32),
+        ["the helper process, its own DLSS beside, kept"] = () => new PlanBed(PlanFolders.GameDlss) { Settings = RouteSettings.Default with { KeepGameDlss = true, HelperProcess = true } },
+        ["its own frame generation beside, kept"] = () => new PlanBed(PlanFolders.GameDlssg) { Settings = RouteSettings.Default with { KeepGameDlss = true } },
+        ["its own frame generation beside, swapped"] = () => new PlanBed(PlanFolders.GameDlssg) { Settings = RouteSettings.Default with { KeepGameDlss = false } },
+        ["VORT chosen"] = () => new PlanBed { Settings = RouteSettings.Default with { MotionProvider = MotionProvider.Vort } },
+        ["the feeder's own motion vectors chosen"] = () => new PlanBed { Settings = RouteSettings.Default with { MotionProvider = MotionProvider.BuiltIn } },
+    };
+
+    /// <summary>A new bed of the game named <paramref name="shape"/>.</summary>
+    public static PlanBed Of(string shape) =>
+        _shapes.TryGetValue(shape, out Func<PlanBed>? make) ? make() : throw new ArgumentOutOfRangeException(nameof(shape), shape, "no such game");
 }

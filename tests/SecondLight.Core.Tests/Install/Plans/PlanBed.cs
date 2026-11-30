@@ -1,6 +1,7 @@
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 using SecondLight.Core.Components.Catalog;
+using SecondLight.Core.Components.Fetch;
 using SecondLight.Core.Components.Sources;
 using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
@@ -21,7 +22,7 @@ namespace SecondLight.Core.Tests.Install.Plans;
 internal sealed class PlanBed(params IEnumerable<TreeFile> files) : IDisposable
 {
     private readonly GameTree _system = new("System32");
-    private readonly CachedComponents _cache = new();
+    private CachedComponents _cache = new();
 
     public RefusalBed Refusal { get; } = new([TreeFile.Bytes("Game.exe", GameFolders.Dll("the game")), .. files]);
 
@@ -34,6 +35,9 @@ internal sealed class PlanBed(params IEnumerable<TreeFile> files) : IDisposable
 
     public RouteSettings Settings { get; set; } = RouteSettings.Default;
 
+    /// <summary>The install folders, full, of the person's other installs the survey may read ReShade settings from.</summary>
+    public IReadOnlyList<string> OtherInstalls { get; set; } = [];
+
     /// <summary>The game's route dropdown the check reads; null for one offering the plan's route alone, usable.</summary>
     public RouteChoice? Offer { get; set; }
 
@@ -42,6 +46,14 @@ internal sealed class PlanBed(params IEnumerable<TreeFile> files) : IDisposable
 
     /// <summary>The folder as the last plan surveyed it.</summary>
     public FolderSurvey? Survey { get; private set; }
+
+    /// <summary>A gather whose releases did not hold <paramref name="lacking"/>.</summary>
+    public PlanBed Lacking(params IEnumerable<(string Id, string File)> lacking)
+    {
+        _cache.Dispose();
+        _cache = new(lacking);
+        return this;
+    }
 
     /// <summary>Windows' own <c>d3dcompiler_47.dll</c>, stamped with <paramref name="version"/>.</summary>
     public PlanBed WindowsCompiler(string version)
@@ -63,7 +75,8 @@ internal sealed class PlanBed(params IEnumerable<TreeFile> files) : IDisposable
     {
         RecordedInstall? recorded = await new InstallRecords(NullLogger<InstallRecords>.Instance, Bed.Time).FindAsync(Tree.PathOf(Bed.InstallFolder), cancellationToken);
         Facts = await PlanRuns.WithRuntimesAsync(Facts, Tree, Bed.InstallFolder, recorded, cancellationToken);
-        return await FolderSurvey.ReadAsync(new(Tree.Root, Tree.PathOf(Bed.InstallFolder), recorded, _system.Root), cancellationToken);
+        SurveyRequest request = new(Tree.Root, Tree.PathOf(Bed.InstallFolder), recorded, _system.Root) { OtherInstallFolders = OtherInstalls };
+        return await FolderSurvey.ReadAsync(request, cancellationToken);
     }
 
     /// <summary>The game read with an NVIDIA card beside the processor's graphics: the plan sets the graphics preference.</summary>
@@ -148,19 +161,52 @@ internal sealed class CachedComponents : IDisposable
         (ComponentIds.RenodxSf, KnownFiles.ShortFuseAddon),
         (ComponentIds.Reframework, KnownFiles.Dinput8),
         .. ReleaseComponents.DxvkLayout.Select(file => (ComponentIds.Dxvk, file.Path)),
+        .. FeederRelease.LooseNames.Select(file => (ComponentIds.Feeder, file)),
+        .. BranchSnapshots.Headers.Select(file => (ComponentIds.ShaderHeaders, file)),
+        (ComponentIds.Lumenite, BranchSnapshots.LumeniteKernel),
+        .. BranchSnapshots.LumeniteIncludes.Select(file => (ComponentIds.Lumenite, file)),
+        (ComponentIds.Lumenite, BranchSnapshots.LumeniteTexture),
+        (ComponentIds.Vort, BranchSnapshots.VortMotion),
+        (ComponentIds.Vort, BranchSnapshots.VortTexture),
+        .. StandaloneComponent.StandaloneFiles.Select(file => (ComponentIds.Standalone, file)),
+        (ComponentIds.Standalone, StandaloneComponent.StandaloneBoundary),
+        (ComponentIds.Dlssg, KnownFiles.FrameGeneration),
     ];
+
+    /// <summary>VORT's includes, which only its download names: the pattern's files, as the archive holds them.</summary>
+    public static readonly string[] VortIncludes = ["vort_Common.fxh", "vort_Motion_UI.fxh"];
+
+    /// <summary>VORT's archive's members below the commit's folder: its motion shader, its includes, its texture.</summary>
+    public static readonly string[] VortMembers =
+        [BranchSnapshots.VortMotion, .. VortIncludes.Select(include => BranchSnapshots.VortIncludes + "/" + include), BranchSnapshots.VortTexture];
 
     private readonly GameTree _cache = new("cache");
 
-    public CachedComponents()
+    /// <param name="lacking">The files the releases did not hold, left out.</param>
+    public CachedComponents(params IEnumerable<(string Id, string File)> lacking)
     {
-        foreach ((string id, string file) in _components)
+        foreach ((string id, string file) in _components.Except(lacking))
         {
             string path = Path.Join(_cache.Root, id, file);
             _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.WriteAllBytes(path, Bytes(id, file));
             Files.Add(id, file, path, FileFacts.Of(Bytes(id, file)), Bytes(id, file));
             Files.Version(id, "1.0");
+        }
+
+        Files.AddMembers(ComponentIds.Vort, VortArchive());
+    }
+
+    // VORT's archive as unpacked: its motion shader, its includes, its texture, below the commit's folder.
+    private IEnumerable<HeldFile> VortArchive()
+    {
+        foreach (string member in VortMembers)
+        {
+            string relative = "vort_Shaders-1.0/" + member;
+            string path = Path.Join(_cache.Root, "unpacked", relative);
+            _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllBytes(path, Bytes(ComponentIds.Vort, member));
+            yield return new(relative, path);
         }
     }
 
@@ -173,6 +219,34 @@ internal sealed class CachedComponents : IDisposable
     public void Dispose() => _cache.Dispose();
 }
 
+/// <summary>The shader route plans' places the feeder's and the standalone route's tests share, as plan lines.</summary>
+internal static class ShaderRouteLines
+{
+    /// <summary>The folder VORT's includes are placed in.</summary>
+    public const string Includes = "reshade-shaders/Shaders/Includes/";
+
+    /// <summary>ReShade's three headers placed.</summary>
+    public const string Headers = "place reshade-shaders/Shaders/ReShade.fxh, place reshade-shaders/Shaders/ReShadeUI.fxh, place reshade-shaders/Shaders/DrawText.fxh";
+
+    /// <summary>VORT's motion shader, its includes' pattern and its texture placed.</summary>
+    public const string Vort = "place reshade-shaders/Shaders/vort_Motion.fx, PlacePattern " + Includes + "*.fxh, place reshade-shaders/Textures/vort_BlueNoise.png";
+}
+
+/// <summary>A plan bed's previous install as a test sets it, for a route the bed cannot install.</summary>
+internal static class PlanBedRecords
+{
+    /// <summary>
+    /// The plan of <paramref name="route"/> over the folder as it is, as if the previous install had placed
+    /// <paramref name="component"/> with <paramref name="choices"/>.
+    /// </summary>
+    public static async Task<InstallPlan> PlanAfterAsync(this PlanBed bed, RouteId route, string component, RouteSettings choices, CancellationToken cancellationToken)
+    {
+        _ = await bed.PlanAsync(cancellationToken, route: route);
+        FolderSurvey after = bed.Survey! with { PreviousComponents = new Dictionary<string, string> { [component] = "1.0" }, PreviousChoices = choices };
+        return RoutePlans.For(bed.Request(route), after, bed.Files);
+    }
+}
+
 /// <summary>What a test does with a plan bed besides planning.</summary>
 internal static class PlanRuns
 {
@@ -183,12 +257,19 @@ internal static class PlanRuns
     public static async Task<RouteFacts> WithRuntimesAsync(RouteFacts facts, GameTree tree, string installFolder, RecordedInstall? recorded, CancellationToken cancellationToken)
     {
         GameRuntimes runtimes = await GameRuntimesReader.ReadAsync(tree.PathOf("Game.exe"), tree.Root, null, recorded, cancellationToken);
-        string beside = RecordPaths.Key(Path.Join(installFolder, KnownFiles.Dlss));
         return facts with
         {
             Runtimes = runtimes,
-            DlssBesideExecutable = runtimes.DlssEvidence.Any(path => string.Equals(RecordPaths.Key(path), beside, StringComparison.OrdinalIgnoreCase)),
+            DlssBesideExecutable = Beside(runtimes, installFolder, KnownFiles.Dlss),
+            FrameGenerationBesideExecutable = Beside(runtimes, installFolder, KnownFiles.FrameGeneration),
         };
+    }
+
+    // Whether the reader found the game's own runtime named name beside the executable.
+    private static bool Beside(GameRuntimes runtimes, string installFolder, string name)
+    {
+        string beside = RecordPaths.Key(Path.Join(installFolder, name));
+        return runtimes.DlssEvidence.Any(path => string.Equals(RecordPaths.Key(path), beside, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>A <c>d3dcompiler_47.dll</c> stamped with <paramref name="version"/>.</summary>
@@ -197,9 +278,12 @@ internal static class PlanRuns
     /// <summary>The plan's install, as the transaction runs it.</summary>
     public static Task<InstallOutcome> InstallAsync(this PlanBed bed, CancellationToken cancellationToken) => bed.InstallAsync(RouteId.Native, cancellationToken);
 
-    /// <summary>The install of <paramref name="route"/>'s plan, as the transaction runs it.</summary>
-    public static async Task<InstallOutcome> InstallAsync(this PlanBed bed, RouteId route, CancellationToken cancellationToken) =>
-        await bed.Bed.InstallAsync(await bed.PlanAsync(cancellationToken, route: route), cancellationToken);
+    /// <summary>The install of <paramref name="route"/>'s plan, its patterns expanded over the bed's cached files, as the transaction runs it.</summary>
+    public static Task<InstallOutcome> InstallAsync(this PlanBed bed, RouteId route, CancellationToken cancellationToken) => bed.InstallAsync(route, bed.Files, cancellationToken);
+
+    /// <summary>The install of <paramref name="route"/>'s plan over <paramref name="files"/>, its patterns expanded over them, as the transaction runs it.</summary>
+    public static async Task<InstallOutcome> InstallAsync(this PlanBed bed, RouteId route, GatheredFiles files, CancellationToken cancellationToken) =>
+        await bed.Bed.InstallAsync(await PatternExpansion.ExpandAsync(await bed.PlanAsync(cancellationToken, files, route), files, cancellationToken), cancellationToken);
 
     /// <summary>The first phase's check of <paramref name="plan"/>, the survey passed so a taken proxy name is refused.</summary>
     public static Task<InstallCheck> CheckAsync(this PlanBed bed, InstallPlan plan, CancellationToken cancellationToken) =>

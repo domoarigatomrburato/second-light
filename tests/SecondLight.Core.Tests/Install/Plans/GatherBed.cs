@@ -104,35 +104,43 @@ internal sealed class GatherBed : IDisposable
     }
 }
 
-/// <summary>What a test does with a gather bed besides a whole gather.</summary>
-internal static class GatherBedRuns
+/// <summary>The releases on GitHub a gather bed serves.</summary>
+internal static class GatherBedReleases
 {
     /// <summary>The bridge's newest release on GitHub is <c>v2.0.0</c>, its add-on <paramref name="asset"/> served as <see cref="FetchFixtures.Addon64"/>.</summary>
-    public static GatherBed Bridge(this GatherBed bed, string asset = "dlss5-bridge.addon64") => bed.Latest(ComponentRepositories.Bridge, "v2.0.0", asset, FetchFixtures.Addon64);
+    public static GatherBed Bridge(this GatherBed bed, string asset = "dlss5-bridge.addon64") => bed.Latest(ComponentRepositories.Bridge, "v2.0.0", (asset, FetchFixtures.Addon64));
 
     /// <summary>neural-upstream's newest release is <c>v1.1</c>, its <c>nvngx.dll.addon64</c> served as <see cref="FetchFixtures.Addon64"/>.</summary>
-    public static GatherBed Upstream(this GatherBed bed) => bed.Latest(ComponentRepositories.Upstream, "v1.1", ReleaseComponents.UpstreamAsset, FetchFixtures.Addon64);
+    public static GatherBed Upstream(this GatherBed bed) => bed.Latest(ComponentRepositories.Upstream, "v1.1", (ReleaseComponents.UpstreamAsset, FetchFixtures.Addon64));
 
     /// <summary>DXVK's newest release is <c>v2.7</c>, its archive holding each of its DLLs per architecture, naming its folder and name.</summary>
-    public static GatherBed Dxvk(this GatherBed bed) => bed.Latest(ComponentRepositories.Dxvk, "v2.7", "dxvk-2.7.tar.gz", FetchFixtures.DxvkArchive("2.7", file => GameFolders.Dll("dxvk " + file)));
+    public static GatherBed Dxvk(this GatherBed bed) => bed.Latest(ComponentRepositories.Dxvk, "v2.7", ("dxvk-2.7.tar.gz", FetchFixtures.DxvkArchive("2.7", file => GameFolders.Dll("dxvk " + file))));
 
     /// <summary>REFramework's nightly is <c>nightly-01</c>, its <c>REFramework.zip</c> holding <c>dinput8.dll</c>.</summary>
     public static GatherBed Reframework(this GatherBed bed) =>
-        bed.Latest(ComponentRepositories.Reframework, "nightly-01", "REFramework.zip", GatherFiles.Zip((KnownFiles.Dinput8, GatherFiles.Dll("REFramework"))));
+        bed.Latest(ComponentRepositories.Reframework, "nightly-01", ("REFramework.zip", GatherFiles.Zip((KnownFiles.Dinput8, GatherFiles.Dll("REFramework")))));
 
-    // repository's newest release is tag, its one asset served as data.
-    private static GatherBed Latest(this GatherBed bed, string repository, string tag, string asset, byte[] data)
+    /// <summary><paramref name="repository"/>'s newest release is <paramref name="tag"/>, each of its assets served as its data.</summary>
+    public static GatherBed Latest(this GatherBed bed, string repository, string tag, params (string Name, byte[] Data)[] assets)
     {
-        _ = bed.Components.Json(ComponentsBed.Api(repository, "/latest"), ReleaseJsonText.Release(repository, tag, 0, asset));
-        _ = bed.Components.Server.AnswerBytes(ComponentsBed.Download(repository, tag, asset), data);
+        _ = bed.Components.Json(ComponentsBed.Api(repository, "/latest"), ReleaseJsonText.Release(repository, tag, 0, [.. assets.Select(asset => asset.Name)]));
+        foreach ((string name, byte[] data) in assets)
+        {
+            _ = bed.Components.Server.AnswerBytes(ComponentsBed.Download(repository, tag, name), data);
+        }
+
         return bed;
     }
+}
 
+/// <summary>What a test does with a gather bed besides a whole gather.</summary>
+internal static class GatherBedRuns
+{
     /// <summary>Component <paramref name="id"/> gathered on its own, as its source resolves it.</summary>
     public static async Task<GatheredFiles> GatherComponentAsync(this GatherBed bed, string id)
     {
         BuildFetch fetch = new(bed.Components.Run.Mirror, bed.Components.Files, new GatheredFiles(), null, bed.Components.Cancellation);
-        await new ReleaseGather(bed.Components.Run, fetch, bed.Components.Cancellation).ComponentAsync(id);
+        await new ReleaseGather(bed.Components.Run, fetch, new(RouteId.Native, GatherFiles.Rtx50Game, RouteSettings.Default), RouteSettings.Default, bed.Components.Cancellation).ComponentAsync(id);
         return fetch.Gathered;
     }
 
@@ -144,6 +152,10 @@ internal static class GatherBedRuns
 
     /// <summary>The bytes of the file <paramref name="file"/> of <paramref name="id"/> was gathered as.</summary>
     public static byte[] Read(GatheredFiles files, string id, string file) => File.ReadAllBytes(PathOf(files, id, file));
+
+    /// <summary>Whether component <paramref name="id"/>'s package holds a file whose path ends in <paramref name="ending"/>, there in the cache.</summary>
+    public static async Task<bool> HoldsAsync(GatheredFiles files, string id, string ending, CancellationToken cancellationToken) =>
+        (await files.MembersAsync(id, cancellationToken))!.Any(member => member.Path.EndsWith(ending, StringComparison.Ordinal) && File.Exists(member.Cached));
 
     /// <summary>The file <paramref name="file"/> of <paramref name="id"/> was gathered at, full.</summary>
     public static string PathOf(GatheredFiles files, string id, string file) => ((CachedSource)files.Of(id, file).Source).Path;

@@ -56,10 +56,12 @@ internal sealed class KeyValueText
     /// that calls <c>setlocale</c> made an add-on write <c>1,000</c>); null when it is no number.
     /// </summary>
     public static double? Number(string value) =>
-        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
-        || double.TryParse(value.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out number)
-            ? number
-            : null;
+        Invariant(value, out double number) || Invariant(value.Replace(',', '.'), out number) ? number : null;
+
+    /// <summary>Whether <paramref name="value"/> is a number only once its comma is read as a full stop: a decimal a locale wrote.</summary>
+    public static bool IsCommaDecimal(string value) => !Invariant(value, out _) && Number(value) is not null;
+
+    private static bool Invariant(string value, out double number) => double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out number);
 
     /// <summary>Sets <paramref name="key"/> where it stands, or after the others.</summary>
     public void Set(string key, string value) => _keys[key] = value;
@@ -67,6 +69,28 @@ internal sealed class KeyValueText
     /// <summary>Sets <paramref name="key"/> only when the file does not have it: a value already there stays.</summary>
     /// <returns>Whether the key was absent and is now set.</returns>
     public bool SetIfAbsent(string key, string value) => _keys.TryAdd(key, value);
+
+    /// <summary>
+    /// A setting the person chooses in the tool: <paramref name="chosen"/> over the file's value; left unchosen,
+    /// <paramref name="byDefault"/> is written back where the previous install wrote a choice (<paramref name="chosenBefore"/>),
+    /// and the file's value, a hand edit, stays otherwise.
+    /// </summary>
+    /// <returns>Whether a choice was written.</returns>
+    public bool SetChosen(string key, int? chosen, bool chosenBefore, string byDefault)
+    {
+        if (chosen is { } number)
+        {
+            Set(key, number.ToString(CultureInfo.InvariantCulture));
+            return true;
+        }
+
+        if (chosenBefore)
+        {
+            Set(key, byDefault);
+        }
+
+        return false;
+    }
 
     /// <summary>Keeps only the keys <paramref name="keep"/> says yes to.</summary>
     public void Keep(Func<string, string, bool> keep)
