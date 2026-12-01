@@ -26,16 +26,19 @@ public sealed class WindowsGpuReaderTests
         }
     }
 
+    /// <remarks>
+    /// On a machine without a graphics card (the CI runner) DXGI lists the Basic Render Driver twice: once unflagged, for the
+    /// basic display adapter that drives the screen, and once flagged software, for WARP. Microsoft's vendor id never counts
+    /// as a card's either way.
+    /// </remarks>
     [TestMethod]
-    public void The_basic_render_driver_is_flagged_software_and_no_other_adapter_is()
+    public void The_basic_render_driver_is_flagged_software_and_only_microsofts_adapters_are()
     {
         string adapters = string.Join("; ", _reading.Adapters);
 
-        Assert.IsTrue(_reading.Adapters.Any(IsBasicRender), adapters);
-        Assert.IsTrue(_reading.Adapters.All(adapter => adapter.Software == IsBasicRender(adapter)), adapters);
+        Assert.Contains(new GraphicsAdapter(MicrosoftVendor, "Microsoft Basic Render Driver", Software: true), _reading.Adapters, adapters);
+        Assert.IsTrue(_reading.Adapters.Where(adapter => adapter.Software).All(adapter => adapter.VendorId == MicrosoftVendor), adapters);
     }
-
-    private static bool IsBasicRender(GraphicsAdapter adapter) => adapter is { VendorId: MicrosoftVendor, Description: "Microsoft Basic Render Driver" };
 
     [TestMethod]
     public void The_driver_version_is_read_only_where_nvapi64_is_installed() =>
