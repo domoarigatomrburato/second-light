@@ -144,7 +144,6 @@ public sealed class GameFactsTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Linux | OperatingSystems.OSX)]
     public async Task A_protected_executable_asks_for_both_choices()
     {
         _ = _bed.Exe("Game/Game.exe", imports: "d3d11.dll");
@@ -159,7 +158,6 @@ public sealed class GameFactsTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Linux | OperatingSystems.OSX)]
     public async Task A_protected_executable_with_only_its_architecture_chosen_still_asks_for_the_api()
     {
         _ = _bed.Exe("Game/Game.exe");
@@ -173,7 +171,6 @@ public sealed class GameFactsTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Linux | OperatingSystems.OSX)]
     public async Task A_protected_executable_with_both_choices_is_supported()
     {
         _ = _bed.Exe("Game/Game.exe");
@@ -187,7 +184,6 @@ public sealed class GameFactsTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Linux | OperatingSystems.OSX)]
     public async Task A_protected_executable_beside_an_Agility_SDK_reads_DirectX_12_and_needs_only_its_architecture()
     {
         _ = _bed.Exe("Game/Game.exe");
@@ -203,7 +199,6 @@ public sealed class GameFactsTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Linux | OperatingSystems.OSX)]
     public async Task A_protected_executable_beside_an_Agility_SDK_still_asks_for_its_architecture()
     {
         _ = _bed.Exe("Game/Game.exe");

@@ -242,7 +242,6 @@ public sealed class RuntimeSearchTests(TestContext testContext) : GraphicsTestBa
     }
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Linux | OperatingSystems.OSX)]
     public async Task A_dll_whose_content_is_refused_is_no_evidence()
     {
         string exe = Game();

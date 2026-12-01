@@ -60,6 +60,20 @@ public sealed class HandAddedTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task A_path_given_with_either_separator_is_listed_in_the_hosts_form(bool folder)
+    {
+        string exe = _bed.Exe("World War Z/bin/WWZ.exe");
+        string given = (folder ? Path.GetDirectoryName(exe)! : exe).Replace(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+        GameAdded added = Assert.IsInstanceOfType<GameAdded>(await _bed.AddAsync(given, Ct));
+
+        Assert.AreEqual((exe, Path.GetDirectoryName(exe)), (added.Entry.Executable, added.Entry.Folder));
+        Assert.AreEqual(exe, added.Entry.Candidates.Single());
+    }
+
+    [TestMethod]
     public async Task Adding_an_executable_keeps_it_even_when_an_earlier_install_names_another()
     {
         string exe = _bed.Exe("Game/Game.exe");

@@ -51,7 +51,7 @@ public sealed class BackupTests(TestContext testContext)
     private static void AssertOriginal(TransactionBed bed, InstallRecord record)
     {
         Assert.IsTrue(bed.BackupIsTheOriginal());
-        OriginalFile expected = new(PlanBeds.Facts(Switches.GameDxgi), FileAttributes.ReadOnly, Switches.GameTime.UtcDateTime, BackupKind.Backup);
+        OriginalFile expected = new(PlanBeds.Facts(Switches.GameDxgi), FileAttributes.ReadOnly | bed.BackupArchiveBit(), Switches.GameTime.UtcDateTime, BackupKind.Backup);
         Assert.AreEqual(expected, record.Entries.Single().Original);
     }
 }

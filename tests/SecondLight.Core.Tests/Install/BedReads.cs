@@ -67,6 +67,13 @@ internal static class BedReads
             && File.GetLastWriteTimeUtc(bed.Tree.PathOf(backup)) == Switches.GameTime.UtcDateTime;
     }
 
+    /// <summary>
+    /// The archive bit of the game's <c>dxgi.dll</c> backup: the original renamed, so the bit the host gave the game's file,
+    /// which Windows sets on every new file and other hosts never do.
+    /// </summary>
+    public static FileAttributes BackupArchiveBit(this TransactionBed bed) =>
+        File.GetAttributes(bed.Tree.PathOf("dxgi.dll" + InstallNames.BackupSuffix)) & FileAttributes.Archive;
+
     /// <summary>Whether a folder is at <paramref name="relative"/>.</summary>
     public static bool HasFolder(this TransactionBed bed, string relative) => Directory.Exists(bed.Tree.PathOf(relative));
 

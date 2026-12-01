@@ -16,6 +16,11 @@ public sealed class DiskFullTests(TestContext testContext)
     [DataRow(nameof(DiskFullError.Windows112), true)]
     public async Task A_full_drive_at_any_step_leaves_the_folder_as_it_was_and_names_the_drive(string error, bool wrapped)
     {
+        if (error == nameof(DiskFullError.Errno28) && OperatingSystem.IsWindows())
+        {
+            Assert.Inconclusive("errno 28 is a full drive off Windows only: Windows reports one as error 112 or 39, the other rows");
+        }
+
         int steps = await StepsAsync(Ct);
         for (int at = 1; at <= steps; at++)
         {

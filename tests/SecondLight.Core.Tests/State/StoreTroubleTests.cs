@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using SecondLight.Core.State;
+using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.State;
 
@@ -243,15 +244,7 @@ public sealed class StoreTroubleTests(TestContext testContext)
     {
         using StateBed bed = new();
         bed.Set("attempts", 1, Cancellation);
-        if (OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess)
-        {
-            Assert.Inconclusive("taking delete access away is a Unix file mode here, and a privileged process keeps it");
-            return;
-        }
-
-        string games = Path.GetDirectoryName(bed.File)!;
-        File.SetUnixFileMode(games, UnixFileMode.UserRead | UnixFileMode.UserExecute);
-        try
+        using (Access.DenyChanges(Path.GetDirectoryName(bed.File)!))
         {
             bed.Store.Drop(bed.Game, Cancellation);
 
@@ -260,10 +253,6 @@ public sealed class StoreTroubleTests(TestContext testContext)
             Assert.IsEmpty(bed.Store.Folders(), "a dropped game is not listed");
             Assert.AreEqual(1, bed.NewStore().Read(bed.Game).Get("attempts", StateJson.Default.Int32), "the file is still there for another process");
             CollectionAssert.AreEqual(new[] { StoreNoticeKind.NotSaved }, bed.Notices());
-        }
-        finally
-        {
-            File.SetUnixFileMode(games, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
 
         bed.Store.Drop(bed.Game, Cancellation);

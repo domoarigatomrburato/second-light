@@ -60,13 +60,7 @@ public sealed class FileLockTests
     public void A_file_the_tool_may_not_open_is_named_as_denied()
     {
         using var game = GameTree.Of(GameFolders.OwnFiles);
-        if (OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess)
-        {
-            Assert.Inconclusive("taking read access away is a Unix file mode here, and a privileged process keeps it");
-            return;
-        }
-
-        File.SetUnixFileMode(game.PathOf("dxgi.dll"), UnixFileMode.None);
+        Access.Deny(game.PathOf("dxgi.dll"));
 
         CollectionAssert.AreEqual(new[] { new HeldFile(game.PathOf("dxgi.dll"), HeldReason.Denied) }, FileLocks.Held([game.PathOf("dxgi.dll")]).ToArray());
     }

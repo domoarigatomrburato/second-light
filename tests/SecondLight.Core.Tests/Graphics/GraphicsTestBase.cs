@@ -3,6 +3,7 @@ using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Tests.Executables;
 using SecondLight.Core.Tests.Install;
+using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Graphics;
 
@@ -59,18 +60,7 @@ public abstract class GraphicsTestBase(TestContext testContext) : ExecutableTest
     }
 
     /// <summary>Takes away the right to read a file, as Windows refuses a protected one; inconclusive where permissions do not bind.</summary>
-    protected static void Refuse(string path)
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            File.SetUnixFileMode(path, UnixFileMode.None);
-        }
-
-        if (CanOpen(path))
-        {
-            Assert.Inconclusive("running as root, where file permissions do not bind");
-        }
-    }
+    protected static void Refuse(string path) => Access.Deny(path);
 
     internal static TestPe Appending(TestPe pe, Encoding encoding, params string[] names)
     {
@@ -80,19 +70,6 @@ public abstract class GraphicsTestBase(TestContext testContext) : ExecutableTest
         }
 
         return pe;
-    }
-
-    private static bool CanOpen(string path)
-    {
-        try
-        {
-            File.OpenRead(path).Dispose();
-            return true;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return false;
-        }
     }
 
     private string Beside(string exe, string relative) => Path.GetRelativePath(Work, Path.Join(Path.GetDirectoryName(exe), relative));

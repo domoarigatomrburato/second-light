@@ -1,3 +1,5 @@
+using SecondLight.Core.Tests.TestBeds;
+
 namespace SecondLight.Core.Tests.State;
 
 /// <summary>The store blocks its caller, so a wait inside it never needs the caller's thread back.</summary>
@@ -13,20 +15,12 @@ public sealed class StoreOnUiThreadTests(TestContext testContext)
     {
         using StateBed bed = new();
         bed.Set("attempts", 1, Cancellation);
-        if (OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess)
-        {
-            Assert.Inconclusive("taking delete access away is a Unix file mode here, and a privileged process keeps it");
-            return;
-        }
-
         if (damaged)
         {
             bed.Plant("{not json");
         }
 
-        string games = Path.GetDirectoryName(bed.File)!;
-        File.SetUnixFileMode(games, UnixFileMode.UserRead | UnixFileMode.UserExecute);
-        try
+        using (Access.DenyChanges(Path.GetDirectoryName(bed.File)!))
         {
             // A UI thread runs its posted continuations only once the call returns: a store that waits for one never does.
             Thread ui = new(() =>
@@ -39,10 +33,6 @@ public sealed class StoreOnUiThreadTests(TestContext testContext)
 
             Assert.IsTrue(ui.Join(TimeSpan.FromSeconds(3)), "the store blocked its own thread");
             Assert.IsTrue(File.Exists(bed.File));
-        }
-        finally
-        {
-            File.SetUnixFileMode(games, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
     }
 }

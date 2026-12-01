@@ -148,7 +148,7 @@ public sealed class TextCacheTests(TestContext testContext)
         bed.Server.Answer(Url, HttpStatusCode.OK, "fresh");
         _ = Directory.CreateDirectory(CacheFile(bed));
 
-        TextAnswer answer = await bed.GetText(Url, _cached);
+        TextAnswer answer = await bed.Advancing(bed.GetText(Url, _cached));
 
         Assert.AreEqual("fresh", answer.Body);
         Assert.IsEmpty(Directory.GetFiles(Path.Combine(bed.CacheRoot, "api")));

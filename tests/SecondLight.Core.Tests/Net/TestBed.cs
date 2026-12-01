@@ -57,6 +57,20 @@ internal sealed class TestBed : IDisposable
         }
     }
 
+    /// <summary>
+    /// Awaits <paramref name="pending"/> while the clock moves on 100 ms at a time, so a change retried as held (Windows
+    /// refuses a rename over a folder as it refuses one over a held file) runs through its tries.
+    /// </summary>
+    public async Task<T> Advancing<T>(Task<T> pending)
+    {
+        while (await Task.WhenAny(pending, Task.Delay(TimeSpan.FromMilliseconds(10), _cancellation)) != pending)
+        {
+            Time.Advance(TimeSpan.FromMilliseconds(100));
+        }
+
+        return await pending;
+    }
+
     public Task<TextAnswer> GetText(string url, TextRequest? options = null, HostAllowlist? hosts = null) =>
         Client.GetTextAsync(new(url), hosts ?? Hosts, options, _cancellation);
 

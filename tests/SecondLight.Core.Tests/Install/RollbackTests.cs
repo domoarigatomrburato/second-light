@@ -1,5 +1,6 @@
 using SecondLight.Core.Install;
 using SecondLight.Core.Routes;
+using SecondLight.Core.Storage;
 using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Install;
@@ -57,11 +58,15 @@ public sealed class RollbackTests(TestContext testContext)
         AssertWentOn(bed, next);
     }
 
-    // The read-only temporary file goes as its attribute is about to be cleared.
+    // The read-only temporary file goes as its attribute is about to be cleared; Windows deletes no read-only file.
     private static void VanishAsDeleted(TransactionBed bed, string temporary)
     {
         File.SetAttributes(temporary, FileAttributes.ReadOnly);
-        bed.Steps = new StepHook((_, step) => step.Path == temporary, () => File.Delete(temporary));
+        bed.Steps = new StepHook((_, step) => step.Path == temporary && step.Kind == WriteKind.SetAttributes, () =>
+        {
+            File.SetAttributes(temporary, FileAttributes.Normal);
+            File.Delete(temporary);
+        });
     }
 
     private static void AssertWentOn(TransactionBed bed, InstallCommitted next)

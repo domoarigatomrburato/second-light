@@ -72,11 +72,12 @@ internal sealed class GameTree : IDisposable
 
     public void Dispose()
     {
+        Access.AllowAll(_parent);
         Unlock(_parent);
         Directory.Delete(_parent, recursive: true);
     }
 
-    // A test may leave files read-only and, off Windows, folders without access: deleting needs both back.
+    // A test may leave files read-only: deleting needs them writable.
     private static void Unlock(string folder)
     {
         foreach (string file in Directory.EnumerateFiles(folder))
@@ -86,11 +87,6 @@ internal sealed class GameTree : IDisposable
 
         foreach (string directory in Directory.EnumerateDirectories(folder))
         {
-            if (!OperatingSystem.IsWindows())
-            {
-                File.SetUnixFileMode(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-            }
-
             if (!new DirectoryInfo(directory).Attributes.HasFlag(FileAttributes.ReparsePoint))
             {
                 Unlock(directory);

@@ -1,5 +1,6 @@
 using SecondLight.Core.Library.Stores;
 using SecondLight.Core.Platform;
+using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Library.Stores;
 
@@ -19,7 +20,8 @@ internal sealed class StoreBed : IDisposable
     public HostFolders Folders =>
         new(PathOf("ProgramData"), PathOf("LocalAppData"), PathOf("AppData"), PathOf("Program Files"), PathOf("Program Files (x86)"), PathOf("Desktop"), PathOf("Downloads"), PathOf("Documents"));
 
-    public string PathOf(string relative) => Path.Join(Root, relative);
+    /// <summary>The full path of <paramref name="relative"/>, given with <c>/</c>, in the host's form.</summary>
+    public string PathOf(string relative) => Path.Join(Root, relative.Replace('/', Path.DirectorySeparatorChar));
 
     /// <summary>Creates a folder and returns its full path.</summary>
     public string Folder(string relative) => Directory.CreateDirectory(PathOf(relative)).FullName;
@@ -42,22 +44,8 @@ internal sealed class StoreBed : IDisposable
     /// <summary>A drive whose root is a folder of the temp tree.</summary>
     public DriveRoot Drive(string name, DriveKind kind = DriveKind.Fixed) => new(Folder(name) + Path.DirectorySeparatorChar, kind);
 
-    /// <summary>Takes every access away from a folder; the test is inconclusive where that cannot be done.</summary>
-    public void Deny(string relative)
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            Assert.Inconclusive("Windows has no Unix file modes to take access away with");
-            return;
-        }
-
-        if (Environment.IsPrivilegedProcess)
-        {
-            Assert.Inconclusive("a privileged process reads anything");
-        }
-
-        File.SetUnixFileMode(PathOf(relative), UnixFileMode.None);
-    }
+    /// <summary>Takes every access away from a file or folder; the test is inconclusive where that cannot be done.</summary>
+    public void Deny(string relative) => Access.Deny(PathOf(relative));
 
     /// <summary>A symbolic link at <paramref name="relative"/> to the folder <paramref name="target"/>.</summary>
     public string Link(string relative, string target)
@@ -70,17 +58,7 @@ internal sealed class StoreBed : IDisposable
 
     public void Dispose()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            foreach (string directory in Directory.EnumerateDirectories(Root, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0, IgnoreInaccessible = true }).Prepend(Root))
-            {
-                if (!new DirectoryInfo(directory).Attributes.HasFlag(FileAttributes.ReparsePoint))
-                {
-                    File.SetUnixFileMode(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-                }
-            }
-        }
-
+        Access.AllowAll(Root);
         Directory.Delete(Root, recursive: true);
     }
 

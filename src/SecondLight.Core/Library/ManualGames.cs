@@ -12,11 +12,17 @@ public static class ManualGames
     /// Reads the game at <paramref name="path"/>: an <c>.exe</c> is the executable and its only
     /// candidate, a folder runs the ranking. The answer says whether it was added, is already in
     /// <paramref name="library"/> (by folder or by executable), holds no executable, or is not there.
+    /// A full path is taken in the host's form, so the entry's executable and folder agree whichever separator was given.
     /// Remembering the folder is the caller's.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<AddResult> AddAsync(string path, IReadOnlyList<GameEntry> library, GameReading context, CancellationToken cancellationToken)
     {
+        if (Path.IsPathFullyQualified(path))
+        {
+            path = Path.GetFullPath(path);
+        }
+
         GameRead read;
         string folder;
         if (IsExecutable(path))
