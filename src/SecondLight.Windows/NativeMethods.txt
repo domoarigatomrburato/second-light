@@ -1,0 +1,13 @@
+CreateDXGIFactory1
+IDXGIFactory1
+IDXGIAdapter1
+DXGI_ADAPTER_DESC1
+OpenProcess
+QueryFullProcessImageName
+CreateToolhelp32Snapshot
+Process32FirstW
+Process32NextW
+CreateFile
+FILE_ACCESS_RIGHTS
+WIN32_ERROR
+GetFileInformationByHandle

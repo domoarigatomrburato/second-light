@@ -50,6 +50,18 @@ public sealed class RunningGameTests
     }
 
     [TestMethod]
+    public void A_game_reached_through_a_link_is_seen_running_from_its_final_path()
+    {
+        using GameTree games = new GameTree("Games").Folder("Game");
+        string link = games.PathOf("Link");
+        _ = Directory.CreateSymbolicLink(link, games.PathOf("Game"));
+        // Windows reports a process's image by its final path, after every link.
+        FakeProcesses processes = new FakeProcesses().Run(Path.Join(ResolvedPath.Of(games.PathOf("Game")), "Foo.exe"));
+
+        Assert.IsNotNull(RunningGames.Of(processes, link, Path.Join(link, "Binaries")));
+    }
+
+    [TestMethod]
     public void A_drive_root_is_not_climbed_out_of() =>
         Assert.HasCount(1, RunningGames.Inside(new FakeProcesses().Run(@"C:\..\Games\Foo\Foo.exe").List(), [Game]));
 }

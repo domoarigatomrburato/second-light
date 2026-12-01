@@ -14,12 +14,14 @@ internal static class RunningGames
     }
 
     /// <summary>
-    /// A game's program running now from <paramref name="gameFolder"/> or <paramref name="installFolder"/>, each made full here: the
-    /// one "is the game running" of install and uninstall. Null when none runs.
+    /// A game's program running now from <paramref name="gameFolder"/> or <paramref name="installFolder"/>, each made full here
+    /// and searched both as spelled and resolved through its links, since Windows reports an image by its final path: the one
+    /// "is the game running" of install and uninstall. Null when none runs.
     /// </summary>
     public static RunningProcess? Of(IProcesses processes, string gameFolder, string installFolder)
     {
         ArgumentNullException.ThrowIfNull(processes);
-        return Inside(processes.List(), [Path.GetFullPath(gameFolder), Path.GetFullPath(installFolder)]) is [{ } first, ..] ? first : null;
+        string[] folders = [gameFolder, installFolder];
+        return Inside(processes.List(), [.. folders.Select(Path.GetFullPath), .. folders.Select(ResolvedPath.Of)]) is [{ } first, ..] ? first : null;
     }
 }
