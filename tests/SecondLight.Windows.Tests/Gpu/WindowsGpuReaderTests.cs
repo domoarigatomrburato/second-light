@@ -29,11 +29,13 @@ public sealed class WindowsGpuReaderTests
     [TestMethod]
     public void The_basic_render_driver_is_flagged_software_and_no_other_adapter_is()
     {
-        GraphicsAdapter basic = _reading.Adapters.Single(adapter => adapter.Description == "Microsoft Basic Render Driver");
+        string adapters = string.Join("; ", _reading.Adapters);
 
-        Assert.AreEqual(new GraphicsAdapter(MicrosoftVendor, "Microsoft Basic Render Driver", Software: true), basic);
-        Assert.IsTrue(_reading.Adapters.Where(adapter => adapter != basic).All(adapter => !adapter.Software), string.Join("; ", _reading.Adapters));
+        Assert.IsTrue(_reading.Adapters.Any(IsBasicRender), adapters);
+        Assert.IsTrue(_reading.Adapters.All(adapter => adapter.Software == IsBasicRender(adapter)), adapters);
     }
+
+    private static bool IsBasicRender(GraphicsAdapter adapter) => adapter is { VendorId: MicrosoftVendor, Description: "Microsoft Basic Render Driver" };
 
     [TestMethod]
     public void The_driver_version_is_read_only_where_nvapi64_is_installed() =>

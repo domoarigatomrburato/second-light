@@ -19,9 +19,10 @@ public sealed class WindowsProcesses : IProcesses
     public IReadOnlyList<RunningProcess> List()
     {
         Process[] processes = Process.GetProcesses();
+        char[] buffer = new char[MaxPath];
         try
         {
-            return [.. processes.Select(process => new RunningProcess(process.Id, ImagePath(process.Id)))];
+            return [.. processes.Select(process => new RunningProcess(process.Id, ImagePath(process.Id, buffer)))];
         }
         finally
         {
@@ -33,7 +34,7 @@ public sealed class WindowsProcesses : IProcesses
     }
 
     /// <summary>The full Win32 path of a process's executable; null when the process cannot be opened, has gone, or has no image file.</summary>
-    private static string? ImagePath(int id)
+    private static string? ImagePath(int id, char[] buffer)
     {
         using SafeFileHandle process = PInvoke.OpenProcess_SafeHandle(PROCESS_ACCESS_RIGHTS.PROCESS_QUERY_LIMITED_INFORMATION, false, (uint)id);
         if (process.IsInvalid)
@@ -41,7 +42,6 @@ public sealed class WindowsProcesses : IProcesses
             return null;
         }
 
-        char[] buffer = new char[MaxPath];
         uint length = (uint)buffer.Length;
         return PInvoke.QueryFullProcessImageName(process, PROCESS_NAME_FORMAT.PROCESS_NAME_WIN32, buffer, ref length)
             ? new string(buffer, 0, (int)length)

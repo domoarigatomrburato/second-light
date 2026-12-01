@@ -26,13 +26,15 @@ public sealed class WindowsRegistryTests
         Assert.IsGreaterThanOrEqualTo(10, _registry.ReadDword(RegistryRoot.LocalMachine, RegistryView.Registry64, CurrentVersion, "CurrentMajorVersionNumber") ?? 0);
 
     [TestMethod]
-    public void The_views_differ_where_32_bit_programs_write()
+    public void Each_view_reads_its_own_half_where_32_bit_programs_write()
     {
-        IReadOnlyList<string> view64 = _registry.SubKeyNames(RegistryRoot.LocalMachine, RegistryView.Registry64, "SOFTWARE");
-        IReadOnlyList<string> view32 = _registry.SubKeyNames(RegistryRoot.LocalMachine, RegistryView.Registry32, "SOFTWARE");
+        const string Key = @"SOFTWARE\Microsoft\Windows\CurrentVersion";
 
-        Assert.Contains("WOW6432Node", view64);
-        Assert.DoesNotContain("WOW6432Node", view32);
+        string? view64 = _registry.ReadString(RegistryRoot.LocalMachine, RegistryView.Registry64, Key, "ProgramFilesDir");
+        string? view32 = _registry.ReadString(RegistryRoot.LocalMachine, RegistryView.Registry32, Key, "ProgramFilesDir");
+
+        Assert.AreEqual(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), view64, StringComparer.OrdinalIgnoreCase);
+        Assert.AreEqual(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), view32, StringComparer.OrdinalIgnoreCase);
     }
 
     [TestMethod]
