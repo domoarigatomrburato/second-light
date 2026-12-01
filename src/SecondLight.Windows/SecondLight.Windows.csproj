@@ -7,7 +7,17 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Generates the Win32 and DXGI declarations named in NativeMethods.txt at build time; nothing ships at run time. -->
+    <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\SecondLight.Core\SecondLight.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The nvapi64.dll version read is tested on a file every runner has; nothing is made public for tests. -->
+    <InternalsVisibleTo Include="SecondLight.Windows.Tests" />
   </ItemGroup>
 
 </Project>
