@@ -127,7 +127,11 @@ Where j put things (`src/SecondLight.Core/Install/` unless named):
   questions); one pass for the Remix runtime's hash and fork reads (the fork
   scan stops early, the second read hits the page cache); reusing the
   post-gather check's `ResolvedInstall` in the transaction (it resolves
-  under its own lock).
+  the record again when it starts).
+- **Open: no writer exclusion.** Nothing in `Install/` stops two installs,
+  an uninstall or a recovery from running on one folder at once (only the
+  state store has a named mutex), and install.md names no rule. Settle it
+  before anything runs jobs side by side (M5, M7's autopilot).
 - **Watch:** a missing-folder test failed once in j2 and never again in 15
   targeted and 6 full runs.
 
