@@ -41,6 +41,18 @@ second-light.exe --help | -h | --version
 - The first non-option argument is the game folder; the executable is chosen as
   the window would (`games.manual`). No executable: `error: no executable found
   in <folder>`, exit 1.
+- Anything starting with `-` is an option, never the folder: an unknown one is
+  `error: Unrecognized command or argument '<token>'.`, exit 2. A flag takes no
+  value (`--check false` is a usage error, never an install), and `@` before a
+  token is part of a folder name, not a response file.
+- No route recommended (the offer asks which API the game uses, or another
+  question): an install without `--route` is `error: no route is recommended for
+  this game - choose one with --route (options: <list>)`, exit 1.
+- `--own-fg` with a path rather than a stored set's name is, until the import
+  exists, `error: --own-fg: taking a downloaded .dll by its path is not available
+  yet - give the name of a stored set (<names>)`, exit 2.
+- The card refusal leaves out the window's "choose 'install anyway'": the command
+  line has no such override.
 - The tool **does not touch the network** to decide: the shared list is read from
   the cache only, so an offline run prints the same lines as an online one minus
   the `shared` line. Installing downloads as always.
@@ -78,8 +90,9 @@ Then, in `--check`:
 `--check` writes nothing anywhere.
 
 For an install, after those lines: `\r  NNN%  <message>` progress, then `Done - N
-files written.` (or `Installed, but no record was saved - N files written.` when the
-record could not be written), then one line `  ! <warning>` per warning, then
+files written.` (Changed from the reference: it also had `Installed, but no record was
+saved`; here the record is saved before the commit and a failed save rolls the install
+back, so an install never ends without one), then one line `  ! <warning>` per warning, then
 the in-game advice by route:
 
 | Route | Advice |
@@ -91,16 +104,17 @@ the in-game advice by route:
 
 ### Uninstall
 
-`--remove` runs the same uninstall as the window and prints each action
-(`removed: ...`, `restored: ...`).
+`--remove` runs the same uninstall as the window and prints each action as it
+is done (`removed: ...`, `restored: ...`).
 
 **No prompts.** The command line never asks a question; everything that
 needs an answer is a flag (`--remix-swap`, `--vr`, `--route`), so a script
 never hangs on input.
 
 **Ctrl+C** cancels the running job ([platform](platform.md), "Cancellation"):
-an install rolls back, an uninstall finishes the entry it is on, and the
-process exits with **130**. Changed from the reference: it had no handling,
+an install rolls back, an uninstall finishes the entry it is on and prints one
+`left    : <path>` line per entry the record still lists, and the process exits
+with **130**. Ctrl+Break and closing the console cancel the same way. Changed from the reference: it had no handling,
 and a Ctrl+C mid-install left a partial chain.
 
 **Beside the app.** The CLI may run while the app is open. It takes the job

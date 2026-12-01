@@ -1,8 +1,9 @@
-# Handoff: Second Light after M4
+# Handoff: Second Light, M5 on the Windows laptop
 
 Written 2026-11-27 when M4 was planned, updated after each group of
-sub-tasks and last at M4's end (2026-12-01). Start the next session from
-this file.
+sub-tasks, last on 2026-12-01 when the work moved from the Mac mini to the
+Windows laptop after M5 b3. Start the next session from this file, and from
+"Moving to the Windows laptop" below first.
 
 ## State
 
@@ -11,9 +12,9 @@ this file.
   tag `python-reference` (b84e39c).
 - The Python reference is tag `python-reference`; check it out read-only
   beside the repository as `second-light-reference` when a spec needs it.
-- M0–M4 ticked in `docs/plans/rewrite.md`. Gate green: 3257 tests,
-  98.26% line coverage, floor 98 in `coverage-floor.txt`; the Core
-  suite runs in about a minute.
+- M0–M4 ticked in `docs/plans/rewrite.md`; M5 a, b1, b2, b3 done. Gate
+  green on macOS and on the Windows runner: about 3490 tests, 98.07% line
+  coverage on Windows (98.2% on the Mac), floor 98 in `coverage-floor.txt`.
 - **The tool is now Second Light** (renamed from Invidia Claritatis on
   2026-11-29; Decisions in `rewrite.md`); every name the tool gives is
   `second-light`, in the specs and in the code, and the projects and
@@ -30,9 +31,55 @@ this file.
   `~/coding/claude-lab/dlssnr-digests/results.md` on Ale's Mac (not in the
   repository).
 
-## Where we work
+## Moving to the Windows laptop
 
-From 2026-11-30 the work runs on Ale's Mac mini: the clone is
+From 2026-12-01 a Claude Code session on Ale's old gaming laptop (Windows,
+a power-limited RTX 2080, sm 75) carries the work: it can run the command
+line on real games and settle the specs' "to verify on Windows" items
+directly. The Mac session stopped with everything pushed.
+
+**Set up** (once, as the normal user, not elevated):
+
+1. Clone `domoarigatomrburato/second-light`; set the local git author to
+   Alessandro Burato <ale.burato@icloud.com>.
+2. The .NET SDK `global.json` names; `typos` 1.52.2 and `gitleaks` 8.30.1 on
+   the PATH (the versions `.github/workflows/gate.yml` pins).
+3. `dotnet run gate.cs -- fix` once: it must pass as on the runner. Run it
+   from a normal, unelevated terminal: as administrator the access tests
+   behave differently.
+4. The Python reference, when a spec needs it: a read-only worktree of the
+   tag `python-reference` beside the clone.
+
+**First checks with the command line** (`dotnet run --project
+src/SecondLight.Cli -f net11.0-windows -- <args>`, or a published
+`second-light.exe`):
+
+1. `--version`, `--help`, then `"<game folder>" --check` on three or four
+   real games of different APIs (a DX12, a DX11, a Vulkan one). `--check`
+   writes nothing anywhere: check the `gpu :` line names the RTX 2080 and the
+   driver (`nvapi64.dll`'s version), the `exe` and `arch` lines, the route
+   list and the plan. Any line that reads wrong is a finding against the
+   spec named in `docs/spec/cli.md`, not against the CLI's printing.
+2. Then one install and its `--remove` on an unimportant game: snapshot the
+   folder before (a hash of every file), install, start the game to see the
+   overlay, remove, compare. The data folder is `%LOCALAPPDATA%\second-light`.
+3. Ctrl+C mid-install: the folder must come back as it was.
+
+**What the command line does not print yet** (b3 left them, Core has no
+fact for them): the `shared` line, the HDR note, the "ships its own DLSS"
+evidence line, the `dxvk` line, the `renodx` line, the outlook's reason,
+download progress; `--own-fg` takes only a stored set's name (the import of a
+downloaded `.dll` is a later sub-task). No log sink is wired
+(`NullLoggerFactory`).
+
+**Next sub-task: b4,** the runner installing into a synthetic game folder
+through the command line and removing it byte for byte (rewrite.md, M5 b).
+On the laptop it can be written and run directly; it still has to pass on
+`windows-latest` (draft PR, as the earlier sub-tasks did).
+
+## Where we worked before
+
+From 2026-11-30 to 2026-12-01 the work ran on Ale's Mac mini: the clone is
 `~/coding/second-light`, the Python reference a read-only worktree of the tag
 `python-reference` at `~/coding/second-light-reference`, lab notes in
 `~/coding/second-light-lab`. The gate's tools are installed (.NET SDK of
@@ -51,8 +98,8 @@ engine as it is and reordered what comes next; Ale agreed. **M5** in
 job lock and the CLI pulled forward from M7 (b), and the record hardened for
 the long run (c), before the DLSS update itself, rewritten as a layer of the
 one install record (d; Decisions, "One install record per game folder").
-**Where M5 stands (2026-12-01):** a, b1 and b2 are done; b3 (the CLI,
-brief `m5-b3.md`) is next, then b4 (the runner's install through it).
+**Where M5 stands (2026-12-01):** a, b1, b2 and b3 are done; b4 (the
+runner's install through the command line) is next, on the laptop.
 
 - **a:** the gate runs green on Windows in CI (`.github/workflows/gate.yml`).
   The probes (`LoadedDllTests`, `ReadOnlyTargetTests`, `HeldFileErrorTests`)
@@ -79,7 +126,20 @@ brief `m5-b3.md`) is next, then b4 (the runner's install through it).
   `WindowsProcesses` (ToolHelp), `WindowsFolderAccess` (an open for adding
   files, no probe file) and `WindowsGpuReader` (DXGI), through CsWin32.
   `RunningGames` also matches a folder reached through a link.
-- **Watch:** line coverage on Windows is 98.01% against the floor of 98;
+- **b3:** `src/SecondLight.Cli` (assembly `second-light`, a console exe)
+  over `GameService`: `CliRunner.RunAsync` (arguments, a host factory, the
+  writers, a token) returns the exit code; System.CommandLine 3.0.0 with
+  typed options, flags of arity zero, response files off; `CliRoot` composes
+  the Windows seams and `WindowsKnownFolders`; Ctrl+C, Ctrl+Break and console
+  close cancel. Core gained the texts and facts it needed:
+  `InstallRefused`/`UninstallRefused.Text`, `InstallCommitted.FilesWritten`,
+  `SettingNames` (the own-fg store and the names), `RouteOption.ReliabilityWith`,
+  public `ApiNames`, `HostFolders.DataFolder`, `GameInstall.OffersInstallAnyway`,
+  and the uninstall's lines reported as they are done.
+  `tests/SecondLight.Cli.Tests` references `SecondLight.Core.Tests` for its
+  beds (`coverage.config` leaves `*.Tests.dll` out); transcripts of whole
+  outputs live under `Transcripts/`.
+- **Watch:** line coverage on Windows is 98.07% against the floor of 98;
   Ubisoft's `InstallDir` with forward slashes is not yet made full
   (library.md, "To verify"); no full-disk probe.
 - **Open, found in b2's review:** phase 1's per-file check (`FileLocks.Held`)
@@ -424,8 +484,12 @@ Still open, and rules every plan keeps:
 
 ## Manual checks
 
-- **Low end:** Ale has an old gaming laptop with a power-limited RTX 2080
-  (sm 75). From M4 on, check installs there too: it is the card the
-  `dlssnr` label preference and the steering rules treat differently.
-- **Windows:** the "To verify" sections of `docs/spec/net.md`, `pe.md` and
-  `library.md` become checkable with the Windows implementations in M7.
+- **Low end:** the laptop's RTX 2080 (sm 75) is the card the `dlssnr`
+  label preference and the steering rules treat differently: check installs
+  there.
+- **Windows:** the "To verify" sections of the specs (`gpu.md`, `net.md`,
+  `pe.md`, `library.md`, `install.md`, `watch.md`, `cli.md`) are checkable on
+  the laptop now: Authenticode signers of the real downloads, the cache-only
+  chain build, the content marks against real DLLs, the image path of a
+  protected game, Ubisoft's `InstallDir` form, the delete right phase 1 does
+  not ask for (above).
