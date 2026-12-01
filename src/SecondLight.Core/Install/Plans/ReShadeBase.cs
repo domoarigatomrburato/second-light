@@ -63,6 +63,19 @@ internal static class ReShadeBase
         }
 
         PlacedBytes bytes = draft.Bytes(ComponentIds.ReShade, kind.Library);
-        return new RegisterLayer(layer, bytes.Facts, bytes.Source, draft.Files.Content(ComponentIds.ReShade, kind.Manifest));
+        return new RegisterLayer(layer, bytes.Facts, bytes.Source, bytes.Source is PendingSource ? ReadOnlyMemory<byte>.Empty : Manifest(draft.Files, kind));
+    }
+
+    // The setup's manifest of kind rewritten for the layer folder; one that is not a manifest is a setup whose layout changed.
+    private static byte[] Manifest(PlanFiles files, LayerKind kind)
+    {
+        try
+        {
+            return kind.Rewrite(files.Content(ComponentIds.ReShade, kind.Manifest));
+        }
+        catch (InvalidDataException)
+        {
+            throw ComponentCatalog.Of(ComponentIds.ReShade).ManifestChanged(files.Versions.GetValueOrDefault(ComponentIds.ReShade, "?"), kind.Manifest);
+        }
     }
 }

@@ -57,7 +57,7 @@ public sealed class GatherPartsTests(TestContext testContext)
 
         GatheredFiles files = await bed.GatherAsync();
 
-        Assert.AreEqual(FileFacts.Of("{}"u8), files.Of("reshade", "ReShade64.json").Facts);
+        Assert.AreEqual(FileFacts.Of(SharedBeds.SetupManifest(RegisteredLayer.VulkanLayer64)), files.Of("reshade", "ReShade64.json").Facts);
     }
 
     [TestMethod]

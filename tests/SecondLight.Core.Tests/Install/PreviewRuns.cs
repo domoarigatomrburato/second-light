@@ -1,6 +1,6 @@
-using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Routes;
+using SecondLight.Core.Tests.Install.Plans;
 using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Install;
@@ -25,35 +25,21 @@ internal static class OutsideEffects
     }
 }
 
-/// <summary>What a transaction did to a folder, read from snapshots before and after.</summary>
-/// <param name="Written">The files created or changed, besides the record and the backups.</param>
-/// <param name="Removed">The files gone.</param>
-/// <param name="BackedUpIntact">Whether each backed-up file sits under its backup name as it was.</param>
-internal sealed record FolderChange(IReadOnlyList<string> Written, IReadOnlyList<string> Removed, bool BackedUpIntact)
-{
-    /// <summary>The change from <paramref name="before"/> to <paramref name="after"/>, where <paramref name="backedUp"/> were to be backed up.</summary>
-    public static FolderChange Between(TreeSnapshot before, TreeSnapshot after, IEnumerable<string> backedUp)
-    {
-        var backups = backedUp.ToDictionary(path => path + OriginalFile.SuffixOf(BackupKind.Backup), path => path, StringComparer.OrdinalIgnoreCase);
-        TreeChange change = before.Change(after);
-        string[] written = [.. change.Added.Concat(change.Changed).Where(path => path != KnownFiles.InstallRecord && !backups.ContainsKey(path))];
-        bool intact = backups.All(backup => after.HashOf(backup.Key) is { } kept && kept == before.HashOf(backup.Value));
-        return new(written, change.Removed, intact);
-    }
-}
-
 /// <summary>A preview, then the install it previewed, on a refusal bed.</summary>
 internal static class PreviewRuns
 {
-    /// <summary>Records a previous install that placed <c>old.addon64</c>, then previews <see cref="PreviewScenes.Plan"/> and installs it.</summary>
-    public static async Task<(InstallPreview Preview, FolderChange Change)> PreviewThenInstallAsync(this RefusalBed bed, CancellationToken cancellationToken)
+    /// <summary>
+    /// Records a previous install that placed <c>old.addon64</c>, then previews <see cref="PreviewScenes.Plan"/> and installs
+    /// it: the preview, and how the install differs from it (<see cref="PreviewedChanges.Mismatch"/>).
+    /// </summary>
+    public static async Task<(InstallPreview Preview, string Mismatch)> PreviewThenInstallAsync(this RefusalBed bed, CancellationToken cancellationToken)
     {
         PlantPrevious(bed);
         InstallPlan plan = PreviewScenes.Plan(bed);
-        InstallPreview preview = await bed.PreviewAsync(bed.Request(plan), cancellationToken);
+        InstallCheck check = await bed.CheckAsync(bed.Request(plan), cancellationToken);
         TreeSnapshot before = bed.Bed.Snapshot();
         _ = await bed.Bed.InstallAsync(plan, cancellationToken);
-        return (preview, FolderChange.Between(before, bed.Bed.Snapshot(), preview.BackedUp));
+        return (InstallPreview.Of(check), PreviewedChanges.Mismatch(check, before, bed.Bed.Snapshot()));
     }
 
     // The previous install's record, vouching for old.addon64.

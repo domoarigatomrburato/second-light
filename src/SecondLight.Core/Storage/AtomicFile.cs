@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using Microsoft.Win32.SafeHandles;
 using SecondLight.Core.Platform;
 
 namespace SecondLight.Core.Storage;
@@ -44,20 +45,25 @@ internal static partial class AtomicFile
         Func<string, CancellationToken, Task>? check,
         TimeProvider time,
         CancellationToken cancellationToken) =>
-        WriteAsync(path, write, check, time, static (temporary, target) => File.Move(temporary, target, overwrite: true), cancellationToken);
+        WriteAsync(path, write, check, time, static (temporary, target) => File.Move(temporary, target, overwrite: true), RandomAccess.FlushToDisk, cancellationToken);
 
-    /// <summary>The same, replacing the target through <paramref name="move"/>: the seam a test holds the target with.</summary>
+    /// <summary>
+    /// The same, replacing the target through <paramref name="move"/> and putting the temporary file on the disk through
+    /// <paramref name="flush"/>: the install's seam (<see cref="DiskSeam"/>), which a test holds the target with or leaves the flush out of.
+    /// </summary>
     internal static async Task WriteAsync(
         string path,
         Func<Stream, CancellationToken, Task> write,
         Func<string, CancellationToken, Task>? check,
         TimeProvider time,
         Action<string, string> move,
+        Action<SafeFileHandle> flush,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(write);
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(move);
+        ArgumentNullException.ThrowIfNull(flush);
         string target = Path.GetFullPath(path);
         string folder = Path.GetDirectoryName(target)!;
         _ = Directory.CreateDirectory(folder);
@@ -70,7 +76,7 @@ internal static partial class AtomicFile
                 await file.FlushAsync(cancellationToken);
                 // There is no asynchronous fsync, so this blocks; without it a crash after the move
                 // can leave an empty file under the target's name.
-                RandomAccess.FlushToDisk(file.SafeFileHandle);
+                flush(file.SafeFileHandle);
             }
 
             if (check is not null)

@@ -110,11 +110,12 @@ internal sealed partial class InstallRollback(InstallDisk disk, IOutsideChanges 
         /// <summary>The folders the previous install created, which stay.</summary>
         public IReadOnlySet<string> PriorFolders => _prior.CreatedFolders;
 
-        // An entry carried over unchanged is the previous install's, which stays; its original stays put too.
+        // An entry carried over unchanged is the previous install's, which stays; its original stays put too. One that held the
+        // previous file beside it was placed again, if with the same bytes: it goes, and the held file comes back.
         public PathUndo Prepare(PathEntries at, string full)
         {
             Prior? previous = _prior.At(full);
-            PathEntries undoable = at.Placed is { } placed && previous is not null && placed == previous.Entry with { Path = placed.Path } ? at with { Placed = null } : at;
+            PathEntries undoable = at is { Placed: { } placed, Held: null } && previous is not null && placed == previous.Entry with { Path = placed.Path } ? at with { Placed = null } : at;
             return new(undoable, undoable.Placed?.Original is { } original && original != previous?.Entry.Original);
         }
 

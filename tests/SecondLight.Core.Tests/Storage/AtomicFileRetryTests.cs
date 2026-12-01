@@ -22,7 +22,7 @@ public sealed class AtomicFileRetryTests(TestContext testContext) : AtomicFileTe
         RecordingTimers time = new();
         int tries = 0;
 
-        await AtomicFile.WriteAsync(Target, Text("new"), check: null, time, (temporary, target) =>
+        await HeldAsync(time, (temporary, target) =>
         {
             if (++tries <= 2)
             {
@@ -44,7 +44,7 @@ public sealed class AtomicFileRetryTests(TestContext testContext) : AtomicFileTe
         RecordingTimers time = new();
         int tries = 0;
 
-        IOException failure = await Assert.ThrowsAsync<IOException>(() => AtomicFile.WriteAsync(Target, Text("new"), check: null, time, (_, _) =>
+        IOException failure = await Assert.ThrowsAsync<IOException>(() => HeldAsync(time, (_, _) =>
         {
             tries++;
             throw new IOException("sharing violation", SharingViolation);
@@ -64,7 +64,7 @@ public sealed class AtomicFileRetryTests(TestContext testContext) : AtomicFileTe
         RecordingTimers time = new();
         int tries = 0;
 
-        _ = await Assert.ThrowsAsync<IOException>(() => AtomicFile.WriteAsync(Target, Text("new"), check: null, time, (_, _) =>
+        _ = await Assert.ThrowsAsync<IOException>(() => HeldAsync(time, (_, _) =>
         {
             tries++;
             throw new IOException("the network share went away", BadNetworkPath);
@@ -82,7 +82,7 @@ public sealed class AtomicFileRetryTests(TestContext testContext) : AtomicFileTe
         await WriteAsync("old");
         using CancellationTokenSource cancel = new();
 
-        _ = await Assert.ThrowsAsync<OperationCanceledException>(() => AtomicFile.WriteAsync(Target, Text("new"), check: null, new RecordingTimers(), (_, _) =>
+        _ = await Assert.ThrowsAsync<OperationCanceledException>(() => HeldAsync(new RecordingTimers(), (_, _) =>
         {
             cancel.Cancel();
             throw new IOException("sharing violation", SharingViolation);
@@ -90,5 +90,12 @@ public sealed class AtomicFileRetryTests(TestContext testContext) : AtomicFileTe
 
         Assert.AreEqual("old", await File.ReadAllTextAsync(Target, Ct));
         Assert.HasCount(1, FilesBesideTarget());
+    }
+
+    // A write whose replace goes through replace, the rest of the disk the real one.
+    private Task HeldAsync(TimeProvider time, Action<string, string> replace, CancellationToken cancellationToken)
+    {
+        DiskSeam seam = DiskSeam.Real with { Replace = replace };
+        return seam.WriteAsync(Target, Text("new"), check: null, time, seam.Replace, cancellationToken);
     }
 }

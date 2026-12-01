@@ -1,4 +1,5 @@
 using SecondLight.Core.Install;
+using SecondLight.Core.Storage;
 using SecondLight.Core.Tests.TestBeds;
 using static SecondLight.Core.Tests.Install.SharedBeds;
 
@@ -48,10 +49,11 @@ public sealed class LayerReleaseTests(TestContext testContext)
         using TransactionBed bed = New();
         _ = await bed.CommitAsync(Ct, Layer(RegisteredLayer.VulkanLayer64));
 
+        DiskSeam usual = bed.Seam;
         bed.Seam = new HeldPaths().Hold(bed.LayerFile("ReShade64.dll")).Seam;
         _ = await bed.UninstallFinishedAsync(Ct);
         string left = bed.LayerFiles();
-        bed.Seam = DiskSeam.Real;
+        bed.Seam = usual;
         await bed.Transaction().CleanUpLayerFilesAsync();
 
         Assert.IsNull(bed.Registered(RegisteredLayer.VulkanLayer64));

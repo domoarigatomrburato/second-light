@@ -14,11 +14,9 @@ public sealed class PreviewFidelityTests(TestContext testContext)
     {
         using RefusalBed bed = new([.. PreviewScenes.Folder(), TreeFile.Bytes("old.addon64", PreviewScenes.Ours)]);
 
-        (InstallPreview preview, FolderChange change) = await bed.PreviewThenInstallAsync(Ct);
+        (InstallPreview preview, string mismatch) = await bed.PreviewThenInstallAsync(Ct);
 
-        CollectionAssert.AreEquivalent(change.Written.ToArray(), preview.Written.Select(file => file.Path).ToArray());
-        CollectionAssert.AreEquivalent(change.Removed.ToArray(), preview.CleanedUp.Except(preview.Written.Select(file => file.Path)).ToArray());
-        Assert.IsTrue(change.BackedUpIntact, string.Join(", ", preview.BackedUp));
+        Assert.AreEqual("", mismatch);
         CollectionAssert.Contains(preview.CleanedUp.ToArray(), "old.addon64");
     }
 

@@ -75,7 +75,7 @@ public sealed class ReShadeBaseTests(TestContext testContext)
 
         Assert.AreEqual("layer VulkanLayer64", plan.Group("Registering ReShade's Vulkan layer"));
         Assert.IsEmpty(plan.Group("Placing ReShade"));
-        CollectionAssert.AreEqual(CachedComponents.Bytes("reshade", "ReShade64.json"), plan.Manifest());
+        CollectionAssert.AreEqual(CachedComponents.LayerManifest("ReShade64.json"), plan.Manifest());
     }
 
     [TestMethod]

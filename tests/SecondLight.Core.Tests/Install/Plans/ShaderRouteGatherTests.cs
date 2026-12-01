@@ -116,7 +116,7 @@ internal static class ShaderRouteSources
     /// <summary>A shader or header file naming itself.</summary>
     public static byte[] Text(string name) => Encoding.UTF8.GetBytes($"// {name}\n");
 
-    /// <summary>The feeder's release <paramref name="tag"/> is its newest, one zip holding every add-on, the host and the shader.</summary>
+    /// <summary>The feeder's release <paramref name="tag"/> is its newest, one zip holding every add-on (32-bit and 64-bit), the host and the shader.</summary>
     public static GatherBed Feeder(this GatherBed bed, string tag = "v2.0.0")
     {
         string repository = ComponentRepositories.Feeder;
@@ -126,6 +126,7 @@ internal static class ShaderRouteSources
             ComponentsBed.Download(repository, tag, zip),
             GatherFiles.Zip(
                 ("DLSS5-Feeder/dlss5-feed.addon64", FetchFixtures.Addon64),
+                ("DLSS5-Feeder/dlss5-feed.addon32", FetchFixtures.Addon32),
                 ("DLSS5-Feeder/dlss5-feed-helper.addon64", FetchFixtures.Addon64),
                 ("DLSS5-Feeder/host64/dlss5-feed-host64.exe", Host),
                 ("DLSS5-Feeder/reshade-shaders/Shaders/DLSS5_Feed.fx", Text("DLSS5_Feed.fx"))));

@@ -792,6 +792,9 @@ So: the route is real, the pieces are not fetchable yet. When either project shi
   <data name="ComponentLayoutChanged" xml:space="preserve">
     <value>{0} {1} does not carry {2}: the release changed its layout, and a newer layout is not taken on trust. Nothing was placed.</value>
   </data>
+  <data name="ComponentManifestChanged" xml:space="preserve">
+    <value>{0} {1} carries {2}, but not as a layer manifest: the release changed its layout, and a newer layout is not taken on trust. Nothing was placed.</value>
+  </data>
   <data name="ComponentNoneCarries" xml:space="preserve">
     <value>No recent release of {0} carries {1} (newest: {2}): the project changed its layout, and a newer layout is not taken on trust. Nothing was placed.</value>
   </data>

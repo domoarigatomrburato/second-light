@@ -212,7 +212,7 @@ internal sealed record SetConfigKey(string Path, string? Section, string Key, st
 /// <param name="Layer">Which layer.</param>
 /// <param name="LibraryFacts">The DLL's hash and size.</param>
 /// <param name="Library">The DLL's bytes, from ReShade's setup.</param>
-/// <param name="Manifest">The manifest as ReShade's setup holds it; its <c>library_path</c> is rewritten.</param>
+/// <param name="Manifest">The setup's manifest as <see cref="LayerKind.Rewrite"/> rewrote it for the layer folder; empty while the library is pending.</param>
 /// <remarks>Its path is empty: a layer names no path of the game folder.</remarks>
 internal sealed record RegisterLayer(RegisteredLayer Layer, FileFacts LibraryFacts, FileSource Library, ReadOnlyMemory<byte> Manifest)
     : PlanStep(string.Empty)

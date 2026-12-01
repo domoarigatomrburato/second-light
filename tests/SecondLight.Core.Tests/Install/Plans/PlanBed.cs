@@ -1,5 +1,4 @@
 using System.Text;
-using Microsoft.Extensions.Logging.Abstractions;
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.Fetch;
 using SecondLight.Core.Components.Sources;
@@ -7,7 +6,6 @@ using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Install.Plans;
-using SecondLight.Core.Library.Stores;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.Executables;
 using SecondLight.Core.Tests.TestBeds;
@@ -18,13 +16,23 @@ namespace SecondLight.Core.Tests.Install.Plans;
 /// A game folder (<c>Game.exe</c> plus what the test adds), Windows' own folder, and the files a gather would have put in
 /// the cache: the plan of a route over the folder as surveyed, its preview, its install.
 /// </summary>
-/// <param name="files">What the game folder holds besides <c>Game.exe</c>.</param>
-internal sealed class PlanBed(params IEnumerable<TreeFile> files) : IDisposable
+internal sealed class PlanBed : IDisposable
 {
     private readonly GameTree _system = new("System32");
     private CachedComponents _cache = new();
 
-    public RefusalBed Refusal { get; } = new([TreeFile.Bytes("Game.exe", GameFolders.Dll("the game")), .. files]);
+    /// <param name="files">What the game folder holds besides <c>Game.exe</c>.</param>
+    public PlanBed(params IEnumerable<TreeFile> files)
+        : this(new RefusalBed([TreeFile.Bytes("Game.exe", GameFolders.Dll("the game")), .. files]))
+    {
+    }
+
+    private PlanBed(RefusalBed refusal) => Refusal = refusal;
+
+    public RefusalBed Refusal { get; }
+
+    /// <summary>Windows' own folder, whose <c>d3dcompiler_47.dll</c> the survey reads.</summary>
+    public string SystemFolder => _system.Root;
 
     public TransactionBed Bed => Refusal.Bed;
 
@@ -76,23 +84,17 @@ internal sealed class PlanBed(params IEnumerable<TreeFile> files) : IDisposable
     /// <summary>The plan of <paramref name="route"/> over the folder as it is now, placing <paramref name="files"/> (the gathered ones by default).</summary>
     public async Task<InstallPlan> PlanAsync(CancellationToken cancellationToken, PlanFiles? files = null, RouteId route = RouteId.Native)
     {
-        Survey = await SurveyAsync(cancellationToken);
+        Survey = await SurveyAsync(route, cancellationToken);
         return RoutePlans.For(Request(route), Survey, files ?? Files);
     }
 
     // The record, the game's runtimes as the reader finds them with it (whether its own nvngx_dlss.dll is beside the
-    // executable among them), and the folder as the survey reads it.
-    private async Task<FolderSurvey> SurveyAsync(CancellationToken cancellationToken)
+    // executable among them), and the folder as the survey of route's install reads it.
+    private async Task<FolderSurvey> SurveyAsync(RouteId route, CancellationToken cancellationToken)
     {
-        RecordedInstall? recorded = await new InstallRecords(NullLogger<InstallRecords>.Instance, Bed.Time).FindAsync(Tree.PathOf(Bed.InstallFolder), cancellationToken);
+        RecordedInstall? recorded = await Bed.Records().FindAsync(Tree.PathOf(Bed.InstallFolder), cancellationToken);
         Facts = await PlanRuns.WithRuntimesAsync(Facts, Tree, Bed.InstallFolder, recorded, cancellationToken);
-        SurveyRequest request = new(Tree.Root, Tree.PathOf(Bed.InstallFolder), recorded, _system.Root)
-        {
-            OtherInstallFolders = OtherInstalls,
-            Executable = Tree.PathOf("Game.exe"),
-            RemixRuntime = Facts.Runtimes.RemixRuntime,
-        };
-        return await FolderSurvey.ReadAsync(request, cancellationToken);
+        return await FolderSurvey.ReadAsync(InstallRequest(route).Survey(recorded, _system.Root), cancellationToken);
     }
 
     /// <summary>The game read with an NVIDIA card beside the processor's graphics: the plan sets the graphics preference.</summary>
@@ -102,8 +104,50 @@ internal sealed class PlanBed(params IEnumerable<TreeFile> files) : IDisposable
         return this;
     }
 
-    public PlanRequest Request(RouteId route = RouteId.Native) =>
-        new(Tree.Root, Tree.PathOf(Bed.InstallFolder), "Game.exe", route, Facts, Settings, new(["Game.exe"], Bitness.Bits64, Facts.Api, GameSource.Steam), "1.0.0-test");
+    /// <summary>
+    /// A bed holding a copy of this one's game folder and data folder, with its game, settings and the places it reads, its
+    /// registries empty and its layer folder under the copy's data folder: one install, many runs. Windows' own folder starts
+    /// empty. A bed whose registries hold a registration cannot be cloned (its record and its values name this bed's files by
+    /// full path): build it anew instead.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The bed's registries hold a value.</exception>
+    public PlanBed Clone()
+    {
+        PlanBed clone = new(Refusal.Clone())
+        {
+            Facts = Facts,
+            Settings = Settings,
+            OtherInstalls = OtherInstalls,
+            OwnFrameGenerationStore = OwnFrameGenerationStore,
+            Offer = Offer,
+        };
+        clone.Bed.Shared = SharedCopies.Copy(Bed.Shared, Bed.DataRoot, clone.Bed.DataRoot);
+        return clone;
+    }
+
+    /// <summary>What <paramref name="route"/>'s plan is built for, from <see cref="InstallRequest"/>.</summary>
+    public PlanRequest Request(RouteId route = RouteId.Native) => InstallRequest(route).Plan();
+
+    /// <summary>
+    /// The request to install <paramref name="route"/>, which the survey's, the plan's and the checks' requests are built from:
+    /// the library's game agreeing with <paramref name="facts"/> (the bed's by default), the bed's settings and other installs,
+    /// the route offered alone and usable unless the bed offers others.
+    /// </summary>
+    public RouteInstallRequest InstallRequest(RouteId route, RouteFacts? facts = null)
+    {
+        RouteFacts read = facts ?? Facts;
+        return new()
+        {
+            Game = Refusal.Game with { Api = read.Api, Bitness = read.Bitness, InstallFolder = Bed.InstallFolder is "" ? null : Tree.PathOf(Bed.InstallFolder) },
+            Offer = Offer ?? RefusalGames.Offer(route),
+            Route = route,
+            Facts = read,
+            Settings = Settings,
+            OtherInstallFolders = OtherInstalls,
+            ToolVersion = "1.0.0-test",
+            OwnFrameGenerationStore = OwnFrameGenerationStore,
+        };
+    }
 
     public void Dispose()
     {
@@ -284,6 +328,9 @@ internal sealed class CachedComponents : IDisposable
         : id == ComponentIds.RemixRuntime && file == KnownFiles.D3d9 ? GameFolders.Dll($"{id} {file} rtx.neuralRendering") // lunks' runtime names its fork, as the real one does.
         : GameFolders.Dll($"{id} {file}");
 
+    /// <summary>The setup's layer manifest <paramref name="file"/> as the plan rewrites it for the layer folder.</summary>
+    public static byte[] LayerManifest(string file) => LayerKind.All.Single(kind => kind.Manifest == file).Rewrite(Bytes(ComponentIds.ReShade, file));
+
     public void Dispose() => _cache.Dispose();
 }
 
@@ -366,7 +413,7 @@ internal static class PlanRuns
 
     /// <summary>The checks' request for <paramref name="plan"/>: the bed's game, offer, settings and survey, and where the tool keeps the person's own frame generation files.</summary>
     public static RefusalRequest RefusalRequest(this PlanBed bed, InstallPlan plan) =>
-        new(bed.Refusal.Game, bed.Offer ?? RefusalGames.Offer(plan.Header.Route), bed.Facts, bed.Settings, plan, bed.Survey) { OwnFrameGenerationStore = bed.OwnFrameGenerationStore };
+        bed.InstallRequest(plan.Header.Route).Refusal(plan, bed.Survey ?? throw new InvalidOperationException("the bed has not planned yet"), null);
 
     /// <summary>The first phase's blockers over the plan of the folder as it is, as <c>kind: text</c> lines; empty when none.</summary>
     public static async Task<string> RefusedAsync(this PlanBed bed, CancellationToken cancellationToken) =>
@@ -398,13 +445,22 @@ internal static class PlanBedChecks
     {
         TreeSnapshot before = bed.Bed.Snapshot();
         Assert.IsInstanceOfType<InstallCommitted>(await bed.InstallAsync(route, cancellationToken));
+        await bed.AssertUninstallLeavesAsync(before, cancellationToken, rewritten);
+    }
+
+    /// <summary>
+    /// Uninstalls to the end, then fails the test unless the folder is as it was at <paramref name="before"/>,
+    /// <paramref name="rewritten"/> byte for byte with a new modified time.
+    /// </summary>
+    public static async Task AssertUninstallLeavesAsync(this PlanBed bed, TreeSnapshot before, CancellationToken cancellationToken, params string[] rewritten)
+    {
         _ = await bed.Bed.UninstallFinishedAsync(cancellationToken);
         before.AssertSame(bed.Bed.Snapshot(), rewritten);
     }
 
     /// <summary>The check after the gather over <paramref name="plan"/>, as the bed's gathered files.</summary>
     public static Task<InstallCheck> CheckGatheredAsync(this PlanBed bed, InstallPlan plan, CancellationToken cancellationToken) =>
-        bed.Refusal.Refusals().CheckGatheredAsync(new RefusalRequest(bed.Refusal.Game, bed.Offer ?? RefusalGames.Offer(plan.Header.Route), bed.Facts, bed.Settings, plan, bed.Survey), bed.Files, cancellationToken);
+        bed.Refusal.CheckGatheredAsync(bed.RefusalRequest(plan), bed.Files, cancellationToken);
 
     /// <summary>The first phase's blockers over <paramref name="route"/>'s plan, failing the test if the check changed the folder.</summary>
     public static async Task<string> RefusedWritingNothingAsync(this PlanBed bed, RouteId route, CancellationToken cancellationToken)
@@ -465,12 +521,11 @@ internal static class PlanBedFolder
         TreeSnapshot before = bed.Bed.Snapshot();
         Assert.IsInstanceOfType<InstallCommitted>(await bed.InstallAsync(route, cancellationToken));
         T seen = whileIn(bed);
-        _ = await bed.Bed.UninstallFinishedAsync(cancellationToken);
-        before.AssertSame(bed.Bed.Snapshot());
+        await bed.AssertUninstallLeavesAsync(before, cancellationToken);
         return seen;
     }
 
     /// <summary>The blockers of the check after the gather of <paramref name="plan"/> over the bed's files, as <c>kind: text</c> lines; empty when none.</summary>
     public static async Task<string> GatheredRefusedAsync(this PlanBed bed, InstallPlan plan, CancellationToken cancellationToken) =>
-        (await bed.Refusal.Refusals().CheckGatheredAsync(bed.RefusalRequest(plan), bed.Files, cancellationToken)).Lines();
+        (await bed.CheckGatheredAsync(plan, cancellationToken)).Lines();
 }

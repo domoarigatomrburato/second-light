@@ -44,11 +44,11 @@ internal static class SharedBeds
     /// <summary>A file of the layer folder.</summary>
     public static string LayerFile(this TransactionBed bed, string name) => Path.Join(bed.LayerFolder(), name);
 
-    /// <summary>The layer step, its DLL and manifest as ReShade's setup holds them.</summary>
+    /// <summary>The layer step, its DLL as ReShade's setup holds it and its manifest as the plan rewrites it.</summary>
     public static PlanStep Layer(RegisteredLayer layer, byte[]? library = null)
     {
         byte[] dll = library ?? (layer == RegisteredLayer.VulkanLayer32 ? Dll32 : Dll64);
-        return new RegisterLayer(layer, PlanBeds.Facts(dll), new GeneratedSource(dll), SetupManifest(layer));
+        return new RegisterLayer(layer, PlanBeds.Facts(dll), new GeneratedSource(dll), LayerKind.Of(layer).Rewrite(SetupManifest(layer)));
     }
 
     /// <summary>The manifest of <paramref name="layer"/> as ReShade's setup ships it.</summary>

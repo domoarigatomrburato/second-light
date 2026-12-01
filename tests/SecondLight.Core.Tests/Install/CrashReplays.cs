@@ -11,10 +11,17 @@ internal static class CrashReplays
     public static async Task<(int Steps, TreeSnapshot Snapshot)> UninterruptedAsync(TransactionBed installed, CancellationToken cancellationToken)
     {
         using TransactionBed copy = installed.Clone();
+        int changes = await ChangesAsync(copy, async () => _ = await copy.UninstallFinishedAsync(cancellationToken));
+        return (changes, copy.Snapshot());
+    }
+
+    /// <summary>How many changes <paramref name="run"/> makes through <paramref name="bed"/>'s transactions, none of them stopped.</summary>
+    public static async Task<int> ChangesAsync(TransactionBed bed, Func<Task> run)
+    {
         var made = CrashPoints.After(int.MaxValue);
-        copy.Steps = made;
-        _ = await copy.UninstallFinishedAsync(cancellationToken);
-        return (made.Made.Count, copy.Snapshot());
+        bed.Steps = made;
+        await run();
+        return made.Made.Count;
     }
 
     // At start only a removal part way is finished; a record the crash left untouched waits for the next uninstall.

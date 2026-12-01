@@ -6,10 +6,9 @@ namespace SecondLight.Core.Install;
 internal static class LayerFiles
 {
     /// <summary>
-    /// The DLL and the rewritten manifest of <paramref name="step"/> in <paramref name="folder"/> where they differ, then the
+    /// The DLL and the manifest of <paramref name="step"/> in <paramref name="folder"/> where they differ, then the
     /// value <paramref name="register"/> set to <c>0</c> (enabled), when given: null when our value is there and enabled.
     /// </summary>
-    /// <exception cref="InvalidDataException">The setup's manifest is not one.</exception>
     /// <exception cref="IOException">A layer file cannot be read.</exception>
     public static async Task<IReadOnlyList<DiskChange>> ChangesAsync(RegisterLayer step, LayerKind kind, string folder, IUserRegistry user, string? register, CancellationToken cancellationToken)
     {
@@ -17,13 +16,12 @@ internal static class LayerFiles
         await RefreshAsync(made, kind.LibraryIn(folder), step.LibraryFacts, step.Library, cancellationToken);
         if (step.Library is PendingSource)
         {
-            // A preview's layer: its manifest is not gathered either, so it is named, not rewritten.
+            // A preview's layer: its manifest is not gathered either, so it is named only.
             made.Add(new WriteLayerFile(kind.ManifestIn(folder), PendingSource.Facts, PendingSource.Instance));
         }
         else
         {
-            byte[] manifest = kind.Rewrite(step.Manifest);
-            await RefreshAsync(made, kind.ManifestIn(folder), FileFacts.Of(manifest), new GeneratedSource(manifest), cancellationToken);
+            await RefreshAsync(made, kind.ManifestIn(folder), FileFacts.Of(step.Manifest.Span), new GeneratedSource(step.Manifest), cancellationToken);
         }
 
         if (register is not null)

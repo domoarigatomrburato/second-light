@@ -38,6 +38,9 @@ internal static class FolderRefusals
             ? new(BlockerKind.GameRunning, Texts.Format("RefusalGameRunning", Path.GetFileName(image)))
             : null;
 
+    /// <summary>The refusal of a file the install must read first and cannot, saying what <paramref name="failure"/> said.</summary>
+    public static InstallBlocker Unreadable(Exception failure) => new(BlockerKind.Unreadable, Texts.Format("RefusalUnreadable", failure.Message));
+
     /// <summary>
     /// The files <paramref name="resolved"/> overwrites, renames or deletes that another program holds now, each named: relative
     /// to the game folder, or in full for a layer file outside it.

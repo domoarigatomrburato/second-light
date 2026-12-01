@@ -76,13 +76,16 @@ internal sealed class TransactionBed : IDisposable
     public IWriteSteps Steps { get; set; } = NoWriteSteps.Instance;
 
     /// <summary>The renames and deletes transactions go through: hold a file with <see cref="HeldPaths"/>.</summary>
-    public DiskSeam Seam { get; set; } = DiskSeam.Real;
+    public DiskSeam Seam { get; set; } = SimulatedCrashDisk.Seam;
 
     /// <summary>Where the next transaction reports its progress.</summary>
     public IProgress<InstallProgress>? Progress { get; set; }
 
+    /// <summary>The records over the bed's clock.</summary>
+    public InstallRecords Records() => new(NullLogger<InstallRecords>.Instance, Time);
+
     public InstallTransaction Transaction() =>
-        new(new InstallRecords(NullLogger<InstallRecords>.Instance, Time), Store, FakeFreeSpace.OneDrive, Processes, Time, Log, Steps, Seam) { Shared = Shared };
+        new(Records(), Store, FakeFreeSpace.OneDrive, Processes, Time, Log, Steps, Seam) { Shared = Shared };
 
     public Task<InstallOutcome> InstallAsync(InstallPlan plan, CancellationToken cancellationToken) =>
         Transaction().RunAsync(plan, Progress, cancellationToken);
@@ -131,30 +134,65 @@ internal sealed class TransactionBed : IDisposable
     }
 }
 
+/// <summary>A bed's shared places for a copy of its data folder.</summary>
+internal static class SharedCopies
+{
+    /// <summary>
+    /// Empty registries and <paramref name="shared"/>'s layer folder moved from below <paramref name="data"/> to below
+    /// <paramref name="copy"/>; null when <paramref name="shared"/> is. A registration names its manifest and its program by
+    /// full path, in the registry and in the record, so registries holding any value cannot follow a copy.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The registries hold a value.</exception>
+    public static SharedPlaces? Copy(SharedPlaces? shared, string data, string copy)
+    {
+        if (shared is null)
+        {
+            return null;
+        }
+
+        if (!((FakeUserRegistry)shared.User).IsEmpty || !((Library.Stores.FakeRegistry)shared.Machine).IsEmpty)
+        {
+            throw new InvalidOperationException("a bed with shared registrations cannot be cloned: build it per crash point");
+        }
+
+        return new(new FakeUserRegistry(), new Library.Stores.FakeRegistry(), shared.LayerFolder is { } layers ? Path.Join(copy, Path.GetRelativePath(data, layers)) : null);
+    }
+}
+
+/// <summary>
+/// The real disk without the flush to it: a crash the beds simulate (a write point that throws) never loses what the
+/// system had not written yet, so the durability only a power cut tests is left out, and with it the waits for the disk.
+/// </summary>
+internal static class SimulatedCrashDisk
+{
+    public static DiskSeam Seam { get; } = DiskSeam.Real with { Flush = static _ => { } };
+}
 
 /// <summary>A file another program holds: renames from or to it, and deletes of it, fail with a sharing violation.</summary>
 internal sealed class HeldPaths
 {
     private readonly HashSet<string> _held = [with(StringComparer.OrdinalIgnoreCase)];
 
-    public DiskSeam Seam => new(
-        (from, to) =>
+    public DiskSeam Seam => SimulatedCrashDisk.Seam with
+    {
+        Move = (from, to) =>
         {
             Check(from);
             Check(to);
             File.Move(from, to, overwrite: false);
         },
-        path =>
+        Delete = path =>
         {
             Check(path);
             File.Delete(path);
         },
-        (from, to) =>
+        Replace = (from, to) =>
         {
             Check(from);
             Check(to);
             File.Move(from, to, overwrite: true);
-        });
+        },
+    };
 
     public HeldPaths Hold(string path)
     {

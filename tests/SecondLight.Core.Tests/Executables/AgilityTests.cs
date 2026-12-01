@@ -10,7 +10,7 @@ public sealed class AgilityTests(TestContext testContext) : ExecutableTestBase(t
     [TestMethod]
     public async Task Age_of_empires_iii_asking_for_version_4_on_a_windows_with_3_is_unmet()
     {
-        string exe = Write(Requesting(4, ".\\"), Path.Join("AoE3DE", "AoE3DE_s.exe"));
+        string exe = Write(AgilityPes.Requesting(4, ".\\"), Path.Join("AoE3DE", "AoE3DE_s.exe"));
         WriteSystemCore(3);
 
         AgilityUnmet? unmet = await Executable.CheckAgilityAsync(exe, SystemFolder, Ct);
@@ -25,7 +25,7 @@ public sealed class AgilityTests(TestContext testContext) : ExecutableTestBase(t
     [TestMethod]
     public async Task A_windows_with_a_newer_runtime_meets_the_request()
     {
-        string exe = Write(Requesting(4, ".\\"));
+        string exe = Write(AgilityPes.Requesting(4, ".\\"));
         WriteSystemCore(600);
 
         Assert.IsNull(await Executable.CheckAgilityAsync(exe, SystemFolder, Ct));
@@ -37,7 +37,7 @@ public sealed class AgilityTests(TestContext testContext) : ExecutableTestBase(t
     [DataRow("", "D3D12Core.dll")]
     public async Task A_game_that_ships_its_runtime_at_the_path_meets_the_request(string exported, string shipped)
     {
-        string exe = Write(Requesting(4, exported));
+        string exe = Write(AgilityPes.Requesting(4, exported));
         TestFiles.Plant(In(shipped), [0]);
         WriteSystemCore(3);
 
@@ -57,7 +57,7 @@ public sealed class AgilityTests(TestContext testContext) : ExecutableTestBase(t
     [TestMethod]
     public async Task A_path_that_leaves_the_game_folder_is_never_followed()
     {
-        string exe = Write(Requesting(4, "..\\..\\x"), Path.Join("games", "a", "game.exe"));
+        string exe = Write(AgilityPes.Requesting(4, "..\\..\\x"), Path.Join("games", "a", "game.exe"));
         WriteSystemCore(3);
 
         Assert.IsNull(await Executable.CheckAgilityAsync(exe, SystemFolder, Ct));
@@ -66,7 +66,7 @@ public sealed class AgilityTests(TestContext testContext) : ExecutableTestBase(t
     [TestMethod]
     public async Task Without_a_system_runtime_the_request_counts_as_met()
     {
-        string exe = Write(Requesting(4, ".\\"));
+        string exe = Write(AgilityPes.Requesting(4, ".\\"));
 
         Assert.IsNull(await Executable.CheckAgilityAsync(exe, SystemFolder, Ct));
     }
@@ -74,7 +74,7 @@ public sealed class AgilityTests(TestContext testContext) : ExecutableTestBase(t
     [TestMethod]
     public async Task A_system_runtime_that_cannot_be_parsed_counts_as_met()
     {
-        string exe = Write(Requesting(4, ".\\"));
+        string exe = Write(AgilityPes.Requesting(4, ".\\"));
         TestFiles.Plant(Path.Join(SystemFolder, "D3D12Core.dll"), "not a dll");
 
         Assert.IsNull(await Executable.CheckAgilityAsync(exe, SystemFolder, Ct));
@@ -144,15 +144,5 @@ public sealed class AgilityTests(TestContext testContext) : ExecutableTestBase(t
         Assert.AreEqual(new AgilityRequest(4, ""), await Executable.AgilityRequestAsync(Write(pe), Ct));
     }
 
-    private static TestPe Requesting(uint version, string path)
-    {
-        TestPe pe = new();
-        return pe.WithExports(("D3D12SDKVersion", TestPe.U32(version)), ("D3D12SDKPath", pe.PointerTo(path)));
-    }
-
-    private void WriteSystemCore(uint version)
-    {
-        TestPe core = new TestPe().WithExports(("D3D12SDKVersion", TestPe.U32(version)), ("D3D12SDKPath", "\0"u8.ToArray()));
-        _ = Write(core, Path.Join("System32", "D3D12Core.dll"));
-    }
+    private void WriteSystemCore(uint version) => _ = Write(AgilityPes.SystemCore(version), Path.Join("System32", "D3D12Core.dll"));
 }

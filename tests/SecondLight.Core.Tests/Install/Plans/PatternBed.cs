@@ -83,7 +83,7 @@ internal static class PatternBedRuns
     public static async Task<InstallCheck> CheckGatheredAsync(this PatternBed bed, GatheredFiles gathered, CancellationToken cancellationToken, InstallPlan? plan = null, GraphicsApi api = GraphicsApi.DX12)
     {
         RefusalRequest request = bed.Refusal.Request(await bed.GatheredPlanAsync(gathered, cancellationToken, plan)) with { Facts = RefusalGames.Facts with { Api = api } };
-        return await bed.Refusal.Refusals().CheckGatheredAsync(request, gathered, cancellationToken);
+        return await bed.Refusal.CheckGatheredAsync(request, gathered, cancellationToken);
     }
 
     /// <summary>The gathered pack, with the ReShade version <paramref name="reShade"/> recorded.</summary>

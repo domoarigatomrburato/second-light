@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
+using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Library;
 using SecondLight.Core.Library.Stores;
 using SecondLight.Core.Routes;
@@ -14,9 +15,19 @@ namespace SecondLight.Core.Tests.Install;
 /// A transaction bed with what the first phase of an install asks besides: the folder's access, the running
 /// processes, the drive's room, and a request for a game read as a 64-bit Direct3D 12 <c>Game.exe</c>.
 /// </summary>
-internal sealed class RefusalBed(params IEnumerable<TreeFile> files) : IDisposable
+internal sealed class RefusalBed : IDisposable
 {
-    public TransactionBed Bed { get; } = new(files);
+    public RefusalBed(params IEnumerable<TreeFile> files) => Bed = new(files);
+
+    // A copy of source's folders and drives, with processes and access of its own.
+    private RefusalBed(RefusalBed source)
+    {
+        Bed = source.Bed.Clone();
+        Drive = source.Drive;
+        OtherDrives = source.OtherDrives;
+    }
+
+    public TransactionBed Bed { get; }
 
     public GameTree Tree => Bed.Tree;
 
@@ -30,9 +41,12 @@ internal sealed class RefusalBed(params IEnumerable<TreeFile> files) : IDisposab
     /// <summary>Drives other than the game's, each for the paths below its folder.</summary>
     public (string Folder, DriveSpace Drive)[] OtherDrives { get; set; } = [];
 
+    /// <summary>The drives' room as the checks read it: <see cref="OtherDrives"/>, then the game's.</summary>
+    public FakeFreeSpace Space => new([.. OtherDrives, ("", Drive)]);
+
     /// <summary>The first phase over the bed, with its registries and layer folder when it has them.</summary>
     public InstallRefusals Refusals() =>
-        new(new InstallRecords(NullLogger<InstallRecords>.Instance, Bed.Time), Access, Processes, new FakeFreeSpace([.. OtherDrives, ("", Drive)]), NullLogger.Instance) { Shared = Bed.Shared };
+        new(Access, Processes, Space, NullLogger.Instance) { Shared = Bed.Shared };
 
     /// <summary>The game as the library read it: <c>Game.exe</c> in the game folder, 64-bit, Direct3D 12.</summary>
     public GameEntry Game => new()
@@ -46,9 +60,22 @@ internal sealed class RefusalBed(params IEnumerable<TreeFile> files) : IDisposab
         Api = GraphicsApi.DX12,
     };
 
-    public Task<InstallCheck> CheckAsync(RefusalRequest request, CancellationToken cancellationToken) => Refusals().CheckAsync(request, cancellationToken);
+    /// <summary>The first phase's check of <paramref name="request"/>, over the record its install folder holds now.</summary>
+    public async Task<InstallCheck> CheckAsync(RefusalRequest request, CancellationToken cancellationToken) =>
+        await Refusals().CheckAsync(request, await RecordedAsync(request, cancellationToken), cancellationToken);
+
+    /// <summary>The check after the gather of <paramref name="request"/> over <paramref name="gathered"/>, over the record its install folder holds now.</summary>
+    public async Task<InstallCheck> CheckGatheredAsync(RefusalRequest request, PlanFiles gathered, CancellationToken cancellationToken) =>
+        await Refusals().CheckGatheredAsync(request, await RecordedAsync(request, cancellationToken), gathered, cancellationToken);
+
+    /// <summary>A bed holding a copy of this one's game folder and data folder, on the same drives: one install, many runs.</summary>
+    public RefusalBed Clone() => new(this);
 
     public void Dispose() => Bed.Dispose();
+
+    // The record the request's install folder holds now, as the survey would read it.
+    private Task<RecordedInstall?> RecordedAsync(RefusalRequest request, CancellationToken cancellationToken) =>
+        Bed.Records().FindAsync(request.InstallFolder, cancellationToken);
 }
 
 /// <summary>The game and the route as a request names them.</summary>

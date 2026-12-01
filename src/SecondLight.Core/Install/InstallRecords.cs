@@ -37,17 +37,22 @@ public sealed partial class InstallRecords(ILogger<InstallRecords> logger, TimeP
     /// <exception cref="IOException">The write or the move failed.</exception>
     /// <exception cref="UnauthorizedAccessException">The folder or the record cannot be written.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public Task SaveAsync(string installFolder, InstallRecord record, CancellationToken cancellationToken)
+    public Task SaveAsync(string installFolder, InstallRecord record, CancellationToken cancellationToken) =>
+        SaveAsync(installFolder, record, DiskSeam.Real, cancellationToken);
+
+    /// <summary>The same, through <paramref name="seam"/>: the install's.</summary>
+    internal Task SaveAsync(string installFolder, InstallRecord record, DiskSeam seam, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(record);
         InstallRecord stamped = record with { FormatVersion = Format };
         string path = PathOf(installFolder);
         Writable(path);
-        return AtomicFile.WriteAsync(
+        return seam.WriteAsync(
             path,
             (file, token) => JsonSerializer.SerializeAsync(file, stamped, InstallJsonContext.Default.InstallRecord, token),
             check: null,
             time,
+            seam.Replace,
             cancellationToken);
     }
 

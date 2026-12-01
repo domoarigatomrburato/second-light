@@ -36,11 +36,13 @@ internal sealed class GatherBed : IDisposable
     // Whether NVIDIA's latest-release redirect has its answer: served, or failing once the first gather starts.
     private bool _nvidiaAnswered;
 
-    public GatherBed(TestContext context)
+    /// <param name="context">The test's.</param>
+    /// <param name="manifest64">The 64-bit layer manifest ReShade's setup holds; the real one when null.</param>
+    public GatherBed(TestContext context, byte[]? manifest64 = null)
     {
         Components = new(context);
         _ = Components.Fixture("https://reshade.me/", "reshade-home.html");
-        _ = Components.Server.AnswerBytes(Setup, [.. new TestPe().ToBytes(), .. GatherFiles.Zip(("ReShade64.dll", GatherFiles.Dll("64")), ("ReShade32.dll", GatherFiles.Dll("32")), ("ReShade64.json", "{}"u8.ToArray()), ("ReShade32.json", "{}"u8.ToArray()))]);
+        _ = Components.Server.AnswerBytes(Setup, [.. new TestPe().ToBytes(), .. GatherFiles.Zip(("ReShade64.dll", GatherFiles.Dll("64")), ("ReShade32.dll", GatherFiles.Dll("32")), ("ReShade64.json", manifest64 ?? SharedBeds.SetupManifest(RegisteredLayer.VulkanLayer64)), ("ReShade32.json", SharedBeds.SetupManifest(RegisteredLayer.VulkanLayer32)))]);
         OwnAddon = Path.Join(_own.Root, "renodx-dlss5.addon64");
         File.WriteAllBytes(OwnAddon, GatherFiles.Dll("my renodx"));
     }
@@ -54,6 +56,14 @@ internal sealed class GatherBed : IDisposable
     public GatherBed Mirror(params (string Tag, string Member, byte[] Data)[] releases)
     {
         GatherFiles.ServeMirror(Components, releases);
+        return this;
+    }
+
+    /// <summary>NVIDIA's own latest release cannot be reached, so the runtimes come from the mirror.</summary>
+    public GatherBed NvidiaUnreachable()
+    {
+        _ = Components.Unreachable(MirrorBed.NvidiaLatest);
+        _nvidiaAnswered = true;
         return this;
     }
 
@@ -91,8 +101,7 @@ internal sealed class GatherBed : IDisposable
         RouteSettings chosen = RouteSettings.Default with { RenodxFile = OwnAddon, RayReconstructionLabel = "310.9.16" };
         if (!_nvidiaAnswered)
         {
-            _ = Components.Unreachable(MirrorBed.NvidiaLatest);
-            _nvidiaAnswered = true;
+            _ = NvidiaUnreachable();
         }
 
         PlanGather gather = new(Components.Run, Components.Files, NullLogger.Instance);

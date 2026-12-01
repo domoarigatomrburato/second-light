@@ -43,9 +43,12 @@ internal static class RouteRefusals
 
     // The game as read: the library's own verdict first, then an API no route can be installed for.
     private static InstallBlocker? Game(RefusalRequest request) =>
-        request.Game.Unsupported is { } unsupported ? new(BlockerKind.Game, Texts.Format("RefusalGame", unsupported))
+        request.Game.Unsupported is { } unsupported ? Unsupported(unsupported)
         : request.Facts.Api is GraphicsApi.Unknown or GraphicsApi.Dxgi ? new(BlockerKind.Api, Texts.Text("RefusalApi"))
         : null;
+
+    /// <summary>The refusal of a game the library judged <paramref name="unsupported"/>, saying why.</summary>
+    public static InstallBlocker Unsupported(string unsupported) => new(BlockerKind.Game, Texts.Format("RefusalGame", unsupported));
 
     // routes.md, "What the person can override": only a route on the game's dropdown can be chosen, and only while it can work.
     // Asked only of a game the routes can serve: one they cannot has an empty dropdown and its own refusal.

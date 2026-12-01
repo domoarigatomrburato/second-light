@@ -1,4 +1,5 @@
 using SecondLight.Core.Components;
+using SecondLight.Core.Install;
 using SecondLight.Core.Install.Plans;
 
 namespace SecondLight.Core.Tests.Install.Plans;
@@ -15,7 +16,7 @@ public sealed class PlanGatherTests(TestContext testContext)
 
         Assert.AreEqual("dlss=310.9.16, dlssd=310.9.16, dlssnr=310.9.16-nvidia, renodx=own file, reshade=6.8.0", GatherBedRuns.Versions(files));
         CollectionAssert.AreEqual(GatherFiles.Dlssnr(120), await File.ReadAllBytesAsync(GatherBedRuns.PathOf(files, "dlssnr", "nvngx_dlssnr.dll"), testContext.CancellationToken));
-        CollectionAssert.AreEqual("{}"u8.ToArray(), files.Content("reshade", "ReShade64.json").ToArray());
+        CollectionAssert.AreEqual(SharedBeds.SetupManifest(RegisteredLayer.VulkanLayer64), files.Content("reshade", "ReShade64.json").ToArray());
         Assert.AreEqual(bed.OwnAddon, GatherBedRuns.PathOf(files, "renodx", "renodx-dlss5.addon64"));
         Assert.IsNull(files.Failure("dlssd"));
     }

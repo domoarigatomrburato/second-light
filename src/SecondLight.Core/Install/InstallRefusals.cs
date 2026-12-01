@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using SecondLight.Core.Library;
 using SecondLight.Core.Platform;
 using SecondLight.Core.Resources;
 using SecondLight.Core.Storage;
@@ -10,22 +11,23 @@ namespace SecondLight.Core.Install;
 /// them reported rather than the first, with the warnings. Writes nothing, starts nothing, requests nothing:
 /// the folder's access and the running processes are asked, never probed.
 /// </summary>
-/// <param name="records">Reads the folder's record.</param>
 /// <param name="access">Answers whether the folder can be written.</param>
 /// <param name="processes">Lists the running processes.</param>
 /// <param name="space">Answers the drive's free space.</param>
 /// <param name="logger">Where record entries leading outside the game folder are logged.</param>
-internal sealed class InstallRefusals(InstallRecords records, IFolderAccess access, IProcesses processes, IFreeSpace space, ILogger logger)
+internal sealed class InstallRefusals(IFolderAccess access, IProcesses processes, IFreeSpace space, ILogger logger)
 {
     /// <summary>The registry and the layer folder a plan's layer and graphics preference steps are resolved against, as the transaction's.</summary>
     internal SharedPlaces? Shared { get; init; }
 
-    /// <summary>Every blocker of <paramref name="request"/> and its warnings, with the plan made concrete when its record and paths allow.</summary>
+    /// <summary>
+    /// Every blocker of <paramref name="request"/> and its warnings, over the folder's record as <paramref name="recorded"/> (the
+    /// one the survey read), with the plan made concrete when its record and paths allow.
+    /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public async Task<InstallCheck> CheckAsync(RefusalRequest request, CancellationToken cancellationToken)
+    public async Task<InstallCheck> CheckAsync(RefusalRequest request, RecordedInstall? recorded, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        RecordedInstall? recorded = await records.FindAsync(request.InstallFolder, cancellationToken);
         InstallRefused? planRefusal = InstallChecks.RefusalOf(request.Plan, recorded, Shared);
         InstallPaths paths = new(request.Plan.GameFolder);
         var prior = PriorInstall.Of(planRefusal is null ? recorded : null, paths, logger);
@@ -44,6 +46,18 @@ internal sealed class InstallRefusals(InstallRecords records, IFolderAccess acce
     };
 
     /// <summary>
+    /// Phase 1 when the folder or the executable could not be read (<paramref name="failure"/>): the folder's own refusals
+    /// (missing, denied, the game running) when it has any, since the failure is theirs or the install stops anyway; else the
+    /// failure, as a file the install must read first and cannot.
+    /// </summary>
+    public InstallCheck Unreadable(GameEntry game, string gameFolder, string installFolder, Exception failure)
+    {
+        ArgumentNullException.ThrowIfNull(failure);
+        List<InstallBlocker> blockers = [.. FolderBlockers(game, gameFolder, installFolder)];
+        return new(blockers is [] ? [FolderRefusals.Unreadable(failure)] : blockers, []);
+    }
+
+    /// <summary>
     /// Why the install cannot go ahead while the game runs; null when nothing from its folders runs. Part of
     /// <see cref="CheckAsync"/>, and asked again just before the transaction, since gathering can take minutes.
     /// </summary>
@@ -54,11 +68,14 @@ internal sealed class InstallRefusals(InstallRecords records, IFolderAccess acce
     private async Task<List<InstallBlocker>> BeforeResolutionAsync(RefusalRequest request, PriorInstall prior, InstallRefused? planRefusal, CancellationToken cancellationToken)
     {
         List<InstallBlocker> blockers = [.. await RouteRefusals.CheckAsync(request, prior, cancellationToken)];
-        blockers.AddIfAny(FolderRefusals.Access(access, request.Game, request.InstallFolder));
-        blockers.AddIfAny(GameRunning(request.GameFolder, request.InstallFolder));
+        blockers.AddRange(FolderBlockers(request.Game, request.GameFolder, request.InstallFolder));
         blockers.AddIfAny(planRefusal is null ? null : PlanBlocker(planRefusal));
         return blockers;
     }
+
+    // The folder missing or not writable, then a program from it running.
+    private IEnumerable<InstallBlocker> FolderBlockers(GameEntry game, string gameFolder, string installFolder) =>
+        new[] { FolderRefusals.Access(access, game, installFolder), GameRunning(gameFolder, installFolder) }.OfType<InstallBlocker>();
 
     private static InstallBlocker PlanBlocker(InstallRefused refused) => refused.Reason switch
     {
@@ -80,7 +97,7 @@ internal sealed class InstallRefusals(InstallRecords records, IFolderAccess acce
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            blockers.AddIfAny(writable ? new(BlockerKind.Unreadable, Texts.Format("RefusalUnreadable", e.Message)) : null);
+            blockers.AddIfAny(writable ? FolderRefusals.Unreadable(e) : null);
             return null;
         }
 
@@ -107,28 +124,27 @@ internal static class BlockerLists
 }
 
 /// <summary>
-/// The check after the gather, beside phase 1 at the same seam. A caller runs, in order: phase 1
-/// (<see cref="InstallRefusals.CheckAsync"/> over the preview's plan), the gather (<see cref="Plans.PlanGather"/>), the plan
-/// again over the gathered files and its patterns expanded (<see cref="Plans.PatternExpansion"/>), this check over that plan, and
-/// phase 3 with the same plan (<see cref="InstallTransaction.RunAsync"/>), each only when the one before says yes.
+/// The check after the gather, beside phase 1 at the same seam; <see cref="RouteInstaller"/> puts it in its place among the
+/// phases.
 /// </summary>
 internal static class GatheredCheck
 {
     /// <summary>
     /// The check after the gather and before phase 3 (install.md, "Order of an install"): <see cref="InstallRefusals.CheckAsync"/> again over
-    /// <paramref name="request"/>'s plan as gathered and expanded (<see cref="Plans.PatternExpansion"/>), so the free space is
-    /// weighed over the real files and the game's running and the locks are asked again after minutes of downloads, and the
+    /// <paramref name="request"/>'s plan as gathered and expanded (<see cref="Plans.PatternExpansion"/>), with the record read again
+    /// after the downloads (<paramref name="recorded"/>), so the free space is weighed over the real files and the record, the
+    /// game's running and the locks are asked again after minutes of downloads, and the
     /// refusals that need the gathered versions (<see cref="GatheredRefusals.For"/>) or them with the folder as surveyed
     /// (<see cref="GatheredRefusals.OverSurvey"/>). A pattern the download did not reveal
     /// refuses the install. Writes nothing.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public static async Task<InstallCheck> CheckGatheredAsync(this InstallRefusals refusals, RefusalRequest request, Plans.PlanFiles gathered, CancellationToken cancellationToken)
+    public static async Task<InstallCheck> CheckGatheredAsync(this InstallRefusals refusals, RefusalRequest request, RecordedInstall? recorded, Plans.PlanFiles gathered, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(gathered);
         ArgumentNullException.ThrowIfNull(refusals);
-        InstallCheck check = await refusals.CheckAsync(request, cancellationToken);
+        InstallCheck check = await refusals.CheckAsync(request, recorded, cancellationToken);
         return check with
         {
             Blockers =

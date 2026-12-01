@@ -30,6 +30,21 @@ public sealed class UpdateTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task A_failed_reinstall_placing_the_same_bytes_returns_to_the_previous_install_and_leaves_no_held_file()
+    {
+        using TransactionBed bed = await InstalledAsync(Ct);
+        InstallRecord first = await bed.RecordAsync(Ct);
+        TreeSnapshot installed = bed.Snapshot();
+
+        InstallFailed failed = await bed.FailAtCommitAsync(Again(bed), Ct);
+
+        Assert.AreEqual(FailureOutcome.RolledBack, failed.Note.Outcome);
+        Assert.AreEqual("", bed.HeldFiles());
+        installed.AssertSame(bed.Snapshot(), KnownFiles.InstallRecord);
+        FullRecord.AssertSame(first, await bed.RecordAsync(Ct));
+    }
+
+    [TestMethod]
     public async Task An_update_carries_over_what_it_keeps_and_never_backs_up_our_file_as_the_games()
     {
         using TransactionBed bed = await InstalledAsync(Ct);
@@ -61,6 +76,9 @@ public sealed class UpdateTests(TestContext testContext)
         _ = await bed.CommitAsync(bed.Plan(RouteId.Native, PlanBeds.Place("dxgi.dll", _dxgi), PlanBeds.Place("nvngx_dlss.dll", _dlss)), cancellationToken);
         return bed;
     }
+
+    // The same install again: dxgi.dll placed with the bytes it holds, held and written anew.
+    private static InstallPlan Again(TransactionBed bed) => bed.Plan(RouteId.Native, PlanBeds.Place("dxgi.dll", _dxgi), new KeepEntry("nvngx_dlss.dll"));
 
     private static InstallPlan Update(TransactionBed bed) => bed.Plan(RouteId.Native, PlanBeds.Place("dxgi.dll", _newer), new KeepEntry("nvngx_dlss.dll"));
 }

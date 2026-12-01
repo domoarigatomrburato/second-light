@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using SecondLight.Core.Install;
 using SecondLight.Core.Tests.TestBeds;
 
@@ -13,7 +12,7 @@ internal static class Uninstalls
     /// </summary>
     public static Uninstaller Uninstaller(this TransactionBed bed, IOutsideChanges? outside = null)
     {
-        InstallRecords records = new(NullLogger<InstallRecords>.Instance, bed.Time);
+        InstallRecords records = bed.Records();
         return new(records, bed.Store, FakeFreeSpace.OneDrive, bed.Processes, bed.Time, bed.Log, bed.Steps, bed.Seam, Outside(bed, records, outside));
     }
 

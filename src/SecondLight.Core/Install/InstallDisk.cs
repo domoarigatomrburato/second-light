@@ -11,7 +11,7 @@ namespace SecondLight.Core.Install;
 /// <param name="records">Saves the record.</param>
 /// <param name="steps">Told before each change; tests crash or fill the drive there.</param>
 /// <param name="time">The clock the retries wait on.</param>
-/// <param name="seam">The rename and delete the changes go through.</param>
+/// <param name="seam">The rename, delete and flush the changes go through.</param>
 /// <param name="entryDeleteWaits">The waits between the tries of an entry's delete (<see cref="DeleteEntryAsync"/>) another program holds.</param>
 internal sealed class InstallDisk(InstallRecords records, IWriteSteps steps, TimeProvider time, DiskSeam seam, IReadOnlyList<TimeSpan> entryDeleteWaits)
 {
@@ -45,7 +45,7 @@ internal sealed class InstallDisk(InstallRecords records, IWriteSteps steps, Tim
 
     /// <summary>Saves <paramref name="record"/> as the record of <paramref name="installFolder"/>.</summary>
     public Task SaveRecordAsync(string installFolder, InstallRecord record, CancellationToken cancellationToken) =>
-        DoAsync(new(WriteKind.SaveRecord, InstallRecords.PathOf(installFolder)), () => records.SaveAsync(installFolder, record, cancellationToken));
+        DoAsync(new(WriteKind.SaveRecord, InstallRecords.PathOf(installFolder)), () => records.SaveAsync(installFolder, record, seam, cancellationToken));
 
     /// <summary>Removes the record of <paramref name="installFolder"/>.</summary>
     public Task DeleteRecordAsync(string installFolder, CancellationToken cancellationToken) =>
@@ -111,7 +111,7 @@ internal sealed class InstallDisk(InstallRecords records, IWriteSteps steps, Tim
     private Task WriteAsync(string path, FileFacts facts, FileSource source, Action<string, string> move, WriteKind kind, CancellationToken cancellationToken)
     {
         FileFacts? copied = null;
-        return DoAsync(new(kind, path), () => AtomicFile.WriteAsync(
+        return DoAsync(new(kind, path), () => seam.WriteAsync(
             path,
             async (stream, token) => copied = await source.CopyToAsync(stream, token),
             (_, _) => facts.Matches(copied) ? Task.CompletedTask : throw new NotVerifiedException(path),
@@ -180,16 +180,6 @@ internal sealed class InstallDisk(InstallRecords records, IWriteSteps steps, Tim
             throw new FileHeldException(step.Path, held);
         }
     }
-}
-
-/// <summary>The rename and the delete the install's changes go through: the seam a test holds a file with.</summary>
-/// <param name="Move">Renames a file to a name that must be free.</param>
-/// <param name="Delete">Deletes a file.</param>
-/// <param name="Replace">Renames a file over another, replacing it in one step.</param>
-internal sealed record DiskSeam(Action<string, string> Move, Action<string> Delete, Action<string, string> Replace)
-{
-    /// <summary>The file system's own: a move never replaces a file; a replace does.</summary>
-    public static DiskSeam Real { get; } = new(static (from, to) => File.Move(from, to, overwrite: false), File.Delete, static (from, to) => File.Move(from, to, overwrite: true));
 }
 
 /// <summary>A file another program held through every try: the install fails as locked, naming it.</summary>

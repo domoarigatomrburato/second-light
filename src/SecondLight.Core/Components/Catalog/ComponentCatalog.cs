@@ -181,6 +181,10 @@ public sealed record CatalogEntry(
     internal ComponentException LayoutChanged(string tag, string missing) =>
         new(ComponentFailure.LayoutChanged, Texts.Format("ComponentLayoutChanged", Source, tag, missing));
 
+    /// <summary>The release tagged <paramref name="tag"/> carries <paramref name="file"/>, but not as a layer manifest: it changed its layout.</summary>
+    internal ComponentException ManifestChanged(string tag, string file) =>
+        new(ComponentFailure.LayoutChanged, Texts.Format("ComponentManifestChanged", Source, tag, file));
+
     /// <summary>None of the releases read carries <paramref name="asset"/>; <paramref name="newestTag"/> is the newest of them, <see langword="null"/> when there were none.</summary>
     internal ComponentException NoneCarries(string asset, string? newestTag) =>
         new(ComponentFailure.LayoutChanged, Texts.Format("ComponentNoneCarries", Source, asset, newestTag ?? "none"));
