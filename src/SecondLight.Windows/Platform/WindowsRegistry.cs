@@ -1,7 +1,7 @@
 using System.Security;
 using Microsoft.Win32;
 using SecondLight.Core.Platform;
-using CoreView = SecondLight.Core.Platform.RegistryView;
+using RegistryView = SecondLight.Core.Platform.RegistryView;
 using Win32View = Microsoft.Win32.RegistryView;
 
 namespace SecondLight.Windows.Platform;
@@ -14,24 +14,27 @@ namespace SecondLight.Windows.Platform;
 public sealed class WindowsRegistry : IRegistry
 {
     /// <inheritdoc/>
-    public IReadOnlyList<string> SubKeyNames(RegistryRoot root, CoreView view, string path) => Read(root, view, path, key => key.GetSubKeyNames(), []);
+    public IReadOnlyList<string> SubKeyNames(RegistryRoot root, RegistryView view, string path) => Read(root, view, path, key => key.GetSubKeyNames(), []);
 
     /// <inheritdoc/>
-    public string? ReadString(RegistryRoot root, CoreView view, string path, string name) => Read(root, view, path, key => key.GetValue(name) as string, null);
+    public string? ReadString(RegistryRoot root, RegistryView view, string path, string name) => Read(root, view, path, key => RegistryRead.String(key, name), null);
 
     /// <inheritdoc/>
-    public IReadOnlyList<string> ValueNames(RegistryRoot root, CoreView view, string path) => Read(root, view, path, key => key.GetValueNames(), []);
+    public IReadOnlyList<string> ValueNames(RegistryRoot root, RegistryView view, string path) => Read(root, view, path, key => key.GetValueNames(), []);
 
     /// <inheritdoc/>
-    public int? ReadDword(RegistryRoot root, CoreView view, string path, string name) => Read(root, view, path, key => key.GetValue(name) as int?, null);
+    public int? ReadDword(RegistryRoot root, RegistryView view, string path, string name) => Read(root, view, path, key => RegistryRead.Dword(key, name), null);
 
-    private static T Read<T>(RegistryRoot root, CoreView view, string path, Func<RegistryKey, T> read, T missing)
+    private static T Read<T>(RegistryRoot root, RegistryView view, string path, Func<RegistryKey, T> read, T missing)
     {
         try
         {
-            using var hive = RegistryKey.OpenBaseKey(root == RegistryRoot.CurrentUser ? RegistryHive.CurrentUser : RegistryHive.LocalMachine, Win32ViewOf(view));
-            using RegistryKey? key = hive.OpenSubKey(path);
-            return key is null ? missing : read(key);
+            return RegistryRead.Key(
+                root == RegistryRoot.CurrentUser ? RegistryHive.CurrentUser : RegistryHive.LocalMachine,
+                view == RegistryView.Registry32 ? Win32View.Registry32 : Win32View.Registry64,
+                path,
+                read,
+                missing);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or SecurityException or ArgumentException)
         {
@@ -39,6 +42,4 @@ public sealed class WindowsRegistry : IRegistry
             return missing;
         }
     }
-
-    private static Win32View Win32ViewOf(CoreView view) => view == CoreView.Registry32 ? Win32View.Registry32 : Win32View.Registry64;
 }

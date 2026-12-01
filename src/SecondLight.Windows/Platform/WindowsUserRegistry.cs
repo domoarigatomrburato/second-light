@@ -1,5 +1,6 @@
 using Microsoft.Win32;
 using SecondLight.Core.Platform;
+using Win32View = Microsoft.Win32.RegistryView;
 
 namespace SecondLight.Windows.Platform;
 
@@ -13,10 +14,10 @@ public sealed class WindowsUserRegistry : IUserRegistry
     public IReadOnlyList<string> ValueNames(string path) => Read(path, key => key.GetValueNames(), []);
 
     /// <inheritdoc/>
-    public int? ReadDword(string path, string name) => Read(path, key => key.GetValue(name) as int?, null);
+    public int? ReadDword(string path, string name) => Read(path, key => RegistryRead.Dword(key, name), null);
 
     /// <inheritdoc/>
-    public string? ReadString(string path, string name) => Read(path, key => key.GetValue(name) as string, null);
+    public string? ReadString(string path, string name) => Read(path, key => RegistryRead.String(key, name), null);
 
     /// <inheritdoc/>
     public void SetDword(string path, string name, int value) => Write(path, name, value, RegistryValueKind.DWord);
@@ -32,12 +33,7 @@ public sealed class WindowsUserRegistry : IUserRegistry
         key?.DeleteValue(name, throwOnMissingValue: false);
     }
 
-    private static T Read<T>(string path, Func<RegistryKey, T> read, T missing)
-    {
-        using RegistryKey hive = Hive();
-        using RegistryKey? key = hive.OpenSubKey(path);
-        return key is null ? missing : read(key);
-    }
+    private static T Read<T>(string path, Func<RegistryKey, T> read, T missing) => RegistryRead.Key(RegistryHive.CurrentUser, Win32View.Registry64, path, read, missing);
 
     private static void Write(string path, string name, object value, RegistryValueKind kind)
     {
@@ -46,5 +42,5 @@ public sealed class WindowsUserRegistry : IUserRegistry
         key.SetValue(name, value, kind);
     }
 
-    private static RegistryKey Hive() => RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, Microsoft.Win32.RegistryView.Registry64);
+    private static RegistryKey Hive() => RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, Win32View.Registry64);
 }

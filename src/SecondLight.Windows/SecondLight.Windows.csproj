@@ -16,7 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The nvapi64.dll version read is tested on a file every runner has; nothing is made public for tests. -->
+    <!-- The file version read behind nvapi64.dll is tested on a file every runner has; nothing is made public for tests. -->
     <InternalsVisibleTo Include="SecondLight.Windows.Tests" />
   </ItemGroup>
 

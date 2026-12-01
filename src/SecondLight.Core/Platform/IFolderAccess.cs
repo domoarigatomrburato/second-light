@@ -13,7 +13,7 @@ public interface IFolderAccess
 /// <summary>What <see cref="IFolderAccess.CanWrite"/> found.</summary>
 public enum FolderAccess
 {
-    /// <summary>The current user may create, change and delete files in the folder.</summary>
+    /// <summary>The current user may create files and folders in it.</summary>
     Writable,
 
     /// <summary>The folder is there, and the current user may not write into it.</summary>

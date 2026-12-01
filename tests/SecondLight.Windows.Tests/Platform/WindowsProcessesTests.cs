@@ -11,7 +11,8 @@ public sealed class WindowsProcessesTests
     // The System process's id on every Windows.
     private const int SystemId = 4;
 
-    private readonly IReadOnlyList<RunningProcess> _processes = new WindowsProcesses().List();
+    // One snapshot for the class: the processes it looks for run all along.
+    private static readonly IReadOnlyList<RunningProcess> _processes = new WindowsProcesses().List();
 
     [TestMethod]
     public void The_test_process_is_listed_with_its_own_image_path()
@@ -29,10 +30,17 @@ public sealed class WindowsProcessesTests
     public void A_protected_process_still_reports_its_image()
     {
         string csrss = Path.Join(Environment.SystemDirectory, "csrss.exe");
-        int[] ids = [.. Process.GetProcessesByName("csrss").Select(process => process.Id)];
+        Process[] running = Process.GetProcessesByName("csrss");
+        int[] ids = [.. running.Select(process => process.Id)];
+        foreach (Process process in running)
+        {
+            process.Dispose();
+        }
 
-        Assert.IsNotEmpty(ids);
-        foreach (RunningProcess process in _processes.Where(process => ids.Contains(process.Id)))
+        RunningProcess[] listed = [.. _processes.Where(process => ids.Contains(process.Id))];
+
+        Assert.IsNotEmpty(listed);
+        foreach (RunningProcess process in listed)
         {
             Assert.AreEqual(csrss, process.ImagePath, StringComparer.OrdinalIgnoreCase);
         }

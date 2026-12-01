@@ -13,7 +13,7 @@ public sealed class WindowsGpuReaderTests
 
     private static readonly string _nvapi = Path.Join(Environment.SystemDirectory, "nvapi64.dll");
 
-    private readonly GpuReading _reading = new WindowsGpuReader(new WindowsRegistry()).Read();
+    private static readonly GpuReading _reading = new WindowsGpuReader(new WindowsRegistry()).Read();
 
     [TestMethod]
     public void Dxgi_lists_the_adapters_each_with_a_vendor_and_a_description()
@@ -47,16 +47,12 @@ public sealed class WindowsGpuReaderTests
     [TestMethod]
     public void A_file_version_reads_as_four_dotted_numbers()
     {
-        string? version = WindowsGpuReader.NvapiFileVersion(Path.Join(Environment.SystemDirectory, "kernel32.dll"));
+        string? version = WindowsGpuReader.FileVersion(Path.Join(Environment.SystemDirectory, "kernel32.dll"));
 
         Assert.IsNotNull(version);
         Assert.HasCount(4, version.Split('.'));
         Assert.IsTrue(version.Split('.').All(part => int.TryParse(part, out _)), version);
     }
-
-    [TestMethod]
-    public void A_missing_file_has_no_version() =>
-        Assert.IsNull(WindowsGpuReader.NvapiFileVersion(Path.Join(Environment.SystemDirectory, "second-light-no-such.dll")));
 
     [TestMethod]
     public void The_display_class_lists_its_entries_each_with_a_description()

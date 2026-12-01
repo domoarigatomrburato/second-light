@@ -13,47 +13,23 @@ namespace SecondLight.Windows.Gpu;
 /// version of System32's <c>nvapi64.dll</c>, and the display-class entries from the registry. When DXGI cannot be started
 /// the adapter list is empty and the display class stands in, as <see cref="GpuFacts"/> expects.
 /// </summary>
+/// <remarks>
+/// DXGI goes through CsWin32's classic COM interop (<c>[ComImport]</c> interfaces), which needs the runtime's built-in COM
+/// marshalling: the release is a single-file, self-contained publish, neither trimmed nor NativeAOT (self-update.md).
+/// </remarks>
 public sealed class WindowsGpuReader(IRegistry registry) : IGpuReader
 {
-    /// <summary>The display adapters' device class.</summary>
+    // The display adapters' device class, in the machine's own view.
+    private const RegistryRoot ClassRoot = RegistryRoot.LocalMachine;
+    private const RegistryView ClassView = RegistryView.Registry64;
     private const string DisplayClassKey = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
 
     /// <inheritdoc/>
-    public GpuReading Read() => new(Adapters(), NvapiFileVersion(Path.Join(Environment.SystemDirectory, "nvapi64.dll")), DisplayClass());
-
-    /// <summary>The adapters DXGI lists, software ones flagged; none when DXGI cannot be started.</summary>
-    private static IReadOnlyList<GraphicsAdapter> Adapters()
-    {
-        try
-        {
-            if (PInvoke.CreateDXGIFactory1(out IDXGIFactory1 factory).Failed)
-            {
-                return [];
-            }
-
-            try
-            {
-                return [.. Enumerate(factory)];
-            }
-            finally
-            {
-                _ = Marshal.FinalReleaseComObject(factory);
-            }
-        }
-        catch (Exception e) when (e is COMException or DllNotFoundException or EntryPointNotFoundException or InvalidCastException)
-        {
-            return [];
-        }
-    }
+    public GpuReading Read() => new(Adapters(), FileVersion(Path.Join(Environment.SystemDirectory, "nvapi64.dll")), DisplayClass());
 
     /// <summary>The file version of <paramref name="path"/> as four dotted numbers; null when it is missing or carries none.</summary>
-    internal static string? NvapiFileVersion(string path)
+    internal static string? FileVersion(string path)
     {
-        if (!File.Exists(path))
-        {
-            return null;
-        }
-
         try
         {
             var info = FileVersionInfo.GetVersionInfo(path);
@@ -67,32 +43,53 @@ public sealed class WindowsGpuReader(IRegistry registry) : IGpuReader
         }
     }
 
-    // DXGI lists every adapter and then answers "not found". A description is a fixed buffer ended by a null.
-    private static IEnumerable<GraphicsAdapter> Enumerate(IDXGIFactory1 factory)
+    // The adapters DXGI lists, software ones flagged; none when DXGI cannot be started. DXGI lists every adapter and then
+    // answers "not found"; a description is a fixed buffer ended by a null.
+    private static List<GraphicsAdapter> Adapters()
     {
-        for (uint index = 0; factory.EnumAdapters1(index, out IDXGIAdapter1 adapter).Succeeded; index++)
+        List<GraphicsAdapter> adapters = [];
+        try
         {
+            if (PInvoke.CreateDXGIFactory1(out IDXGIFactory1 factory).Failed)
+            {
+                return adapters;
+            }
+
             try
             {
-                DXGI_ADAPTER_DESC1 desc = adapter.GetDesc1();
-                yield return new((int)desc.VendorId, desc.Description.ToString(), desc.Flags.HasFlag(DXGI_ADAPTER_FLAG.DXGI_ADAPTER_FLAG_SOFTWARE));
+                for (uint index = 0; factory.EnumAdapters1(index, out IDXGIAdapter1 adapter).Succeeded; index++)
+                {
+                    DXGI_ADAPTER_DESC1 desc = adapter.GetDesc1();
+                    _ = Marshal.FinalReleaseComObject(adapter);
+                    adapters.Add(new((int)desc.VendorId, desc.Description.ToString(), desc.Flags.HasFlag(DXGI_ADAPTER_FLAG.DXGI_ADAPTER_FLAG_SOFTWARE)));
+                }
             }
             finally
             {
-                _ = Marshal.FinalReleaseComObject(adapter);
+                _ = Marshal.FinalReleaseComObject(factory);
             }
         }
+        catch (Exception e) when (e is COMException or DllNotFoundException or EntryPointNotFoundException or InvalidCastException)
+        {
+            adapters.Clear();
+        }
+
+        return adapters;
     }
 
-    // Each entry is a four-digit subkey; the class also holds a "Properties" key, which users may not open.
-    private List<DisplayClassEntry> DisplayClass() =>
-    [
-        .. registry.SubKeyNames(RegistryRoot.LocalMachine, RegistryView.Registry64, DisplayClassKey)
-            .Where(name => name.Length == 4 && name.All(char.IsAsciiDigit))
-            .Select(name => DisplayClassKey + "\\" + name)
-            .Select(key => registry.ReadString(RegistryRoot.LocalMachine, RegistryView.Registry64, key, "DriverDesc") is { } description
-                ? new DisplayClassEntry(description, registry.ReadString(RegistryRoot.LocalMachine, RegistryView.Registry64, key, "DriverVersion"))
-                : null)
-            .OfType<DisplayClassEntry>(),
-    ];
+    // Each entry is a four-digit subkey (0000, 0001, ...); the class key's other subkeys, such as Properties, are not
+    // entries.
+    private List<DisplayClassEntry> DisplayClass()
+    {
+        string? Value(string entry, string name) => registry.ReadString(ClassRoot, ClassView, $@"{DisplayClassKey}\{entry}", name);
+
+        return
+        [
+            .. from entry in registry.SubKeyNames(ClassRoot, ClassView, DisplayClassKey)
+               where entry.Length == 4 && entry.All(char.IsAsciiDigit)
+               let description = Value(entry, "DriverDesc")
+               where description is not null
+               select new DisplayClassEntry(description, Value(entry, "DriverVersion")),
+        ];
+    }
 }
