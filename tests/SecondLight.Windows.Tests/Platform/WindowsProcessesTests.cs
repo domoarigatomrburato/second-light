@@ -63,4 +63,37 @@ public sealed class WindowsProcessesTests
             child.WaitForExit();
         }
     }
+
+    [TestMethod]
+    public void A_process_started_through_a_link_is_listed_with_its_final_image()
+    {
+        string folder = Directory.CreateTempSubdirectory("second-light-processes-").FullName;
+        string link = Path.Join(folder, "system");
+        try
+        {
+            _ = Directory.CreateSymbolicLink(link, Environment.SystemDirectory);
+            using Process child = Process.Start(new ProcessStartInfo(Path.Join(link, "cmd.exe"), "/c pause") { RedirectStandardInput = true, UseShellExecute = false, CreateNoWindow = true })!;
+            try
+            {
+                RunningProcess listed = new WindowsProcesses().List().Single(process => process.Id == child.Id);
+
+                Assert.AreEqual(Path.Join(Environment.SystemDirectory, "cmd.exe"), listed.ImagePath, StringComparer.OrdinalIgnoreCase);
+            }
+            finally
+            {
+                child.Kill();
+                child.WaitForExit();
+            }
+        }
+        finally
+        {
+            // The link goes first, on its own: nothing below it is ever deleted.
+            if (Directory.Exists(link))
+            {
+                Directory.Delete(link);
+            }
+
+            Directory.Delete(folder);
+        }
+    }
 }

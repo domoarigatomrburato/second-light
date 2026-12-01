@@ -6,22 +6,22 @@ using SecondLight.Core.Platform;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.System.Diagnostics.ToolHelp;
-using Windows.Win32.System.Threading;
 
 namespace SecondLight.Windows.Platform;
 
 /// <summary>
-/// The running processes from one ToolHelp snapshot, each with its image path read by <c>QueryFullProcessImageName</c>
-/// through a handle opened with the limited query right only, which Windows grants for most processes of other users and
-/// for protected ones.
+/// The running processes from one ToolHelp snapshot, each with the image path the kernel recorded when it started, read
+/// by <c>NtQuerySystemInformation(SystemProcessIdInformation)</c>: no handle to the process is opened, so another user's,
+/// an elevated or a protected process reports its image as our own do. The path comes in the kernel's form and is put
+/// back in Win32 form through the machine's volumes (<see cref="VolumeRoots"/>).
 /// </summary>
 public sealed class WindowsProcesses : IProcesses
 {
-    // The longest path Windows allows, in characters.
+    // The longest path Windows allows, in characters; in bytes it still fits a UNICODE_STRING's length.
     private const int MaxPath = 32_767;
 
     /// <inheritdoc/>
-    /// <exception cref="Win32Exception">The process list could not be read.</exception>
+    /// <exception cref="Win32Exception">The process list or the machine's volumes could not be read.</exception>
     public unsafe IReadOnlyList<RunningProcess> List()
     {
         // A list that could not be read throws: read as empty, it would say the game is not running and let an install over
@@ -32,6 +32,7 @@ public sealed class WindowsProcesses : IProcesses
             throw new Win32Exception();
         }
 
+        var volumes = VolumeRoots.Read();
         char[] buffer = ArrayPool<char>.Shared.Rent(MaxPath);
         try
         {
@@ -45,7 +46,7 @@ public sealed class WindowsProcesses : IProcesses
 
             do
             {
-                processes.Add(new((int)entry.th32ProcessID, ImagePath(entry.th32ProcessID, buffer)));
+                processes.Add(new((int)entry.th32ProcessID, ImagePath(entry.th32ProcessID, buffer, volumes)));
             }
             while (PInvoke.Process32NextW(snapshot, ref entry));
 
@@ -57,18 +58,25 @@ public sealed class WindowsProcesses : IProcesses
         }
     }
 
-    /// <summary>The full Win32 path of a process's executable; null when the process cannot be opened, has gone, or has no image file.</summary>
-    private static string? ImagePath(uint id, char[] buffer)
+    /// <summary>
+    /// The image path of a process in Win32 form; null when the process has gone or has no image file (System, Idle,
+    /// Registry, Memory Compression: the last two come back as a bare name, which no volume holds).
+    /// </summary>
+    private static unsafe string? ImagePath(uint id, char[] buffer, VolumeRoots volumes)
     {
-        using SafeFileHandle process = PInvoke.OpenProcess_SafeHandle(PROCESS_ACCESS_RIGHTS.PROCESS_QUERY_LIMITED_INFORMATION, false, id);
-        if (process.IsInvalid)
+        fixed (char* chars = buffer)
         {
-            return null;
+            SystemProcessIdInformation information = new()
+            {
+                ProcessId = (nint)id,
+                ImageName = new() { MaximumLength = MaxPath * sizeof(char), Buffer = chars },
+            };
+            int status = NativeMethods.NtQuerySystemInformation(
+                NativeMethods.ProcessIdInformationClass,
+                &information,
+                (uint)sizeof(SystemProcessIdInformation),
+                null);
+            return status == 0 ? volumes.Win32Path(new string(chars, 0, information.ImageName.Length / sizeof(char))) : null;
         }
-
-        uint length = (uint)buffer.Length;
-        return PInvoke.QueryFullProcessImageName(process, PROCESS_NAME_FORMAT.PROCESS_NAME_WIN32, buffer, ref length)
-            ? new string(buffer, 0, (int)length)
-            : null;
     }
 }
