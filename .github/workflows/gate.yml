@@ -44,7 +44,8 @@ jobs:
           )
           foreach ($download in $downloads) {
             $zip = Join-Path $env:RUNNER_TEMP ([IO.Path]::GetFileName($download.Url))
-            Invoke-WebRequest -Uri $download.Url -OutFile $zip
+            # The release download redirects to a signed URL that sometimes answers "jwt:expired": a retry asks again.
+            Invoke-WebRequest -Uri $download.Url -OutFile $zip -MaximumRetryCount 4 -RetryIntervalSec 5
             $actual = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
             if ($actual -ne $download.Sha) { throw "checksum mismatch for $($download.Url): $actual" }
             Expand-Archive -Path $zip -DestinationPath $tools -Force
