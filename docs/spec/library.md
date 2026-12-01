@@ -28,6 +28,10 @@ A library entry holds:
 | source | `Steam`, `Epic`, `GOG`, `EA`, `Ubisoft`, `Battle.net`, `Rockstar`, `Amazon`, `Heroic`, `Xbox`, `Folder`, `Emulator`, `Manual` |
 | exe | the chosen executable, or none |
 | candidates | every executable found, best first |
+
+Every path an entry holds is full and in the host's form (`\` on Windows),
+whatever separators its source gave; a path relative to the game folder
+uses `/`.
 | bitness | 32 or 64, or unknown |
 | api, reason, detected api | the graphics API in use, why, and what the executable said before any override |
 | error | why the executable could not be read; empty when fine |

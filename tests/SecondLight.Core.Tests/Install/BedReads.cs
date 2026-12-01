@@ -67,6 +67,9 @@ internal static class BedReads
             && File.GetLastWriteTimeUtc(bed.Tree.PathOf(backup)) == Switches.GameTime.UtcDateTime;
     }
 
+    /// <summary>The archive bit of the file at <paramref name="relative"/>: Windows gives it every new file, other hosts never do.</summary>
+    public static FileAttributes ArchiveBit(this TransactionBed bed, string relative) => File.GetAttributes(bed.Tree.PathOf(relative)) & FileAttributes.Archive;
+
     /// <summary>Whether a folder is at <paramref name="relative"/>.</summary>
     public static bool HasFolder(this TransactionBed bed, string relative) => Directory.Exists(bed.Tree.PathOf(relative));
 

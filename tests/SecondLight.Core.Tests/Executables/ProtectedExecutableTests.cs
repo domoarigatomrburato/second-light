@@ -1,4 +1,5 @@
 using SecondLight.Core.Executables;
+using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Executables;
 
@@ -10,11 +11,10 @@ namespace SecondLight.Core.Tests.Executables;
 public sealed class ProtectedExecutableTests(TestContext testContext) : ExecutableTestBase(testContext)
 {
     [TestMethod]
-    [OSCondition(OperatingSystems.Linux | OperatingSystems.OSX)]
     public async Task A_listed_executable_whose_content_is_refused_is_protected()
     {
         string path = Write(new TestPe());
-        RefuseOrSkip(path);
+        Access.Deny(path);
 
         ExecutableReading reading = await Executable.ReadAsync(path, Ct);
 
@@ -22,40 +22,13 @@ public sealed class ProtectedExecutableTests(TestContext testContext) : Executab
     }
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Linux | OperatingSystems.OSX)]
     public async Task A_refused_file_has_no_version_and_cannot_be_read_for_it()
     {
         string path = Write(new TestPe());
-        RefuseOrSkip(path);
+        Access.Deny(path);
 
         PeException failure = await FailsAsync(PeFailure.Unreadable, () => Executable.FileVersionAsync(path, Ct));
 
         Assert.IsInstanceOfType<UnauthorizedAccessException>(failure.InnerException);
-    }
-
-    private static void RefuseOrSkip(string path)
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            File.SetUnixFileMode(path, UnixFileMode.None);
-        }
-
-        if (CanOpen(path))
-        {
-            Assert.Inconclusive("running as root, where file permissions do not bind");
-        }
-    }
-
-    private static bool CanOpen(string path)
-    {
-        try
-        {
-            File.OpenRead(path).Dispose();
-            return true;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return false;
-        }
     }
 }

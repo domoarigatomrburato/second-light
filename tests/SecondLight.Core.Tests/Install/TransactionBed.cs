@@ -102,8 +102,8 @@ internal sealed class TransactionBed : IDisposable
     public TransactionBed Clone()
     {
         TransactionBed clone = new(new GameTree(), new GameTree("second-light")) { InstallFolder = InstallFolder };
-        Copy(Tree.Root, clone.Tree.Root);
-        Copy(_data.Root, clone._data.Root);
+        TestFiles.CopyTree(Tree.Root, clone.Tree.Root);
+        TestFiles.CopyTree(_data.Root, clone._data.Root);
         return clone;
     }
 
@@ -113,22 +113,6 @@ internal sealed class TransactionBed : IDisposable
         if (_ownsData)
         {
             _data.Dispose();
-        }
-    }
-
-    private static void Copy(string from, string to)
-    {
-        foreach (string folder in Directory.EnumerateDirectories(from, "*", SearchOption.AllDirectories))
-        {
-            _ = Directory.CreateDirectory(Path.Join(to, Path.GetRelativePath(from, folder)));
-        }
-
-        foreach (string file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
-        {
-            string copy = Path.Join(to, Path.GetRelativePath(from, file));
-            File.Copy(file, copy);
-            File.SetLastWriteTimeUtc(copy, File.GetLastWriteTimeUtc(file));
-            File.SetAttributes(copy, File.GetAttributes(file));
         }
     }
 }

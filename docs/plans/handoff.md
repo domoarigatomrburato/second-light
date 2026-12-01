@@ -51,15 +51,19 @@ engine as it is and reordered what comes next; Ale agreed. **M5** in
 job lock and the CLI pulled forward from M7 (b), and the record hardened for
 the long run (c), before the DLSS update itself, rewritten as a layer of the
 one install record (d; Decisions, "One install record per game folder").
-**Where M5 stands (2026-12-01):** a is implemented on branch `m5/a`
-(draft PR #2, worktree `~/coding/second-light-m5a`, head `292c021`): the
-gate green on Windows (run 46644760660: 3278 tests, 98.20%), the probes
-show a loaded DLL can be renamed aside (backup by rename and hold until
-commit hold on Windows). Still to do for a: check the last push's run,
-review the diff (`/simplify`, then `/code-review high`), squash into main,
-record in the specs that full paths from the library are in the host's
-form and that the record keeps read-only, hidden, system and archive. A
-full-disk probe is left (no cheap way to fill a runner's drive).
+**Where M5 stands (2026-12-01):** a is done. The gate runs green on
+Windows in CI (`.github/workflows/gate.yml`, about 4 minutes). The probes
+(`LoadedDllTests`, `ReadOnlyTargetTests`, `HeldFileErrorTests`) show that a
+loaded DLL can be renamed aside, so backup by rename and hold until commit
+work on Windows. Deleting a loaded DLL, renaming over it or opening it for
+writing is refused, and the retry takes the refusal for a held file. Host
+setup for tests lives in `TestBeds/Access.cs` and `TestBeds/HostFiles.cs`.
+On the runner the crash replays take 4–7 times as long as on the Mac, so
+three of them have raised timeouts with the measured times beside them.
+Watch: `An_old_feeder_build_pins_its_renodx_dlss5_build` timed out once on
+Windows (0.12 s on the Mac); Ubisoft's `InstallDir` with forward slashes is
+not yet made full (library.md, "To verify"). Not done: a full-disk probe.
+Next is b.
 Plan each sub-task with a brief in `docs/plans/briefs/` (`m4-j3.md` and
 `m4-h1.md` are the models). The review also suggested, for Ale to decide
 once the Windows runner reports: a coverage floor per project, and a named

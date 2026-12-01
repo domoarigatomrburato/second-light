@@ -48,24 +48,16 @@ public sealed class RecordWriterTests(TestContext testContext)
     }
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Linux | OperatingSystems.OSX)]
     public async Task A_save_that_fails_leaves_the_old_record_whole()
     {
         using RecordBed bed = new();
         await bed.SaveAsync(Recorded.Install("", Recorded.Ours("dxgi.dll")), Ct);
         string before = await File.ReadAllTextAsync(bed.RecordPath(), Ct);
         // A folder that takes no new file, as an unwritable game folder: the temporary file cannot be made.
-        if (!OperatingSystem.IsWindows())
+        using (Access.DenyChanges(bed.Tree.Root))
         {
-            File.SetUnixFileMode(bed.Tree.Root, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            _ = await Assert.ThrowsAsync<UnauthorizedAccessException>(() => bed.SaveAsync(Recorded.Install(), Ct));
         }
-
-        if (CanCreateIn(bed.Tree.Root))
-        {
-            Assert.Inconclusive("running as root, where folder permissions do not bind");
-        }
-
-        _ = await Assert.ThrowsAsync<UnauthorizedAccessException>(() => bed.SaveAsync(Recorded.Install(), Ct));
 
         Assert.AreEqual(before, await File.ReadAllTextAsync(bed.RecordPath(), Ct));
         Assert.AreEqual("second-light.json", bed.Files);
@@ -142,22 +134,5 @@ public sealed class RecordWriterTests(TestContext testContext)
         _ = await Assert.ThrowsAsync<OperationCanceledException>(() => InstallRecords.DeleteAsync(bed.Tree.Root, new CancellationToken(canceled: true)));
 
         Assert.AreEqual("second-light.json", bed.Files);
-    }
-
-    private static bool CanCreateIn(string folder)
-    {
-        try
-        {
-            using (File.Create(Path.Join(folder, "probe")))
-            {
-            }
-
-            File.Delete(Path.Join(folder, "probe"));
-            return true;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return false;
-        }
     }
 }

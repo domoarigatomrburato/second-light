@@ -26,6 +26,7 @@ public sealed class RouteInstallReplayTests(TestContext testContext)
     public static void StopServing() => _gather.Dispose();
 
     [TestMethod]
+    [Timeout(20_000, CooperativeCancellation = true)] // A transaction and a recovery per change: the feeder row takes about 2 s on macOS and 8.5 s on the Windows runner, where file changes cost more.
     [DataRow(AgreementShapes.Direct3D12, RouteId.Native)]
     [DataRow(AgreementShapes.Direct3D12, RouteId.Upstream)]
     [DataRow(AgreementShapes.Direct3D12, RouteId.Bridge)]
@@ -47,7 +48,7 @@ public sealed class RouteInstallReplayTests(TestContext testContext)
     }
 
     [TestMethod]
-    [Timeout(10_000, CooperativeCancellation = true)] // A transaction and a recovery per change of the switch: feeder to standalone takes about 4 s.
+    [Timeout(30_000, CooperativeCancellation = true)] // A transaction and a recovery per change of the switch: feeder to standalone takes about 3.5 s on macOS and 14.3 s on the Windows runner.
     [DataRow(RouteId.Native, RouteId.OptiScaler)]
     [DataRow(RouteId.OptiScaler, RouteId.Feeder)]
     [DataRow(RouteId.Feeder, RouteId.Standalone)]
@@ -66,6 +67,7 @@ public sealed class RouteInstallReplayTests(TestContext testContext)
     }
 
     [TestMethod]
+    [Timeout(20_000, CooperativeCancellation = true)] // A bed built, a transaction and a recovery per change: about 2 s on macOS and 8.3 s on the Windows runner.
     public async Task A_crash_at_any_change_of_a_switch_releasing_a_graphics_preference_at_commit_is_recovered_to_one_route()
     {
         // Uplift sets the preference of its helper too, which native releases once it commits. The registry names the bed's

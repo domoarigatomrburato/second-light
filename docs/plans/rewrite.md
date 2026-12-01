@@ -205,7 +205,7 @@ specified.
       NVIDIA's newest; update and restore original. Before that, from the
       architectural review at M4's end, the first run on Windows and the
       engine's first real caller. Sub-tasks, each reviewed on its own diff:
-  - [ ] a. CI on Windows: the gate's `check` on a Windows runner, with probes
+  - [x] a. CI on Windows: the gate's `check` on a Windows runner, with probes
         for the file behaviour the transaction rests on (a loaded DLL
         renamed, deleted, overwritten, and what `FileLocks` reports; a
         replace over a read-only target; the sharing-violation codes); each

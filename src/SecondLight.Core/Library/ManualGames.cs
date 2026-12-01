@@ -11,12 +11,21 @@ public static class ManualGames
     /// <summary>
     /// Reads the game at <paramref name="path"/>: an <c>.exe</c> is the executable and its only
     /// candidate, a folder runs the ranking. The answer says whether it was added, is already in
-    /// <paramref name="library"/> (by folder or by executable), holds no executable, or is not there.
+    /// <paramref name="library"/> (by folder or by executable), holds no executable, or is not there (a path no file system
+    /// takes, with a NUL in it, included).
+    /// A full path is taken in the host's form, so the entry's executable and folder agree whichever separator was given.
     /// Remembering the folder is the caller's.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<AddResult> AddAsync(string path, IReadOnlyList<GameEntry> library, GameReading context, CancellationToken cancellationToken)
     {
+        if (HostForm(path) is not { } given)
+        {
+            return new AddPathNotFound(path);
+        }
+
+        path = given;
+
         GameRead read;
         string folder;
         if (IsExecutable(path))
@@ -61,6 +70,10 @@ public static class ManualGames
     // An executable at a drive's root leaves no folder name: it is named after itself.
     private static StoreGame Found(string folder, string? executable = null) =>
         new(StoreFiles.NonEmpty(StoreFiles.FolderName(folder)) ?? (executable is null ? "" : GameNames.DisplayNameFor(executable)), folder, GameSource.Manual, null);
+
+    // A full path in the host's form; null for one no file system takes, with a NUL in it.
+    private static string? HostForm(string path) =>
+        path.Contains('\0', StringComparison.Ordinal) ? null : Path.IsPathFullyQualified(path) ? Path.GetFullPath(path) : path;
 
     private static bool IsExecutable(string path) =>
         Path.IsPathFullyQualified(path) && path.EndsWith(ExecutableExtension, StringComparison.OrdinalIgnoreCase) && DrivePaths.IsFile(path);

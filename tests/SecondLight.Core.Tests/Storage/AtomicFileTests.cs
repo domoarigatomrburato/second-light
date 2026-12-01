@@ -1,4 +1,5 @@
 using SecondLight.Core.Storage;
+using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Storage;
 
@@ -34,37 +35,25 @@ public sealed class AtomicFileTests(TestContext testContext) : AtomicFileTestBas
     [TestMethod]
     public async Task A_cancelled_write_says_it_was_cancelled_even_when_its_temporary_file_cannot_be_removed()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            Assert.Inconclusive("Windows has no Unix file modes to keep the temporary file in place with");
-            return;
-        }
-
-        if (Environment.IsPrivilegedProcess)
-        {
-            Assert.Inconclusive("a privileged process deletes anything");
-        }
-
         await WriteAsync("old");
         string folder = Path.GetDirectoryName(Target)!;
+        // Whether the folder can be denied is settled here: the write's callback would turn an inconclusive into a failure.
+        Access.DenyChanges(folder).Dispose();
         using CancellationTokenSource cancel = new();
+        IDisposable? denied = null;
         try
         {
             _ = await Assert.ThrowsAsync<OperationCanceledException>(() => AtomicFile.WriteAsync(Target, async (file, token) =>
             {
                 await file.WriteAsync("half"u8.ToArray(), token);
-                if (!OperatingSystem.IsWindows())
-                {
-                    File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserExecute);
-                }
-
+                denied = Access.DenyChanges(folder);
                 await cancel.CancelAsync();
                 token.ThrowIfCancellationRequested();
             }, check: null, TimeProvider.System, cancel.Token));
         }
         finally
         {
-            File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            denied?.Dispose();
         }
 
         Assert.AreEqual("old", await File.ReadAllTextAsync(Target, Ct));

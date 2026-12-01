@@ -42,7 +42,7 @@ public sealed class RollbackTests(TestContext testContext)
     {
         bed.Steps = CrashPoints.After(3);
         _ = await bed.InstallAsync(bed.Plan(RouteId.Native, PlanBeds.Place("Shaders/a.fx", _addon)), cancellationToken);
-        TestFiles.Plant(bed.Tree.PathOf("Shaders/a.fx.ic-1234-0123abcd.tmp"), "half of it"u8.ToArray());
+        TestFiles.Plant(bed.Tree.PathOf("Shaders/a.fx" + TestFiles.TemporarySuffix), "half of it"u8.ToArray());
     }
 
     [TestMethod]
@@ -50,7 +50,7 @@ public sealed class RollbackTests(TestContext testContext)
     {
         using TransactionBed bed = new(GameFolders.Empty);
         await CrashMidWriteAsync(bed, Ct);
-        VanishAsDeleted(bed, bed.Tree.PathOf("Shaders/a.fx.ic-1234-0123abcd.tmp"));
+        VanishAsDeleted(bed, bed.Tree.PathOf("Shaders/a.fx" + TestFiles.TemporarySuffix));
 
         InstallCommitted next = await bed.CommitAsync(bed.Plan(RouteId.Native, new CreateFolder("Other")), Ct);
 
@@ -61,7 +61,7 @@ public sealed class RollbackTests(TestContext testContext)
     private static void VanishAsDeleted(TransactionBed bed, string temporary)
     {
         File.SetAttributes(temporary, FileAttributes.ReadOnly);
-        bed.Steps = new StepHook((_, step) => step.Path == temporary, () => File.Delete(temporary));
+        bed.Steps = new StepHook((_, step) => step.Path == temporary, () => HostFiles.Delete(temporary));
     }
 
     private static void AssertWentOn(TransactionBed bed, InstallCommitted next)

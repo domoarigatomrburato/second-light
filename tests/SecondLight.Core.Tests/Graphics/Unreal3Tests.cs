@@ -96,7 +96,6 @@ public sealed class Unreal3Tests(TestContext testContext) : GraphicsTestBase(tes
     }
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Linux | OperatingSystems.OSX)]
     public async Task An_engine_ini_whose_content_is_refused_is_not_read()
     {
         string exe = LifeIsStrange();

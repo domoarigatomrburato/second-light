@@ -61,18 +61,7 @@ internal sealed class GameFolder(string name = "Zq9 Arena") : IDisposable
     /// <summary>Makes a file or folder unreadable to this process; the test is inconclusive where that cannot be done.</summary>
     public GameFolder Deny(string relative)
     {
-        if (OperatingSystem.IsWindows())
-        {
-            Assert.Inconclusive("Windows has no Unix file modes to take access away with");
-            return this;
-        }
-
-        if (Environment.IsPrivilegedProcess)
-        {
-            Assert.Inconclusive("a privileged process reads anything");
-        }
-
-        File.SetUnixFileMode(PathOf(relative), UnixFileMode.None);
+        Access.Deny(PathOf(relative));
         return this;
     }
 

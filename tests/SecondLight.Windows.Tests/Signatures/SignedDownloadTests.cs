@@ -17,7 +17,7 @@ public sealed class SignedDownloadTests(TestContext testContext)
         NetException failure = await Assert.ThrowsAsync<NetException>(() => bed.Download(new SignerVerification("NVIDIA Corporation"), testContext.CancellationToken));
 
         Assert.AreEqual(new VerificationFailedDetail(VerificationProblem.WrongSigner, DownloadBed.Name), failure.Detail);
-        Assert.Contains("Microsoft Corporation", failure.Message);
+        Assert.Contains(SignedFiles.MicrosoftSigner, failure.Message);
     }
 
     /// <summary>A download cache in a throwaway folder, whose server answers every request with one file.</summary>

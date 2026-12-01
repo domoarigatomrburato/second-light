@@ -260,6 +260,7 @@ public sealed class EmulatorSearchTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
+    [Timeout(20_000, CooperativeCancellation = true)] // 2000 folders made and removed: 0.3 s on macOS, 5 to 6 s on the Windows runner.
     public async Task A_root_full_of_folders_is_searched_up_to_two_thousand_folders()
     {
         DriveRoot drive = _bed.Drive("D");

@@ -306,7 +306,7 @@ network request.
   (`installer.py:307`). The backup is made before the first change to the
   file and is never overwritten by a later install.
 - **Exactly the bytes.** A backup is the original's bytes, attributes
-  (read-only, hidden) and modified time, and its hash must equal the hash
+  (read-only, hidden, system, archive) and modified time, and its hash must equal the hash
   taken from the original before the copy. At every instant of an install,
   the original's bytes exist under its own name or under its backup name.
   Whether the tool copies or renames is its own choice
