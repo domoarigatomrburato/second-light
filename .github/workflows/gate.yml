@@ -44,19 +44,36 @@ jobs:
           )
           foreach ($download in $downloads) {
             $zip = Join-Path $env:RUNNER_TEMP ([IO.Path]::GetFileName($download.Url))
-            # The release download redirects to a signed URL that sometimes answers "jwt:expired": a retry asks again.
-            Invoke-WebRequest -Uri $download.Url -OutFile $zip -MaximumRetryCount 4 -RetryIntervalSec 5
+            # The release download redirects to a signed URL that sometimes answers "jwt:expired": a fresh call asks again.
+            # Not -MaximumRetryCount: its retry resends the request it already sent across the redirect and throws.
+            for ($attempt = 1; ; $attempt++) {
+              try {
+                Invoke-WebRequest -Uri $download.Url -OutFile $zip
+                break
+              } catch {
+                if ($attempt -ge 4) { throw }
+                Write-Warning "attempt $attempt of $($download.Url) failed: $_"
+                Start-Sleep -Seconds 5
+              }
+            }
             $actual = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
             if ($actual -ne $download.Sha) { throw "checksum mismatch for $($download.Url): $actual" }
             Expand-Archive -Path $zip -DestinationPath $tools -Force
           }
           Add-Content -Path $env:GITHUB_PATH -Value $tools
 
-      - name: Keep Defender's real-time scan off the build and the test folders
-        # The tests write thousands of small files under the temp folder; scanning each one made the crash replays
-        # several times slower than on macOS and pushed them past their time limits.
+      - name: Put the temp folder on the runner's local disk
+        # The tests write thousands of small files under the temp folder: on D:, where the workspace is, each file change
+        # and flush costs a fraction of what it does on the system disk (C:). Not D:\a\_temp itself: its CREATOR OWNER
+        # entry and the elevated runner give every new folder an explicit Administrators allow that beats an inherited
+        # deny, so the folder takes C:'s temp shape, which the access tests rely on, as on a user's machine.
         shell: pwsh
-        run: Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, ([IO.Path]::GetTempPath()), (Join-Path $env:USERPROFILE '.nuget')
+        run: |
+          $temp = Join-Path (Split-Path $env:RUNNER_TEMP) '_tmp'
+          New-Item -ItemType Directory -Force $temp | Out-Null
+          icacls $temp /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' "*$([Security.Principal.WindowsIdentity]::GetCurrent().User.Value):(OI)(CI)F"
+          if ($LASTEXITCODE -ne 0) { throw "icacls failed on $temp" }
+          Add-Content -Path $env:GITHUB_ENV -Value "TEMP=$temp", "TMP=$temp"
 
       - name: Gate check
         run: dotnet run gate.cs -- check

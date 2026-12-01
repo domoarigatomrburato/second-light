@@ -1,7 +1,8 @@
 {
   "mstest": {
     "timeout": {
-      "test": 5000
+      "test": 5000,
+      "useCooperativeCancellation": true
     }
   }
 }

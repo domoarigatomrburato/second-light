@@ -19,7 +19,8 @@ namespace SecondLight.Core.Tests.Install.Plans;
 internal sealed class PlanBed : IDisposable
 {
     private readonly GameTree _system = new("System32");
-    private CachedComponents _cache = new();
+    // Written on first use: a bed installing what a gather bed gathered (every crash point of a replay) never reads it.
+    private CachedComponents? _cache;
 
     /// <param name="files">What the game folder holds besides <c>Game.exe</c>.</param>
     public PlanBed(params IEnumerable<TreeFile> files)
@@ -53,12 +54,12 @@ internal sealed class PlanBed : IDisposable
     public RouteChoice? Offer { get; set; }
 
     /// <summary>What the gather put in the cache: every component's files, version <c>1.0</c>.</summary>
-    public GatheredFiles Files => _cache.Files;
+    public GatheredFiles Files => (_cache ??= new()).Files;
 
     /// <summary>The gather unpacked <paramref name="package"/> as the OptiScaler package, in place of the usual one.</summary>
     public PlanBed WithOptiScaler(params (string Path, byte[] Data)[] package)
     {
-        _cache.Dispose();
+        _cache?.Dispose();
         _cache = new(package);
         return this;
     }
@@ -69,7 +70,7 @@ internal sealed class PlanBed : IDisposable
     /// <summary>A gather whose releases did not hold <paramref name="lacking"/>.</summary>
     public PlanBed Lacking(params IEnumerable<(string Id, string File)> lacking)
     {
-        _cache.Dispose();
+        _cache?.Dispose();
         _cache = new(lacking: lacking);
         return this;
     }
@@ -153,7 +154,7 @@ internal sealed class PlanBed : IDisposable
     {
         Refusal.Dispose();
         _system.Dispose();
-        _cache.Dispose();
+        _cache?.Dispose();
     }
 }
 
