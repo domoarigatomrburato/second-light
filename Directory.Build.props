@@ -21,6 +21,13 @@
 
     <!-- Lock files are committed; the gate restores them in locked mode. -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+
+    <!--
+      English only (platform.md): no package's translated resources ship, so a parser's or a library's own words
+      come out in English on every Windows, not in the machine's language beside ours. It filters packages only: a
+      translation of our own resources ships anyway, and lists its language here too so the packages' words match.
+    -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
