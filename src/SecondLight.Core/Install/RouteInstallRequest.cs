@@ -54,8 +54,8 @@ public sealed record RouteInstallRequest
     /// <summary>The game folder, full: the boundary of everything the install touches.</summary>
     internal string GameFolder => Path.GetFullPath(Game.Folder);
 
-    /// <summary>The install folder, full, where the record is: the one an earlier install of ours wrote to, else the executable's.</summary>
-    internal string InstallFolder => Path.GetFullPath(Game.InstallFolder ?? Path.GetDirectoryName(Executable)!);
+    /// <summary>The install folder, full, where the record is (<see cref="GameEntry.RecordFolder"/>).</summary>
+    internal string InstallFolder => Game.RecordFolder;
 
     /// <summary>The game's executable, full. A game the library found none in is refused before anything asks for it.</summary>
     internal string Executable => Path.GetFullPath(Game.Executable ?? throw new InvalidOperationException($"{Game.Name} has no executable to install beside"));

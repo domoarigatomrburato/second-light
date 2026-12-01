@@ -1,0 +1,178 @@
+using SecondLight.Core.Install;
+using SecondLight.Core.Library;
+using SecondLight.Core.Net;
+using SecondLight.Core.Platform;
+using SecondLight.Core.State;
+
+namespace SecondLight.Core.Games;
+
+/// <summary>
+/// One game, one call: the one way the command line and the app read a game and act on it. Reading writes nothing, takes no
+/// lock and asks nothing of the network; installing, uninstalling and recovering each hold the job lock for their whole run;
+/// the preview and the version check write nothing and run beside a job. The engine's parts are built per job over one set of
+/// shared places (the registry and the layer folder) for the checks, the transaction and the uninstall alike; the service
+/// decides no route, plan or refusal of its own. One per process: it owns the network client.
+/// </summary>
+public sealed class GameService : IDisposable
+{
+    private readonly JobParts _parts;
+    private readonly GameReads _reads;
+    private readonly JobLock _lock;
+
+    /// <summary>The service over <paramref name="host"/>'s seams, holding the job lock every process of the tool shares.</summary>
+    public GameService(ServiceHost host)
+        : this(host, new NetOptions(host?.ToolVersion ?? ""), JobLock.Name, NamedMutex.Open)
+    {
+    }
+
+    /// <summary>
+    /// The service with the network's limits, the job lock's name and how it is opened given: the tests' single attempt, a lock
+    /// of their own, and an open that refuses.
+    /// </summary>
+    internal GameService(ServiceHost host, NetOptions net, string lockName, Func<string, Mutex> openLock)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        GameStateStore store = new(host.DataFolder, host.Time);
+        _parts = new(host, net, store);
+        _reads = new(host, _parts.Records, store);
+        _lock = new(lockName, Path.Join(host.DataFolder, JobLock.NoteName), openLock);
+    }
+
+    /// <summary>Told once when a job finds the job lock held, before it waits: what the holder, in this process or another, is doing.</summary>
+    public IProgress<JobWaiting>? Waiting { get; init; }
+
+    /// <summary>
+    /// The game in <paramref name="folder"/>, read as a folder the person added by hand: its executable ranked, then the view.
+    /// A folder holding no executable gives a view whose entry says so.
+    /// </summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public Task<GameView> ReadFolderAsync(string folder, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+        return Task.Run(() => _reads.FolderAsync(folder, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>
+    /// The view of <paramref name="game"/>, an entry the library holds, its executable as the library found it: the folder's
+    /// record read now, what the game ships read with it, the facts and the offer.
+    /// </summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public Task<GameView> ReadAsync(GameEntry game, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        return Task.Run(() => _reads.EntryAsync(game, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>"What will happen?" for <paramref name="install"/>: phase 1 over the folder as it is now. Writes nothing, asks nothing, takes no lock.</summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public Task<RoutePreview> PreviewAsync(GameInstall install, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(install);
+        return install.Game.Unready is { } refused
+            ? Task.FromResult(new RoutePreview(refused, InstallPreview.Of(refused)))
+            : Task.Run(() => _parts.PreviewAsync(install, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>
+    /// Installs <paramref name="install"/> as one job, under the job lock: phase 1, the gather, the check after it and the
+    /// transaction, each only when the one before says yes. A game with no executable is refused with the library's verdict.
+    /// </summary>
+    /// <param name="install">The game, the route and the settings.</param>
+    /// <param name="downloads">Where the gather reports its downloads.</param>
+    /// <param name="progress">Where the transaction reports its steps.</param>
+    /// <param name="cancellationToken">Stops the wait for the lock, or the install: during the transaction, rolled back.</param>
+    /// <exception cref="OperationCanceledException">The token was cancelled; during the transaction, after its rollback.</exception>
+    /// <exception cref="JobLockRefusedException">Another copy of the tool running as administrator holds the job lock: no job ran.</exception>
+    public Task<RouteInstallOutcome> InstallAsync(GameInstall install, IProgress<DownloadProgress>? downloads, IProgress<InstallProgress>? progress, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(install);
+        if (install.Game.Unready is { } refused)
+        {
+            return Task.FromResult<RouteInstallOutcome>(new RouteRefused(refused, AfterGather: false));
+        }
+
+        return Task.Run(
+            async () =>
+            {
+                using IDisposable held = await TakeAsync(Jobs.Install, install.Game.Entry, cancellationToken);
+                return await _parts.InstallAsync(install, downloads, progress, cancellationToken);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Uninstalls <paramref name="game"/> under the job lock, from the record in its install folder alone (by known names when
+    /// the record is missing or damaged): its executable need not be there any more.
+    /// </summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled: the record lists what is left.</exception>
+    /// <exception cref="JobLockRefusedException">Another copy of the tool running as administrator holds the job lock: no job ran.</exception>
+    public Task<UninstallOutcome> UninstallAsync(GameEntry game, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        return Task.Run(
+            async () =>
+            {
+                using IDisposable held = await TakeAsync(Jobs.Uninstall, game, cancellationToken);
+                return await _parts.UninstallAsync(game, cancellationToken);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// "Check versions" over <paramref name="games"/>: each game's recorded components against what installing again would take
+    /// now, and its files against the folder. Asks the network, writes nothing, takes no lock. A game with no executable is left
+    /// out: there is nothing to install again.
+    /// </summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public Task<IReadOnlyList<GameVersions>> CheckVersionsAsync(IReadOnlyList<GameView> games, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(games);
+        return Task.Run(() => _parts.CheckVersionsAsync(games, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>
+    /// Finishes, under the job lock, a transaction an earlier run left open in <paramref name="game"/>'s install folder, and
+    /// nothing else. Null when there was none or it was finished; a refusal or the failure otherwise, as the transaction gives it.
+    /// </summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled before the record was read.</exception>
+    /// <exception cref="JobLockRefusedException">Another copy of the tool running as administrator holds the job lock: no job ran.</exception>
+    public Task<InstallOutcome?> RecoverAsync(GameEntry game, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        return Task.Run(
+            async () =>
+            {
+                using IDisposable held = await TakeAsync(Jobs.Recovery, game, cancellationToken);
+                return await _parts.RecoverAsync(game, cancellationToken);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Deletes, under the job lock, the layer folder's files no registration needs any more, which an uninstall left because a
+    /// running program held them: what the app does at start.
+    /// </summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled while waiting for the lock.</exception>
+    /// <exception cref="JobLockRefusedException">Another copy of the tool running as administrator holds the job lock: no job ran.</exception>
+    public Task CleanUpLayerFilesAsync(CancellationToken cancellationToken) => Task.Run(
+        async () =>
+        {
+            using IDisposable held = await _lock.TakeAsync(Jobs.LayerCleanUp, Waiting, cancellationToken);
+            await _parts.CleanUpLayerFilesAsync();
+        },
+        cancellationToken);
+
+    public void Dispose() => _parts.Dispose();
+
+    private Task<IDisposable> TakeAsync(string job, GameEntry game, CancellationToken cancellationToken) =>
+        _lock.TakeAsync($"{job} on {game.Name}", Waiting, cancellationToken);
+
+    /// <summary>The jobs as the lock's note names them.</summary>
+    private static class Jobs
+    {
+        public const string Install = "install";
+        public const string Uninstall = "uninstall";
+        public const string Recovery = "recovery";
+        public const string LayerCleanUp = "layer file clean-up";
+    }
+}

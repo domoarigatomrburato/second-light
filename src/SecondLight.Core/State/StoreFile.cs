@@ -181,14 +181,12 @@ internal sealed class StoreFile(
         {
             return NamedMutex.Hold(mutexName, openMutex, cancellationToken);
         }
-        catch (Exception e) when (IsRefused(e))
+        catch (Exception e) when (NamedMutex.IsRefusal(e))
         {
             Notice(StoreNoticeKind.NotSaved);
             return null;
         }
     }
-
-    private static bool IsRefused(Exception e) => e is UnauthorizedAccessException or WaitHandleCannotBeOpenedException or IOException;
 
     private static HashSet<string> OwnKeys(string versionKey, Action<JsonObject> stamp)
     {
@@ -339,7 +337,7 @@ internal sealed class StoreFile(
         {
             return NamedMutex.TryHold(mutexName, openMutex);
         }
-        catch (Exception e) when (IsRefused(e))
+        catch (Exception e) when (NamedMutex.IsRefusal(e))
         {
             return null;
         }

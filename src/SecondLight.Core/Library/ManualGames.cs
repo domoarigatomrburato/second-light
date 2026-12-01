@@ -56,10 +56,22 @@ public static class ManualGames
     }
 
     /// <summary>A remembered folder read as a <c>Manual</c> game, or null when it holds no executable.</summary>
-    internal static async Task<GameRead?> ReadFolderAsync(string folder, GameReading context, CancellationToken cancellationToken)
+    internal static async Task<GameRead?> ReadFolderAsync(string folder, GameReading context, CancellationToken cancellationToken) =>
+        await ReadAsync(folder, context, cancellationToken) is { Entry.Executable: not null } read ? read : null;
+
+    /// <summary>
+    /// A folder read as a <c>Manual</c> game, named; one holding no executable comes back as read, its
+    /// <see cref="GameEntry.Unsupported"/> saying so, with the record found at its root.
+    /// </summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    internal static async Task<GameEntry> ReadEntryAsync(string folder, GameReading context, CancellationToken cancellationToken) =>
+        (await ReadAsync(folder, context, cancellationToken)).Entry;
+
+    // A folder read as a Manual game, named when it holds an executable.
+    private static async Task<GameRead> ReadAsync(string folder, GameReading context, CancellationToken cancellationToken)
     {
         GameRead read = await GameReader.ReadAsync(Found(folder), context, cancellationToken);
-        return Named(read) is { } entry ? read with { Entry = entry } : null;
+        return Named(read) is { } entry ? read with { Entry = entry } : read;
     }
 
     // An emulator is named after itself; any other game after the nearest folder above the executable

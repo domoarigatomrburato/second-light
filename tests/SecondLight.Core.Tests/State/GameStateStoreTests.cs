@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using SecondLight.Core.Platform;
 using SecondLight.Core.State;
+using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.State;
 
@@ -131,13 +132,7 @@ public sealed class GameStateStoreTests(TestContext testContext)
     public void A_mutex_its_owner_left_without_releasing_is_taken_over()
     {
         using StateBed bed = new();
-        Thread crashed = new(() =>
-        {
-            using Mutex mutex = new(false, MutexName(bed.Game));
-            _ = mutex.WaitOne();
-        });
-        crashed.Start();
-        crashed.Join();
+        DeadOwners.Abandon(MutexName(bed.Game));
 
         bed.Set("attempts", 1, Cancellation);
 

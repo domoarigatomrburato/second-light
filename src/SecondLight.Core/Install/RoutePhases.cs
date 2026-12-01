@@ -110,9 +110,9 @@ internal sealed class RoutePhases(InstallRecords records, InstallRefusals refusa
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<SurveyedCheck> CheckAsync(RouteInstallRequest request, CancellationToken cancellationToken)
     {
-        if (request.Game.Unsupported is { } unsupported)
+        if (RouteRefusals.UnsupportedGame(request.Game) is { } refused)
         {
-            return new(new([RouteRefusals.Unsupported(unsupported)], []), null);
+            return new(refused, null);
         }
 
         FolderRead read;

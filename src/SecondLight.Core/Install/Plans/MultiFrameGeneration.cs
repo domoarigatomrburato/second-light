@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.Sources;
 using SecondLight.Core.Graphics;
@@ -42,7 +43,7 @@ internal static class MultiFrameGeneration
     /// (<paramref name="foreign"/>) or our own loader from the previous install (<paramref name="ours"/>), and whether REFramework
     /// takes <c>dinput8.dll</c> (<paramref name="reframework"/>). Only an imported name is ever loaded. A loader of somebody
     /// else's under one, reading <c>plugins</c>, is reused, unless ours is there; else ours goes under the first imported name
-    /// nothing else holds. M7 derives <c>RouteFacts.LoaderNameFree</c> from <see cref="LoaderChoice.CanGoIn"/>.
+    /// nothing else holds.
     /// </summary>
     public static LoaderChoice LoaderName(LoaderFacts facts, IReadOnlySet<string> foreign, IReadOnlySet<string> ours, bool reframework)
     {
@@ -51,6 +52,12 @@ internal static class MultiFrameGeneration
         string? reused = facts.Plugins && !imported.Any(ours.Contains) ? imported.FirstOrDefault(foreign.Contains) : null;
         return new(imported, reused, reused is null ? imported.FirstOrDefault(name => !foreign.Contains(name)) : null);
     }
+
+    /// <summary>
+    /// Whether the unlock can go in over <paramref name="folder"/>, whatever the route: a loader of somebody else's to reuse, or a
+    /// free imported name for ours. What <c>RouteFacts.LoaderNameFree</c> says.
+    /// </summary>
+    public static bool CanGoIn(LoaderFolder folder, bool reframework) => Choice(folder, reframework).CanGoIn;
 
     /// <summary>
     /// Adds the unlock's group to <paramref name="draft"/> when the box is on, with its notes; a warning instead when it cannot
@@ -65,7 +72,7 @@ internal static class MultiFrameGeneration
 
         FolderSurvey survey = draft.Survey;
         bool reframework = draft.Needs(ComponentIds.Reframework);
-        LoaderChoice choice = LoaderName(survey.Loader, Held(survey, ours: false), Held(survey, ours: true), reframework);
+        LoaderChoice choice = Choice(LoaderFolder.Of(survey), reframework);
         if ((draft.Files.Failure(ComponentIds.Mfg) ?? (choice.Free is null ? null : draft.Files.Failure(ComponentIds.AsiLoader))) is { } failed)
         {
             Unfetched(draft, failed, reframework);
@@ -85,9 +92,8 @@ internal static class MultiFrameGeneration
         }
     }
 
-    // The loader names beside the executable holding our own file from the previous install, or one of somebody else's.
-    private static HashSet<string> Held(FolderSurvey survey, bool ours) =>
-        [.. LoaderNames.Where(name => survey.At(survey.Beside(name)) is { } file && file.Ours == ours)];
+    // The loader choice over what folder holds: the one expression the plan and the route facts share.
+    private static LoaderChoice Choice(LoaderFolder folder, bool reframework) => LoaderName(folder.Loader, folder.Foreign, folder.Ours, reframework);
 
     private static void Placed(PlanDraft draft, IEnumerable<PlanStep> steps)
     {
@@ -213,4 +219,53 @@ internal sealed record LoaderFacts(IReadOnlySet<string> Imports, bool Plugins)
 
         return false;
     }
+}
+
+/// <summary>What the loader choice reads of a folder: the executable's loader facts, and the loader names beside it held by a file.</summary>
+/// <param name="Loader">The names the executable imports, and a loader's plugins.</param>
+/// <param name="Foreign">The loader names beside the executable holding a file of somebody else's.</param>
+/// <param name="Ours">The loader names beside the executable holding our own file from the previous install.</param>
+internal sealed record LoaderFolder(LoaderFacts Loader, IReadOnlySet<string> Foreign, IReadOnlySet<string> Ours)
+{
+    /// <summary>What <paramref name="survey"/> read of the loader.</summary>
+    public static LoaderFolder Of(FolderSurvey survey)
+    {
+        ArgumentNullException.ThrowIfNull(survey);
+        return new(survey.Loader, Held(survey, ours: false), Held(survey, ours: true));
+    }
+
+    /// <summary>
+    /// The same read without the rest of the survey: the loader facts and each loader name beside the executable, ours or not,
+    /// through the reads the survey makes of them.
+    /// </summary>
+    /// <param name="gameFolder">The game folder, full.</param>
+    /// <param name="installFolder">The install folder, full, at or below <paramref name="gameFolder"/>.</param>
+    /// <param name="executable">The game's executable, full.</param>
+    /// <param name="recorded">The record found in <paramref name="installFolder"/>; null when there is none.</param>
+    /// <param name="cancellationToken">Stops the reads.</param>
+    /// <exception cref="IOException">A file could not be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">A file could not be opened.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public static async Task<LoaderFolder> ReadAsync(string gameFolder, string installFolder, string executable, RecordedInstall? recorded, CancellationToken cancellationToken)
+    {
+        InstallPaths paths = new(gameFolder);
+        var prior = PriorInstall.Of(recorded, paths, NullLogger.Instance);
+        string install = paths.Relative(Path.GetFullPath(installFolder));
+        HashSet<string> foreign = [with(StringComparer.OrdinalIgnoreCase)];
+        HashSet<string> ours = [with(StringComparer.OrdinalIgnoreCase)];
+        foreach (string name in MultiFrameGeneration.LoaderNames)
+        {
+            string full = paths.Full(FolderSurvey.Join(install, name));
+            if (File.Exists(full))
+            {
+                _ = ((await SurveyedFile.ReadAsync(prior, full, SurveyReads.None, cancellationToken)).Ours ? ours : foreign).Add(name);
+            }
+        }
+
+        return new(await LoaderFacts.ReadAsync(executable, prior, cancellationToken), foreign, ours);
+    }
+
+    // The loader names beside the executable holding our own file from the previous install, or one of somebody else's.
+    private static HashSet<string> Held(FolderSurvey survey, bool ours) =>
+        [.. MultiFrameGeneration.LoaderNames.Where(name => survey.At(survey.Beside(name)) is { } file && file.Ours == ours)];
 }

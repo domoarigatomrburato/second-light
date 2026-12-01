@@ -1,0 +1,36 @@
+using Microsoft.Extensions.Logging;
+using SecondLight.Core.Install;
+using SecondLight.Core.Library;
+using SecondLight.Core.State;
+
+namespace SecondLight.Core.Games;
+
+/// <summary>
+/// The jobs that work from a folder's record alone, with no component to fetch (the uninstall, the recovery), and the install's
+/// pieces that share their places: the checks and the transaction.
+/// </summary>
+/// <param name="host">The process's seams.</param>
+/// <param name="records">Reads and saves the records.</param>
+/// <param name="store">The per-game state: the failure notes.</param>
+/// <param name="places">The registry and the layer folder, the same as the install's checks.</param>
+internal sealed class FolderJobs(ServiceHost host, InstallRecords records, GameStateStore store, SharedPlaces places)
+{
+    /// <summary>The uninstall of <paramref name="game"/>, from the record in its install folder.</summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled: the record lists what is left.</exception>
+    public Task<UninstallOutcome> UninstallAsync(GameEntry game, CancellationToken cancellationToken) =>
+        new Uninstaller(records, store, host.Space, host.Processes, host.Time, host.Loggers.CreateLogger<Uninstaller>()) { Shared = places }
+            .RunAsync(Path.GetFullPath(game.Folder), game.RecordFolder, host.ToolVersion, cancellationToken);
+
+    /// <summary>The recovery of a transaction an earlier run left open in <paramref name="game"/>'s install folder.</summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled before the record was read.</exception>
+    public Task<InstallOutcome?> RecoverAsync(GameEntry game, CancellationToken cancellationToken) =>
+        Transaction().RecoverAsync(Path.GetFullPath(game.Folder), game.RecordFolder, host.ToolVersion, cancellationToken);
+
+    /// <summary>The install's checks against the machine, over the same shared places.</summary>
+    public InstallRefusals Refusals() =>
+        new(host.Access, host.Processes, host.Space, host.Loggers.CreateLogger<InstallRefusals>()) { Shared = places };
+
+    /// <summary>A transaction over the service's records, state and shared places.</summary>
+    public InstallTransaction Transaction() =>
+        new(records, store, host.Space, host.Processes, host.Time, host.Loggers.CreateLogger<InstallTransaction>()) { Shared = places };
+}

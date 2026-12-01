@@ -51,6 +51,13 @@ public sealed record GameEntry
     /// <summary>The folder an earlier install of ours wrote to, only when it is not the executable's folder.</summary>
     public string? InstallFolder { get; init; }
 
+    /// <summary>
+    /// The folder holding the record and the files an install places, full: the one an earlier install wrote to, else the
+    /// executable's, else, for an entry with no executable, the game folder.
+    /// </summary>
+    internal string RecordFolder =>
+        Path.GetFullPath(InstallFolder ?? (Executable is { } executable ? Path.GetDirectoryName(Path.GetFullPath(executable))! : Folder));
+
     /// <summary>What install's record says, or null when there is none.</summary>
     public InstallState? Install { get; init; }
 

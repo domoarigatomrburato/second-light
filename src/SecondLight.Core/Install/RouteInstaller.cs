@@ -1,11 +1,4 @@
-using Microsoft.Extensions.Logging;
-using SecondLight.Core.Components;
-using SecondLight.Core.Components.Fetch;
-using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Net;
-using SecondLight.Core.Platform;
-using SecondLight.Core.State;
-using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.Install;
 
@@ -17,42 +10,7 @@ public sealed class RouteInstaller
 {
     private readonly RoutePhases _phases;
 
-    /// <param name="records">Reads and saves the folder's record.</param>
-    /// <param name="store">The per-game state: the failure note.</param>
-    /// <param name="access">Answers whether the folder can be written.</param>
-    /// <param name="processes">The running programs: the install is refused while the game runs.</param>
-    /// <param name="space">The drives' free space.</param>
-    /// <param name="time">The clock of the note and of the retries.</param>
-    /// <param name="loggers">Where each phase logs.</param>
-    /// <param name="run">The job's view of the sources.</param>
-    /// <param name="files">Fetches the components into the download cache, checked.</param>
-    /// <param name="cache">The download cache, whose kept downloads the preview lists a pattern's files from.</param>
-    /// <param name="systemFolder">Windows' <c>System32</c> folder, whose <c>d3dcompiler_47.dll</c> the game's is compared with.</param>
-    /// <remarks>No registry or layer folder is wired yet (M7 does), so a plan with layer or preference steps is refused.</remarks>
-    public RouteInstaller(
-        InstallRecords records,
-        GameStateStore store,
-        IFolderAccess access,
-        IProcesses processes,
-        IFreeSpace space,
-        TimeProvider time,
-        ILoggerFactory loggers,
-        ComponentRun run,
-        ComponentFiles files,
-        DownloadCache cache,
-        string systemFolder)
-    {
-        ArgumentNullException.ThrowIfNull(loggers);
-        _phases = new(
-            records,
-            new InstallRefusals(access, processes, space, loggers.CreateLogger<InstallRefusals>()),
-            new InstallTransaction(records, store, space, processes, time, loggers.CreateLogger<InstallTransaction>()),
-            new PlanGather(run, files, loggers.CreateLogger<PlanGather>()),
-            cache,
-            systemFolder);
-    }
-
-    /// <summary>The install over phases built by the caller: the tests' crash, full-drive and lock points and shared places among them.</summary>
+    /// <summary>The install over phases built by the caller: the game service's job parts, or a test's with its crash, full-drive and lock points.</summary>
     internal RouteInstaller(RoutePhases phases) => _phases = phases;
 
     /// <summary>

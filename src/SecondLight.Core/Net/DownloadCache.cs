@@ -24,10 +24,6 @@ public sealed class DownloadCache
         _parts = new(client, _verifier, time);
     }
 
-    /// <summary><c>%LOCALAPPDATA%\second-light\cache</c>, shared with <see cref="NetClient"/>'s API answers.</summary>
-    public static string DefaultRoot =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "second-light", "cache");
-
     /// <summary>The cached file for <paramref name="url"/>, fetched into the cache first when it is missing or bad.</summary>
     /// <exception cref="UnsafePathException"><paramref name="fileName"/> is not a safe file name; nothing was asked.</exception>
     /// <exception cref="NetException">The download failed, its content is wrong, or its verification failed.</exception>

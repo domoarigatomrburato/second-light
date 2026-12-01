@@ -1,5 +1,6 @@
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Graphics;
+using SecondLight.Core.Library;
 using SecondLight.Core.Resources;
 using SecondLight.Core.Routes;
 
@@ -46,6 +47,9 @@ internal static class RouteRefusals
         request.Game.Unsupported is { } unsupported ? Unsupported(unsupported)
         : request.Facts.Api is GraphicsApi.Unknown or GraphicsApi.Dxgi ? new(BlockerKind.Api, Texts.Text("RefusalApi"))
         : null;
+
+    /// <summary>Phase 1's answer for <paramref name="game"/> when the library judged it unsupported, with nothing read; null when it did not.</summary>
+    public static InstallCheck? UnsupportedGame(GameEntry game) => game.Unsupported is { } unsupported ? new([Unsupported(unsupported)], []) : null;
 
     /// <summary>The refusal of a game the library judged <paramref name="unsupported"/>, saying why.</summary>
     public static InstallBlocker Unsupported(string unsupported) => new(BlockerKind.Game, Texts.Format("RefusalGame", unsupported));

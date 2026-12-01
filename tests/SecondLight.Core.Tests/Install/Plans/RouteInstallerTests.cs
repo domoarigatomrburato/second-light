@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using SecondLight.Core.Components;
 using SecondLight.Core.Install;
+using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.Components;
 using SecondLight.Core.Tests.Executables;
@@ -56,6 +57,16 @@ internal static class AppInstallers
         await Over(bed.Refusal, gather.Components, gather.Components.Runs.Next(cancellationToken), bed.SystemFolder)
             .InstallAsync(await bed.RequestAsync(route, cancellationToken), null, null, cancellationToken);
 
-    private static RouteInstaller Over(RefusalBed bed, ComponentsBed components, ComponentRun run, string systemFolder) =>
-        new(bed.Bed.Records(), bed.Bed.Store, bed.Access, bed.Processes, bed.Space, bed.Bed.Time, NullLoggerFactory.Instance, run, components.Files, components.Cache, systemFolder);
+    private static RouteInstaller Over(RefusalBed bed, ComponentsBed components, ComponentRun run, string systemFolder)
+    {
+        InstallRecords records = bed.Bed.Records();
+        return new(new RoutePhases(records, Refusals(bed), Transaction(bed, records), new PlanGather(run, components.Files, NullLogger<PlanGather>.Instance), components.Cache, systemFolder));
+    }
+
+    // The checks against the bed's fakes of Windows, with no shared places.
+    private static InstallRefusals Refusals(RefusalBed bed) => new(bed.Access, bed.Processes, bed.Space, NullLogger<InstallRefusals>.Instance);
+
+    // The transaction over the bed's state, with no write points or shared places.
+    private static InstallTransaction Transaction(RefusalBed bed, InstallRecords records) =>
+        new(records, bed.Bed.Store, bed.Space, bed.Processes, bed.Bed.Time, NullLogger<InstallTransaction>.Instance);
 }

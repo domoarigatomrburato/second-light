@@ -20,6 +20,9 @@ internal sealed class NamedMutex : IDisposable
     /// <exception cref="IOException">The system could not open it.</exception>
     public static Mutex Open(string name) => new(false, name);
 
+    /// <summary>Whether <paramref name="e"/> is <see cref="Open"/> refusing the mutex: one an elevated process made, or a name taken by another kind of handle.</summary>
+    public static bool IsRefusal(Exception e) => e is UnauthorizedAccessException or WaitHandleCannotBeOpenedException or IOException;
+
     /// <summary>
     /// Opens the mutex through <paramref name="open"/>, then waits, cancellably and without other
     /// limit, until no one else holds it, and holds it.
