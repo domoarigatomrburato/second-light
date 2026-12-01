@@ -30,8 +30,10 @@ From the repository root, with `typos` and `gitleaks` on the PATH:
   (`typos`, `dotnet format`, lock files), then scans uncommitted and staged
   changes for secrets, builds with warnings as errors and runs the tests with
   the coverage floor. Never re-run it on an unchanged tree that passed.
-- `dotnet run gate.cs -- check`, in CI: the same checks without fixing, with a
-  locked restore and a secret scan of the whole history.
+- `dotnet run gate.cs -- check`, in CI (`.github/workflows/gate.yml`, on
+  Windows for every push to `main` and every pull request): the same checks
+  without fixing, with a locked restore and a secret scan of the whole
+  history.
 - `dotnet run gate.cs -- build`: a Release build.
 
 The gate turns telemetry off for its own runs; for builds outside it, set
