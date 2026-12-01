@@ -1,8 +1,8 @@
-# Handoff: Second Light during M4
+# Handoff: Second Light after M4
 
-Written 2026-11-27 at the end of the session that planned M4 and did its
-sub-task a, updated after sub-tasks e, f, i and h. Start the next session
-from this file.
+Written 2026-11-27 when M4 was planned, updated after each group of
+sub-tasks and last at M4's end (2026-12-01). Start the next session from
+this file.
 
 ## State
 
@@ -11,9 +11,9 @@ from this file.
   tag `python-reference` (b84e39c).
 - The Python reference is tag `python-reference`; check it out read-only
   beside the repository as `second-light-reference` when a spec needs it.
-- M0–M3 ticked in `docs/plans/rewrite.md`; M4 planned there as sub-tasks
-  a–j, with **all but j done**. Gate green: 3093 tests, 98.18% line
-  coverage, floor 98 in `coverage-floor.txt`.
+- M0–M4 ticked in `docs/plans/rewrite.md`. Gate green: 3257 tests,
+  98.26% line coverage, floor 98 in `coverage-floor.txt`; the Core
+  suite runs in about a minute.
 - **The tool is now Second Light** (renamed from Invidia Claritatis on
   2026-11-29; Decisions in `rewrite.md`); every name the tool gives is
   `second-light`, in the specs and in the code, and the projects and
@@ -43,29 +43,106 @@ the floor). Parallel sub-tasks run in hand-made worktrees beside the clone
 (`git worktree add -b m4/<x> ../second-light-<x> main`). Windows checks stay on
 Ale's machines.
 
-## Next: M4 sub-task j
+## Next: M5
 
-**h is done** (commits "M4h1" to "M4h4"): every route plans, gathers and
-installs on the bed, and no route is "not written yet" any more. Next is j,
-from a brief still to write (`docs/plans/briefs/m4-j.md`, `m4-h1.md` the
-model): the staleness check, the end-to-end tests (preview equals install,
-byte-for-byte survival, crash-point replay), then one cross-cutting
-`/simplify` over the whole of M4 with the items listed under "For j" below.
+M4 is done. Next is **M5, DLSS files kept current** (`rewrite.md`): every
+game's DLSS runtimes against NVIDIA's newest, update and restore original.
+Plan it in `rewrite.md` as sub-tasks with briefs in `docs/plans/briefs/`
+(`m4-j3.md` and `m4-h1.md` are the models), shared infrastructure first.
+It builds on the record, the transaction and `RouteInstaller` below; the
+dlss page it feeds is M7's (`app.md`, "11. The dlss page").
 
-Plan and order in `rewrite.md` (a → b1∥b2 → c → d → e∥f∥i → k → g → h → j).
+Where j put things (`src/SecondLight.Core/Install/` unless named):
+
+- **The staleness check** (j1): `VersionCheck.CheckAsync` over
+  `VersionCheckRequest`s (install folder and `RouteFacts`), one
+  `GameVersions` per game (outcome, items, files lines, the "update (n)"
+  count, the summary). `ComponentResolution` is the one per-id table: the
+  gather resolves each id, then fetches it; the check runs only the
+  resolving half. `SourceAnswers` keeps the answers per check. The files
+  line reads `InstallVerification`'s per-entry state (component entries
+  only). M7 builds the requests as for an install and shows the answer.
+- **The install as one call** (j2): `RouteInstaller` (public facade) over
+  `RoutePhases`, which owns the order: survey and Agility read, phase 1,
+  the gather, the plan over the gathered files expanded, the post-gather
+  check (the record read again), the transaction. `PreviewAsync` gives
+  `RoutePreview` and makes no request; `InstallAsync` gives
+  `RouteRefused(Check, AfterGather)`, `RouteGatherFailed` or
+  `RouteTransactionRan`. `RouteInstallRequest` derives the folders and the
+  executable from `GameEntry`, the read settings and the components on
+  access; a game the library judged unsupported gets that verdict first.
+- **For M7:** build one `RouteInstaller` per job (records, state store,
+  folder access, processes, free space, clock, loggers, the run, component
+  files, download cache, `System32`); fill `RouteInstallRequest` with the
+  `GameEntry`, the route offer and choice, `RouteFacts` read with the
+  record, the settings, the tool version, `OwnFrameGenerationStore`, and
+  `OtherInstallFolders` (read by the feeder only). `SharedPlaces` is still
+  null: M7 wires the registry and the layer folder into `RoutePhases`'
+  refusals, transaction and the `Uninstaller` (through `TransactionDisks`)
+  alike.
+- **Disk flush:** `Storage/DiskSeam` is the install disk's (transaction and
+  record writes); the beds pass the no-op `SimulatedCrashDisk.Seam`.
+  `BoundedCopy` and `PartStream` flush for real. No ban on `FlushToDisk`
+  (decided: it would need a suppression).
+- **The layer manifest** is rewritten where `RegisterLayer` is built
+  (`ReShadeBase`, Vulkan games, the game's bitness); a malformed one stops
+  the gather before any write.
+- **End-to-end tests:** `RouteInstallEndToEndTests` (one row per distinct
+  plan signature of every route over `AgreementShapes`, rows derived at
+  class init: preview equals install, byte-for-byte survival, a switch
+  chain) and `RouteInstallReplayTests` (every write point of fresh
+  installs, route switches, a graphics preference release and a Vulkan
+  layer; beds with shared registrations are built per crash point).
+- **Rollback of a fresh install** (j3a) goes through
+  `RecordRemoval.RollBackAsync` and marks the record `RollingBack`
+  (install.md's record table): whoever finishes it leaves the runtime logs,
+  and a rollback that keeps an entry outside the game folder reports itself
+  incomplete. `OutsideUndo` is the one undo of a record's outside changes;
+  `HeldFiles.FinishCommitAsync` the one commit tail; `RunningGames.Of` the
+  one running-game check.
+- **Plans and gather** (j3b): `ComponentFailures.IsSourceFailure` (a disk
+  failure stops the gather, a source failure drops the component);
+  `Storage/TextEncodings` is the one encoding detector, byte-exact on
+  write-back; `KeysOrOwnFile` takes the entry class from its caller; the
+  runtime folder is computed once in `PlanDraft` (`RoutePlans.cs`);
+  `RouteComponents.PlacesKrishRenodx` and `LoadsAnyRenodx`;
+  `RouteFacts.OwnBesideExecutable` (a set) with `KeepsGameOwn`.
+- **Names and infrastructure** (j3c): `ContentMarks` is the one proxy
+  classifier, one scan with OptiScaler and Special K winning over ReShade:
+  `ProxyAsync` for the survey, `IsAnyOfAsync` for the no-record uninstall;
+  `Routes/RouteAddOns` is the one table
+  of each route's add-ons, from which `KnownFiles.OurAddons` and
+  `KnownNames.Ours` derive; `KnownNames.ByContent` and the DXVK log names
+  derive from the proxy lists; `Install/InstallNames` holds the record
+  name, the suffixes and the helper folder; `Storage/HeldFileRetry` is the
+  one retry for a file another program holds (install, downloads, unpacking,
+  the store); `ArchiveExtractor` takes a `TimeProvider`.
+- **Decided in j:** a malformed release answer for an optional extra
+  (`ReleaseGather.OptionalAsync`) is a warning and the install goes on;
+  OptiScaler's frame-generation keys are taken back only when the previous
+  install placed the FSR 3.1 libraries. Left on purpose: a per-route survey
+  or a lazy `Ours` (the hash runs only for a listed path of matching size,
+  and laziness would put IO into the pure `RoutePlans.For`); a
+  `SurveyReads.Content` flag (config bytes and binary facts answer different
+  questions); one pass for the Remix runtime's hash and fork reads (the fork
+  scan stops early, the second read hits the page cache); reusing the
+  post-gather check's `ResolvedInstall` in the transaction (it resolves
+  under its own lock).
+- **Watch:** a missing-folder test failed once in j2 and never again in 15
+  targeted and 6 full runs.
 
 Where h2–h4 put things (`src/SecondLight.Core/Install/Plans/` unless named):
 
 - **Routes:** `FeederRoute`, `FeederConfigs` (ReShade.ini keys, the preset),
   `FeederCfg` (`dlss5-feed.cfg`), `StandaloneRoute`, `ShaderSteps`,
-  `OtherReShadeIni`; `OptiScalerRoute`, `OptiScalerIni` (with
-  `OptiScalerIniUnset`), `OptiScalerGather`, `UpliftRoute`; `RemixRoute`,
+  `OtherReShadeIni`; `OptiScalerRoute`, `OptiScalerIni` (the keys a
+  previous install chose taken back), `OptiScalerGather`, `UpliftRoute`; `RemixRoute`,
   `RemixRuntimeSwap`, `MultiFrameGeneration` (`LoaderFacts`, `LoaderName`),
   `KeysOrOwnFile`. `RoutePlans.For` runs `Own`/`Routed` (one case per route),
   then the MFG group, then the graphics preference.
 - **Runtimes elsewhere than beside the executable:**
-  `RoutePlans.RuntimeFolder` (one switch: the feeder's split layout
-  `host64`, uplift `GITC-Uplift`) and `PlanDraft.Runtime(name)`;
+  `PlanDraft`'s runtime folder (one switch in `RoutePlans.cs`: the feeder's
+  split layout `host64`, uplift `GITC-Uplift`) and `PlanDraft.Runtime(name)`;
   `PlanDraft.Splits` for the feeder's split layout.
 - **Shared helpers:** `PlaceFile.Generated(path, class, bytes)`;
   `CleanUpSteps.Aside` (repeats dropped); `PlanFiles.Holds` (`bool?`, null in
@@ -95,12 +172,12 @@ Open points from h2–h4:
   reference names a default); a missing or unreadable `.trex\d3d9.dll` is
   refused whatever the swap (remix.md's table reads unreadable as "none").
 - **M7 wiring:** `SurveyRequest.Executable`, `RemixRuntime`,
-  `OtherInstallFolders` (feeder only), `GatherRequest.OwnFrameGenerationStore`,
-  `RouteFolderFacts.FrameGenerationBesideExecutable`; derive
-  `RouteFacts.LoaderNameFree` from `MultiFrameGeneration.LoaderName(...)
+  `OtherInstallFolders` (feeder only), `GatherRequest.OwnFrameGenerationStore`
+  (all now through `RouteInstallRequest`); derive
+  `RouteFolderFacts.LoaderNameFree` from `MultiFrameGeneration.LoaderName(...)
   .CanGoIn`. The route list's reliability ignores the Remix swap; only the
   install's warning and note follow it.
-- **To check:** the fallbacks `OptiScalerIniUnset` writes when the package's
+- **To check:** the fallbacks `OptiScalerIni` writes when the package's
   ini lacks a key (`auto`, `0`, `false`) against a real `OptiScaler.ini`; the
   HDR minimum stays a warning (GpuFacts has no display HDR state).
 - **Known, left:** feeder → standalone leaves an empty `host64\` (uninstall
@@ -110,12 +187,6 @@ Open points from h2–h4:
   gathered component left unplaced (MFG skipped, loader reused, no swap).
   `typos --write-changes` misreads the plural of VORT as a typo: write
   "VORT's" or "the VORT shaders" in names.
-- **For j's cross-cutting `/simplify`:** the survey hashes a
-  `nvngx_dlssnr.dll` beside the executable and reads `OtherInstallFolders` on
-  every route (a per-route survey or a lazy `Ours`); a `SurveyReads.Content`
-  flag in place of the separate config list; the two `*BesideExecutable`
-  bools as one set; the hash and fork reads of a swapped Remix runtime in one
-  pass.
 
 Where h1 put things (`src/SecondLight.Core/Install/`):
 
@@ -151,9 +222,9 @@ Where h1 put things (`src/SecondLight.Core/Install/`):
   and new game folders differ; a rollback whose own undo cannot rewrite the
   file leaves the new value while the record says the old one; the
   `Set`/`SetOwned` pair in `IniText` stays (one `Set` would need five layout
-  switches). **To check:** a drive filling at the commit of a reinstall over
-  the same add-on left `some.addon64.second-light-held` behind in an h1 test
-  (moved past by the test, not investigated; may predate h1): look at it in j.
+  switches). A drive filling at the commit of a reinstall over the same
+  add-on left `some.addon64.second-light-held` behind in an h1 test
+  (fixed in j2: the rollback took the entry as carried over).
 
 Where g2 put things (same folder):
 
@@ -175,7 +246,7 @@ Where g2 put things (same folder):
   (`ExpectedFile.PlacedAs`, the bridge's), never in the gather.
 - **The refusal plumbing:** `RefusalRequest` takes the game's `RouteChoice`;
   `Route` comes from the plan's header, `Option` from `RouteChoice.OptionOf`.
-  No production code builds a `RefusalRequest` yet (M7 will).
+  `RouteInstallRequest` builds it.
 - **Decided:** the renodx route takes ShortFuse's newest build with no
   choice; the `renodx-dlss5` build row is not shown there (routes.md's two
   settings tables still list renodx for it, and list neither `ofa_grid` nor
@@ -207,7 +278,7 @@ Where g1 put things (`src/SecondLight.Core/Install/Plans/`):
   `PendingSource`; the transaction refuses a plan that `NeedsGathering`).
 - `IniText` edits config files in place (keeps every other line, the BOM,
   UTF-16, the line endings); `ReShadeIni` writes `ReShade.ini`.
-- `PlanNames.AddOnsOf(route)` is the purge table, read by placing and purging.
+- `Routes/RouteAddOns` (`Of`, `PurgedOn`, `All`) is the purge table, read by placing and purging.
 - The proxy name taken by DXVK, REFramework, Special K or anything not ReShade
   refuses in phase 1 (`FileRefusals.ProxyTaken`, `BlockerKind.ProxyTaken`); a
   hand-installed OptiScaler is moved aside with its companions.
@@ -265,8 +336,8 @@ Where things are:
 
 Still open, and rules every plan keeps:
 
-- **j:** `ResolvedInstall.Steps()` does not predict the release steps at
-  commit; the crash-point replay must account for them.
+- `ResolvedInstall.Steps()` does not predict the release steps at commit;
+  the crash-point replay counts write points from an uninterrupted run.
 - The preview's held-layer-file refusal reuses `RefusalLocked`, whose
   "often the game's launcher" hint is off for a layer DLL.
 - A plan names every previous entry it keeps with `KeepEntry` (or hands it

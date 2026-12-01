@@ -261,53 +261,57 @@ Package choice (`optiscaler.py:272`):
   no program started. Unpacking goes into a `.part` folder and is renamed
   whole. Changed from the reference: it ran an installed 7-Zip found on the
   PATH, else Windows' `tar.exe`, else a downloaded `7zr.exe`.
-- The wilsjo2 package picked by builds before 1.9.1 was the RTX 40 MFG one;
-  the staleness check says so (see below).
-
 ### The staleness check ("check versions")
 
 For a game set up earlier the tool compares the versions in its install
 record with what the sources offer now, and marks the game **update** with
-the number of parts that need installing again. It only reports; installing
-again already takes the newest of everything.
+the number of parts that need installing again. It only reports and writes
+nothing; installing again already takes the newest of everything.
 
-- What is compared: `reshade`, `renodx`, `renodx_sf`, `dlssnr`, `dlss`,
-  `dlssd`, `dlssg`, `bridge`, `upstream`, `standalone`, `uplift`, `feeder`,
-  `optiscaler`, `remix_runtime`. A game with no recorded component versions
-  falls back to the older "<name> version: <label>" lines in the record's
-  notes.
+- "Now" means what installing again would take: the recorded route, the
+  recorded choices and today's facts, resolved by the same per-id rules as
+  the gather (pins, build choices, forks, the feeder's choice), without
+  downloading anything.
+- What is compared: every component the record lists that installing again
+  would take, except `dlssnr` (never outdated: the build is per card) and the
+  person's own files (an own add-on, own frame generation files).
+- Only a record that is complete is compared; one still being written, rolled
+  back or removed is reported as interrupted, an unreadable one as unreadable.
 - Each component is resolved at most once per run, however many games are
   checked.
 - A component that cannot be resolved is left out (a network failure is
   neither "current" nor "behind").
-- A version `latest` (recorded when the API was out of reach) on either side is
-  not compared.
+- A version `latest` (recorded when the API was out of reach) or `nightly` on
+  either side is not compared.
 - Outdated means the number goes up. Versions compare by the first four
   integers in the label; labels that are not numbers compare as different,
   never as older.
 - Exceptions:
-  - `dlssnr` is never outdated (the build is per card).
   - the pinned `renodx` is compared to its pin, not to the newest: 4.55 on
     driver 616.64+, 4.60 for an OpenGL game.
-  - a feeder recorded as "newest release" (no tag, no pre-release flag) that
-    is in fact a test build is marked: "this is a test build - 'newest
-    release' no longer picks one; install again", unless the newest release
-    resolves to the very same tag.
-  - an `optiscaler` whose recorded proxy file is missing is marked: "the proxy
-    this install wrote is not in the folder - install again" (#364).
-  - an `optiscaler` recorded with a fork is never compared to Dagherbou's
-    numbers; the one exception is wilsjo2's standard build recorded by a tool
-    older than 1.9.1, which took the RTX 40 MFG package: "this is the RTX 40
-    MFG package - install again for the standard one".
-- Files the record lists that are no longer in the folder (a game update or
-  "verify files" removed them) are one more line: "files in the game folder:
-  <n> missing - install again", naming up to three. Not counted: a record that
-  is not complete, a record marked rolled back, backups of the game's own
-  files, files that are written again anyway (`.log .ini .cfg .txt .json .md`),
-  files the tool switched off, and anything ending in a backup suffix.
+  - a feeder recorded as "newest release" whose recorded label is a test build
+    is marked: "this is a test build - 'newest release' no longer picks one;
+    install again", unless the newest release resolves to the very same tag.
+  - an `optiscaler` recorded with a fork is compared with that fork's newest,
+    never with Dagherbou's numbers.
+- The files the record lists, against the folder, give up to two more lines,
+  each naming up to three paths in record order: "files in the game folder:
+  <n> missing - install again" and "files in the game folder: <n> changed
+  since this tool wrote them - install again". Only the tool's component
+  files count; config files (written again anyway) and moved-aside originals
+  (the game's own backups, files the tool switched off) do not. A missing
+  OptiScaler proxy is one of these files (#364).
 - Summary text: "nothing recorded to check"; "all <n> components are current";
   "<k> of <n> components have a newer version"; "<k> of <n> components need
   installing again" when any stale item carries a note.
+
+Changed from the reference: it compared a fixed list of ids, fell back to the
+"<name> version: <label>" lines of older records' notes, marked wilsjo2's
+standard build recorded by a tool older than 1.9.1 as the RTX 40 MFG package,
+and skipped files by extension (`.log .ini .cfg .txt .json .md`) rather than
+by what the record says they are. Nothing reads the reference's records, so
+the fallback and the 1.9.1 rule went; the files line also reports files
+changed since they were written.
 
 ### What is cached
 
@@ -511,9 +515,9 @@ What the reference verifies, and what it does not:
   `x32/`; PE stubs (`tests/fake_pe.py` in the reference tree) for the
   raw-DLL checks.
 - **Install records** for the staleness check: components with each label
-  shape (`4.55`, `310.8.0-RTX40`, `latest`, `v0.15.1`, `nightly`), a record
-  from before components were recorded (notes only), a rolled-back one, one
-  with a missing proxy, a recorded tool version older than 1.9.1.
+  shape (`4.55`, `310.8.0-RTX40`, `latest`, `v0.15.1`, `nightly`, a
+  commit), an interrupted one, an unreadable one, one with a missing proxy,
+  one with a changed component file.
 - **The reference's own tests:** `git show d5801a3^:test_all.py` sections
   "8. route rules, version pins and the OptiScaler dials", "21. the
   neural-upstream route", "22. FSR and XeSS games through OptiScaler", "23. the

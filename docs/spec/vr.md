@@ -66,12 +66,13 @@ a disabled value (non-zero) or a missing file does not count.
 - **Preview ("what will happen?")** names it among the changes **outside the
   game folder**: either "reuses the existing ReShade OpenXR layer (<path>)" or
   "OpenXR layer (VR): XR_APILAYER_reshade registered for this user (files in
-  <folder>) - it loads into EVERY OpenXR application until the last VR install is
-  removed", plus the warning "VR through OpenXR has not been tried with a
+  <folder>) - it loads into EVERY OpenXR application, not just this game, until
+  the last VR install is removed", plus the warning "VR through OpenXR has not been tried with a
   headset by the author; OpenXR games only".
 - **After install** the user gets a note ("registered ReShade as an OpenXR layer
   for this user, so the pass reaches the headset's image; it loads into EVERY
-  OpenXR application until 'uninstall' removes it") and the warning that it is
+  OpenXR application, not just this game, until the last VR install is
+  removed") and the warning that it is
   unproven and OpenXR-only: "if the headset shows nothing new, or the game
   refuses to start, untick 'VR headset' and install again - and say what
   happened in a report".

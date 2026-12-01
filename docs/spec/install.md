@@ -279,8 +279,9 @@ network request.
   that it is finished first (rolled back, or removed) before this install
   runs; the preview does not simulate that recovery.
 - **Effects outside the folder** are always listed, each with its scope and
-  how it is undone: the Vulkan layer ("loads into EVERY Vulkan application
-  until 'uninstall' removes it"; reused when one exists; per user only, so
+  how it is undone: the Vulkan layer ("loads into EVERY Vulkan application,
+  not just this game, until the last Vulkan install is removed"; reused when
+  one exists; per user only, so
   programs started as administrator do not get it); the OpenXR layer; the
   Windows graphics setting (only on a machine with an NVIDIA card and
   another GPU, and only where the person has not already chosen); an
