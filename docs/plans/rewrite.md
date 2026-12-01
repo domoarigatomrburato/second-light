@@ -187,7 +187,10 @@ specified.
     - [x] h4. remix and RTX 40 multi-frame generation;
   - [ ] j. the staleness check, the end-to-end tests (preview equals
         install, byte-for-byte survival, crash-point replay), one
-        cross-cutting `/simplify`.
+        cross-cutting `/simplify`; j1 and j2 side by side, then j3:
+    - [ ] j1. the staleness check ("check versions");
+    - [ ] j2. the install as one call and the end-to-end tests;
+    - [ ] j3. the cross-cutting `/simplify` over the whole of M4.
 - [ ] **M5. DLSS files kept current.** Every game's DLSS runtimes against
       NVIDIA's newest; update and restore original.
 - [ ] **M6. Diagnosis.** Logs to a verdict and a next step, driven by the
