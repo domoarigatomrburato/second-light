@@ -1,7 +1,5 @@
-using System.Collections.Frozen;
 using Microsoft.Extensions.Logging;
 using SecondLight.Core.Components;
-using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.Fetch;
 using SecondLight.Core.Net;
 using SecondLight.Core.Routes;
@@ -34,30 +32,6 @@ internal sealed class PlanGather(ComponentRun run, ComponentFiles files, ILogger
     /// <summary>The label recorded for the person's own <c>renodx-dlss5</c> add-on.</summary>
     internal const string OwnFileLabel = "own file";
 
-    // The ids gathered their own way; any other the route needs is gathered as its source resolves it.
-    private static readonly FrozenDictionary<string, Func<Gathers, Task>> _special = new Dictionary<string, Func<Gathers, Task>>(StringComparer.Ordinal)
-    {
-        [ComponentIds.ReShade] = gathers => gathers.Releases.ReShadeAsync(),
-        [ComponentIds.Renodx] = async gathers => await gathers.Mirror.RenodxAsync(await gathers.Releases.FeederTagAsync()),
-        [ComponentIds.RenodxSf] = gathers => gathers.Mirror.ShortFuseAsync(),
-        [ComponentIds.Dlssnr] = gathers => gathers.Mirror.DlssnrAsync(),
-        [ComponentIds.Dlss] = gathers => gathers.Runtimes.DlssAsync(),
-        [ComponentIds.Dlssd] = gathers => gathers.Runtimes.RayReconstructionAsync(),
-        [ComponentIds.Dlssg] = gathers => gathers.Runtimes.FrameGenerationAsync(),
-        [ComponentIds.Feeder] = gathers => gathers.Releases.FeederAsync(),
-        [ComponentIds.Lumenite] = gathers => gathers.Releases.LumeniteAsync(),
-        [ComponentIds.OptiScaler] = gathers => gathers.OptiScaler.PackageAsync(),
-        [ComponentIds.OwnFrameGeneration] = gathers => gathers.OptiScaler.OwnFilesAsync(),
-
-        // RTX 40 multi-frame generation is an extra the install carries on without (routes.md, "Frame generation").
-        [ComponentIds.Mfg] = gathers => gathers.Releases.OptionalAsync(ComponentIds.Mfg),
-        [ComponentIds.AsiLoader] = gathers => gathers.Releases.OptionalAsync(ComponentIds.AsiLoader),
-
-        // The Remix runtime swap replaces nothing when the mod's runtime has the pass or is ours: the check after the gather
-        // refuses only a needed swap whose download failed.
-        [ComponentIds.RemixRuntime] = gathers => gathers.Releases.RemixRuntimeAsync(),
-    }.ToFrozenDictionary(StringComparer.Ordinal);
-
     /// <summary>Gathers what <paramref name="request"/>'s route installs.</summary>
     /// <exception cref="ComponentException">A component could not be resolved, its release changed shape, no build fits, or a pin is missing.</exception>
     /// <exception cref="NetException">A download failed or was refused.</exception>
@@ -66,28 +40,21 @@ internal sealed class PlanGather(ComponentRun run, ComponentFiles files, ILogger
     public Task<GatheredFiles> GatherAsync(GatherRequest request, IProgress<DownloadProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        IReadOnlyList<string> ids = RouteComponents.For(request.Route, request.Facts, request.Settings);
-        BuildFetch fetch = new(run.Mirror, files, new GatheredFiles(), progress, cancellationToken);
-        return EachAsync(ids, GathersOf(request, fetch, cancellationToken), fetch.Gathered);
+        return EachAsync(request, new(files, new GatheredFiles(), progress, cancellationToken), cancellationToken);
     }
 
-    // Each part of the gather, over the settings as the route reads them.
-    private Gathers GathersOf(GatherRequest request, BuildFetch fetch, CancellationToken cancellationToken)
+    // Each id in the route's order, resolved then fetched, so a required file that fails stops the gather before the later
+    // ones are resolved.
+    private async Task<GatheredFiles> EachAsync(GatherRequest request, BuildFetch fetch, CancellationToken cancellationToken)
     {
-        RouteSettings read = ShownSettings.Reset(request.Route, request.Facts, request.Settings);
-        return new(new(run, fetch, request, read, cancellationToken), new(fetch, request, read, cancellationToken), new(fetch, read, logger), new(run, fetch, request, read, cancellationToken));
-    }
-
-    // Each id in the route's order, so a required file that fails stops the gather before the later ones are fetched.
-    private static async Task<GatheredFiles> EachAsync(IReadOnlyList<string> ids, Gathers gathers, GatheredFiles gathered)
-    {
-        foreach (string id in ids)
+        ComponentResolution resolution = new(new SourceAnswers(run, cancellationToken), request);
+        var gathers = ComponentGathers.Of(run, fetch, request, resolution.Read, logger, cancellationToken);
+        foreach (string id in RouteComponents.For(request.Route, request.Facts, request.Settings))
         {
-            await (_special.TryGetValue(id, out Func<Gathers, Task>? special) ? special(gathers) : gathers.Releases.ComponentAsync(id));
+            ResolvedComponent resolved = await resolution.ResolveAsync(id);
+            await resolved.GatherAsync(gathers);
         }
 
-        return gathered;
+        return fetch.Gathered;
     }
-
-    private sealed record Gathers(ReleaseGather Releases, MirrorGather Mirror, RuntimeGather Runtimes, OptiScalerGather OptiScaler);
 }

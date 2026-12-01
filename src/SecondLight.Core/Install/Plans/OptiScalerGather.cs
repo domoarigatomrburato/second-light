@@ -16,13 +16,12 @@ namespace SecondLight.Core.Install.Plans;
 internal sealed class OptiScalerGather(ComponentRun run, BuildFetch fetch, GatherRequest request, RouteSettings read, CancellationToken cancellation)
 {
     /// <summary>
-    /// The chosen build's package, unpacked in the cache and checked to be one: every file as a member of the package by its
+    /// The chosen build's package (<paramref name="release"/>), unpacked in the cache and checked to be one: every file as a member of the package by its
     /// path below the folder holding <c>OptiScaler.dll</c>, and the bytes of its own <c>OptiScaler.ini</c>, which a new file
     /// starts from.
     /// </summary>
-    public async Task PackageAsync()
+    public async Task PackageAsync(OptiScalerRelease release)
     {
-        OptiScalerRelease release = await run.OptiScaler.ResolveAsync(read.OptiScaler, cancellation);
         OptiScalerPackage package = await run.OptiScaler.FetchAsync(release, fetch.Progress, cancellation);
         await MembersAsync(package.Folder);
         fetch.Gathered.Version(ComponentIds.OptiScaler, release.Version.Label);

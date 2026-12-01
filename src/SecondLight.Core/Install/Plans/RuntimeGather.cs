@@ -6,7 +6,6 @@ using SecondLight.Core.Components.Mirror;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Net;
 using SecondLight.Core.Resources;
-using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install.Plans;
 
@@ -15,16 +14,15 @@ namespace SecondLight.Core.Install.Plans;
 /// <c>nvngx_dlssg.dll</c>.
 /// </summary>
 /// <param name="fetch">Fetches and records each build.</param>
-/// <param name="read">The settings as the route reads them.</param>
 /// <param name="logger">Where a runtime source that failed before the next one served is logged.</param>
-internal sealed partial class RuntimeGather(BuildFetch fetch, RouteSettings read, ILogger logger)
+internal sealed partial class RuntimeGather(BuildFetch fetch, ILogger logger)
 {
     private GatheredFiles Gathered => fetch.Gathered;
 
     /// <summary>The person's <c>nvngx_dlss.dll</c> build, else NVIDIA's newest; when no source can serve it, the install stops.</summary>
-    public async Task DlssAsync()
+    public async Task DlssAsync(RuntimePick pick)
     {
-        if (await RuntimeAsync(BuildFamily.Dlss, read.DlssLabel) is { } why)
+        if (await RuntimeAsync(pick) is { } why)
         {
             throw new ComponentException(ComponentFailure.NoUsableBuild, Texts.Format("PlanRuntimeFailed", KnownFiles.Dlss, why));
         }
@@ -34,55 +32,51 @@ internal sealed partial class RuntimeGather(BuildFetch fetch, RouteSettings read
     /// The ray-reconstruction build; one that cannot be fetched is a skipped line, not a failure (routes.md), and its reason
     /// is kept for the plan's warning, which depends on what the previous install swapped.
     /// </summary>
-    public Task RayReconstructionAsync() => OptionalAsync(BuildFamily.Dlssd, ComponentIds.Dlssd, read.RayReconstructionLabel);
+    public Task RayReconstructionAsync(RuntimePick pick) => OptionalAsync(pick, ComponentIds.Dlssd);
 
     /// <summary>
     /// <c>nvngx_dlssg.dll</c>, NVIDIA's newest: frame generation is optional to the standalone add-on, so one that cannot be
     /// fetched is a skipped line, its reason kept for the plan's note.
     /// </summary>
-    public Task FrameGenerationAsync() => OptionalAsync(BuildFamily.Dlssg, ComponentIds.Dlssg, null);
+    public Task FrameGenerationAsync(RuntimePick pick) => OptionalAsync(pick, ComponentIds.Dlssg);
 
     // A runtime the route can go without: one no source serves is failed with its reasons and a skipped line, and the plan
     // says the rest.
-    private async Task OptionalAsync(BuildFamily family, string id, string? label)
+    private async Task OptionalAsync(RuntimePick pick, string id)
     {
-        if (await RuntimeAsync(family, label) is { } why)
+        if (await RuntimeAsync(pick) is { } why)
         {
             Gathered.Fail(id, why);
-            Gathered.Skip(Texts.Format("PlanSkippedRuntimeFailed", MirrorFamilies.NameOf(family)));
+            Gathered.Skip(Texts.Format("PlanSkippedRuntimeFailed", MirrorFamilies.NameOf(pick.Family)));
         }
     }
 
     // components.md, "Placing a runtime from a family": the chosen entry, then the next one; null once one served, else
     // every source's reason.
-    private async Task<string?> RuntimeAsync(BuildFamily family, string? label)
+    private async Task<string?> RuntimeAsync(RuntimePick pick)
     {
-        string file = MirrorFamilies.NameOf(family);
-        List<string> reasons = [];
-        try
+        if (pick.Picked is not { } picked)
         {
-            BuildCatalog catalog = await fetch.CatalogAsync();
-            PickedBuild picked = catalog.Pick(family, label);
-            IReadOnlyList<BuildEntry> candidates = catalog.Candidates(picked);
-            for (int at = 0; at < candidates.Count; at++)
-            {
-                BuildEntry entry = candidates[at];
-                if (await TryAsync(entry, catalog, file, reasons))
-                {
-                    Gathered.Note(picked.WantedMissing ? Texts.Format("PlanNoteWantedMissing", label, file, entry.Label) : null);
-                    Gathered.Note(entry.Publisher == BuildPublisher.Mirror ? catalog.NvidiaListNote : null);
-                    return null;
-                }
-
-                if (at + 1 < candidates.Count && logger.IsEnabled(LogLevel.Warning))
-                {
-                    LogFallback(logger, file, entry.Label, reasons[^1], candidates[at + 1].Label);
-                }
-            }
+            return pick.Unlisted;
         }
-        catch (ComponentException unlisted) when (unlisted.Reason == ComponentFailure.BuildListUnavailable)
+
+        string file = MirrorFamilies.NameOf(pick.Family);
+        List<string> reasons = [];
+        IReadOnlyList<BuildEntry> candidates = pick.Catalog.Candidates(picked);
+        for (int at = 0; at < candidates.Count; at++)
         {
-            reasons.Add(unlisted.Message);
+            BuildEntry entry = candidates[at];
+            if (await TryAsync(entry, pick.Catalog, file, reasons))
+            {
+                Gathered.Note(picked.WantedMissing ? Texts.Format("PlanNoteWantedMissing", pick.Label, file, entry.Label) : null);
+                Gathered.Note(entry.Publisher == BuildPublisher.Mirror ? pick.Catalog.NvidiaListNote : null);
+                return null;
+            }
+
+            if (at + 1 < candidates.Count && logger.IsEnabled(LogLevel.Warning))
+            {
+                LogFallback(logger, file, entry.Label, reasons[^1], candidates[at + 1].Label);
+            }
         }
 
         return string.Join("; ", reasons);

@@ -19,39 +19,32 @@ internal sealed class MirrorGather(BuildFetch fetch, GatherRequest request, Rout
 {
     private GatheredFiles Gathered => fetch.Gathered;
 
-    /// <summary>
-    /// The person's own add-on where it is, else the build the pins and the person's label decide, the feeder build installed
-    /// beside it among them (<paramref name="feederTag"/>, null when the route installs none); a pin not listed stops the install.
-    /// </summary>
-    public async Task RenodxAsync(string? feederTag)
-    {
-        if (read.RenodxFile is { } own)
-        {
-            await fetch.AddOwnAsync(ComponentIds.Renodx, KnownFiles.RenodxAddon, own);
-            return;
-        }
+    /// <summary>The person's own add-on at <paramref name="own"/>, recorded as their own file.</summary>
+    public Task OwnRenodxAsync(string own) => fetch.AddOwnAsync(ComponentIds.Renodx, KnownFiles.RenodxAddon, own);
 
-        BuildCatalog catalog = await fetch.CatalogAsync();
-        RenodxDecision decision = RenodxPins.Decide(new(read.RenodxLabel, false, request.Facts.Gpu?.Driver, request.Facts.Api, feederTag));
-        PickedBuild picked = RenodxPins.Pick(catalog, decision);
+    /// <summary>
+    /// The build the pins and the person's label decided (<paramref name="decision"/>, <paramref name="picked"/> from
+    /// <paramref name="catalog"/>), with the pin's evidence as a note.
+    /// </summary>
+    public async Task RenodxAsync(RenodxDecision decision, PickedBuild picked, BuildCatalog catalog)
+    {
         Gathered.Note(picked.WantedMissing ? null : decision.Evidence);
         await fetch.AddPickedAsync(picked, catalog, KnownFiles.RenodxAddon, read.RenodxLabel);
     }
 
     /// <summary>
-    /// On the renodx route, ShortFuse's add-on: always the newest build, with no choice. The <c>renodx-dlss5</c> build
-    /// setting is Krish's and is not read here, and Krish's pins are not ShortFuse's.
+    /// On the renodx route, ShortFuse's add-on: always the newest build (<paramref name="picked"/>), with no choice. The
+    /// <c>renodx-dlss5</c> build setting is Krish's and is not read here, and Krish's pins are not ShortFuse's.
     /// </summary>
-    public Task ShortFuseAsync() => fetch.NewestAsync(BuildFamily.RenodxSf, KnownFiles.ShortFuseAddon);
+    public Task ShortFuseAsync(PickedBuild picked, BuildCatalog catalog) => fetch.AddPickedAsync(picked, catalog, KnownFiles.ShortFuseAddon, null);
 
     /// <summary>
-    /// The card's build (gpu.md), each candidate read and checked before one is chosen; none usable stops the install. On
+    /// The card's build (gpu.md) among <paramref name="catalog"/>'s, each candidate read and checked before one is chosen; none usable stops the install. On
     /// Auto, a pinned build whose architectures exclude the card is skipped before it is downloaded, unless the person
     /// places a mismatch.
     /// </summary>
-    public async Task DlssnrAsync()
+    public async Task DlssnrAsync(BuildCatalog catalog)
     {
-        BuildCatalog catalog = await fetch.CatalogAsync();
         DlssnrCandidates candidates = DlssnrBuilds.Candidates(catalog, request.Facts.Gpu?.Card?.Sm, read.DlssnrLabel);
         Dictionary<BuildEntry, string> paths = [];
         DlssnrChosen chosen = await ChooseAsync(candidates, catalog, paths);

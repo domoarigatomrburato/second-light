@@ -29,19 +29,24 @@ public sealed class InstallVerification(IInstallRecords records)
             return new(VerifiedRecord.Unreadable, recorded.Problem, []);
         }
 
-        InstallPaths paths = new(gameFolder);
         OwnedFiles owned = new(recorded);
         List<VerifiedEntry> entries = [];
-        foreach (RecordEntry entry in record.Placed)
+        foreach ((RecordEntry entry, string full) in Inside(record, gameFolder))
         {
-            string full = paths.Full(entry.Path);
-            if (paths.Contains(full))
-            {
-                entries.Add(await EntryAsync(entry, full, owned, cancellationToken));
-            }
+            entries.Add(await EntryAsync(entry, full, owned, cancellationToken));
         }
 
         return new(VerifiedRecord.Read, null, entries) { State = recorded.State };
+    }
+
+    /// <summary>
+    /// The entries <paramref name="record"/> places or moves aside, in its order, each with its full path below
+    /// <paramref name="gameFolder"/>; an entry whose path leads outside the game folder is left out, never followed.
+    /// </summary>
+    internal static IEnumerable<(RecordEntry Entry, string Full)> Inside(InstallRecord record, string gameFolder)
+    {
+        InstallPaths paths = new(gameFolder);
+        return record.Placed.Select(entry => (Entry: entry, Full: paths.Full(entry.Path))).Where(placed => paths.Contains(placed.Full));
     }
 
     private static async Task<VerifiedEntry> EntryAsync(RecordEntry entry, string full, OwnedFiles owned, CancellationToken cancellationToken)
@@ -50,9 +55,15 @@ public sealed class InstallVerification(IInstallRecords records)
         return new(entry.Path, entry.Class, await FileStateAsync(entry, full, owned, cancellationToken), backupValid);
     }
 
-    // An entry an open record has not written yet is no file to look at; a file moved aside is in order when nothing
-    // is back at its path; ours, when it is still ours (a config file whenever it is there).
-    private static async Task<VerifiedFile> FileStateAsync(RecordEntry entry, string full, OwnedFiles owned, CancellationToken cancellationToken) =>
+    /// <summary>
+    /// What is at <paramref name="entry"/>'s path (<paramref name="full"/>): an entry an open record has not written yet is no
+    /// file to look at; a file moved aside is in order when nothing is back at its path; ours, when it is still ours (a config
+    /// file whenever it is there).
+    /// </summary>
+    /// <exception cref="IOException">The file cannot be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">The file cannot be opened.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    internal static async Task<VerifiedFile> FileStateAsync(RecordEntry entry, string full, OwnedFiles owned, CancellationToken cancellationToken) =>
         (entry.State, File.Exists(full)) switch
         {
             (EntryState.Pending, _) => VerifiedFile.NotWritten,

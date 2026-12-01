@@ -1465,4 +1465,25 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="OutsideConfigEdit" xml:space="preserve">
     <value>{0} ({1} = {2} - this one line, nothing else in the file is touched). 'uninstall' puts the line back as it was.</value>
   </data>
+  <data name="VersionNothingToCheck" xml:space="preserve">
+    <value>nothing recorded to check</value>
+  </data>
+  <data name="VersionAllCurrent" xml:space="preserve">
+    <value>all {0} components are current</value>
+  </data>
+  <data name="VersionNewer" xml:space="preserve">
+    <value>{0} of {1} components have a newer version</value>
+  </data>
+  <data name="VersionNeedInstalling" xml:space="preserve">
+    <value>{0} of {1} components need installing again</value>
+  </data>
+  <data name="VersionNoteFeederTestBuild" xml:space="preserve">
+    <value>this is a test build - 'newest release' no longer picks one; install again</value>
+  </data>
+  <data name="VersionFilesMissing" xml:space="preserve">
+    <value>files in the game folder: {0} missing - install again</value>
+  </data>
+  <data name="VersionFilesChanged" xml:space="preserve">
+    <value>files in the game folder: {0} changed since this tool wrote them - install again</value>
+  </data>
 </root>

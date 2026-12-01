@@ -197,8 +197,8 @@ internal static class GatherBedRuns
     /// <summary>Component <paramref name="id"/> gathered on its own, as its source resolves it.</summary>
     public static async Task<GatheredFiles> GatherComponentAsync(this GatherBed bed, string id)
     {
-        BuildFetch fetch = new(bed.Components.Run.Mirror, bed.Components.Files, new GatheredFiles(), null, bed.Components.Cancellation);
-        await new ReleaseGather(bed.Components.Run, fetch, new(RouteId.Native, GatherFiles.Rtx50Game, RouteSettings.Default), RouteSettings.Default, bed.Components.Cancellation).ComponentAsync(id);
+        BuildFetch fetch = new(bed.Components.Files, new GatheredFiles(), null, bed.Components.Cancellation);
+        await new ReleaseGather(fetch, new(RouteId.Native, GatherFiles.Rtx50Game, RouteSettings.Default), RouteSettings.Default, bed.Components.Cancellation).ComponentAsync(await bed.Components.Resolve(id));
         return fetch.Gathered;
     }
 

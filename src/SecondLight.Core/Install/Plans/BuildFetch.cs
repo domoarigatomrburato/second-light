@@ -7,22 +7,16 @@ using SecondLight.Core.Resources;
 namespace SecondLight.Core.Install.Plans;
 
 /// <summary>One gather's fetching: a component or a build's file into the download cache past every check, and each gathered file's facts taken once.</summary>
-/// <param name="mirror">The mirror's build lists, NVIDIA's in front.</param>
 /// <param name="files">Fetches a resolved component or a build into the cache, checked.</param>
 /// <param name="gathered">What the gather has so far.</param>
 /// <param name="progress">Where downloads report.</param>
 /// <param name="cancellation">The gather's token.</param>
-internal sealed class BuildFetch(MirrorCatalog mirror, ComponentFiles files, GatheredFiles gathered, IProgress<DownloadProgress>? progress, CancellationToken cancellation)
+internal sealed class BuildFetch(ComponentFiles files, GatheredFiles gathered, IProgress<DownloadProgress>? progress, CancellationToken cancellation)
 {
-    private Task<BuildCatalog>? _catalog;
-
     public GatheredFiles Gathered => gathered;
 
     /// <summary>Where downloads report.</summary>
     public IProgress<DownloadProgress>? Progress => progress;
-
-    /// <summary>The build lists, read once per gather.</summary>
-    public Task<BuildCatalog> CatalogAsync() => _catalog ??= mirror.GetAsync(cancellation);
 
     /// <summary>A resolved component's files in the cache, checked.</summary>
     public Task<FetchedComponent> FetchAsync(ComponentRelease release) => files.FetchAsync(release, progress, cancellation);
@@ -41,13 +35,6 @@ internal sealed class BuildFetch(MirrorCatalog mirror, ComponentFiles files, Gat
         gathered.Add(id, file, path, await FactsAsync(entry.Contents, path, cancellation), null);
         gathered.Version(id, entry.Label);
         gathered.Note(catalog.Source.Notice);
-    }
-
-    /// <summary>The newest build of <paramref name="family"/>, as its <paramref name="file"/> fetched, checked and recorded.</summary>
-    public async Task NewestAsync(BuildFamily family, string file)
-    {
-        BuildCatalog catalog = await CatalogAsync();
-        await AddPickedAsync(catalog.Pick(family, null), catalog, file, null);
     }
 
     /// <summary>
