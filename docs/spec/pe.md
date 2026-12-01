@@ -339,7 +339,7 @@ inside the d3d9 sequence step 4 where they may only say DX11 or DX12. Order:
 
 | Engine | Detected by | Result | Evidence |
 | --- | --- | --- | --- |
-| Unity | `UnityPlayer.dll` beside the executable | DX11, "unless the game is started with -force-d3d12, -force-vulkan or -force-glcore" | `core/pe.py:719-733` |
+| Unity | `UnityPlayer.dll` beside the executable, or `<exe stem>_Data\globalgamemanagers` (an older player linked into the executable, before Unity 2017.2) | DX11, "unless the game is started with -force-d3d12, -force-vulkan or -force-glcore"; the reason names the file found | `core/pe.py:719-733`; Battle Chasers: Nightwar (Unity 5.5, 2026-12-01) |
 | Unreal Engine 1 / 2 | executable's folder is named `System` (any case) with `Core.dll` and `Engine.dll` beside it; the renderer comes from the game's ini | per device; see below | `core/pe.py:836-945` |
 | Unreal Engine 3, 32-bit | `Binaries\Win32\<game>.exe` with a `CookedPC*` folder inside a sibling project folder | DX9, DX11 only if the game's config says so | `core/pe.py:983-1062` |
 | Unreal Engine 4 / 5 | the Unreal layout above | DXGI, "Direct3D 12 or 11" | `core/pe.py:970-979` |
@@ -348,7 +348,10 @@ inside the d3d9 sequence step 4 where they may only say DX11 or DX12. Order:
   in `UnityPlayer.dll` and in older players in the executable; taking
   `opengl32.dll` from those strings put Cities: Skylines II, House Party and
   every Unity game on the OpenGL route, where ReShade never appears (issues
-  #46 to #48).
+  #46 to #48). An older player is linked into the executable, which then
+  imports `opengl32.dll` statically; its data folder's `globalgamemanagers`
+  (Unity 5 on) is what marks it. Unity 4's `mainData` layout is left out: its
+  default on Windows was Direct3D 9.
 - Unreal shipping executables import no graphics DLL and carry the string
   `opengl32.dll` from an OpenGL RHI their Windows builds stopped using in
   4.27 (found on WARDOGS). Without the rule they were called OpenGL.
