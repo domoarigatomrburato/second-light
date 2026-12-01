@@ -7,7 +7,7 @@ namespace SecondLight.Windows.Tests.Signatures;
 [TestClass]
 public sealed class AuthenticodeVerifierTests(TestContext testContext)
 {
-    private const string Microsoft = "Microsoft Corporation";
+    private const string Microsoft = SignedFiles.MicrosoftSigner;
 
     private readonly AuthenticodeVerifier _verifier = new();
 

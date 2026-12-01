@@ -1,5 +1,4 @@
 using System.Reflection.PortableExecutable;
-using System.Runtime.InteropServices;
 
 namespace SecondLight.Windows.Tests.Signatures;
 
@@ -8,23 +7,14 @@ internal sealed class SignedFiles : IDisposable
 {
     public string Folder { get; } = Directory.CreateTempSubdirectory("autopilot-signatures-").FullName;
 
+    /// <summary>The signer of <see cref="MicrosoftSigned"/>: Windows' own files carry Microsoft's Windows certificate.</summary>
+    public const string MicrosoftSigner = "Microsoft Windows";
+
     /// <summary>
-    /// The <c>dotnet.exe</c> running the tests, embedded-signed by Microsoft. Under Microsoft.Testing.Platform
-    /// the process is the test project's own executable; <c>dotnet test</c> names its host in
-    /// <c>DOTNET_HOST_PATH</c>. Run directly, the host is the folder three levels above the runtime's.
+    /// <c>kernel32.dll</c>, a file of Windows itself that every installation has, embedded-signed by Microsoft. The
+    /// <c>dotnet.exe</c> host was the fixture before: its signer changed from Microsoft Corporation to .NET between releases.
     /// </summary>
-    public static string MicrosoftSigned
-    {
-        get
-        {
-            string? host = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");
-            string path = string.IsNullOrEmpty(host)
-                ? Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", "..", "dotnet.exe"))
-                : host;
-            Assert.IsTrue(File.Exists(path), $"no dotnet.exe at {path}");
-            return path;
-        }
-    }
+    public static string MicrosoftSigned => Path.Join(Environment.SystemDirectory, "kernel32.dll");
 
     /// <summary>Our own build output, which nobody signs.</summary>
     public static string Unsigned => typeof(Core.Net.ISignatureVerifier).Assembly.Location;

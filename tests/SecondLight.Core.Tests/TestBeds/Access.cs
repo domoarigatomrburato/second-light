@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
@@ -11,12 +12,20 @@ namespace SecondLight.Core.Tests.TestBeds;
 /// </summary>
 internal static class Access
 {
+    // The folders given a deny entry and not given back yet: walking every bed's tree to look for one costs too much on Windows.
+    private static readonly ConcurrentDictionary<string, bool> _deniedFolders = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Takes every access away from the file or folder at <paramref name="path"/>: as a Unix mode of none, nothing in it can be read, written or listed.</summary>
     public static void Deny(string path)
     {
         if (OperatingSystem.IsWindows())
         {
             Acl.Deny(path, Acl.NoAccess, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None);
+            if (Directory.Exists(path))
+            {
+                _deniedFolders[path] = true;
+            }
+
             return;
         }
 
@@ -34,6 +43,7 @@ internal static class Access
         {
             Acl.Deny(folder, Acl.NoNewEntry, InheritanceFlags.None, PropagationFlags.None);
             Acl.Deny(folder, FileSystemRights.Delete, InheritanceFlags.ObjectInherit, PropagationFlags.InheritOnly);
+            _deniedFolders[folder] = true;
         }
         else
         {
@@ -44,9 +54,20 @@ internal static class Access
         return new Undo(() => Allow(folder));
     }
 
-    /// <summary>Gives the folder at <paramref name="folder"/> and every folder below it back to this process, so it can be deleted.</summary>
+    /// <summary>Gives the folder at <paramref name="folder"/> and every folder below it that was denied back to this process, so it can be deleted.</summary>
     public static void AllowAll(string folder)
     {
+        if (OperatingSystem.IsWindows())
+        {
+            string below = Path.TrimEndingDirectorySeparator(folder) + Path.DirectorySeparatorChar;
+            foreach (string denied in _deniedFolders.Keys.Where(path => path.Equals(folder, StringComparison.OrdinalIgnoreCase) || path.StartsWith(below, StringComparison.OrdinalIgnoreCase)))
+            {
+                Allow(denied);
+            }
+
+            return;
+        }
+
         Allow(folder);
         foreach (string directory in Directory.EnumerateDirectories(folder))
         {
@@ -62,7 +83,11 @@ internal static class Access
     {
         if (OperatingSystem.IsWindows())
         {
-            Acl.Allow(folder);
+            if (_deniedFolders.TryRemove(folder, out _))
+            {
+                Acl.Allow(folder);
+            }
+
             return;
         }
 
