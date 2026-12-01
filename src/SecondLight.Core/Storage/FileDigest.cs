@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 
 namespace SecondLight.Core.Storage;
 
@@ -30,6 +31,9 @@ internal static class FileDigest
         FileInfo file = new(path);
         return file.Exists && file.Length == size && SameHash(await Sha256Async(path, cancellationToken), sha256);
     }
+
+    /// <summary>A key for <paramref name="text"/>: the first <paramref name="digits"/> lowercase hex digits of the SHA-256 of its UTF-8.</summary>
+    public static string Key(string text, int digits) => Sha256(Encoding.UTF8.GetBytes(text))[..digits];
 
     /// <summary>Whether two hex hashes are one, whatever their case.</summary>
     public static bool SameHash(string first, string second) => string.Equals(first, second, StringComparison.OrdinalIgnoreCase);

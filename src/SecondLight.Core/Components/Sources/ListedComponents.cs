@@ -54,8 +54,11 @@ internal sealed partial class ListedComponents(GitHubReleases releases)
     /// <summary>The files the pinned Remix runtime release carries, by name: the runtime and its NGX loader, which go into the <c>.trex</c>.</summary>
     internal static readonly IReadOnlyList<string> RemixRuntimeFiles = [KnownFiles.D3d9, KnownFiles.RemixNgx];
 
+    /// <summary>GITC-Uplift's shaders, which its add-on compiles.</summary>
+    internal static readonly IReadOnlyList<string> UpliftShaders = [UpliftShader, UpliftMaskShader];
+
     private static readonly ExpectedFile[] _upliftLayout =
-        [.. new[] { UpliftAddon64, UpliftAddon32, UpliftHelper, UpliftShader, UpliftMaskShader }.Select(name => new ExpectedFile(name))];
+        [.. new[] { UpliftAddon64, UpliftAddon32, UpliftHelper }.Concat(UpliftShaders).Select(name => new ExpectedFile(name))];
 
     /// <summary>The files an RTX40MFG-Unlock release carries, by name.</summary>
     internal static readonly IReadOnlyList<string> MfgFiles = ["RTX40MFGCore.dll", "RTX40MFG.asi", "RTX40MFG-UI.addon64"];

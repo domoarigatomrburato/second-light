@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using SecondLight.Core.Graphics;
 using SecondLight.Core.Platform;
 using SecondLight.Core.Storage;
 
@@ -19,7 +18,7 @@ namespace SecondLight.Core.State;
 /// <param name="versionKey">The key the version is written under.</param>
 /// <param name="version">The version this build writes; a file with a higher one is never written.</param>
 /// <param name="stamp">Sets what the store writes itself besides the version, before every write.</param>
-/// <param name="time">Times the waits between reads of a locked file.</param>
+/// <param name="time">Times the waits between reads, renames and deletes of a locked file.</param>
 /// <param name="notify">Called once per kind for this file, the first time it happens.</param>
 /// <param name="through">Wraps the temporary file's stream as it is written; tests fill the drive through it.</param>
 internal sealed class StoreFile(
@@ -35,10 +34,6 @@ internal sealed class StoreFile(
 {
     /// <summary>A store file is a few KiB; anything past this was not written by the tool.</summary>
     public const long MaxBytes = 1024 * 1024;
-
-    // A file locked by an antivirus or an indexer is usually free again within a fraction of a second.
-    private const int ReadTries = 3;
-    private static readonly TimeSpan _retryWait = TimeSpan.FromMilliseconds(100);
 
     private readonly Lock _lock = new();
     private readonly Dictionary<string, JsonNode?> _set = [with(StringComparer.Ordinal)];
@@ -163,7 +158,7 @@ internal sealed class StoreFile(
     {
         try
         {
-            File.Delete(path);
+            WhileHeld(() => File.Delete(path));
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -172,6 +167,11 @@ internal sealed class StoreFile(
             return false;
         }
     }
+
+    // Tried again while held, blocking: the retry runs off the caller's context, as StoreWrite.Whole does, so a blocked
+    // UI thread is never the one its continuations need.
+    private void WhileHeld(Action change) =>
+        Task.Run(() => HeldFileRetry.RetryWhileHeldAsync(change, time, CancellationToken.None)).GetAwaiter().GetResult();
 
     // An elevated process can create the mutex with an access list that refuses this one: then the
     // file cannot be written now, which is said like any other write that failed.
@@ -199,10 +199,11 @@ internal sealed class StoreFile(
 
     private Loaded Load(CancellationToken cancellationToken)
     {
+        // A file locked by an antivirus or an indexer is read again after each of the waits a held file gets.
         VersionedRead read = VersionedJson.Read(path, MaxBytes, versionKey, version);
-        for (int tries = 1; read.State == JsonFileState.Unreadable && tries < ReadTries; tries++)
+        for (int tried = 0; read.State == JsonFileState.Unreadable && tried < HeldFileRetry.HeldWaits.Count; tried++)
         {
-            Task.Delay(_retryWait, time, cancellationToken).GetAwaiter().GetResult();
+            Task.Delay(HeldFileRetry.HeldWaits[tried], time, cancellationToken).GetAwaiter().GetResult();
             read = VersionedJson.Read(path, MaxBytes, versionKey, version);
         }
 
@@ -311,7 +312,7 @@ internal sealed class StoreFile(
 
         try
         {
-            File.Move(path, path + KnownFiles.CorruptSuffix, overwrite: true);
+            WhileHeld(() => File.Move(path, path + CorruptFiles.Suffix, overwrite: true));
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

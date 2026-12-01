@@ -75,7 +75,7 @@ internal static class RemixRuntimeSwap
 
         if (failed is not null)
         {
-            draft.Warnings.Add(Texts.Format("PlanWarningRuntimeFailedKept", KnownFiles.D3d9, failed));
+            draft.Warnings.Add(Texts.Format("PlanKeptAfterFailedDownload", KnownFiles.D3d9, failed));
         }
 
         return runtime.Flavour == RemixFlavour.Uplift ? RemixFlavour.Uplift : RemixFlavour.Neural;

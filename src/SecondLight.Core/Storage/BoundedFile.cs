@@ -25,7 +25,7 @@ internal static class BoundedFile
             using MemoryStream content = new((int)stream.Length);
             byte[] chunk = new byte[ChunkSize];
             int read;
-            while ((read = await stream.ReadAsync(chunk.AsMemory(0, (int)Math.Min(ChunkSize, maxBytes + 1 - content.Length)), cancellationToken)) > 0)
+            while ((read = await stream.ReadAsync(chunk.AsMemory(0, NextChunk(content.Length, maxBytes)), cancellationToken)) > 0)
             {
                 await content.WriteAsync(chunk.AsMemory(0, read), cancellationToken);
                 if (content.Length > maxBytes)
@@ -36,7 +36,7 @@ internal static class BoundedFile
 
             return content.ToArray();
         }
-        catch (Exception e) when (DrivePaths.IsNotThere(e))
+        catch (Exception e) when (Failure(e, path) is not null)
         {
             return null;
         }
@@ -60,7 +60,7 @@ internal static class BoundedFile
             using MemoryStream content = new((int)stream.Length);
             byte[] chunk = new byte[ChunkSize];
             int read;
-            while ((read = stream.Read(chunk.AsSpan(0, (int)Math.Min(ChunkSize, maxBytes + 1 - content.Length)))) > 0)
+            while ((read = stream.Read(chunk.AsSpan(0, NextChunk(content.Length, maxBytes)))) > 0)
             {
                 content.Write(chunk.AsSpan(0, read));
                 if (content.Length > maxBytes)
@@ -71,20 +71,25 @@ internal static class BoundedFile
 
             return new(FileBytesState.Read, content.ToArray());
         }
-        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+        catch (Exception e) when (Failure(e, path) is { } state)
         {
-            return new(FileBytesState.Missing, null);
-        }
-        catch (UnauthorizedAccessException) when (Directory.Exists(path))
-        {
-            // Opening a folder as a file is denied, as a locked file's open can be; only this one stays so.
-            return new(FileBytesState.Folder, null);
-        }
-        catch (Exception e) when (DrivePaths.IsNotThere(e))
-        {
-            return new(FileBytesState.Unreadable, null);
+            return new(state, null);
         }
     }
+
+    // The next chunk's length: never past one byte over the cap, which is enough to see the file grew past it.
+    private static int NextChunk(long kept, long maxBytes) => (int)Math.Min(ChunkSize, maxBytes + 1 - kept);
+
+    // How an open or a read that threw ended; null for a failure that is not the file's.
+    private static FileBytesState? Failure(Exception failure, string path) => failure switch
+    {
+        FileNotFoundException or DirectoryNotFoundException => FileBytesState.Missing,
+
+        // Opening a folder as a file is denied, as a locked file's open can be; only this one stays so.
+        UnauthorizedAccessException when Directory.Exists(path) => FileBytesState.Folder,
+        _ when DrivePaths.IsNotThere(failure) => FileBytesState.Unreadable,
+        _ => null,
+    };
 }
 
 /// <summary>What <see cref="BoundedFile.Read"/> found; <see cref="Bytes"/> is set when the file was read.</summary>

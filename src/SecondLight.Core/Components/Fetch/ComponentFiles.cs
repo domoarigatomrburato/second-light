@@ -19,7 +19,7 @@ public sealed class ComponentFiles(DownloadCache cache)
     public async Task<FetchedComponent> FetchAsync(ComponentRelease release, IProgress<DownloadProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(release);
-        List<HeldFile> held = [];
+        List<UnpackedFile> held = [];
         List<string> folders = [];
         foreach (ComponentDownload download in release.Downloads)
         {
@@ -72,7 +72,7 @@ public sealed class ComponentFiles(DownloadCache cache)
     }
 
     // One download into the cache: a file as it is, an archive unpacked.
-    private async Task HoldAsync(ComponentDownload download, List<HeldFile> held, List<string> folders, IProgress<DownloadProgress>? progress, CancellationToken cancellationToken)
+    private async Task HoldAsync(ComponentDownload download, List<UnpackedFile> held, List<string> folders, IProgress<DownloadProgress>? progress, CancellationToken cancellationToken)
     {
         CachedFile file = await cache.DownloadAsync(download.Url, ComponentHosts.Allowlist, download.FileName, download.Verification, null, progress, cancellationToken);
         if (!download.IsArchive)
@@ -94,5 +94,5 @@ public sealed class ComponentFiles(DownloadCache cache)
 public sealed record FetchedComponent(ComponentRelease Release, IReadOnlyDictionary<string, string> Files, IReadOnlyList<string> Folders)
 {
     /// <summary>Every file the downloads hold, each by its path inside its archive (a raw download by its name): a pattern's members.</summary>
-    internal IReadOnlyList<HeldFile> Held { get; init; } = [];
+    internal IReadOnlyList<UnpackedFile> Held { get; init; } = [];
 }

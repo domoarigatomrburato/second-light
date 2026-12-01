@@ -49,7 +49,7 @@ internal sealed class VersionBed : IDisposable
     public string LastLogged => Log.LatestRecord.Message;
 
     /// <summary>A game folder holding a record that is not JSON; its path.</summary>
-    public string UnreadableGame() => Game(null, TreeFile.Text(KnownFiles.InstallRecord, "{ not a record"));
+    public string UnreadableGame() => Game(null, TreeFile.Text(InstallNames.InstallRecord, "{ not a record"));
 
     /// <summary>One game folder per executable, each holding <paramref name="record"/>, and the game read with that executable.</summary>
     public (string Folder, RouteFacts Facts)[] Games(InstallRecord record, IEnumerable<string> executables) =>

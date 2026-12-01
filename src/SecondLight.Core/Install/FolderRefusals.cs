@@ -71,7 +71,7 @@ internal static class FolderRefusals
     // The refusal of a drive with less room than needed; null when it has the room or its free space is not known.
     private static InstallBlocker? Short(DriveSpace drive, long needed) =>
         drive.FreeBytes is { } free && free < needed
-            ? new(BlockerKind.FreeSpace, Texts.Format("RefusalFreeSpace", drive.Name, DiskFullException.HumanSize(free), DiskFullException.HumanSize(needed)))
+            ? new(BlockerKind.FreeSpace, Texts.Format("RefusalFreeSpace", drive.Name, ByteSizes.HumanSize(free), ByteSizes.HumanSize(needed)))
             : null;
 
     // The existing files the install renames away or deletes: every file it overwrites is renamed first (backed up or held).

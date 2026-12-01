@@ -1,4 +1,6 @@
 using System.Collections.Frozen;
+using SecondLight.Core.Components.Sources;
+using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Graphics;
 
@@ -8,26 +10,6 @@ namespace SecondLight.Core.Graphics;
 /// </summary>
 internal static class KnownFiles
 {
-    public const string InstallRecord = "second-light.json";
-
-    /// <summary>The game's own file the tool replaced or removed, kept beside it; restored by uninstall.</summary>
-    public const string BackupSuffix = ".second-light-backup";
-
-    /// <summary>The game's <c>d3dcompiler_47.dll</c>, renamed so Windows' newer one loads; restored by uninstall as a backup.</summary>
-    public const string DlssOffSuffix = ".dlss5-off";
-
-    /// <summary>A file of the previous install, kept beside itself until the install over it commits; no longer loaded by ReShade.</summary>
-    public const string HeldSuffix = ".second-light-held";
-
-    /// <summary>An old original replaced by a newer one the game shipped; no restore ever touches it (a taken name gains <c>.2</c>, <c>.3</c> ...).</summary>
-    public const string SupersededSuffix = ".second-light-superseded";
-
-    /// <summary>A damaged file of the tool's, moved aside beside itself as evidence: the store's files and an install record alike.</summary>
-    public const string CorruptSuffix = ".corrupt";
-
-    /// <summary>The 32-bit feeder's helper folder, in the install folder: ours, never a game's.</summary>
-    public const string HelperFolder = "host64";
-
     public const string AgilityFolder = "D3D12";
 
     public const string AgilityCore = "D3D12Core.dll";
@@ -163,19 +145,6 @@ internal static class KnownFiles
     /// <summary>Names engines that can drive several backends carry without drawing with them.</summary>
     public static readonly FrozenSet<string> Ambiguous = Set(OpenGL, Vulkan);
 
-    /// <summary>The add-ons this tool installs.</summary>
-    public static readonly FrozenSet<string> OurAddons = Set(
-        "dlss5-feed.addon64",
-        "dlss5-feed.addon32",
-        BridgeAddon,
-        RenodxAddon,
-        ShortFuseAddon,
-        "nvngx.dll.addon64",
-        "standalone-dlssnr.addon64",
-        "rtx40mfg-ui.addon64",
-        "dlss5-feed-helper.addon64",
-        OldBridgeAddon);
-
     /// <summary>Files that mean another DLSS or NGX tool is installed in the folder.</summary>
     public static readonly FrozenSet<string> ForeignNgxFiles = Set(
         OptiScalerIni,
@@ -200,6 +169,9 @@ internal static class KnownFiles
 
     /// <summary>Every extension ReShade loads an add-on from: <see cref="AddonExtensions"/> and the plain <c>.addon</c>.</summary>
     public static readonly IReadOnlyList<string> AnyAddonExtensions = [.. AddonExtensions, ".addon"];
+
+    /// <summary>The add-ons this tool installs: every route's, and the multi-frame-generation unlock's.</summary>
+    public static readonly FrozenSet<string> OurAddons = Set(RouteAddOns.All.Concat(ListedComponents.MfgFiles).Where(IsAddon));
 
     /// <summary>
     /// DLLs beside a game whose imports and strings say nothing about it: proxies (DXVK, ReShade,

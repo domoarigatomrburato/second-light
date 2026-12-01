@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization.Metadata;
 
 namespace SecondLight.Core.Storage;
 
@@ -19,6 +20,27 @@ internal static class UntrustedJson
         try
         {
             return JsonDocument.Parse(Utf8(bytes));
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The JSON file read as <typeparamref name="T"/>; null when it is missing, larger than <paramref name="maxBytes"/>, unreadable, malformed or of another shape.</summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public static async Task<T?> ReadAsync<T>(string path, long maxBytes, JsonTypeInfo<T> type, CancellationToken cancellationToken)
+        where T : class
+    {
+        byte[]? bytes = await BoundedFile.ReadAsync(path, maxBytes, cancellationToken);
+        if (bytes is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize(Utf8(bytes).Span, type);
         }
         catch (JsonException)
         {

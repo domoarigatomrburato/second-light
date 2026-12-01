@@ -1,5 +1,4 @@
-using System.Security.Cryptography;
-using System.Text;
+using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.Platform;
 
@@ -15,7 +14,7 @@ public sealed record GameIdentity
     private GameIdentity(string folder)
     {
         Folder = folder;
-        Key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(folder.Replace('/', '\\').ToUpperInvariant())))[..KeyDigits];
+        Key = FileDigest.Key(folder.Replace('/', '\\').ToUpperInvariant(), KeyDigits).ToUpperInvariant();
     }
 
     /// <summary>

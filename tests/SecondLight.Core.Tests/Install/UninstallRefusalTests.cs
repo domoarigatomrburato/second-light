@@ -1,4 +1,3 @@
-using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Tests.TestBeds;
 
@@ -27,7 +26,7 @@ public sealed class UninstallRefusalTests(TestContext testContext)
     [TestMethod]
     public async Task A_record_from_a_newer_build_refuses_the_uninstall()
     {
-        using TransactionBed bed = new(TreeFile.Text(KnownFiles.InstallRecord, /*lang=json,strict*/ "{\"version\": 99}"), TreeFile.Text("dlss5-feed.addon64", "ours?"));
+        using TransactionBed bed = new(TreeFile.Text(InstallNames.InstallRecord, /*lang=json,strict*/ "{\"version\": 99}"), TreeFile.Text("dlss5-feed.addon64", "ours?"));
         TreeSnapshot before = bed.Snapshot();
 
         UninstallRefused refused = await bed.UninstallAsAsync<UninstallRefused>(Ct);

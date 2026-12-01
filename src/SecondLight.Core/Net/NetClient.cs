@@ -23,7 +23,7 @@ public sealed class NetClient : IDisposable
         _http.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
         _options = options;
         _time = time;
-        _cache = new(cacheRoot, time, logger);
+        _cache = new(cacheRoot, options.MaxTextBytes, time, logger);
         _exchanges = new(_http, options, time);
         _retrier = new(options, time, logger);
     }

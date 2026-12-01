@@ -54,7 +54,7 @@ internal static class FeederRoute
 
     // Every feeder add-on not ours, and in the split layout a renodx-dlss5 beside the executable.
     private static IEnumerable<PlanStep> Aside(FolderSurvey survey, bool split) =>
-        CleanUpSteps.Aside(survey, PlanNames.AddOnsOf(RouteId.Feeder).Concat(split ? [KnownFiles.RenodxAddon] : []).Select(survey.Beside));
+        CleanUpSteps.Aside(survey, RouteAddOns.Of(RouteId.Feeder).Concat(split ? [KnownFiles.RenodxAddon] : []).Select(survey.Beside));
 
     // The headers, the feed's shader, and only the provider the feed reads: LumeniteFX's eight other effects would all compile
     // at start-up (components.md).

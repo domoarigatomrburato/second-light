@@ -1,4 +1,3 @@
-using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Storage;
 using SecondLight.Core.Tests.TestBeds;
@@ -23,7 +22,7 @@ public sealed class UninstallRecoveryTests(TestContext testContext)
 
         Assert.IsTrue(finished is { Recovered: true, Complete: true });
         Assert.IsTrue(bed.Holds("dxgi.dll", Switches.GameDxgi) && bed.Holds("nvngx_dlss.dll", Switches.GameDlss));
-        Assert.IsFalse(bed.Exists("dlss5-feed.addon64") || bed.Exists("renodx-dlss5.addon64") || bed.Exists(KnownFiles.InstallRecord));
+        Assert.IsFalse(bed.Exists("dlss5-feed.addon64") || bed.Exists("renodx-dlss5.addon64") || bed.Exists(InstallNames.InstallRecord));
     }
 
     [TestMethod]

@@ -26,13 +26,13 @@ internal sealed class RuntimeLeftovers(InstallRecord record, InstallPaths paths,
     ];
 
     /// <summary>DXVK names its logs after the executable and the DLL: <c>&lt;stem&gt;_d3d11.log</c> and so on.</summary>
-    private static readonly IReadOnlyList<string> _dxvkLogModules = ["dxgi", "d3d11", "d3d9", "d3d8"];
+    private static readonly IReadOnlyList<string> _dxvkLogModules = [.. KnownFiles.DxvkProxies.Select(Path.GetFileNameWithoutExtension).OfType<string>()];
 
     /// <summary>Removes the helper folder when the record named entries inside it and it is now empty.</summary>
     /// <exception cref="IOException">The folder could not be removed.</exception>
     public async Task HelperFolderAsync()
     {
-        string helper = Path.Join(installFolder, KnownFiles.HelperFolder);
+        string helper = Path.Join(installFolder, InstallNames.HelperFolder);
         bool recorded = record.Entries.Any(entry => PathParts.IsAtOrBelow(helper, paths.Full(entry.Path)));
         if (recorded)
         {

@@ -1,5 +1,4 @@
 using System.IO.Enumeration;
-using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Routes;
@@ -66,7 +65,7 @@ internal static class PreviewedChanges
         TreeChange change = before.Change(after);
         string[] edited = Edited(check);
         string[] backups = Backups(preview);
-        string[] written = [.. change.Added.Concat(change.Changed).Except([KnownFiles.InstallRecord, .. edited, .. backups], StringComparer.OrdinalIgnoreCase)];
+        string[] written = [.. change.Added.Concat(change.Changed).Except([InstallNames.InstallRecord, .. edited, .. backups], StringComparer.OrdinalIgnoreCase)];
         string[] listed = [.. preview.Written.Where(file => !file.IsPattern).Select(file => file.Path)];
         string[] patterns = [.. preview.Written.Where(file => file.IsPattern).Select(file => file.Path)];
         string[] byPattern = [.. written.Except(listed, StringComparer.OrdinalIgnoreCase)];
@@ -113,7 +112,7 @@ internal static class OwnFiles
     public const string OptiScalerIni = "[Upscalers]\r\nDx12Upscaler=xess\r\n\r\n[FrameGen]\r\nEnabled=false\r\n";
 
     /// <summary>The files an install edits in place, key by key, and its uninstall puts back: byte for byte, with a new modified time.</summary>
-    public static readonly string[] EditedInPlace = [KnownFiles.InstallRecord, "ReShade.ini", "Mine.ini", "OptiScaler.ini", "rtx.conf", "bin/rtx.conf"];
+    public static readonly string[] EditedInPlace = [InstallNames.InstallRecord, "ReShade.ini", "Mine.ini", "OptiScaler.ini", "rtx.conf", "bin/rtx.conf"];
 
     /// <summary>
     /// The game's own file under each of <paramref name="touched"/>, every other one read-only, all from <see cref="GameTime"/>:
@@ -134,7 +133,7 @@ internal static class OwnFiles
             ]);
 
     private static bool IsToolName(string path) =>
-        new[] { KnownFiles.BackupSuffix, KnownFiles.DlssOffSuffix, KnownFiles.HeldSuffix }.Any(suffix => path.EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
+        new[] { InstallNames.BackupSuffix, InstallNames.DlssOffSuffix, InstallNames.HeldSuffix }.Any(suffix => path.EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
 
     private static bool IsOwnFrameGeneration(PlanBed bed, string path) =>
         bed.Settings.OwnFrameGeneration is { } files && files.FileNames().Contains(path, StringComparer.OrdinalIgnoreCase);

@@ -48,7 +48,7 @@ public sealed class ArchiveTextTests(TestContext testContext) : ArchiveTestBase(
         string destination = In("dxgi.dll");
 
         ArchiveException failure = await Assert.ThrowsExactlyAsync<ArchiveException>(
-            () => ArchiveExtractor.ExtractMemberAsync(archive, "dxgi.dll", destination, limits: null, Ct));
+            () => ExtractMemberAsync(archive, "dxgi.dll", destination, limits: null, Ct));
 
         Assert.AreEqual(Path.GetFileName(archive), failure.ArchiveName);
         Assert.AreEqual("plugins/DXGI.dll", failure.Member);

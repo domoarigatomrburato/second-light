@@ -249,6 +249,20 @@ public sealed class MirrorCatalogTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task A_pinned_build_the_walk_saw_is_not_asked_again_when_its_page_did_not_answer()
+    {
+        using MirrorBed bed = new(testContext);
+        bed.Unreachable(MirrorBed.Api).NvidiaRedirects().Fragments(["renodx-dlss5-4.55"]);
+        bed.Server.Answer(MirrorBed.ListPage(1), HttpStatusCode.OK, MirrorFixtures.ListPage("renodx-dlss5-4.60"));
+        bed.Server.Answer(MirrorBed.ListPage(2), HttpStatusCode.NotFound, "Not Found");
+        bed.Server.Answer(MirrorBed.Expanded("renodx-dlss5-4.60"), HttpStatusCode.NotFound, "Not Found");
+
+        _ = await bed.Get();
+
+        Assert.AreEqual(1, bed.RequestsTo(MirrorBed.Expanded("renodx-dlss5-4.60")));
+    }
+
+    [TestMethod]
     public async Task A_build_read_from_the_pages_is_checked_by_the_digest_its_page_shows()
     {
         using MirrorBed bed = PagesBed();

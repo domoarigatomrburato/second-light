@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
-using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Platform;
 using SecondLight.Core.State;
@@ -241,7 +240,7 @@ internal static class TransactionSteps
     /// <summary>The commit's save among <paramref name="steps"/>, the steps of a whole run, counted from 1: the step that makes the install <see cref="RecordState.Installed"/>.</summary>
     public static int CommitStep(IReadOnlyList<WriteStep> steps)
     {
-        int firstHeldDelete = steps.ToList().FindIndex(step => step.Kind is WriteKind.Delete or WriteKind.SetAttributes && step.Path.EndsWith(KnownFiles.HeldSuffix, StringComparison.Ordinal));
+        int firstHeldDelete = steps.ToList().FindIndex(step => step.Kind is WriteKind.Delete or WriteKind.SetAttributes && step.Path.EndsWith(InstallNames.HeldSuffix, StringComparison.Ordinal));
         return firstHeldDelete < 0 ? steps.Count : firstHeldDelete;
     }
 }

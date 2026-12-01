@@ -193,7 +193,7 @@ public sealed record OriginalFile(FileFacts Facts, FileAttributes Attributes, Da
     internal string Suffix => SuffixOf(Backup);
 
     /// <summary>The suffix <paramref name="kind"/>'s backup name adds to the path.</summary>
-    internal static string SuffixOf(BackupKind kind) => kind == BackupKind.Dlss5Off ? KnownFiles.DlssOffSuffix : KnownFiles.BackupSuffix;
+    internal static string SuffixOf(BackupKind kind) => kind == BackupKind.Dlss5Off ? InstallNames.DlssOffSuffix : InstallNames.BackupSuffix;
 }
 
 /// <summary>Which name a game's original is kept under, beside it.</summary>

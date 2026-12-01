@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
-using SecondLight.Core.Graphics;
 using SecondLight.Core.Platform;
 
 namespace SecondLight.Core.Install;
@@ -60,7 +59,7 @@ internal static partial class RecordShape
     // entry standing for the file at the path, so each is a place of its own.
     private static string EntryKey(RecordEntry entry) => entry.State switch
     {
-        EntryState.Held => RecordPaths.Key(entry.Path) + KnownFiles.HeldSuffix,
+        EntryState.Held => RecordPaths.Key(entry.Path) + InstallNames.HeldSuffix,
         EntryState.Restored => RecordPaths.Key(entry.Path) + "\nrestored",
         _ => RecordPaths.Key(entry.Path),
     };

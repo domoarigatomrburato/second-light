@@ -13,7 +13,7 @@ public sealed class ArchiveDestinationTests(TestContext testContext) : ArchiveTe
         string archive = Build(ArchiveFormat.Zip, TestMember.Text("bin/x.dll", "x"));
         string destination = Path.Join(link, "Game", "out");
 
-        IReadOnlyList<string> written = await ArchiveExtractor.ExtractTreeAsync(archive, destination, options: null, limits: null, ct: Ct);
+        IReadOnlyList<string> written = await ExtractTreeAsync(archive, destination, options: null, limits: null, ct: Ct);
 
         CollectionAssert.AreEqual(new[] { Path.Join(link, "Game", "out", "bin", "x.dll") }, written.ToArray());
         Assert.IsTrue(File.Exists(Path.Join(real, "Game", "out", "bin", "x.dll")));
@@ -27,7 +27,7 @@ public sealed class ArchiveDestinationTests(TestContext testContext) : ArchiveTe
         await File.WriteAllTextAsync(destination, "old", Ct);
 
         ArchiveException failure = await Assert.ThrowsExactlyAsync<ArchiveException>(
-            () => ArchiveExtractor.ExtractMemberAsync(archive, "x.dll", destination, limits: null, ct: Ct));
+            () => ExtractMemberAsync(archive, "x.dll", destination, limits: null, ct: Ct));
 
         Assert.AreEqual(ArchiveFailure.DestinationExists, failure.Reason);
         Assert.AreEqual("old", await File.ReadAllTextAsync(destination, Ct));
@@ -40,7 +40,7 @@ public sealed class ArchiveDestinationTests(TestContext testContext) : ArchiveTe
         string destination = In("out");
         TestFiles.Plant(Path.Join(destination + ".part", "stale", "old.txt"), "old");
 
-        IReadOnlyList<string> written = await ArchiveExtractor.ExtractTreeAsync(archive, destination, options: null, limits: null, ct: Ct);
+        IReadOnlyList<string> written = await ExtractTreeAsync(archive, destination, options: null, limits: null, ct: Ct);
 
         CollectionAssert.AreEqual(new[] { Path.Join(destination, "a", "x.txt") }, written.ToArray());
         Assert.IsFalse(Directory.Exists(Path.Join(destination, "stale")));
@@ -54,7 +54,7 @@ public sealed class ArchiveDestinationTests(TestContext testContext) : ArchiveTe
         string destination = In("x.dll");
         await File.WriteAllTextAsync(destination + ".part", "stale and longer", Ct);
 
-        _ = await ArchiveExtractor.ExtractMemberAsync(archive, "x.dll", destination, limits: null, ct: Ct);
+        _ = await ExtractMemberAsync(archive, "x.dll", destination, limits: null, ct: Ct);
 
         Assert.AreEqual("fresh", await File.ReadAllTextAsync(destination, Ct));
         AssertNoPart(destination);
@@ -70,7 +70,7 @@ public sealed class ArchiveDestinationTests(TestContext testContext) : ArchiveTe
         await cancel.CancelAsync();
 
         _ = await Assert.ThrowsAsync<OperationCanceledException>(
-            () => ArchiveExtractor.ExtractTreeAsync(archive, destination, options: null, limits: null, ct: cancel.Token));
+            () => ExtractTreeAsync(archive, destination, options: null, limits: null, ct: cancel.Token));
 
         AssertNothingWritten(destination);
     }
@@ -82,7 +82,7 @@ public sealed class ArchiveDestinationTests(TestContext testContext) : ArchiveTe
         string destination = In("out");
 
         _ = await Assert.ThrowsExactlyAsync<UnsafePathException>(
-            () => ArchiveExtractor.ExtractTreeAsync(archive, destination, new TreeOptions { SourceFolder = "../a" }, limits: null, ct: Ct));
+            () => ExtractTreeAsync(archive, destination, new TreeOptions { SourceFolder = "../a" }, limits: null, ct: Ct));
 
         AssertNothingWritten(destination);
     }

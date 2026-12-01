@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using SecondLight.Core.Graphics;
+using SecondLight.Core.Install;
 
 namespace SecondLight.Core.Routes;
 
@@ -33,7 +34,7 @@ internal static class RuntimeWalk
     ];
 
     // The asset folders and this walk's own; any folder starting with '.' is skipped as well.
-    private static readonly FrozenSet<string> _skipped = KnownFiles.Set([.. AssetFolders, KnownFiles.HelperFolder, "reshade-shaders"]);
+    private static readonly FrozenSet<string> _skipped = KnownFiles.Set([.. AssetFolders, InstallNames.HelperFolder, "reshade-shaders"]);
 
     // A skipped folder is skipped for its size, not because no runtime can be under it: NBA 2K27 keeps
     // Streamline in data\streamline (#119). So a skipped folder is entered when one of its children

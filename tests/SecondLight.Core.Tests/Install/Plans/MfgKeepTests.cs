@@ -29,7 +29,8 @@ public sealed class MfgKeepTests(TestContext testContext)
         Assert.AreEqual(string.Join(", ", _placed.Select(path => "keep " + path)), plan.Group(MfgBeds.Group));
         Assert.AreEqual("1.0", plan.Header.Components[ComponentIds.Mfg]);
         Assert.AreEqual("1.0", plan.Header.Components[ComponentIds.AsiLoader]);
-        Assert.Contains("the unlock the previous install placed stays", plan.Warnings());
+        Assert.Contains("The RTX 40 multi-frame generation unlock could not be downloaded", plan.Warnings());
+        Assert.Contains("the one the previous install placed stays", plan.Warnings());
     }
 
     [TestMethod]

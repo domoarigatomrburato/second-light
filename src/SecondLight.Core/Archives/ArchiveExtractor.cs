@@ -5,7 +5,8 @@ namespace SecondLight.Core.Archives;
 /// <summary>
 /// Unpacks zip, tar.gz and 7z archives without starting a process. Every member is checked before
 /// anything is written, the result lands in a <c>.part</c> file or folder, and it is moved into
-/// place only once every check passed.
+/// place only once every check passed; a rename or delete of the <c>.part</c> another program holds for a
+/// moment is tried again on the caller's clock.
 /// </summary>
 public static class ArchiveExtractor
 {
@@ -20,11 +21,12 @@ public static class ArchiveExtractor
         string memberEnding,
         string destinationFile,
         ArchiveLimits? limits,
+        TimeProvider time,
         CancellationToken ct)
     {
         // The caller's arguments are checked before the .part exists, so a bad one leaves nothing.
         MemberTarget target = new(archivePath, memberEnding, PartDestination.PathFor(destinationFile));
-        var part = PartDestination.Prepare(archivePath, destinationFile, isDirectory: false);
+        PartDestination part = await PartDestination.PrepareAsync(archivePath, destinationFile, isDirectory: false, time);
         await ExtractAsync(archivePath, part, target, limits, ct);
         return destinationFile;
     }
@@ -40,10 +42,11 @@ public static class ArchiveExtractor
         string destinationDirectory,
         TreeOptions? options,
         ArchiveLimits? limits,
+        TimeProvider time,
         CancellationToken ct)
     {
         TreeTarget target = new(archivePath, destinationDirectory, PartDestination.PathFor(destinationDirectory), options ?? new TreeOptions());
-        var part = PartDestination.Prepare(archivePath, destinationDirectory, isDirectory: true);
+        PartDestination part = await PartDestination.PrepareAsync(archivePath, destinationDirectory, isDirectory: true, time);
         await ExtractAsync(archivePath, part, target, limits, ct);
         return target.Written;
     }
@@ -73,11 +76,11 @@ public static class ArchiveExtractor
         try
         {
             _ = await ReadAsync(archivePath, target, limits, ct);
-            part.Commit();
+            await part.CommitAsync();
         }
         catch
         {
-            part.Discard();
+            await part.DiscardAsync();
             throw;
         }
     }

@@ -1,5 +1,4 @@
 using SecondLight.Core.Executables;
-using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Tests.TestBeds;
 using static SecondLight.Core.Tests.Install.SharedBeds;
@@ -41,7 +40,7 @@ public sealed class DependentsTests(TestContext testContext)
         using TransactionBed second = first.Beside(GameFolders.Empty);
         await InstallAsync(first);
         await InstallAsync(second);
-        TestFiles.Plant(second.Tree.PathOf(KnownFiles.InstallRecord), "{ damaged");
+        TestFiles.Plant(second.Tree.PathOf(InstallNames.InstallRecord), "{ damaged");
 
         _ = await first.UninstallFinishedAsync(Ct);
 
@@ -56,7 +55,7 @@ public sealed class DependentsTests(TestContext testContext)
         using TransactionBed second = first.Beside(GameFolders.Empty);
         await InstallAsync(first);
         await InstallAsync(second);
-        File.Delete(second.Tree.PathOf(KnownFiles.InstallRecord));
+        File.Delete(second.Tree.PathOf(InstallNames.InstallRecord));
 
         _ = await first.UninstallFinishedAsync(Ct);
 

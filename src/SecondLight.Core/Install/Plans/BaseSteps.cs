@@ -50,7 +50,7 @@ internal static class BaseSteps
         RouteFacts facts = draft.Request.Facts;
         if (!draft.Needs(ComponentIds.Dlss))
         {
-            draft.Skipped.Add(Texts.Text(RouteComponents.PlacesDlss(draft.Request.Route, facts) ? "PlanSkippedDlssKept" : "PlanSkippedDlssRoute"));
+            draft.Skipped.Add(RouteComponents.PlacesDlss(draft.Request.Route, facts) ? Texts.Format("PlanSkippedOwnKept", KnownFiles.Dlss) : Texts.Text("PlanSkippedDlssRoute"));
             return [];
         }
 
@@ -91,7 +91,7 @@ internal static class BaseSteps
     private static KeepEntry[] Unswapped(PlanDraft draft, string[] own, string why)
     {
         KeepEntry[] kept = draft.KeepPrevious(ComponentIds.Dlssd, own);
-        draft.Warnings.Add(Texts.Format(kept.Length > 0 ? "PlanWarningRuntimeFailedKept" : "PlanWarningRuntimeFailed", KnownFiles.RayReconstruction, why));
+        draft.Warnings.Add(Texts.Format(kept.Length > 0 ? "PlanKeptAfterFailedDownload" : "PlanWarningRuntimeFailed", KnownFiles.RayReconstruction, why));
         return kept;
     }
 

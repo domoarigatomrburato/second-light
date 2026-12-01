@@ -18,25 +18,48 @@ internal sealed partial class MirrorPins(GitHubReleases releases, ILogger logger
     /// </summary>
     public async Task<(IReadOnlyList<GitHubRelease> Releases, bool Complete)> AddMissingAsync(IReadOnlyList<GitHubRelease> list, CancellationToken cancellationToken)
     {
-        List<GitHubRelease> all = [.. list];
         bool complete = true;
-        foreach (string tag in RenodxPins.Tags.Where(tag => !list.Any(release => release.Tag == tag)))
+        IReadOnlyList<GitHubRelease> all = await AddMissingAsync(list, TagsOf(list), (tag, token) => ByTagAsync(tag, () => complete = false, token), cancellationToken);
+        return (all, complete);
+    }
+
+    /// <summary>
+    /// The list with every pinned build not in <paramref name="seen"/> that <paramref name="byTag"/> finds, asked for one tag
+    /// at a time, whichever way the list was read; a pin seen and dropped is not asked again, and a tag <paramref name="byTag"/>
+    /// answers with null for stays missing.
+    /// </summary>
+    public static async Task<IReadOnlyList<GitHubRelease>> AddMissingAsync(
+        IReadOnlyList<GitHubRelease> list,
+        IReadOnlySet<string> seen,
+        Func<string, CancellationToken, Task<GitHubRelease?>> byTag,
+        CancellationToken cancellationToken)
+    {
+        List<GitHubRelease> all = [.. list];
+        foreach (string tag in RenodxPins.Tags.Where(tag => !seen.Contains(tag)))
         {
-            ReleaseAnswer? answer = await NetFallback.OrNullAsync(releases.GetByTagAsync(ComponentRepositories.Mirror, tag, cancellationToken), failure =>
+            if (await byTag(tag, cancellationToken) is { } release)
             {
-                complete = false;
-                if (logger.IsEnabled(LogLevel.Warning))
-                {
-                    LogPinFailed(logger, tag, failure.Host, failure.Kind);
-                }
-            });
-            if (answer is not null)
-            {
-                all.Add(answer.Release);
+                all.Add(release);
             }
         }
 
-        return (all, complete);
+        return all;
+    }
+
+    private static HashSet<string> TagsOf(IReadOnlyList<GitHubRelease> list) => list.Select(release => release.Tag).ToHashSet(StringComparer.Ordinal);
+
+    // The pinned build the API has under tag; null when it does not know the tag, or when the network failed, which failed says.
+    private async Task<GitHubRelease?> ByTagAsync(string tag, Action failed, CancellationToken cancellationToken)
+    {
+        ReleaseAnswer? answer = await NetFallback.OrNullAsync(releases.GetByTagAsync(ComponentRepositories.Mirror, tag, cancellationToken), failure =>
+        {
+            failed();
+            if (logger.IsEnabled(LogLevel.Warning))
+            {
+                LogPinFailed(logger, tag, failure.Host, failure.Kind);
+            }
+        });
+        return answer?.Release;
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The pinned build {Tag} could not be asked for at {Host} ({Kind}); the build list goes without it this time")]

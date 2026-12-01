@@ -1023,8 +1023,9 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="PlanSkippedDlssRoute" xml:space="preserve">
     <value>nvngx_dlss.dll: this route places none</value>
   </data>
-  <data name="PlanSkippedDlssKept" xml:space="preserve">
-    <value>nvngx_dlss.dll: the game's own is kept, as 'keep the game's own' asks</value>
+  <!-- {0} is the runtime's file name. -->
+  <data name="PlanSkippedOwnKept" xml:space="preserve">
+    <value>{0}: the game's own is kept, as 'keep the game's own' asks</value>
   </data>
   <data name="PlanSkippedDlssdAbsent" xml:space="preserve">
     <value>nvngx_dlssd.dll: this game does not ship one, so ray reconstruction is not something it asks for</value>
@@ -1040,8 +1041,9 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="PlanSkippedRuntimeFailed" xml:space="preserve">
     <value>{0}: the download did not arrive</value>
   </data>
-  <data name="PlanWarningRuntimeFailedKept" xml:space="preserve">
-    <value>{0} could not be downloaded ({1}): the one the previous install swapped in stays.</value>
+  <!-- A note or a warning: {0} is what failed (a file name, or a component named in words), {1} each source's reason. -->
+  <data name="PlanKeptAfterFailedDownload" xml:space="preserve">
+    <value>{0} could not be downloaded ({1}): the one the previous install placed stays.</value>
   </data>
   <data name="PlanWarningRuntimeFailed" xml:space="preserve">
     <value>{0} was not swapped: the download did not arrive ({1}). The game keeps the one it shipped, and everything else installed normally.</value>
@@ -1097,15 +1099,9 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="PlanNoteStandaloneRealFrames" xml:space="preserve">
     <value>frame generation needs an RTX 40 or 50 card: on this one the add-on falls back to real frames</value>
   </data>
-  <data name="PlanSkippedDlssgKept" xml:space="preserve">
-    <value>nvngx_dlssg.dll: the game's own is kept, as 'keep the game's own' asks</value>
-  </data>
   <!-- {0} is each source's reason. -->
   <data name="PlanNoteDlssgFailed" xml:space="preserve">
     <value>nvngx_dlssg.dll could not be downloaded ({0}): frame generation stays off; neural rendering and DLAA or DLSS super resolution still run</value>
-  </data>
-  <data name="PlanNoteDlssgFailedKept" xml:space="preserve">
-    <value>nvngx_dlssg.dll could not be downloaded ({0}): the one the previous install placed stays</value>
   </data>
   <!-- The optiscaler and uplift routes' steps and what they say. {0} is a file name, a list of them, or the set of frame generation files, as named. -->
   <data name="PlanStepOptiScaler" xml:space="preserve">
@@ -1195,8 +1191,8 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="PlanWarningMfgSkipped" xml:space="preserve">
     <value>RTX 40 multi-frame generation was not installed: {0}. Everything else installed normally.</value>
   </data>
-  <data name="PlanWarningMfgKept" xml:space="preserve">
-    <value>RTX 40 multi-frame generation could not be updated ({0}): the unlock the previous install placed stays.</value>
+  <data name="PlanMfgUnlock" xml:space="preserve">
+    <value>The RTX 40 multi-frame generation unlock</value>
   </data>
   <data name="PlanSkippedMfg" xml:space="preserve">
     <value>RTX 40 multi-frame generation: not installed</value>
@@ -1429,11 +1425,18 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="InstallRegistryUnreadable" xml:space="preserve">
     <value>Windows refused to read the registry key {0}: {1}. Install again; if it keeps failing, something on this PC is blocking access to your registry.</value>
   </data>
+  <!-- The warning sentence each layer's note and outside line share ({0} of the notes, the last value of the outside lines). -->
+  <data name="LayerEveryVulkan" xml:space="preserve">
+    <value>it loads into EVERY Vulkan application, not just this game, until the last Vulkan install is removed. Programs started as administrator do not get it.</value>
+  </data>
+  <data name="LayerEveryOpenXr" xml:space="preserve">
+    <value>it loads into EVERY OpenXR application, not just this game, until the last VR install is removed.</value>
+  </data>
   <data name="InstallLayerNoteVulkan" xml:space="preserve">
-    <value>Registered ReShade as a Vulkan layer for this user: it loads into EVERY Vulkan application, not just this game, until 'uninstall' removes it. Programs started as administrator do not get it.</value>
+    <value>Registered ReShade as a Vulkan layer for this user: {0}</value>
   </data>
   <data name="InstallLayerNoteOpenXr" xml:space="preserve">
-    <value>Registered ReShade as an OpenXR layer for this user, so the pass reaches the headset's image; it loads into EVERY OpenXR application until 'uninstall' removes it.</value>
+    <value>Registered ReShade as an OpenXR layer for this user, so the pass reaches the headset's image; {0}</value>
   </data>
   <data name="InstallLayerWarningOpenXr" xml:space="preserve">
     <value>VR through OpenXR has not been tried with a headset by the author; OpenXR games only. If the headset shows nothing new, or the game refuses to start, untick 'VR headset' and install again - and say what happened in a report.</value>
@@ -1454,10 +1457,10 @@ Almost always this means the game (or its launcher) is running and holding the f
     <value>Could not set the Windows graphics setting to High performance for {0} ({1}); set it by hand in Settings &gt; System &gt; Display &gt; Graphics if the game runs on the other GPU.</value>
   </data>
   <data name="OutsideVulkanLayer" xml:space="preserve">
-    <value>Vulkan layer: {0} registered for this user (files in {1}) - it loads into EVERY Vulkan application until 'uninstall' removes it. Per user only: programs started as administrator do not get it.</value>
+    <value>Vulkan layer: {0} registered for this user (files in {1}) - {2}</value>
   </data>
   <data name="OutsideOpenXrLayer" xml:space="preserve">
-    <value>OpenXR layer (VR): XR_APILAYER_reshade registered for this user (files in {0}) - it loads into EVERY OpenXR application until the last VR install is removed.</value>
+    <value>OpenXR layer (VR): XR_APILAYER_reshade registered for this user (files in {0}) - {1}</value>
   </data>
   <data name="OutsideLayerReused" xml:space="preserve">
     <value>reuses the existing ReShade {0} layer ({1}); it is never removed by this tool</value>

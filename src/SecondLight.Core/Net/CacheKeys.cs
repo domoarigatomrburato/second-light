@@ -1,9 +1,8 @@
 using System.Buffers;
 using System.Globalization;
 using System.IO.Enumeration;
-using System.Security.Cryptography;
-using System.Text;
 using SecondLight.Core.Archives;
+using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.Net;
 
@@ -92,6 +91,5 @@ internal static class CacheKeys
             (limits ?? ArchiveLimits.Default).CanonicalKey()));
     }
 
-    private static string Of(string identity) =>
-        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(identity)))[..KeyLength];
+    private static string Of(string identity) => FileDigest.Key(identity, KeyLength);
 }

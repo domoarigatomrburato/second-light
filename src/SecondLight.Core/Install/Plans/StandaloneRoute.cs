@@ -37,7 +37,7 @@ internal static class StandaloneRoute
     {
         if (!draft.Needs(ComponentIds.Dlssg))
         {
-            draft.Skipped.Add(Texts.Text("PlanSkippedDlssgKept"));
+            draft.Skipped.Add(Texts.Format("PlanSkippedOwnKept", KnownFiles.FrameGeneration));
             return [];
         }
 
@@ -56,7 +56,7 @@ internal static class StandaloneRoute
     private static PlanStep[] Unfetched(PlanDraft draft, string path, string why)
     {
         KeepEntry[] kept = draft.KeepPrevious(ComponentIds.Dlssg, [path]);
-        draft.Notes.Add(Texts.Format(kept.Length > 0 ? "PlanNoteDlssgFailedKept" : "PlanNoteDlssgFailed", why));
+        draft.Notes.Add(kept.Length > 0 ? Texts.Format("PlanKeptAfterFailedDownload", KnownFiles.FrameGeneration, why) : Texts.Format("PlanNoteDlssgFailed", why));
         return kept;
     }
 }

@@ -56,12 +56,12 @@ internal static class BedReads
 
     /// <summary>The held files' names, sorted and joined by <c>|</c>.</summary>
     public static string HeldFiles(this TransactionBed bed) =>
-        string.Join("|", Directory.EnumerateFiles(bed.Tree.Root, "*" + KnownFiles.HeldSuffix, SearchOption.AllDirectories).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        string.Join("|", Directory.EnumerateFiles(bed.Tree.Root, "*" + InstallNames.HeldSuffix, SearchOption.AllDirectories).Select(Path.GetFileName).Order(StringComparer.Ordinal));
 
     /// <summary>Whether <c>dxgi.dll</c>'s backup is the game's file of <see cref="Switches"/>: its bytes, read-only attribute and time.</summary>
     public static bool BackupIsTheOriginal(this TransactionBed bed)
     {
-        string backup = "dxgi.dll" + KnownFiles.BackupSuffix;
+        string backup = "dxgi.dll" + InstallNames.BackupSuffix;
         return bed.Holds(backup, Switches.GameDxgi)
             && File.GetAttributes(bed.Tree.PathOf(backup)).HasFlag(FileAttributes.ReadOnly)
             && File.GetLastWriteTimeUtc(bed.Tree.PathOf(backup)) == Switches.GameTime.UtcDateTime;

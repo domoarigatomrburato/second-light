@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
-using SecondLight.Core.Graphics;
 using SecondLight.Core.Platform;
 using SecondLight.Core.Resources;
+using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.State;
 
@@ -125,7 +125,7 @@ public sealed class GameStateStore
     private static string Explain(StoreNoticeKind kind, string folder, string key) => kind switch
     {
         StoreNoticeKind.NewerVersion => Texts.Format("GameStateNewer", folder),
-        StoreNoticeKind.Damaged => Texts.Format("GameStateDamaged", folder, $"{key}{Extension}{KnownFiles.CorruptSuffix}"),
+        StoreNoticeKind.Damaged => Texts.Format("GameStateDamaged", folder, $"{key}{Extension}{CorruptFiles.Suffix}"),
         StoreNoticeKind.Unreadable => Texts.Format("GameStateUnreadable", folder),
         StoreNoticeKind.DiskFull => Texts.Format("GameStateDiskFull", folder),
         _ => Texts.Format("GameStateNotSaved", folder),

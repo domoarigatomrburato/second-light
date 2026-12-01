@@ -1,4 +1,5 @@
 using SecondLight.Core.Resources;
+using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install.Plans;
 
@@ -15,7 +16,7 @@ internal static class CleanUpSteps
     public static IEnumerable<PlanStep> Of(PlanDraft draft, string? proxy)
     {
         FolderSurvey survey = draft.Survey;
-        List<string> aside = [.. OtherReShades(survey, survey.InstallFolder), .. PlanNames.PurgedOn(draft.Request.Route).Select(survey.Beside)];
+        List<string> aside = [.. OtherReShades(survey, survey.InstallFolder), .. RouteAddOns.PurgedOn(draft.Request.Route).Select(survey.Beside)];
         if (proxy is not null && survey.HoldsOptiScaler(proxy))
         {
             draft.Notes.Add(Texts.Format("PlanNoteOptiScalerMoved", proxy));

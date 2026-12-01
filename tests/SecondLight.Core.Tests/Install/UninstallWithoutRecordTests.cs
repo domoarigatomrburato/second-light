@@ -1,6 +1,6 @@
 using System.Text;
-using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
+using SecondLight.Core.Storage;
 using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Install;
@@ -16,7 +16,7 @@ public sealed class UninstallWithoutRecordTests(TestContext testContext)
     [
         TreeFile.Bytes("Binaries/Win64/Game.exe", GameFolders.Dll("the game")),
         TreeFile.Bytes("Engine/Plugins/DLSS/nvngx_dlss.dll", GameFolders.Dll("ours")),
-        TreeFile.Bytes("Engine/Plugins/DLSS/nvngx_dlss.dll" + KnownFiles.BackupSuffix, _gameDlss),
+        TreeFile.Bytes("Engine/Plugins/DLSS/nvngx_dlss.dll" + InstallNames.BackupSuffix, _gameDlss),
     ];
 
     private CancellationToken Ct => testContext.CancellationToken;
@@ -62,6 +62,30 @@ public sealed class UninstallWithoutRecordTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task A_hand_installed_OptiScaler_or_Special_K_that_names_ReShade_stays()
+    {
+        using TransactionBed bed = new(TreeFile.Bytes("dxgi.dll", Markers.OptiScalerNamingReShade), TreeFile.Bytes("d3d11.dll", Markers.SpecialKNamingReShade));
+
+        UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);
+
+        Assert.IsTrue(bed.Holds("dxgi.dll", Markers.OptiScalerNamingReShade));
+        Assert.IsTrue(bed.Holds("d3d11.dll", Markers.SpecialKNamingReShade));
+        Assert.AreEqual(0, finished.Removed);
+    }
+
+    [TestMethod]
+    [DataRow("dinput8.dll", ContentMarks.Reframework)]
+    [DataRow("bin/d3d9.dll", ContentMarks.Dxvk)]
+    public async Task A_component_that_also_names_ReShade_still_goes(string path, string mark)
+    {
+        using TransactionBed bed = new(TreeFile.Bytes(path, Markers.Carrying(mark + " " + ContentMarks.ReShade)));
+
+        _ = await bed.UninstallFinishedAsync(Ct);
+
+        Assert.IsFalse(bed.Exists(path));
+    }
+
+    [TestMethod]
     public async Task Names_games_ship_themselves_stay_with_a_line_saying_so()
     {
         using TransactionBed bed = new(TreeFile.Bytes("nvngx_dlss.dll", _gameDlss), TreeFile.Text("ReShade.ini", "mine"));
@@ -90,10 +114,10 @@ public sealed class UninstallWithoutRecordTests(TestContext testContext)
     {
         using TransactionBed bed = new(
             TreeFile.Bytes("dxgi.dll", Markers.Carrying(ContentMarks.ReShade)),
-            TreeFile.Bytes("dxgi.dll" + KnownFiles.BackupSuffix, Switches.GameDxgi),
-            TreeFile.Bytes("d3dcompiler_47.dll" + KnownFiles.DlssOffSuffix, Switches.GameCompiler),
+            TreeFile.Bytes("dxgi.dll" + InstallNames.BackupSuffix, Switches.GameDxgi),
+            TreeFile.Bytes("d3dcompiler_47.dll" + InstallNames.DlssOffSuffix, Switches.GameCompiler),
             TreeFile.Bytes("Plugins/DLSS/nvngx_dlss.dll", GameFolders.Dll("ours")),
-            TreeFile.Bytes("Plugins/DLSS/nvngx_dlss.dll" + KnownFiles.BackupSuffix, _gameDlss));
+            TreeFile.Bytes("Plugins/DLSS/nvngx_dlss.dll" + InstallNames.BackupSuffix, _gameDlss));
 
         UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);
 
@@ -109,7 +133,7 @@ public sealed class UninstallWithoutRecordTests(TestContext testContext)
         _ = await bed.UninstallFinishedAsync(Ct);
 
         Assert.IsTrue(bed.Holds("Engine/Plugins/DLSS/nvngx_dlss.dll", _gameDlss));
-        Assert.IsFalse(bed.Exists("Engine/Plugins/DLSS/nvngx_dlss.dll" + KnownFiles.BackupSuffix));
+        Assert.IsFalse(bed.Exists("Engine/Plugins/DLSS/nvngx_dlss.dll" + InstallNames.BackupSuffix));
     }
 
     [TestMethod]
@@ -117,13 +141,13 @@ public sealed class UninstallWithoutRecordTests(TestContext testContext)
     [DataRow(/*lang=json,strict*/ "{\"version\": 1, \"state\": 7}")]
     public async Task A_damaged_record_falls_back_to_known_names_and_is_kept_aside_as_evidence(string damaged)
     {
-        using TransactionBed bed = new(TreeFile.Text(KnownFiles.InstallRecord, damaged), TreeFile.Text("dlss5-feed.addon64", "ours"));
+        using TransactionBed bed = new(TreeFile.Text(InstallNames.InstallRecord, damaged), TreeFile.Text("dlss5-feed.addon64", "ours"));
 
         UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);
 
         Assert.IsFalse(bed.Exists("dlss5-feed.addon64"));
-        Assert.IsFalse(bed.Exists(KnownFiles.InstallRecord));
-        Assert.AreEqual(damaged, bed.Read(KnownFiles.InstallRecord + KnownFiles.CorruptSuffix));
+        Assert.IsFalse(bed.Exists(InstallNames.InstallRecord));
+        Assert.AreEqual(damaged, bed.Read(InstallNames.InstallRecord + CorruptFiles.Suffix));
         Assert.AreEqual("The install record was damaged: it is kept as second-light.json.corrupt, and nothing in it was trusted.", finished.Lines[0]);
         Assert.IsTrue(finished.WithoutRecord);
     }
@@ -131,12 +155,12 @@ public sealed class UninstallWithoutRecordTests(TestContext testContext)
     [TestMethod]
     public async Task A_second_damaged_record_is_kept_beside_the_first()
     {
-        using TransactionBed bed = new(TreeFile.Text(KnownFiles.InstallRecord, "damaged again"), TreeFile.Text(KnownFiles.InstallRecord + KnownFiles.CorruptSuffix, "damaged first"));
+        using TransactionBed bed = new(TreeFile.Text(InstallNames.InstallRecord, "damaged again"), TreeFile.Text(InstallNames.InstallRecord + CorruptFiles.Suffix, "damaged first"));
 
         _ = await bed.UninstallFinishedAsync(Ct);
 
-        Assert.AreEqual("damaged first", bed.Read(KnownFiles.InstallRecord + KnownFiles.CorruptSuffix));
-        Assert.AreEqual("damaged again", bed.Read(KnownFiles.InstallRecord + KnownFiles.CorruptSuffix + ".2"));
+        Assert.AreEqual("damaged first", bed.Read(InstallNames.InstallRecord + CorruptFiles.Suffix));
+        Assert.AreEqual("damaged again", bed.Read(InstallNames.InstallRecord + CorruptFiles.Suffix + ".2"));
     }
 
     [TestMethod]
@@ -144,6 +168,11 @@ public sealed class UninstallWithoutRecordTests(TestContext testContext)
     [DataRow("host64/dlss5-feed-host64.exe")]
     [DataRow("plugins/RTX40MFG.asi")]
     [DataRow("reshade-shaders/Shaders/DLSS5_Feed.fx")]
+    [DataRow("gitc-uplift.addon64")]
+    [DataRow("gitc-uplift.addon32")]
+    [DataRow("gitc-uplift-helper64.exe")]
+    [DataRow("reshade-shaders/Shaders/Uplift.fx")]
+    [DataRow("reshade-shaders/Shaders/UpliftMask.fx")]
     public async Task Each_components_file_goes_by_its_name(string path)
     {
         using TransactionBed bed = new(TreeFile.Text(path, "ours"));
@@ -162,7 +191,7 @@ public sealed class UninstallWithoutRecordTests(TestContext testContext)
         using TransactionBed bed = new(
             TreeFile.Text("dlss5-feed.addon64", "ours"),
             TreeFile.Text("dxgi.dll", "ours"),
-            TreeFile.Bytes("dxgi.dll" + KnownFiles.BackupSuffix, Switches.GameDxgi));
+            TreeFile.Bytes("dxgi.dll" + InstallNames.BackupSuffix, Switches.GameDxgi));
         _ = bed.Hold(held);
 
         UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);

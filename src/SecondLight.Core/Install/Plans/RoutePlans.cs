@@ -122,7 +122,7 @@ internal static class RoutePlans
     /// gather keeps each under that name.
     /// </summary>
     internal static IEnumerable<PlanStep> AddOns(PlanDraft draft, string id) =>
-        PlanNames.AddOnsOf(draft.Request.Route).Select(name => draft.Place(draft.Survey.Beside(name), id, name));
+        RouteAddOns.Of(draft.Request.Route).Select(name => draft.Place(draft.Survey.Beside(name), id, name));
 
     private static IReadOnlyList<PlanStep> Preference(PlanDraft draft) =>
         draft.Request.Facts.Gpu is { } gpu ? GraphicsPreferenceSteps.Of(gpu, draft.Read.UseNvidiaCard, [draft.Request.Executable, .. Helpers(draft)]) : [];
@@ -235,7 +235,7 @@ internal sealed class PlanDraft(PlanRequest request, FolderSurvey survey, PlanFi
     // folder, where its runtime loads NGX; else the install folder.
     private static string RuntimeFolder(PlanRequest request, FolderSurvey survey) => request.Route switch
     {
-        _ when RouteComponents.SplitsFeeder(request.Route, request.Facts, request.Read) => survey.Beside(KnownFiles.HelperFolder),
+        _ when RouteComponents.SplitsFeeder(request.Route, request.Facts, request.Read) => survey.Beside(InstallNames.HelperFolder),
         RouteId.Uplift => survey.Beside(UpliftRoute.RuntimeFolder),
         RouteId.Remix when survey.RemixFolder is { } trex => trex,
         _ => survey.InstallFolder,

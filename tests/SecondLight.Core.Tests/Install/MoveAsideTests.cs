@@ -1,4 +1,3 @@
-using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.TestBeds;
@@ -30,7 +29,7 @@ public sealed class MoveAsideTests(TestContext testContext)
 
         _ = await bed.FailAtCommitAsync(AsideAgain(bed), Ct);
 
-        before.AssertSame(bed.Snapshot(), KnownFiles.InstallRecord);
+        before.AssertSame(bed.Snapshot(), InstallNames.InstallRecord);
         FullRecord.AssertSame(x, await bed.RecordAsync(Ct));
     }
 

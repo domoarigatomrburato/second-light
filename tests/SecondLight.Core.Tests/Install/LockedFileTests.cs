@@ -1,4 +1,3 @@
-using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.TestBeds;
@@ -73,7 +72,7 @@ public sealed class LockedFileTests(TestContext testContext)
 
     private static void AssertLocked(TreeSnapshot before, TransactionBed bed, InstallFailed failed, string path)
     {
-        before.AssertSame(bed.Snapshot(), KnownFiles.InstallRecord);
+        before.AssertSame(bed.Snapshot(), InstallNames.InstallRecord);
         Assert.AreEqual(FailureKind.Locked, failed.Note.Kind);
         Assert.Contains(path, failed.Note.Text);
     }

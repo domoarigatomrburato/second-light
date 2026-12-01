@@ -120,7 +120,7 @@ internal sealed class GatheredFiles : PlanFiles, IPackageMembers
     }
 
     /// <summary>Adds the files of a package of <paramref name="id"/> held in the cache, each by its path inside it.</summary>
-    internal void AddMembers(string id, IEnumerable<HeldFile> files)
+    internal void AddMembers(string id, IEnumerable<UnpackedFile> files)
     {
         List<PackageMember> members = _members.TryGetValue(id, out List<PackageMember>? known) ? known : _members[id] = [];
         members.AddRange(files.Select(file => new PackageMember(file.Relative, null, file.Full)));

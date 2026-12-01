@@ -18,8 +18,8 @@ public sealed class SharedPreviewTests(TestContext testContext)
 
         IReadOnlyList<string> lines = await PreviewAsync(bed, Bitness.Bits64, Layer(RegisteredLayer.VulkanLayer64), Layer(RegisteredLayer.OpenXr), Preference());
 
-        Assert.Contains($"outside: Vulkan layer: VK_LAYER_reshade registered for this user (files in {bed.LayerFolder()}) - it loads into EVERY Vulkan application until 'uninstall' removes it. Per user only: programs started as administrator do not get it.", lines);
-        Assert.Contains($"outside: OpenXR layer (VR): XR_APILAYER_reshade registered for this user (files in {bed.LayerFolder()}) - it loads into EVERY OpenXR application until the last VR install is removed.", lines);
+        Assert.Contains($"outside: Vulkan layer: VK_LAYER_reshade registered for this user (files in {bed.LayerFolder()}) - it loads into EVERY Vulkan application, not just this game, until the last Vulkan install is removed. Programs started as administrator do not get it.", lines);
+        Assert.Contains($"outside: OpenXR layer (VR): XR_APILAYER_reshade registered for this user (files in {bed.LayerFolder()}) - it loads into EVERY OpenXR application, not just this game, until the last VR install is removed.", lines);
         Assert.Contains("outside: Windows graphics setting: Game.exe set to 'High performance' (the NVIDIA card, not the Intel one) for this user. A choice you already made there is kept. 'uninstall' takes it back out.", lines);
     }
 

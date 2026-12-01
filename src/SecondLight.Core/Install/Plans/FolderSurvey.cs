@@ -210,7 +210,7 @@ internal static class SurveyedNames
     public static readonly (string Name, SurveyReads Reads)[] Looked = Merged(
     [
         .. PlanNames.ReShadeProxies.Select(name => (name, SurveyReads.Proxy)),
-        .. PlanNames.AllAddOns.Concat(PlanNames.OptiScalerCompanions).Select(name => (name, SurveyReads.None)),
+        .. RouteAddOns.All.Concat(PlanNames.OptiScalerCompanions).Select(name => (name, SurveyReads.None)),
         (KnownFiles.Compiler, SurveyReads.Version),
         .. SourceEngine.Folders.Select(folder => (SourceEngine.RendererIn(folder), SurveyReads.Architecture)),
 

@@ -17,7 +17,7 @@ internal sealed class InstallDisk(InstallRecords records, IWriteSteps steps, Tim
 {
     /// <summary>A disk whose every held file is tried with the atomic write's waits: a moment, five times.</summary>
     public InstallDisk(InstallRecords records, IWriteSteps steps, TimeProvider time, DiskSeam seam)
-        : this(records, steps, time, seam, AtomicFile.HeldWaits)
+        : this(records, steps, time, seam, HeldFileRetry.HeldWaits)
     {
     }
 
@@ -53,17 +53,17 @@ internal sealed class InstallDisk(InstallRecords records, IWriteSteps steps, Tim
 
     /// <summary>Renames <paramref name="from"/> to <paramref name="to"/>, which must not exist.</summary>
     public Task MoveAsync(string from, string to, CancellationToken cancellationToken) =>
-        DoAsync(new(WriteKind.Move, from, to), () => RetryAsync(() => seam.Move(from, to), AtomicFile.HeldWaits, cancellationToken));
+        DoAsync(new(WriteKind.Move, from, to), () => RetryAsync(() => seam.Move(from, to), HeldFileRetry.HeldWaits, cancellationToken));
 
     /// <summary>Renames <paramref name="from"/> over <paramref name="to"/> in one step, replacing the file there.</summary>
     public Task ReplaceAsync(string from, string to) =>
-        DoAsync(new(WriteKind.Replace, from, to), () => RetryAsync(() => seam.Replace(from, to), AtomicFile.HeldWaits, CancellationToken.None));
+        DoAsync(new(WriteKind.Replace, from, to), () => RetryAsync(() => seam.Replace(from, to), HeldFileRetry.HeldWaits, CancellationToken.None));
 
     /// <summary>Puts <paramref name="from"/> back at <paramref name="to"/>: over the file there in one step, else by a rename.</summary>
     public Task PutBackAsync(string from, string to) => new FileInfo(to).Exists ? ReplaceAsync(from, to) : MoveAsync(from, to, CancellationToken.None);
 
     /// <summary>Deletes the file at <paramref name="path"/>, clearing its read-only attribute first; a file already gone is deleted.</summary>
-    public Task DeleteAsync(string path, CancellationToken cancellationToken) => DeleteAsync(path, AtomicFile.HeldWaits, cancellationToken);
+    public Task DeleteAsync(string path, CancellationToken cancellationToken) => DeleteAsync(path, HeldFileRetry.HeldWaits, cancellationToken);
 
     /// <summary>Deletes an entry's file at <paramref name="path"/> as <see cref="DeleteAsync(string, CancellationToken)"/> does, trying a held file with the entry waits.</summary>
     public Task DeleteEntryAsync(string path) => DeleteAsync(path, entryDeleteWaits, CancellationToken.None);
@@ -124,7 +124,7 @@ internal sealed class InstallDisk(InstallRecords records, IWriteSteps steps, Tim
     }
 
     private Task RetryAsync(Action change, IReadOnlyList<TimeSpan> waits, CancellationToken cancellationToken) =>
-        AtomicFile.RetryWhileHeldAsync(change, waits, time, cancellationToken);
+        HeldFileRetry.RetryWhileHeldAsync(change, waits, time, cancellationToken);
 
     // A new file takes its name by a move to a free name; one written over the file there, by a replace.
     private Task WriteAsync(WriteFile write, CancellationToken cancellationToken) =>
@@ -178,7 +178,7 @@ internal sealed class InstallDisk(InstallRecords records, IWriteSteps steps, Tim
         {
             throw new DiskFullException(step.Path, null, full);
         }
-        catch (Exception held) when (AtomicFile.IsHeld(held))
+        catch (Exception held) when (HeldFileRetry.IsHeld(held))
         {
             throw new FileHeldException(step.Path, held);
         }

@@ -3,28 +3,6 @@ using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install.Plans;
 
-/// <summary>What a file under one of ReShade's proxy names carries, when it is not the previous install's.</summary>
-internal enum ProxyContent
-{
-    /// <summary>ReShade.</summary>
-    ReShade,
-
-    /// <summary>OptiScaler installed by hand.</summary>
-    OptiScaler,
-
-    /// <summary>DXVK.</summary>
-    Dxvk,
-
-    /// <summary>REFramework.</summary>
-    Reframework,
-
-    /// <summary>Special K, which can load ReShade itself.</summary>
-    SpecialK,
-
-    /// <summary>Anything else: the game's own file, Special K, another injector.</summary>
-    Other,
-}
-
 /// <summary>What the survey reads of a file it looks at, besides whether it is ours.</summary>
 [Flags]
 internal enum SurveyReads
@@ -71,24 +49,12 @@ internal sealed record SurveyedFile(bool Ours, ProxyContent? Content)
     internal static async Task<SurveyedFile> ReadAsync(PriorInstall prior, string full, SurveyReads reads, CancellationToken cancellationToken)
     {
         bool ours = await prior.IsOursAsync(prior.At(full), full, cancellationToken);
-        return new(ours, reads.HasFlag(SurveyReads.Proxy) && !ours ? await ContentAsync(full, cancellationToken) : null)
+        return new(ours, reads.HasFlag(SurveyReads.Proxy) && !ours ? await ContentMarks.ProxyAsync(full, cancellationToken) : null)
         {
             Architecture = reads.HasFlag(SurveyReads.Architecture) ? await PeImage.BitnessOfAsync(full, cancellationToken) : null,
             Version = reads.HasFlag(SurveyReads.Version) ? await VersionAsync(full, cancellationToken) : null,
             Flavour = reads.HasFlag(SurveyReads.RemixFlavour) ? await RemixNeuralPass.FlavourAsync(full, cancellationToken) : null,
         };
-    }
-
-    // What the file carries, in one read: OptiScaler and Special K DLLs may name ReShade, and ReShade names neither.
-    private static async Task<ProxyContent> ContentAsync(string full, CancellationToken cancellationToken)
-    {
-        IReadOnlySet<string> marks = await ContentMarks.MarksAsync(full, cancellationToken);
-        return marks.Contains(ContentMarks.OptiScaler) ? ProxyContent.OptiScaler
-            : marks.Contains(ContentMarks.SpecialK) ? ProxyContent.SpecialK
-            : marks.Contains(ContentMarks.ReShade) ? ProxyContent.ReShade
-            : marks.Contains(ContentMarks.Dxvk) ? ProxyContent.Dxvk
-            : marks.Contains(ContentMarks.Reframework) ? ProxyContent.Reframework
-            : ProxyContent.Other;
     }
 
     /// <summary>The version stamped in the file at <paramref name="path"/>; null when there is none there, or it carries none or is not a Windows binary.</summary>

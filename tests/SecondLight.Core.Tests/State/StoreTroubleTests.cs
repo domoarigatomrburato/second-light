@@ -56,7 +56,7 @@ public sealed class StoreTroubleTests(TestContext testContext)
         Assert.AreEqual(written, File.ReadAllText(bed.File), "not written from a read that failed");
         CollectionAssert.AreEqual(new[] { StoreNoticeKind.Unreadable }, bed.Notices(), "said once");
         Assert.IsTrue(bed.Time.Waits.All(wait => wait == TimeSpan.FromMilliseconds(100)));
-        Assert.HasCount(6, bed.Time.Waits, "three tries for the write and for each of the two reads");
+        Assert.HasCount(15, bed.Time.Waits, "the write and each of the two reads wait as long as a held file, 5 waits each");
     }
 
     [TestMethod]

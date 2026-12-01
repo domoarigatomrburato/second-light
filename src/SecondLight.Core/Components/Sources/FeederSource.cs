@@ -166,7 +166,10 @@ public sealed record FeederRelease(string Tag, GitHubAsset? Package, IReadOnlyLi
     internal const string HelperAddon = "dlss5-feed-helper.addon64";
 
     /// <summary>The feeder's 64-bit host process, which runs NGX for a 32-bit game or in helper mode.</summary>
-    internal const string Host = "dlss5-feed-host64.exe";
+    internal const string Host = HostStem + "64.exe";
+
+    /// <summary>The host's name without its architecture and extension: what marks an executable as the feeder's helper.</summary>
+    internal const string HostStem = "dlss5-feed-host";
 
     /// <summary>The feeder's shader.</summary>
     internal const string Shader = "DLSS5_Feed.fx";

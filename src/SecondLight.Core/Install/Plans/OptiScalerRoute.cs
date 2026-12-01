@@ -72,7 +72,7 @@ internal static class OptiScalerRoute
             draft.Notes.Add(Texts.Format("PlanNoteOptiScalerLeftovers", string.Join(", ", leftovers)));
         }
 
-        return CleanUpSteps.Aside(survey, copies.Concat(PlanNames.OptiScalerLeftovers).Concat(PlanNames.PurgedOn(draft.Request.Route)).Select(survey.Beside));
+        return CleanUpSteps.Aside(survey, copies.Concat(PlanNames.OptiScalerLeftovers).Concat(RouteAddOns.PurgedOn(draft.Request.Route)).Select(survey.Beside));
     }
 
     // The whole package beside the executable, its DLL under the proxy name.

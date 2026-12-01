@@ -3,8 +3,8 @@ using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Components.Fetch;
 
-/// <summary>A file a component's downloads hold: its path inside them, with <c>/</c> between folders, and its full path in the cache.</summary>
-internal sealed record HeldFile(string Relative, string Full);
+/// <summary>A file of a component's downloads, unpacked or loose: its path inside them, with <c>/</c> between folders, and its full path in the cache.</summary>
+internal sealed record UnpackedFile(string Relative, string Full);
 
 /// <summary>
 /// The shape check run before anything is placed: the files a release must hold, matched by the end
@@ -14,13 +14,13 @@ internal sealed record HeldFile(string Relative, string Full);
 internal static class ComponentLayout
 {
     /// <summary>Every file under an unpacked archive's folder.</summary>
-    public static IEnumerable<HeldFile> Unpacked(string folder) =>
+    public static IEnumerable<UnpackedFile> Unpacked(string folder) =>
         Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
-            .Select(path => new HeldFile(Path.GetRelativePath(folder, path).Replace('\\', '/'), path));
+            .Select(path => new UnpackedFile(Path.GetRelativePath(folder, path).Replace('\\', '/'), path));
 
     /// <summary>Each expected file, the one nearest the root when several match.</summary>
     /// <exception cref="ComponentException">A required file is missing: the release changed its layout.</exception>
-    public static IReadOnlyDictionary<string, string> Match(ComponentRelease release, IReadOnlyList<HeldFile> held)
+    public static IReadOnlyDictionary<string, string> Match(ComponentRelease release, IReadOnlyList<UnpackedFile> held)
     {
         Dictionary<string, string> found = [with(StringComparer.OrdinalIgnoreCase)];
         List<string> missing = [];

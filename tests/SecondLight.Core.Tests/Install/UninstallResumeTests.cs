@@ -1,4 +1,3 @@
-using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Tests.TestBeds;
 
@@ -87,7 +86,7 @@ public sealed class UninstallResumeTests(TestContext testContext)
                 bed.Write("dxgi.dll", Switches.GameDxgi);
                 break;
             case "the backup is gone":
-                bed.Delete("dxgi.dll" + KnownFiles.BackupSuffix);
+                bed.Delete("dxgi.dll" + InstallNames.BackupSuffix);
                 break;
             default:
                 bed.Delete("dxgi.dll");

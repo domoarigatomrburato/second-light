@@ -5,13 +5,15 @@ using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Platform;
 using SecondLight.Core.Resources;
 using SecondLight.Core.Routes;
+using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.Install;
 
 /// <summary>
 /// Uninstall with no usable record: backups with the tool's suffixes put back, names unique to the tool's
-/// components deleted, proxies deleted only when their content says they are ReShade, DXVK or REFramework, and
-/// names games commonly ship left with a line saying so. With no record there is no hash to compare.
+/// components deleted, proxies deleted only when their content says they are ReShade, DXVK or REFramework (never
+/// a hand-installed OptiScaler or Special K that names ReShade too), and names games commonly ship left with a
+/// line saying so. With no record there is no hash to compare.
 /// </summary>
 /// <param name="disk">Makes the changes.</param>
 /// <param name="logger">Where what was done is logged.</param>
@@ -52,7 +54,7 @@ internal sealed partial class KnownNamesCleanup(InstallDisk disk, ILogger logger
     // games ship themselves are said, left as they are.
     private async Task LastAsync(string installFolder, HashSet<string> restored)
     {
-        await FolderCleanup.IfEmptyAsync(Path.Join(installFolder, KnownFiles.HelperFolder), disk);
+        await FolderCleanup.IfEmptyAsync(Path.Join(installFolder, InstallNames.HelperFolder), disk);
         foreach (string full in KnownNames.PresentIn(installFolder, KnownNames.CommonlyShipped).Where(full => !restored.Contains(full)))
         {
             _report.Say(Texts.Format("UninstallLineNotTold", Path.GetFileName(full)));
@@ -66,7 +68,7 @@ internal sealed partial class KnownNamesCleanup(InstallDisk disk, ILogger logger
     private async Task KeepDamagedAsync(string installFolder)
     {
         string record = InstallRecords.PathOf(installFolder);
-        string aside = InstallPaths.FirstFree(record, KnownFiles.CorruptSuffix);
+        string aside = InstallPaths.FirstFree(record, CorruptFiles.Suffix);
         await disk.MoveAsync(record, aside, CancellationToken.None);
         LogDamagedKept(logger, installFolder, Path.GetFileName(aside));
         _report.Say(Texts.Format("UninstallDamagedKept", Path.GetFileName(aside)));
@@ -98,19 +100,19 @@ internal sealed partial class KnownNamesCleanup(InstallDisk disk, ILogger logger
     // A d3d9.dll beside a Remix runtime is the runtime's: left alone, whatever it carries.
     private async Task ByContentAsync(string gameFolder, string installFolder, HashSet<string> restored, bool remix, CancellationToken cancellationToken)
     {
-        foreach ((string path, string[] marks) in KnownNames.ByContent)
+        foreach (ContentRule rule in KnownNames.ByContent)
         {
-            string full = Path.GetFullPath(Path.Join(installFolder, path));
+            string full = Path.GetFullPath(Path.Join(installFolder, rule.Path));
             if (restored.Contains(full) || !File.Exists(full))
             {
                 continue;
             }
 
-            if (remix && Path.GetFileName(full).Equals(KnownFiles.D3d9, StringComparison.OrdinalIgnoreCase))
+            if (remix && rule.IsD3d9)
             {
                 _report.Say(Texts.Text("UninstallLineRemixRuntime"));
             }
-            else if (await ContentMarks.CarriesAnyAsync(full, marks, cancellationToken))
+            else if (await rule.SaysComponentAsync(full, cancellationToken))
             {
                 await DeleteAsync(full, gameFolder);
             }
@@ -133,6 +135,20 @@ internal sealed partial class KnownNamesCleanup(InstallDisk disk, ILogger logger
     private static partial void LogDamagedKept(ILogger logger, string folder, string name);
 }
 
+/// <summary>A name a component's DLL may sit under, relative to the install folder, and what its content must say it is to go.</summary>
+/// <param name="Path">The name.</param>
+/// <param name="Kinds">What the file may be to go.</param>
+internal sealed record ContentRule(string Path, params IReadOnlyCollection<ProxyContent> Kinds)
+{
+    /// <summary>Whether the name is <c>d3d9.dll</c>, in whatever folder: a Remix runtime's own name.</summary>
+    public bool IsD3d9 => System.IO.Path.GetFileName(Path).Equals(KnownFiles.D3d9, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether the file at <paramref name="full"/> is one of <see cref="Kinds"/> by what it carries.</summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public Task<bool> SaysComponentAsync(string full, CancellationToken cancellationToken) =>
+        ContentMarks.IsAnyOfAsync(full, Kinds, cancellationToken);
+}
+
 /// <summary>The names uninstall goes by with no record: the tool's own, those it cannot tell from a game's, and its backups.</summary>
 internal static class KnownNames
 {
@@ -144,14 +160,16 @@ internal static class KnownNames
     ];
 
     /// <summary>
-    /// Names unique to the tool's components, relative to the install folder: our add-ons, the feeder's and
-    /// RTX40MFG-Unlock's files where their sources list them, and the reference's others; never the names games
-    /// ship themselves, nor dgVoodoo2's.
+    /// Names unique to the tool's components, relative to the install folder: every route's add-ons, the feeder's,
+    /// GITC-Uplift's shaders and RTX40MFG-Unlock's files where their sources list them, and the reference's others;
+    /// never the names games ship themselves, nor dgVoodoo2's, nor the standalone route's <c>nvngx.dll</c>, a name
+    /// other tools use.
     /// </summary>
     public static readonly IReadOnlyList<string> Ours =
     [
-        .. KnownFiles.OurAddons
+        .. RouteAddOns.All.Where(name => !name.Equals(StandaloneComponent.StandaloneForwarder, StringComparison.OrdinalIgnoreCase))
             .Concat(FeederRelease.LooseNames.Select(FeederPath))
+            .Concat(ListedComponents.UpliftShaders.Select(name => PlanNames.Shaders + "/" + name))
             .Concat(ListedComponents.MfgFiles)
             .Concat(ListedComponents.MfgFiles.Where(name => !name.EndsWith(".addon64", StringComparison.OrdinalIgnoreCase)).Select(name => FolderSurvey.Join(MultiFrameGeneration.Plugins, name)))
             .Concat(_alsoOurs)
@@ -161,32 +179,36 @@ internal static class KnownNames
     /// <summary>Names games and people commonly have themselves: never deleted by name alone. No route writes a marker that proves one ours yet.</summary>
     public static readonly IReadOnlyList<string> CommonlyShipped = [KnownFiles.Dlss, KnownFiles.FrameGeneration, KnownFiles.NeuralRendering, PlanNames.ReShadeIni, PlanNames.ReShadePreset];
 
-    /// <summary>Names a component's DLL may sit under, and the marks that prove it the component's.</summary>
-    public static readonly IReadOnlyList<(string Path, string[] Marks)> ByContent =
+    /// <summary>
+    /// Names a component's DLL may sit under, and what its content must say it is to go: ReShade's and DXVK's proxy
+    /// names, DXVK's <c>d3d9.dll</c> in a Source engine game's renderer folders, and REFramework's loader. A hand-installed
+    /// OptiScaler or Special K stays, whatever else it names.
+    /// </summary>
+    public static readonly IReadOnlyList<ContentRule> ByContent =
     [
-        (KnownFiles.Dxgi, [ContentMarks.ReShade, ContentMarks.Dxvk]),
-        (KnownFiles.D3d11, [ContentMarks.ReShade, ContentMarks.Dxvk]),
-        (KnownFiles.D3d12, [ContentMarks.ReShade]),
-        (KnownFiles.D3d10, [ContentMarks.ReShade]),
-        (KnownFiles.D3d9, [ContentMarks.ReShade, ContentMarks.Dxvk]),
-        (KnownFiles.OpenGL, [ContentMarks.ReShade]),
-        (KnownFiles.D3d8, [ContentMarks.Dxvk]),
-        (KnownFiles.Dinput8, [ContentMarks.Reframework]),
-        ("bin/d3d9.dll", [ContentMarks.Dxvk]),
-        ("bin/win64/d3d9.dll", [ContentMarks.Dxvk]),
+        .. PlanNames.ReShadeProxies.Union(KnownFiles.DxvkProxies, StringComparer.OrdinalIgnoreCase).Select(name => new ContentRule(name, ProxyKinds(name))),
+        .. SourceEngine.Folders.Select(folder => new ContentRule(FolderSurvey.Join(folder, KnownFiles.D3d9), ProxyContent.Dxvk)),
+        new(KnownFiles.Dinput8, ProxyContent.Reframework),
     ];
 
     /// <summary>The suffixes of the tool's backups of a game's own file, both restored.</summary>
-    private static readonly IReadOnlyList<string> _suffixes = [KnownFiles.BackupSuffix, KnownFiles.DlssOffSuffix];
+    private static readonly IReadOnlyList<string> _suffixes = [.. Enum.GetValues<BackupKind>().Select(OriginalFile.SuffixOf)];
 
     /// <summary>The swapped runtimes' backups, put back wherever in the game folder they are.</summary>
-    private static readonly HashSet<string> _runtimeBackups = [with(StringComparer.OrdinalIgnoreCase), .. KnownFiles.NgxRuntimes.Select(name => name + KnownFiles.BackupSuffix)];
+    private static readonly HashSet<string> _runtimeBackups = [with(StringComparer.OrdinalIgnoreCase), .. KnownFiles.NgxRuntimes.Select(name => name + InstallNames.BackupSuffix)];
+
+    // What a file under one of ReShade's or DXVK's proxy names may be to go.
+    private static ProxyContent[] ProxyKinds(string name) =>
+    [
+        .. PlanNames.ReShadeProxies.Contains(name, StringComparer.OrdinalIgnoreCase) ? [ProxyContent.ReShade] : Array.Empty<ProxyContent>(),
+        .. KnownFiles.DxvkProxies.Contains(name, StringComparer.OrdinalIgnoreCase) ? [ProxyContent.Dxvk] : Array.Empty<ProxyContent>(),
+    ];
 
     // The feeder's shader goes with ReShade's shaders, its helper in its own folder, the rest beside the game.
     private static string FeederPath(string name) => Path.GetExtension(name).ToUpperInvariant() switch
     {
         ".FX" => PlanNames.Shaders + "/" + name,
-        ".EXE" => KnownFiles.HelperFolder + "/" + name,
+        ".EXE" => InstallNames.HelperFolder + "/" + name,
         _ => name,
     };
 

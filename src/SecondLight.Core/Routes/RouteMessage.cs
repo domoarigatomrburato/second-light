@@ -16,6 +16,12 @@ public sealed record RouteMessage(string Key, IReadOnlyList<string> Values)
     {
     }
 
+    /// <summary>
+    /// Sentences its text ends with, as keys into <c>Strings.resx</c>: the placeholders after <see cref="Values"/>,
+    /// put in words when the message is, so a sentence shared with other texts follows the UI language too.
+    /// </summary>
+    public IReadOnlyList<string> SentenceKeys { get; init; } = [];
+
     /// <summary>The message in words, in the current UI language.</summary>
-    public string Text() => Texts.Format(Key, [.. Values]);
+    public string Text() => Texts.Format(Key, [.. Values, .. SentenceKeys.Select(Texts.Text)]);
 }

@@ -113,7 +113,7 @@ internal static class MultiFrameGeneration
         }
 
         draft.Group("PlanStepMfg", kept);
-        draft.Warnings.Add(Texts.Format("PlanWarningMfgKept", why));
+        draft.Warnings.Add(Texts.Format("PlanKeptAfterFailedDownload", Texts.Text("PlanMfgUnlock"), why));
     }
 
     // The previous install's unlock, loader and loader settings as entries kept; the person's loader settings set again, which

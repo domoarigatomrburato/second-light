@@ -245,7 +245,7 @@ internal sealed class CachedComponents : IDisposable
         .. StandaloneComponent.StandaloneFiles.Select(file => (ComponentIds.Standalone, file)),
         (ComponentIds.Standalone, StandaloneComponent.StandaloneBoundary),
         (ComponentIds.Dlssg, KnownFiles.FrameGeneration),
-        .. PlanNames.AddOnsOf(RouteId.Uplift).Concat([ListedComponents.UpliftShader, ListedComponents.UpliftMaskShader]).Select(file => (ComponentIds.Uplift, file)),
+        .. RouteAddOns.Of(RouteId.Uplift).Concat([ListedComponents.UpliftShader, ListedComponents.UpliftMaskShader]).Select(file => (ComponentIds.Uplift, file)),
         .. PlanNames.OwnFrameGenerationNames.Select(file => (ComponentIds.OwnFrameGeneration, file)),
 
         // remix's runtime swap, and RTX 40 multi-frame generation's unlock and loader.
@@ -311,7 +311,7 @@ internal sealed class CachedComponents : IDisposable
     }
 
     // VORT's archive as unpacked: its motion shader, its includes, its texture, below the commit's folder.
-    private IEnumerable<HeldFile> VortArchive()
+    private IEnumerable<UnpackedFile> VortArchive()
     {
         foreach (string member in VortMembers)
         {

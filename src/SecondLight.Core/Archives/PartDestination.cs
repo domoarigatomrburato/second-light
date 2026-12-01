@@ -1,3 +1,5 @@
+using SecondLight.Core.Storage;
+
 namespace SecondLight.Core.Archives;
 
 /// <summary>
@@ -8,11 +10,13 @@ internal sealed class PartDestination
 {
     private readonly string _destination;
     private readonly bool _isDirectory;
+    private readonly TimeProvider _time;
 
-    private PartDestination(string destination, bool isDirectory)
+    private PartDestination(string destination, bool isDirectory, TimeProvider time)
     {
         _destination = destination;
         _isDirectory = isDirectory;
+        _time = time;
         Path = PathFor(destination);
     }
 
@@ -21,15 +25,15 @@ internal sealed class PartDestination
     public static string PathFor(string destination) => destination + ".part";
 
     /// <summary>Refuses an existing destination, removes a <c>.part</c> an earlier crash left, and makes room for the new one.</summary>
-    public static PartDestination Prepare(string archivePath, string destination, bool isDirectory)
+    public static async Task<PartDestination> PrepareAsync(string archivePath, string destination, bool isDirectory, TimeProvider time)
     {
         if (System.IO.Path.Exists(destination))
         {
             throw ArchiveException.For(ArchiveFailure.DestinationExists, archivePath, $"the destination {destination} already exists");
         }
 
-        PartDestination part = new(destination, isDirectory);
-        part.Discard();
+        PartDestination part = new(destination, isDirectory, time);
+        await part.DiscardAsync();
         string? parent = System.IO.Path.GetDirectoryName(destination);
         if (!string.IsNullOrEmpty(parent))
         {
@@ -44,7 +48,13 @@ internal sealed class PartDestination
         return part;
     }
 
-    public void Commit()
+    /// <summary>Moves the <c>.part</c> into place; a rename another program holds for a moment is tried again.</summary>
+    public Task CommitAsync() => HeldFileRetry.RetryWhileHeldAsync(Commit, _time, CancellationToken.None);
+
+    /// <summary>Removes the <c>.part</c>, if any; a delete another program holds for a moment is tried again.</summary>
+    public Task DiscardAsync() => HeldFileRetry.RetryWhileHeldAsync(Discard, _time, CancellationToken.None);
+
+    private void Commit()
     {
         if (_isDirectory)
         {
@@ -56,7 +66,7 @@ internal sealed class PartDestination
         }
     }
 
-    public void Discard()
+    private void Discard()
     {
         if (Directory.Exists(Path))
         {

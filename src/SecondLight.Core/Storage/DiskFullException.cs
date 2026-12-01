@@ -16,6 +16,23 @@ public sealed class DiskFullException(string failedPath, string? cacheFolder, Ex
     public string? CacheFolder { get; } = cacheFolder;
 
     /// <summary>
+    /// Runs <paramref name="write"/>, a full drive said as a <see cref="DiskFullException"/> for <paramref name="failedPath"/>;
+    /// the write removes what it left itself.
+    /// </summary>
+    /// <exception cref="DiskFullException">The drive filled up.</exception>
+    internal static async Task<T> SayingAsync<T>(string failedPath, string? cacheFolder, Func<Task<T>> write)
+    {
+        try
+        {
+            return await write();
+        }
+        catch (Exception full) when (IoErrors.IsDiskFull(full))
+        {
+            throw new DiskFullException(failedPath, cacheFolder, full);
+        }
+    }
+
+    /// <summary>
     /// One entry per distinct drive, in the order: the drive the failed write was on, then those of
     /// <paramref name="gameFolder"/> (when given) and of the cache (when known), each with what it holds.
     /// </summary>
@@ -56,20 +73,6 @@ public sealed class DiskFullException(string failedPath, string? cacheFolder, Ex
             : head + " " + Texts.Format("DiskFullNeedsRoom", string.Join(Texts.Text("DiskFullAnd"), drives));
     }
 
-    /// <summary>A size as people read it: "1.5 GB", "120 MB", "512 bytes".</summary>
-    internal static string HumanSize(long bytes)
-    {
-        string[] units = ["SizeKilobytes", "SizeMegabytes", "SizeGigabytes", "SizeTerabytes"];
-        double size = bytes;
-        int unit = -1;
-        while (size >= 1024 && unit < units.Length - 1)
-        {
-            size /= 1024;
-            unit++;
-        }
-        return unit < 0 ? Texts.Format("SizeBytes", bytes) : Texts.Format(units[unit], size);
-    }
-
     // A drive already listed gains the role, so a game and a cache on one drive show its free space once.
     private static void Add(List<DrivePlace> places, DriveSpace drive, DriveRoles role)
     {
@@ -99,5 +102,5 @@ public sealed class DiskFullException(string failedPath, string? cacheFolder, Ex
     }
 
     private static string Free(DriveSpace drive) =>
-        drive.FreeBytes is { } free ? Texts.Format("DiskFree", HumanSize(free)) : Texts.Text("DiskFreeUnknown");
+        drive.FreeBytes is { } free ? Texts.Format("DiskFree", ByteSizes.HumanSize(free)) : Texts.Text("DiskFreeUnknown");
 }

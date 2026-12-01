@@ -1,4 +1,3 @@
-using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Tests.TestBeds;
 
@@ -8,7 +7,7 @@ namespace SecondLight.Core.Tests.Install;
 [TestClass]
 public sealed class UninstallOriginalTests(TestContext testContext)
 {
-    private const string Backup = "dxgi.dll" + KnownFiles.BackupSuffix;
+    private const string Backup = "dxgi.dll" + InstallNames.BackupSuffix;
 
     private static readonly string[] _restoredByX =
     [
@@ -69,7 +68,7 @@ public sealed class UninstallOriginalTests(TestContext testContext)
         UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);
 
         Assert.IsTrue(bed.Holds("dxgi.dll", UninstallBed.Updated) && !bed.Exists(Backup));
-        Assert.IsTrue(bed.Holds("dxgi.dll" + KnownFiles.SupersededSuffix, Switches.GameDxgi));
+        Assert.IsTrue(bed.Holds("dxgi.dll" + InstallNames.SupersededSuffix, Switches.GameDxgi));
         UninstallBed.AssertSaidStarting(finished, "The game had updated dxgi.dll since it was backed up: the older original is kept beside it as dxgi.dll.second-light-superseded");
     }
 

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using SecondLight.Core.Components.Sources;
 
 namespace SecondLight.Core.Library;
 
@@ -8,14 +9,14 @@ namespace SecondLight.Core.Library;
 /// </summary>
 internal static partial class ExecutableNames
 {
-    // A name containing any of these (any case) is a helper. "dlss5-feed-host" is our own 32-bit
+    // A name containing any of these (any case) is a helper. The feeder's host is our own 32-bit
     // helper, which ranked above a 32-bit game it was taken for.
     private static readonly string[] _helperParts =
     [
         "srcds", "unins", "setup", "vcredist", "dxsetup", "dotnet", "prereq", "redist", "crashhandler",
         "crashreport", "crashpad", "easyanticheat", "battleye", "touchup", "installer", "activation", "cleanup",
         "helper", "webhelper", "unitycrashhandler", "ue4prereqsetup", "ue5prereqsetup", "epicwebhelper",
-        "dlss5-feed-host", "digitalextras", "extrasapp", "artbook", "soundtrack",
+        FeederRelease.HostStem, "digitalextras", "extrasapp", "artbook", "soundtrack",
     ];
 
     /// <summary>The negation of "looks like a helper".</summary>

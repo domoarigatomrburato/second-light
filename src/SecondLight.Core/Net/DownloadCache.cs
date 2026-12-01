@@ -21,7 +21,7 @@ public sealed class DownloadCache
         _cacheRoot = cacheRoot;
         _time = time;
         _verifier = new(client, signatures, logger);
-        _parts = new(client, _verifier);
+        _parts = new(client, _verifier, time);
     }
 
     /// <summary><c>%LOCALAPPDATA%\second-light\cache</c>, shared with <see cref="NetClient"/>'s API answers.</summary>
@@ -46,8 +46,9 @@ public sealed class DownloadCache
         string entry = CacheKeys.FileEntry(_cacheRoot, url, fileName, expected);
         await using FileStream held = await CacheLock.AcquireAsync(CacheLock.PathFor(entry), _time, cancellationToken);
         return await ReuseAsync(entry, fileName, expected, progress, cancellationToken)
-            ?? await SayingDiskFullAsync(
+            ?? await DiskFullException.SayingAsync(
             PartDownload.PartOf(entry),
+            _cacheRoot,
             () => _parts.FetchAsync(new(url, hosts, fileName, entry, expected), options, progress, cancellationToken));
     }
 
@@ -91,7 +92,7 @@ public sealed class DownloadCache
             throw new ArgumentException($"{file.Path} is not a download in the cache at {_cacheRoot}", nameof(file));
         }
         await using FileStream held = await CacheLock.AcquireAsync(CacheLock.PathFor(entry), _time, cancellationToken);
-        File.Delete(entry);
+        await HeldFileRetry.DeleteAsync(entry, _time, cancellationToken);
     }
 
     /// <summary>
@@ -106,9 +107,10 @@ public sealed class DownloadCache
         await using FileStream held = await CacheLock.AcquireAsync(CacheLock.PathFor(folder), _time, cancellationToken);
         if (!Directory.Exists(folder))
         {
-            _ = await SayingDiskFullAsync(
+            _ = await DiskFullException.SayingAsync(
                 PartDestination.PathFor(folder),
-                () => ArchiveExtractor.ExtractTreeAsync(file.Path, folder, options, limits, cancellationToken));
+                _cacheRoot,
+                () => ArchiveExtractor.ExtractTreeAsync(file.Path, folder, options, limits, _time, cancellationToken));
         }
         return folder;
     }
@@ -147,7 +149,7 @@ public sealed class DownloadCache
         {
             if (File.Exists(entry))
             {
-                File.Delete(entry);
+                await HeldFileRetry.DeleteAsync(entry, _time, cancellationToken);
             }
             return null;
         }
@@ -160,25 +162,4 @@ public sealed class DownloadCache
         File.Exists(entry) && await _verifier.IsUsableAsync(entry, fileName, expected, cancellationToken)
             ? new(entry, new FileInfo(entry).Length, expected)
             : null;
-
-    // Writing into the cache: a full drive removes the .part file or folder and is said as such.
-    private async Task<T> SayingDiskFullAsync<T>(string part, Func<Task<T>> write)
-    {
-        try
-        {
-            return await write();
-        }
-        catch (Exception full) when (IoErrors.IsDiskFull(full))
-        {
-            if (Directory.Exists(part))
-            {
-                Directory.Delete(part, recursive: true);
-            }
-            else
-            {
-                File.Delete(part);
-            }
-            throw new DiskFullException(part, _cacheRoot, full);
-        }
-    }
 }

@@ -1,6 +1,5 @@
 using System.Globalization;
 using SecondLight.Core.Archives;
-using SecondLight.Core.Graphics;
 using SecondLight.Core.Platform;
 
 namespace SecondLight.Core.Install;
@@ -35,7 +34,7 @@ internal sealed class InstallPaths
     public bool Contains(string full) => PathParts.IsAtOrBelow(_resolvedRoot.Value, ResolvedPath.Of(full));
 
     /// <summary>The name a file of the previous install is held under until commit.</summary>
-    public static string HeldOf(string full) => full + KnownFiles.HeldSuffix;
+    public static string HeldOf(string full) => full + InstallNames.HeldSuffix;
 
     /// <summary>The name <paramref name="kind"/> keeps a game's original under, beside it.</summary>
     public static string BackupOf(string full, BackupKind kind) => full + OriginalFile.SuffixOf(kind);
@@ -44,7 +43,7 @@ internal sealed class InstallPaths
     /// The superseded name number <paramref name="number"/> of <paramref name="full"/>, counted from 1:
     /// <c>.second-light-superseded</c>, then <c>.2</c>, <c>.3</c> ... appended.
     /// </summary>
-    public static string SupersededOf(string full, int number) => Numbered(full, KnownFiles.SupersededSuffix, number);
+    public static string SupersededOf(string full, int number) => Numbered(full, InstallNames.SupersededSuffix, number);
 
     /// <summary>
     /// The name number <paramref name="number"/> of <paramref name="full"/> with <paramref name="suffix"/>, counted from 1:

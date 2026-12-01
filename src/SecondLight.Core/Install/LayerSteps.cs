@@ -59,7 +59,9 @@ internal sealed partial class LayerSteps(IUserRegistry user, IRegistry machine, 
 
     private IReadOnlyList<InstallAction> Registered(LayerKind kind, string manifest, IReadOnlyList<DiskChange> made)
     {
-        texts.Note(Texts.Text(kind.Layer == RegisteredLayer.OpenXr ? "InstallLayerNoteOpenXr" : "InstallLayerNoteVulkan"));
+        texts.Note(kind.Layer == RegisteredLayer.OpenXr
+            ? Texts.Format("InstallLayerNoteOpenXr", Texts.Text("LayerEveryOpenXr"))
+            : Texts.Format("InstallLayerNoteVulkan", Texts.Text("LayerEveryVulkan")));
         if (kind.Layer == RegisteredLayer.OpenXr)
         {
             texts.Warn(Texts.Text("InstallLayerWarningOpenXr"));

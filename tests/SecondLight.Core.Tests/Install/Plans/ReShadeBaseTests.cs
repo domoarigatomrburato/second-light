@@ -119,8 +119,8 @@ public sealed class ReShadeBaseTests(TestContext testContext)
     [TestMethod]
     public void Each_routes_own_add_ons_are_the_purge_tables_row()
     {
-        Assert.AreEqual("dlss5-bridge.addon64", string.Join(", ", PlanNames.AddOnsOf(RouteId.Bridge)));
-        Assert.IsEmpty(PlanNames.AddOnsOf(RouteId.Native));
+        Assert.AreEqual("dlss5-bridge.addon64", string.Join(", ", RouteAddOns.Of(RouteId.Bridge)));
+        Assert.IsEmpty(RouteAddOns.Of(RouteId.Native));
     }
 
     [TestMethod]
@@ -255,7 +255,7 @@ public sealed class ReShadeBaseTests(TestContext testContext)
         InstallPlan again = await bed.PlanAsync(Ct);
 
         Assert.AreEqual("1.0", again.Header.Components["dlssd"]);
-        Assert.AreEqual("nvngx_dlssd.dll could not be downloaded (no source served it): the one the previous install swapped in stays.", again.Warnings());
+        Assert.AreEqual("nvngx_dlssd.dll could not be downloaded (no source served it): the one the previous install placed stays.", again.Warnings());
     }
 
     [TestMethod]

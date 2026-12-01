@@ -28,8 +28,8 @@ internal sealed record LayerAction(string Path, LayerRegistration Registration, 
             var kind = LayerKind.Of(Registration.Layer);
             string folder = System.IO.Path.GetDirectoryName(Registration.Manifest) ?? Registration.Manifest;
             return Registration.Reused ? new RouteMessage("OutsideLayerReused", kind.Shown, Registration.Manifest)
-                : Registration.Layer == RegisteredLayer.OpenXr ? new RouteMessage("OutsideOpenXrLayer", folder)
-                : new RouteMessage("OutsideVulkanLayer", kind.Name ?? "VK_LAYER_reshade", folder);
+                : Registration.Layer == RegisteredLayer.OpenXr ? new RouteMessage("OutsideOpenXrLayer", folder) { SentenceKeys = ["LayerEveryOpenXr"] }
+                : new RouteMessage("OutsideVulkanLayer", kind.Name ?? "VK_LAYER_reshade", folder) { SentenceKeys = ["LayerEveryVulkan"] };
         }
     }
 

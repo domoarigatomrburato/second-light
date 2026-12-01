@@ -18,12 +18,6 @@ internal static partial class AtomicFile
     /// </summary>
     private const string Marker = ".ic-";
 
-    /// <summary>An antivirus or an indexer holds a file for a moment: the replace is tried this many times.</summary>
-    private const int MoveTries = 6;
-
-    /// <summary>The waits between the tries of a rename or delete another program holds: 100 ms, so 6 tries in all.</summary>
-    internal static IReadOnlyList<TimeSpan> HeldWaits { get; } = [.. Enumerable.Repeat(TimeSpan.FromMilliseconds(100), MoveTries - 1)];
-
     /// <summary>
     /// Writes the content <paramref name="write"/> produces to a temporary file in the target's
     /// folder, flushes it to disk, runs <paramref name="check"/> on it when given, then moves it over
@@ -108,33 +102,7 @@ internal static partial class AtomicFile
     // Windows asks for a write-through rename (MOVEFILE_WRITE_THROUGH) here; that needs a Windows API,
     // so it lands with the Windows implementations in M7.
     private static Task MoveAsync(string temporary, string path, TimeProvider time, Action<string, string> move, CancellationToken cancellationToken) =>
-        RetryWhileHeldAsync(() => move(temporary, path), HeldWaits, time, cancellationToken);
-
-    /// <summary>
-    /// Runs <paramref name="change"/> (a rename, a delete), trying again after each wait of <paramref name="waits"/>
-    /// in turn while another program holds the file, as antivirus and indexers do for a moment. The last failure is thrown.
-    /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    internal static async Task RetryWhileHeldAsync(Action change, IReadOnlyList<TimeSpan> waits, TimeProvider time, CancellationToken cancellationToken)
-    {
-        for (int tried = 0; ; tried++)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            try
-            {
-                change();
-                return;
-            }
-            catch (Exception held) when (tried < waits.Count && IsHeld(held))
-            {
-                await Task.Delay(waits[tried], time, cancellationToken);
-            }
-        }
-    }
-
-    /// <summary>Whether <paramref name="failure"/> is how Windows reports a change to a file another program holds open: either way.</summary>
-    internal static bool IsHeld(Exception failure) =>
-        failure is UnauthorizedAccessException || IoErrors.IsSharingViolation(failure);
+        HeldFileRetry.RetryWhileHeldAsync(() => move(temporary, path), time, cancellationToken);
 
     // A temporary file that cannot be removed is left behind rather than hiding why the write failed.
     private static void Remove(string temporary)

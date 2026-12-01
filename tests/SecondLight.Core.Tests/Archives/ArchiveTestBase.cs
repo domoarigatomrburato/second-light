@@ -1,3 +1,5 @@
+using SecondLight.Core.Archives;
+
 namespace SecondLight.Core.Tests.Archives;
 
 /// <summary>A temp folder per test, deleted after, and the archives built in it.</summary>
@@ -15,6 +17,14 @@ public abstract class ArchiveTestBase(TestContext testContext)
 
     [TestCleanup]
     public void DeleteWorkFolder() => Directory.Delete(Work, recursive: true);
+
+    /// <summary><see cref="ArchiveExtractor.ExtractMemberAsync"/> on the system clock.</summary>
+    protected static Task<string> ExtractMemberAsync(string archivePath, string memberEnding, string destinationFile, ArchiveLimits? limits, CancellationToken ct) =>
+        ArchiveExtractor.ExtractMemberAsync(archivePath, memberEnding, destinationFile, limits, TimeProvider.System, ct);
+
+    /// <summary><see cref="ArchiveExtractor.ExtractTreeAsync"/> on the system clock.</summary>
+    protected static Task<IReadOnlyList<string>> ExtractTreeAsync(string archivePath, string destinationDirectory, TreeOptions? options, ArchiveLimits? limits, CancellationToken ct) =>
+        ArchiveExtractor.ExtractTreeAsync(archivePath, destinationDirectory, options, limits, TimeProvider.System, ct);
 
     protected static void AssertNothingWritten(string destination)
     {

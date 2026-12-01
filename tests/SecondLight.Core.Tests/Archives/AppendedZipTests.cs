@@ -23,7 +23,7 @@ public sealed class AppendedZipTests(TestContext testContext) : ArchiveTestBase(
         string setup = Setup(_reShade);
         string destination = In("ReShade64.dll");
 
-        _ = await ArchiveExtractor.ExtractMemberAsync(setup, "ReShade64.dll", destination, limits: null, Ct);
+        _ = await ExtractMemberAsync(setup, "ReShade64.dll", destination, limits: null, Ct);
 
         Assert.AreEqual("MZ 64-bit runtime", await File.ReadAllTextAsync(destination, Ct));
         AssertNoPart(destination);
@@ -35,7 +35,7 @@ public sealed class AppendedZipTests(TestContext testContext) : ArchiveTestBase(
         string setup = Setup(_reShade);
         string destination = In("reshade");
 
-        IReadOnlyList<string> written = await ArchiveExtractor.ExtractTreeAsync(setup, destination, options: null, limits: null, Ct);
+        IReadOnlyList<string> written = await ExtractTreeAsync(setup, destination, options: null, limits: null, Ct);
 
         CollectionAssert.AreEquivalent(_reShade.Select(member => Path.Join(destination, member.Name)).ToArray(), written.ToArray());
         Assert.AreEqual(/*lang=json,strict*/ "{\"layer\": 32}", await File.ReadAllTextAsync(Path.Join(destination, "ReShade32.json"), Ct));
@@ -58,7 +58,7 @@ public sealed class AppendedZipTests(TestContext testContext) : ArchiveTestBase(
         string setup = Setup(TestMember.Text("ReShade64.dll", "a"), TestMember.Text("reshade64.DLL", "b"));
 
         ArchiveException failure = await Assert.ThrowsExactlyAsync<ArchiveException>(
-            () => ArchiveExtractor.ExtractTreeAsync(setup, In("out"), options: null, limits: null, Ct));
+            () => ExtractTreeAsync(setup, In("out"), options: null, limits: null, Ct));
 
         Assert.AreEqual(ArchiveFailure.DuplicateName, failure.Reason);
         AssertNothingWritten(In("out"));
@@ -71,7 +71,7 @@ public sealed class AppendedZipTests(TestContext testContext) : ArchiveTestBase(
         await File.WriteAllBytesAsync(program, Program(4096), Ct);
 
         ArchiveException failure = await Assert.ThrowsExactlyAsync<ArchiveException>(
-            () => ArchiveExtractor.ExtractTreeAsync(program, In("out"), options: null, limits: null, Ct));
+            () => ExtractTreeAsync(program, In("out"), options: null, limits: null, Ct));
 
         Assert.AreEqual(ArchiveFailure.NotAnArchive, failure.Reason);
         AssertNothingWritten(In("out"));
@@ -91,7 +91,7 @@ public sealed class AppendedZipTests(TestContext testContext) : ArchiveTestBase(
         await File.WriteAllBytesAsync(setup, bytes, Ct);
 
         ArchiveException failure = await Assert.ThrowsExactlyAsync<ArchiveException>(
-            () => ArchiveExtractor.ExtractTreeAsync(setup, In("out"), options: null, limits: null, Ct));
+            () => ExtractTreeAsync(setup, In("out"), options: null, limits: null, Ct));
 
         Assert.AreEqual(ArchiveFailure.NotAnArchive, failure.Reason);
         AssertNothingWritten(In("out"));
@@ -108,7 +108,7 @@ public sealed class AppendedZipTests(TestContext testContext) : ArchiveTestBase(
         await File.WriteAllBytesAsync(setup, bytes, Ct);
 
         ArchiveException failure = await Assert.ThrowsExactlyAsync<ArchiveException>(
-            () => ArchiveExtractor.ExtractTreeAsync(setup, In("out"), options: null, limits: null, Ct));
+            () => ExtractTreeAsync(setup, In("out"), options: null, limits: null, Ct));
 
         Assert.AreEqual(ArchiveFailure.Corrupt, failure.Reason);
         AssertNothingWritten(In("out"));
@@ -150,7 +150,7 @@ public sealed class AppendedZipTests(TestContext testContext) : ArchiveTestBase(
         await File.WriteAllBytesAsync(setup, [.. await File.ReadAllBytesAsync(setup, Ct), .. TestArchives.Noise(4096)], Ct);
 
         IReadOnlyList<ArchiveMember> members = await ArchiveExtractor.ListAsync(setup, limits: null, Ct);
-        _ = await ArchiveExtractor.ExtractMemberAsync(setup, "ReShade32.dll", In("ReShade32.dll"), limits: null, Ct);
+        _ = await ExtractMemberAsync(setup, "ReShade32.dll", In("ReShade32.dll"), limits: null, Ct);
 
         Assert.HasCount(_reShade.Length, members);
         Assert.AreEqual("MZ 32-bit runtime", await File.ReadAllTextAsync(In("ReShade32.dll"), Ct));
@@ -163,7 +163,7 @@ public sealed class AppendedZipTests(TestContext testContext) : ArchiveTestBase(
         string destination = In("reshade");
 
         IReadOnlyList<ArchiveMember> members = await ArchiveExtractor.ListAsync(setup, limits: null, Ct);
-        _ = await ArchiveExtractor.ExtractTreeAsync(setup, destination, options: null, limits: null, Ct);
+        _ = await ExtractTreeAsync(setup, destination, options: null, limits: null, Ct);
 
         CollectionAssert.AreEqual(_reShade.Select(member => new ArchiveMember(member.Name, member.Data.Length)).ToArray(), members.ToArray());
         Assert.AreEqual("MZ 64-bit runtime", await File.ReadAllTextAsync(Path.Join(destination, "ReShade64.dll"), Ct));
