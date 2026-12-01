@@ -47,7 +47,7 @@ internal static class ReShadeBase
         draft.Group("PlanStepReframework", BaseSteps.Reframework(draft));
         draft.Group(proxy is null ? "PlanStepReShadeLayer" : "PlanStepReShade", [ReShade(draft, proxy)]);
         draft.Group("PlanStepReShadeIni", [ReShadeIni.Of(draft, ownIni)]);
-        draft.Group("PlanStepDlssnr", [draft.Place(draft.Runtime(KnownFiles.NeuralRendering), ComponentIds.Dlssnr, KnownFiles.NeuralRendering)]);
+        BaseSteps.Dlssnr(draft);
         draft.Group("PlanStepDlss", BaseSteps.Dlss(draft));
         draft.Group("PlanStepDlssd", BaseSteps.RayReconstruction(draft));
     }

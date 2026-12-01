@@ -124,7 +124,7 @@ internal sealed class ReleaseResolution(SourceAnswers answers, GatherRequest req
             ComponentRelease release = await answers.ComponentAsync(id);
             return new(release.Version.Label, gathers => gather is null ? gathers.Releases.OptionalAsync(release) : gather(gathers, release));
         }
-        catch (Exception failure) when (SourceAnswers.IsUnanswered(failure))
+        catch (Exception failure) when (ComponentFailures.IsSourceFailure(failure))
         {
             return new(null, gathers => gathers.Releases.FailAsync(id, failure.Message)) { Unresolved = failure.Message };
         }
@@ -245,9 +245,6 @@ internal sealed record ComponentGathers(ReleaseGather Releases, MirrorGather Mir
 internal sealed class SourceAnswers(ComponentRun run, CancellationToken cancellation)
 {
     private readonly Dictionary<(string Id, string Input), Task> _answers = [];
-
-    /// <summary>Whether <paramref name="failure"/> is a source that could not answer: no usable release, the network, or an answer that is not release data.</summary>
-    public static bool IsUnanswered(Exception failure) => failure is ComponentException or NetException or ReleaseDataException;
 
     /// <summary>The mirror's build lists, NVIDIA's in front.</summary>
     public Task<BuildCatalog> CatalogAsync() => OnceAsync("mirror", "", () => run.Mirror.GetAsync(cancellation));

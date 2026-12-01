@@ -131,7 +131,7 @@ internal sealed partial class RecordedVersions(SourceAnswers answers, ILogger lo
 
             why = resolved.Unresolved;
         }
-        catch (Exception failure) when (SourceAnswers.IsUnanswered(failure))
+        catch (Exception failure) when (ComponentFailures.IsSourceFailure(failure))
         {
             why = failure.Message;
         }

@@ -13,5 +13,5 @@ internal static class SourceEngine
     public static IReadOnlyList<string> Folders { get; } = ["bin/win64", "bin"];
 
     /// <summary>The renderer in <paramref name="folder"/>, one of <see cref="Folders"/>, relative to the executable.</summary>
-    public static string RendererIn(string folder) => folder + "/" + Renderer;
+    public static string RendererIn(string folder) => FolderSurvey.Join(folder, Renderer);
 }

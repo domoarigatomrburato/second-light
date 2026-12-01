@@ -1,4 +1,3 @@
-using SecondLight.Core.Archives;
 using SecondLight.Core.Components;
 using SecondLight.Core.Executables;
 using SecondLight.Core.Install.Plans;
@@ -53,9 +52,9 @@ internal sealed record GatheredPlan(GatheredFiles Files, InstallPlan Plan)
         return new(gathered, await PatternExpansion.ExpandAsync(RoutePlans.For(request.Plan(), read.Survey, gathered), gathered, cancellationToken));
     }
 
-    /// <summary>Whether <paramref name="failure"/> is how the gather, or the plan over what it fetched, stops short of an install: a component, net, archive or disk failure.</summary>
+    /// <summary>Whether <paramref name="failure"/> is how the gather, or the plan over what it fetched, stops short of an install: a source's failure, or a disk failure.</summary>
     public static bool Stopped(Exception failure) =>
-        failure is ComponentException or NetException or ArchiveException or IOException or UnauthorizedAccessException;
+        ComponentFailures.IsSourceFailure(failure) || failure is IOException or UnauthorizedAccessException;
 }
 
 /// <summary>

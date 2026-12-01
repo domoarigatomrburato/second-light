@@ -54,6 +54,16 @@ public sealed class IniTextTests
     }
 
     [TestMethod]
+    public void A_UTF_16_ReShade_ini_without_a_byte_order_mark_is_edited_by_key_in_its_own_encoding()
+    {
+        byte[] file = Encoding.Unicode.GetBytes("[ADDON]\r\nAddonPath=C:\\old\r\n");
+
+        byte[] edited = IniText.Parse(file).Set("ADDON", "AddonPath", ".\\").ToBytes();
+
+        CollectionAssert.AreEqual(Encoding.Unicode.GetBytes("[ADDON]\r\nAddonPath=.\\\r\n"), edited);
+    }
+
+    [TestMethod]
     public void A_new_file_uses_Windows_line_endings() =>
         Assert.AreEqual("[A]\r\nk=v\r\n", Encoding.UTF8.GetString(IniText.Parse(null).Set("A", "k", "v").ToBytes()));
 

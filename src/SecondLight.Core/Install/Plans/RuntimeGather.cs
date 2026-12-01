@@ -1,10 +1,8 @@
 using Microsoft.Extensions.Logging;
-using SecondLight.Core.Archives;
 using SecondLight.Core.Components;
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.Mirror;
 using SecondLight.Core.Graphics;
-using SecondLight.Core.Net;
 using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Install.Plans;
@@ -68,7 +66,11 @@ internal sealed partial class RuntimeGather(BuildFetch fetch, ILogger logger)
             BuildEntry entry = candidates[at];
             if (await TryAsync(entry, pick.Catalog, file, reasons))
             {
-                Gathered.Note(picked.WantedMissing ? Texts.Format("PlanNoteWantedMissing", pick.Label, file, entry.Label) : null);
+                if (picked.WantedMissing)
+                {
+                    Gathered.WantedMissing(pick.Label, file, entry.Label);
+                }
+
                 Gathered.Note(entry.Publisher == BuildPublisher.Mirror ? pick.Catalog.NvidiaListNote : null);
                 return null;
             }
@@ -90,7 +92,7 @@ internal sealed partial class RuntimeGather(BuildFetch fetch, ILogger logger)
             await fetch.AddBuildAsync(entry, catalog, file, await fetch.FetchAsync(entry, catalog, file));
             return true;
         }
-        catch (Exception failure) when (failure is ComponentException or NetException or ArchiveException)
+        catch (Exception failure) when (ComponentFailures.IsSourceFailure(failure))
         {
             reasons.Add($"{entry.Label}: {failure.Message}");
             return false;

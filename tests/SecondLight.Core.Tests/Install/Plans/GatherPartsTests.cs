@@ -1,3 +1,4 @@
+using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Net;
@@ -30,7 +31,7 @@ public sealed class GatherPartsTests(TestContext testContext)
     {
         using GatherBed bed = new GatherBed(testContext).UsualMirror();
 
-        GatheredFiles files = await bed.GatherAsync(facts: GatherFiles.Rtx50Game with { DlssBesideExecutable = true });
+        GatheredFiles files = await bed.GatherAsync(facts: GatherFiles.Rtx50Game with { OwnBesideExecutable = RouteFactsBeds.OwnBeside(KnownFiles.Dlss) });
 
         Assert.IsFalse(files.Versions.ContainsKey("dlss"));
         Assert.AreEqual(0, bed.RequestsForMirror("dlss-310.9.16"));

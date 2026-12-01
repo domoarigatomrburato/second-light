@@ -200,6 +200,10 @@ internal static class PlanReads
             FileSource other => throw new AssertFailedException($"{path} is placed from {other}"),
         };
 
+    /// <summary>The class <paramref name="path"/> is recorded under.</summary>
+    public static EntryClass ClassOf(this InstallPlan plan, string path) =>
+        plan.Groups.SelectMany(group => group.Steps).OfType<PlaceFile>().Single(step => step.Path == path).Class;
+
     public static string Text(this InstallPlan plan, string path) => Encoding.UTF8.GetString(plan.Placed(path));
 
     /// <summary>The one config edit <paramref name="plan"/> makes.</summary>
@@ -351,13 +355,13 @@ internal static class ShaderRouteLines
 internal static class PlanBedRecords
 {
     /// <summary>
-    /// The plan of <paramref name="route"/> over the folder as it is, as if the previous install had placed
-    /// <paramref name="component"/> with <paramref name="choices"/>.
+    /// The plan of <paramref name="route"/> over the folder as it is, as if the previous install had been route
+    /// <paramref name="previous"/> placing <paramref name="component"/> with <paramref name="choices"/>.
     /// </summary>
-    public static async Task<InstallPlan> PlanAfterAsync(this PlanBed bed, RouteId route, string component, RouteSettings choices, CancellationToken cancellationToken)
+    public static async Task<InstallPlan> PlanAfterAsync(this PlanBed bed, RouteId route, RouteId previous, string component, RouteSettings choices, CancellationToken cancellationToken)
     {
         _ = await bed.PlanAsync(cancellationToken, route: route);
-        FolderSurvey after = bed.Survey! with { PreviousComponents = new Dictionary<string, string> { [component] = "1.0" }, PreviousChoices = choices };
+        FolderSurvey after = bed.Survey! with { PreviousRoute = previous, PreviousComponents = new Dictionary<string, string> { [component] = "1.0" }, PreviousChoices = choices };
         return RoutePlans.For(bed.Request(route), after, bed.Files);
     }
 }
@@ -367,24 +371,12 @@ internal static class PlanRuns
 {
     /// <summary>
     /// <paramref name="facts"/> with the game's runtimes as the reader finds them in <paramref name="tree"/> with the record, and
-    /// whether its own <c>nvngx_dlss.dll</c> is among them beside the executable.
+    /// which of its own sit beside the executable.
     /// </summary>
     public static async Task<RouteFacts> WithRuntimesAsync(RouteFacts facts, GameTree tree, string installFolder, RecordedInstall? recorded, CancellationToken cancellationToken)
     {
         GameRuntimes runtimes = await GameRuntimesReader.ReadAsync(tree.PathOf("Game.exe"), tree.Root, null, recorded, cancellationToken);
-        return facts with
-        {
-            Runtimes = runtimes,
-            DlssBesideExecutable = Beside(runtimes, installFolder, KnownFiles.Dlss),
-            FrameGenerationBesideExecutable = Beside(runtimes, installFolder, KnownFiles.FrameGeneration),
-        };
-    }
-
-    // Whether the reader found the game's own runtime named name beside the executable.
-    private static bool Beside(GameRuntimes runtimes, string installFolder, string name)
-    {
-        string beside = RecordPaths.Key(Path.Join(installFolder, name));
-        return runtimes.DlssEvidence.Any(path => string.Equals(RecordPaths.Key(path), beside, StringComparison.OrdinalIgnoreCase));
+        return facts with { Runtimes = runtimes, OwnBesideExecutable = RouteFacts.OwnIn(runtimes.DlssEvidence, RecordPaths.Key(installFolder)) };
     }
 
     /// <summary>A <c>d3dcompiler_47.dll</c> stamped with <paramref name="version"/>.</summary>

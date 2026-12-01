@@ -105,7 +105,7 @@ internal static class MultiFrameGeneration
     // does; with nothing placed before, the unlock is skipped.
     private static void Unfetched(PlanDraft draft, string why, bool reframework)
     {
-        PlanStep[] kept = [.. Kept(draft.Survey, reframework)];
+        PlanStep[] kept = Kept(draft, reframework);
         if (kept.Length == 0)
         {
             Skip(draft, why);
@@ -113,39 +113,27 @@ internal static class MultiFrameGeneration
         }
 
         draft.Group("PlanStepMfg", kept);
-        foreach (string id in new[] { ComponentIds.Mfg, ComponentIds.AsiLoader })
-        {
-            if (draft.Survey.PreviousComponents.GetValueOrDefault(id) is { } label)
-            {
-                draft.Components[id] = label;
-            }
-        }
-
         draft.Warnings.Add(Texts.Format("PlanWarningMfgKept", why));
     }
 
     // The previous install's unlock, loader and loader settings as entries kept; the person's loader settings set again, which
     // carries their edits.
-    private static IEnumerable<PlanStep> Kept(FolderSurvey survey, bool reframework)
+    private static PlanStep[] Kept(PlanDraft draft, bool reframework)
     {
+        FolderSurvey survey = draft.Survey;
         string[] loaders = [.. Candidates(reframework)];
-        IEnumerable<string> paths = ListedComponents.MfgFiles.Select(UnlockPath).Concat(loaders.SelectMany(name => new[] { name, IniOf(name) })).Select(survey.Beside);
-        foreach (string path in paths.Where(path => survey.Previous.Contains(path) && !survey.MovedAside.Contains(path)))
-        {
-            yield return new KeepEntry(path);
-        }
-
-        foreach (string ini in loaders.Where(name => survey.Previous.Contains(survey.Beside(name))).Select(name => survey.Beside(IniOf(name))))
-        {
-            if (survey.At(ini) is { Ours: false })
-            {
-                foreach ((string key, string value) in _loaderKeys)
-                {
-                    yield return new SetConfigKey(ini, Section, key, value);
-                }
-            }
-        }
+        return
+        [
+            .. draft.KeepPrevious(ComponentIds.Mfg, ListedComponents.MfgFiles.Select(UnlockPath).Select(survey.Beside)),
+            .. draft.KeepPrevious(ComponentIds.AsiLoader, loaders.SelectMany(name => new[] { name, IniOf(name) }).Select(survey.Beside)),
+            .. PersonsLoaderKeys(survey, loaders),
+        ];
     }
+
+    // The loader keys set again in the person's own ini beside a loader the previous install placed.
+    private static IEnumerable<PlanStep> PersonsLoaderKeys(FolderSurvey survey, string[] loaders) =>
+        loaders.Where(name => survey.Previous.Contains(survey.Beside(name))).Select(name => survey.Beside(IniOf(name))).Where(survey.Foreign)
+            .SelectMany(ini => _loaderKeys.Select(key => new SetConfigKey(ini, Section, key.Key, key.Value)));
 
     // The loader names this game leaves to the unlock: on an RE Engine game dinput8.dll is REFramework's.
     private static IEnumerable<string> Candidates(bool reframework) =>
@@ -165,18 +153,10 @@ internal static class MultiFrameGeneration
     private static string UnlockPath(string name) =>
         name.EndsWith(".addon64", StringComparison.OrdinalIgnoreCase) ? name : FolderSurvey.Join(Plugins, name);
 
-    // The loader's <proxy>.ini: the person's own merged key by key, one of ours (or none) written whole.
-    private static IEnumerable<PlanStep> Ini(PlanDraft draft, string loader)
-    {
-        string path = draft.Survey.Beside(IniOf(loader));
-        var generated = IniText.Parse(null);
-        foreach ((string key, string value) in _loaderKeys)
-        {
-            _ = generated.Set(Section, key, value);
-        }
-
-        return KeysOrOwnFile.At(draft.Survey, path, Section, _loaderKeys, generated.ToBytes());
-    }
+    // The loader's <proxy>.ini: the person's own merged key by key, one of ours (or none) written whole, recorded as a config
+    // file (install.md, the entries table).
+    private static IEnumerable<PlanStep> Ini(PlanDraft draft, string loader) =>
+        KeysOrOwnFile.At(draft.Survey, draft.Survey.Beside(IniOf(loader)), Section, _loaderKeys, EntryClass.Config);
 }
 
 /// <summary>Where the unlock goes in: beside a loader already there, or with ours under a free name.</summary>

@@ -1,11 +1,13 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using SecondLight.Core.Components;
+using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Net;
 using SecondLight.Core.Resources;
 using SecondLight.Core.Routes;
+using SecondLight.Core.Tests.Components;
 using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Install.Plans;
@@ -81,6 +83,14 @@ internal static class RouteInstallStops
 {
     /// <summary>The lean gather bed with the bridge's releases, its ReShade setup holding a 64-bit layer manifest that is not one.</summary>
     public static GatherBed BrokenLayerManifest(TestContext context) => RouteInstallBeds.Lean(new GatherBed(context, manifest64: "{}"u8.ToArray())).Bridge();
+
+    /// <summary>The lean gather bed whose bridge's newest release GitHub's API answers with something that is not release data.</summary>
+    public static GatherBed MalformedBridgeRelease(TestContext context)
+    {
+        GatherBed bed = RouteInstallBeds.Lean(new GatherBed(context));
+        bed.Components.Server.Answer(ComponentsBed.Api(ComponentRepositories.Bridge, "/latest"), System.Net.HttpStatusCode.OK, "{ not json");
+        return bed;
+    }
 
     /// <summary>Installs <paramref name="route"/> through a new installer for a game whose executable the library found at <paramref name="executable"/>.</summary>
     public static async Task<RouteInstallOutcome> InstallFromAsync(this PlanBed bed, GatherBed gather, RouteId route, string executable, CancellationToken cancellationToken)

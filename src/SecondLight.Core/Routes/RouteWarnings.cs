@@ -35,7 +35,7 @@ internal static class RouteWarnings
         }
 
         RouteMessage fault = Fault(route, driver);
-        return RouteComponents.LoadsRenodx(route) && standaloneOffered ? [fault, new RouteMessage("RouteDriverTryStandalone")] : [fault];
+        return RouteComponents.LoadsAnyRenodx(route) && standaloneOffered ? [fault, new RouteMessage("RouteDriverTryStandalone")] : [fault];
     }
 
     private static RouteMessage Fault(RouteId route, string driver) => route switch

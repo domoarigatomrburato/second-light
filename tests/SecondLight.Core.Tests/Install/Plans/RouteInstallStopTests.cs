@@ -1,4 +1,5 @@
 using SecondLight.Core.Components;
+using SecondLight.Core.Components.GitHub;
 using SecondLight.Core.Install;
 using SecondLight.Core.Routes;
 
@@ -36,6 +37,19 @@ public sealed class RouteInstallStopTests(TestContext testContext)
 
         Assert.AreEqual(ComponentFailure.LayoutChanged, RouteOutcomes.GatherFailure(outcome), RouteOutcomes.Said(outcome));
         Assert.Contains("ReShade64.json, but not as a layer manifest", RouteOutcomes.Said(outcome));
+        untouched.AssertFolderSame("a gather that failed");
+    }
+
+    [TestMethod]
+    public async Task A_malformed_release_answer_for_a_required_component_stops_the_install_as_a_failed_gather()
+    {
+        using PlanBed bed = AgreementShapes.Of(AgreementShapes.Direct3D12);
+        using GatherBed gather = RouteInstallStops.MalformedBridgeRelease(testContext);
+        Untouched untouched = new(bed, gather);
+
+        RouteInstallOutcome outcome = await bed.InstallAsync(gather, RouteId.Bridge, Ct);
+
+        Assert.IsInstanceOfType<ReleaseDataException>((outcome as RouteGatherFailed)?.Failure, RouteOutcomes.Said(outcome));
         untouched.AssertFolderSame("a gather that failed");
     }
 

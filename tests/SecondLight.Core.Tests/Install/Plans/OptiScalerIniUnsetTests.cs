@@ -1,6 +1,7 @@
 using System.Text;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
+using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Tests.Install.Plans;
@@ -82,6 +83,32 @@ public sealed class OptiScalerIniUnsetTests(TestContext testContext)
     {
         using PlanBed bed = new() { Settings = before };
         return await ReinstalledAsync(bed, after);
+    }
+
+    [TestMethod]
+    [Timeout(10_000, CooperativeCancellation = true)] // A transaction, then a plan.
+    public async Task Frame_generation_keys_a_package_without_its_libraries_never_wrote_stay_as_the_person_set_them()
+    {
+        using PlanBed bed = WithoutFrameGenerationLibraries();
+        Assert.IsInstanceOfType<InstallCommitted>(await bed.InstallAsync(RouteId.OptiScaler, Ct));
+        await HandSetAsync(bed, "\r\n[FrameGen]\r\nEnabled=true\r\nFGOutput=xefg\r\n");
+        bed.Settings = RouteSettings.Default;
+
+        string ini = (await bed.GatheredPlanAsync(RouteId.OptiScaler, Ct)).Text("OptiScaler.ini");
+
+        StringAssert.Contains(ini, "[FrameGen]\r\nEnabled=true\r\nFGOutput=xefg\r\n", StringComparison.Ordinal);
+    }
+
+    // A bed choosing frame generation whose OptiScaler package lacks the FSR 3.1 libraries.
+    private static PlanBed WithoutFrameGenerationLibraries() =>
+        new PlanBed { Settings = RouteSettings.Default with { FrameGeneration = true } }.WithOptiScaler(
+            [.. CachedComponents.OptiScalerPackage.Where(file => !OptiScalerIni.FrameGenerationLibraries.Contains(file.Path))]);
+
+    // lines added by hand at the end of the installed OptiScaler.ini.
+    private async Task HandSetAsync(PlanBed bed, string lines)
+    {
+        string path = bed.Tree.PathOf("OptiScaler.ini");
+        await File.WriteAllTextAsync(path, await File.ReadAllTextAsync(path, Ct) + lines, Ct);
     }
 
     // The file a reinstall with after writes, over an install with the bed's settings.

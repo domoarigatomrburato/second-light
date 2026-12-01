@@ -55,8 +55,9 @@ internal static class PlanNames
         (RouteId.Uplift, [ListedComponents.UpliftAddon64, ListedComponents.UpliftAddon32, ListedComponents.UpliftHelper]),
     ];
 
-    // The routes that take renodx-dlss5 out as well: those that do not load it.
-    private static readonly RouteId[] _withoutRenodx = [RouteId.Renodx, RouteId.Upstream, RouteId.Standalone, RouteId.Uplift, RouteId.Remix];
+    // The routes that take renodx-dlss5 out as well: those that do not place it, but optiscaler, whose folder runs no ReShade
+    // of ours to load it.
+    private static readonly RouteId[] _withoutRenodx = [.. Enum.GetValues<RouteId>().Where(route => !RouteComponents.PlacesKrishRenodx(route) && route != RouteId.OptiScaler)];
 
     /// <summary>Every name the purge can take out, on any route: what the survey looks at.</summary>
     public static IReadOnlyList<string> AllAddOns { get; } = [.. _addOns.SelectMany(row => row.Files), KnownFiles.RenodxAddon, KnownFiles.OldBridgeAddon];

@@ -2,7 +2,9 @@ using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Executables;
 using SecondLight.Core.Gpu;
 using SecondLight.Core.Graphics;
+using SecondLight.Core.Install;
 using SecondLight.Core.Library;
+using SecondLight.Core.Platform;
 
 namespace SecondLight.Core.Routes;
 
@@ -22,14 +24,11 @@ public sealed record RouteFacts(GraphicsApi Api, GameRuntimes Runtimes, bool IsR
     /// <summary>How many executables the folder holds that could be the game.</summary>
     public required int Executables { get; init; }
 
-    /// <summary>A game's own <c>nvngx_dlss.dll</c> sits beside the executable.</summary>
-    public required bool DlssBesideExecutable { get; init; }
+    /// <summary>The names of the game's own DLSS runtimes (<c>nvngx_dlss.dll</c>, <c>nvngx_dlssg.dll</c>, ...) that sit in the install folder, beside the executable.</summary>
+    public required IReadOnlySet<string> OwnBesideExecutable { get; init; }
 
     /// <summary>The executable imports one of the multi-frame-generation loader's names that no other mod uses.</summary>
     public required bool LoaderNameFree { get; init; }
-
-    /// <summary>A game's own <c>nvngx_dlssg.dll</c> sits beside the executable.</summary>
-    public required bool FrameGenerationBesideExecutable { get; init; }
 
     /// <summary>The card and the driver, as the routes and the install read them; null when they could not be read.</summary>
     public required GpuFacts? Gpu { get; init; }
@@ -42,10 +41,7 @@ public sealed record RouteFacts(GraphicsApi Api, GameRuntimes Runtimes, bool IsR
     /// <param name="game">The game: its API, its executable and its candidates, its architecture.</param>
     /// <param name="runtimes">What it ships of its own.</param>
     /// <param name="gpu">The card and the driver; null when they could not be read.</param>
-    /// <param name="files">
-    /// What its folder says besides: an RE Engine game, its own DLSS and frame generation beside the executable, a loader name
-    /// free.
-    /// </param>
+    /// <param name="files">What its folder says besides: an RE Engine game, a loader name free.</param>
     public static RouteFacts Of(GameEntry game, GameRuntimes runtimes, GpuFacts? gpu, RouteFolderFacts files)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -56,20 +52,28 @@ public sealed record RouteFacts(GraphicsApi Api, GameRuntimes Runtimes, bool IsR
             Bitness = game.Bitness,
             ArchitectureRead = !game.Protected && game.Bitness is not null,
             Executables = game.Candidates.Count,
-            DlssBesideExecutable = files.DlssBesideExecutable,
+            OwnBesideExecutable = PathParts.RelativeParts(game.Folder, game.InstallFolder ?? executable[..Math.Max(executable.LastIndexOfAny(['/', '\\']), 0)]) is { } below
+                ? OwnIn(runtimes.DlssEvidence, string.Join('/', below))
+                : new HashSet<string>(),
             LoaderNameFree = files.LoaderNameFree,
-            FrameGenerationBesideExecutable = files.FrameGenerationBesideExecutable,
             Gpu = gpu,
         };
     }
+
+    /// <summary>
+    /// The names of the files among <paramref name="evidence"/> (relative to the game folder) that sit in
+    /// <paramref name="installFolder"/> (relative to it, <c>/</c> separated, empty for the game folder itself).
+    /// </summary>
+    internal static IReadOnlySet<string> OwnIn(IEnumerable<string> evidence, string installFolder) =>
+        new HashSet<string>(
+            evidence.Select(RecordPaths.Key).Where(path => string.Equals(RecordPaths.Key(Path.GetDirectoryName(path) ?? ""), installFolder, StringComparison.OrdinalIgnoreCase)).Select(Path.GetFileName)!,
+            StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>What a game's folder says about the routes, besides what the library keeps.</summary>
 /// <param name="IsReEngine">A Capcom RE Engine game (see <see cref="Library.Protection.ReEngine.IsReEngine"/>).</param>
-/// <param name="DlssBesideExecutable">A game's own <c>nvngx_dlss.dll</c> sits beside the executable.</param>
 /// <param name="LoaderNameFree">The executable imports one of the multi-frame-generation loader's names that no other mod uses.</param>
-/// <param name="FrameGenerationBesideExecutable">A game's own <c>nvngx_dlssg.dll</c> sits beside the executable.</param>
-public sealed record RouteFolderFacts(bool IsReEngine, bool DlssBesideExecutable, bool LoaderNameFree, bool FrameGenerationBesideExecutable);
+public sealed record RouteFolderFacts(bool IsReEngine, bool LoaderNameFree);
 
 /// <summary>Which catalog components a route installs, from the route, the game, and the options only the install knows.</summary>
 public static class RouteComponents
@@ -145,11 +149,11 @@ public static class RouteComponents
         route == RouteId.Feeder && (facts.Bitness != Bitness.Bits64 || read.HelperProcess);
 
     /// <summary>
-    /// Whether "keep the game's own" leaves <c>nvngx_dlss.dll</c> out: the game's own sits beside the executable and is kept.
-    /// In the feeder's split layout NGX runs in the host, which always gets one; the game's file stays untouched either way.
+    /// Whether "keep the game's own" leaves runtime <paramref name="file"/> out: the game's own sits beside the executable and is
+    /// kept. In the feeder's split layout NGX runs in the host, which always gets one; the game's file stays untouched either way.
     /// </summary>
-    internal static bool KeepsGameDlss(RouteId route, RouteFacts facts, RouteSettings read) =>
-        read.KeepGameDlss && facts.DlssBesideExecutable && !SplitsFeeder(route, facts, read);
+    internal static bool KeepsGameOwn(RouteId route, RouteFacts facts, RouteSettings read, string file) =>
+        read.KeepGameDlss && facts.OwnBesideExecutable.Contains(file) && !SplitsFeeder(route, facts, read);
 
     /// <summary>Whether <paramref name="route"/> installs REFramework first: on an RE Engine game, every route but remix (library.md, "RE Engine").</summary>
     internal static bool UsesReframework(RouteId route, RouteFacts facts) => facts.IsReEngine && route != RouteId.Remix;
@@ -180,8 +184,11 @@ public static class RouteComponents
         && facts.LoaderNameFree
         && facts.Api is GraphicsApi.DX12 or GraphicsApi.Vulkan;
 
-    /// <summary>Whether <paramref name="route"/> places Krish's <c>renodx-dlss5</c> add-on, whose build the person can choose.</summary>
-    internal static bool LoadsRenodx(RouteId route) => route is RouteId.Native or RouteId.Bridge or RouteId.Feeder or RouteId.Renodx;
+    /// <summary>Whether <paramref name="route"/> places Krish's <c>renodx-dlss5</c> add-on, whose build the person can choose: the routes whose own components hold it.</summary>
+    internal static bool PlacesKrishRenodx(RouteId route) => route is RouteId.Native or RouteId.Bridge or RouteId.Feeder;
+
+    /// <summary>Whether <paramref name="route"/> loads a renodx add-on: Krish's <c>renodx-dlss5</c>, or ShortFuse's <c>renodx-dlss</c>.</summary>
+    internal static bool LoadsAnyRenodx(RouteId route) => PlacesKrishRenodx(route) || route == RouteId.Renodx;
 
     // An id's place in the catalog; one with no catalog row after every one that has.
     private static int CatalogOrder(string id) => _catalogOrder.GetValueOrDefault(id, int.MaxValue);
@@ -195,7 +202,7 @@ public static class RouteComponents
 
         // Frame generation unless the game has its own beside the executable and "keep" is on.
         RouteId.Standalone =>
-            [ComponentIds.Standalone, ComponentIds.ShaderHeaders, ComponentIds.Vort, .. read.KeepGameDlss && facts.FrameGenerationBesideExecutable ? Array.Empty<string>() : [ComponentIds.Dlssg]],
+            [ComponentIds.Standalone, ComponentIds.ShaderHeaders, ComponentIds.Vort, .. KeepsGameOwn(route, facts, read, KnownFiles.FrameGeneration) ? Array.Empty<string>() : [ComponentIds.Dlssg]],
         RouteId.Renodx => [ComponentIds.RenodxSf],
         RouteId.Uplift => [ComponentIds.Uplift],
 
@@ -222,7 +229,7 @@ public static class RouteComponents
     private static IEnumerable<string> EveryReShadeRoute(RouteId route, RouteFacts facts, RouteSettings read)
     {
         yield return ComponentIds.ReShade;
-        if (PlacesDlss(route, facts) && !KeepsGameDlss(route, facts, read))
+        if (PlacesDlss(route, facts) && !KeepsGameOwn(route, facts, read, KnownFiles.Dlss))
         {
             yield return ComponentIds.Dlss;
         }

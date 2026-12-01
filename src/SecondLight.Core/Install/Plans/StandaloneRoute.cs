@@ -33,7 +33,7 @@ internal static class StandaloneRoute
 
     // nvngx_dlssg.dll beside the executable unless the game's own is kept there; below RTX 40 the add-on falls back to real
     // frames.
-    private static IEnumerable<PlanStep> FrameGeneration(PlanDraft draft)
+    private static PlanStep[] FrameGeneration(PlanDraft draft)
     {
         if (!draft.Needs(ComponentIds.Dlssg))
         {
@@ -53,16 +53,10 @@ internal static class StandaloneRoute
     }
 
     // A download that failed: frame generation is optional to the add-on, and one the previous install placed stays.
-    private static IEnumerable<PlanStep> Unfetched(PlanDraft draft, string path, string why)
+    private static PlanStep[] Unfetched(PlanDraft draft, string path, string why)
     {
-        if (!draft.Survey.Previous.Contains(path) || draft.Survey.PreviousComponents.GetValueOrDefault(ComponentIds.Dlssg) is not { } label)
-        {
-            draft.Notes.Add(Texts.Format("PlanNoteDlssgFailed", why));
-            return [];
-        }
-
-        draft.Notes.Add(Texts.Format("PlanNoteDlssgFailedKept", why));
-        draft.Components[ComponentIds.Dlssg] = label;
-        return [new KeepEntry(path)];
+        KeepEntry[] kept = draft.KeepPrevious(ComponentIds.Dlssg, [path]);
+        draft.Notes.Add(Texts.Format(kept.Length > 0 ? "PlanNoteDlssgFailedKept" : "PlanNoteDlssgFailed", why));
+        return kept;
     }
 }

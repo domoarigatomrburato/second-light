@@ -59,6 +59,10 @@ internal static class BaseSteps
         return [.. nested.Prepend(beside).Select(path => draft.Place(path, ComponentIds.Dlss, KnownFiles.Dlss))];
     }
 
+    /// <summary><c>nvngx_dlssnr.dll</c> in the route's runtime folder.</summary>
+    public static void Dlssnr(PlanDraft draft) =>
+        draft.Group("PlanStepDlssnr", [draft.Place(draft.Runtime(KnownFiles.NeuralRendering), ComponentIds.Dlssnr, KnownFiles.NeuralRendering)]);
+
     /// <summary>
     /// <c>nvngx_dlssd.dll</c>: a swap, never an addition, over every copy the game ships; a download that failed is a skipped
     /// line and a warning, and a swap the previous install made is kept.
@@ -86,12 +90,7 @@ internal static class BaseSteps
     // A ray-reconstruction download that failed: the swaps the previous install made stay, with its version; else the game keeps its own.
     private static KeepEntry[] Unswapped(PlanDraft draft, string[] own, string why)
     {
-        KeepEntry[] kept = [.. own.Where(draft.Survey.Previous.Contains).Select(path => new KeepEntry(path))];
-        if (kept.Length > 0 && draft.Survey.PreviousComponents.GetValueOrDefault(ComponentIds.Dlssd) is { } label)
-        {
-            draft.Components[ComponentIds.Dlssd] = label;
-        }
-
+        KeepEntry[] kept = draft.KeepPrevious(ComponentIds.Dlssd, own);
         draft.Warnings.Add(Texts.Format(kept.Length > 0 ? "PlanWarningRuntimeFailedKept" : "PlanWarningRuntimeFailed", KnownFiles.RayReconstruction, why));
         return kept;
     }

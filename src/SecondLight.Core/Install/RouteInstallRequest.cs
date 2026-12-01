@@ -60,10 +60,13 @@ public sealed record RouteInstallRequest
     /// <summary>The game's executable, full. A game the library found none in is refused before anything asks for it.</summary>
     internal string Executable => Path.GetFullPath(Game.Executable ?? throw new InvalidOperationException($"{Game.Name} has no executable to install beside"));
 
-    /// <summary>What the survey reads: the folders, the record found in the install folder, and Windows' own <paramref name="systemFolder"/>.</summary>
+    /// <summary>
+    /// What the survey reads: the folders, the record found in the install folder, and Windows' own <paramref name="systemFolder"/>;
+    /// the other installs only for the feeder, the one route that carries their ReShade settings over.
+    /// </summary>
     internal SurveyRequest Survey(RecordedInstall? recorded, string systemFolder) => new(GameFolder, InstallFolder, recorded, systemFolder)
     {
-        OtherInstallFolders = OtherInstallFolders,
+        OtherInstallFolders = Route == RouteId.Feeder ? OtherInstallFolders : [],
         Executable = Executable,
         RemixRuntime = Facts.Runtimes.RemixRuntime,
     };

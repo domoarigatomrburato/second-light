@@ -1,4 +1,3 @@
-using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install.Plans;
@@ -58,7 +57,7 @@ internal static class FeederCfg
         RouteSettings? before = draft.Survey.PreviousChoices;
         Chosen(config, Preset, read.FeederPreset is { } preset ? (int)preset : null, before?.FeederPreset is not null);
         Chosen(config, Hdr, read.FeederHdr?.Number(), before?.FeederHdr is not null);
-        Chosen(config, WorkResolution, read.ModelResolution, FeederBefore(draft) && before?.ModelResolution is not null);
+        Chosen(config, WorkResolution, read.ModelResolution, draft.Survey.PreviousRoute == RouteId.Feeder && before?.ModelResolution is not null);
     }
 
     private static void Chosen(KeyValueText config, string key, int? chosen, bool chosenBefore) =>
@@ -72,11 +71,9 @@ internal static class FeederCfg
         {
             config.Set(HostWindow, "1");
         }
-        else if (FeederBefore(draft) && draft.Survey.PreviousChoices is { } before && RouteComponents.SplitsFeeder(RouteId.Feeder, draft.Request.Facts, before))
+        else if (draft.Survey.PreviousRoute == RouteId.Feeder && draft.Survey.PreviousChoices is { } before && RouteComponents.SplitsFeeder(RouteId.Feeder, draft.Request.Facts, before))
         {
             config.Set(HostWindow, "0");
         }
     }
-
-    private static bool FeederBefore(PlanDraft draft) => draft.Survey.PreviousComponents.ContainsKey(ComponentIds.Feeder);
 }

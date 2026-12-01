@@ -1,4 +1,3 @@
-using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Resources;
 using SecondLight.Core.Routes;
@@ -69,7 +68,7 @@ internal static class RemixRoute
         }
 
         (RemixFlavour? flavour, bool swapped) = RemixRuntimeSwap.Add(draft, trex);
-        draft.Group("PlanStepDlssnr", [draft.Place(FolderSurvey.Join(trex, KnownFiles.NeuralRendering), ComponentIds.Dlssnr, KnownFiles.NeuralRendering)]);
+        BaseSteps.Dlssnr(draft);
         if (flavour is { } known && RemixNeuralPass.EnableKey(known) is { } key)
         {
             draft.Group("PlanStepRtxConf", Line(draft, trex, key));
@@ -79,12 +78,11 @@ internal static class RemixRoute
     }
 
     // The one line: in the rtx.conf beside the .trex, else the game folder's; with neither, a file of ours where the game starts,
-    // written as the line would be added to an empty file. One of ours is written again.
+    // written as the line would be added to an empty file, which uninstall deletes while it is as written. One of ours is
+    // written again.
     private static IEnumerable<PlanStep> Line(PlanDraft draft, string trex, string key)
     {
         string path = Configs(trex).FirstOrDefault(config => draft.Survey.At(config) is not null) ?? Configs(trex).First();
-        var generated = IniText.ParseOwned(ReadOnlyMemory<byte>.Empty);
-        _ = generated.SetOwned(path, null, key, On);
-        return KeysOrOwnFile.At(draft.Survey, path, null, [(key, On)], generated.ToBytes());
+        return KeysOrOwnFile.At(draft.Survey, path, null, [(key, On)], EntryClass.Component);
     }
 }

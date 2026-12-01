@@ -24,7 +24,7 @@ internal static class DxvkSteps
         }
 
         string? folder = SourceFolder(draft.Survey, facts);
-        return [.. Names(facts.Api).Select(name => draft.Survey.Beside(folder is null ? name : folder + "/" + name))];
+        return [.. Names(facts.Api).Select(name => draft.Survey.Beside(FolderSurvey.Join(folder ?? "", name)))];
     }
 
     /// <summary>DXVK's files for the game's API, from the archive's folder for its architecture; the borderless-window note.</summary>

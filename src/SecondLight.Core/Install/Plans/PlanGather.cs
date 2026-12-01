@@ -47,6 +47,8 @@ internal sealed class PlanGather(ComponentRun run, ComponentFiles files, ILogger
     /// <exception cref="ComponentException">A component could not be resolved, its release changed shape, no build fits, or a pin is missing.</exception>
     /// <exception cref="NetException">A download failed or was refused.</exception>
     /// <exception cref="Archives.ArchiveException">An archive was refused.</exception>
+    /// <exception cref="Components.GitHub.ReleaseDataException">A source answered with something that is not release data.</exception>
+    /// <exception cref="IOException">The download cache could not be written, its drive full among the causes.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<GatheredFiles> GatherAsync(GatherRequest request, IProgress<DownloadProgress>? progress, CancellationToken cancellationToken)
     {

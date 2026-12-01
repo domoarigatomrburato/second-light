@@ -1,4 +1,5 @@
 using SecondLight.Core.Archives;
+using SecondLight.Core.Components;
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.Fetch;
 using SecondLight.Core.Components.Sources;
@@ -69,7 +70,7 @@ internal sealed class KeptPackages(DownloadCache cache, IReadOnlyDictionary<stri
         {
             return cache.NewestKept(name) is not { } archive ? null : [.. (await ArchiveExtractor.ListAsync(archive, null, cancellationToken)).Select(member => new PackageMember(member.Path, member.Size, null))];
         }
-        catch (Exception e) when (e is ArchiveException or IOException or UnauthorizedAccessException)
+        catch (Exception e) when (ComponentFailures.IsSourceFailure(e) || e is IOException or UnauthorizedAccessException)
         {
             return null;
         }
@@ -117,7 +118,7 @@ internal static class PatternExpansion
         List<PlanStep> placed = [];
         foreach ((PackageMember member, string relative) in Matched(pattern, members))
         {
-            string path = pattern.Folder.Length == 0 ? relative : pattern.Folder + "/" + relative;
+            string path = FolderSurvey.Join(pattern.Folder, relative);
             placed.Add(member.Cached is { } cached
                 ? new PlaceFile(path, EntryClass.Component, await BuildFetch.FactsAsync(null, cached, cancellationToken), new CachedSource(cached))
                 : new PlaceFile(path, EntryClass.Component, PendingSource.Facts with { Size = member.Size ?? 0 }, PendingSource.Instance));

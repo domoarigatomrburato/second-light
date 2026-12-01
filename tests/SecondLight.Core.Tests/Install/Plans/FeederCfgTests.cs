@@ -24,6 +24,16 @@ public sealed class FeederCfgTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task A_UTF_8_cfg_without_a_byte_order_mark_keeps_a_value_outside_ASCII()
+    {
+        using PlanBed bed = new(TreeFile.Text("dlss5-feed.cfg", "my_path=C:\\Spiele\\Jörg\nmode=1\n"));
+
+        InstallPlan plan = await bed.PlanAsync(Ct, route: RouteId.Feeder);
+
+        StringAssert.StartsWith(plan.Text("dlss5-feed.cfg"), "my_path=C:\\Spiele\\Jörg\nmode=1\n", StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public async Task The_persons_preset_hdr_and_model_resolution_go_in_the_cfg()
     {
         using PlanBed bed = new PlanBed(TreeFile.Text("dlss5-feed.cfg", "preset=10\nhdr=1\n")).Drawing(GraphicsApi.DX11);
@@ -64,7 +74,7 @@ public sealed class FeederCfgTests(TestContext testContext)
     {
         using PlanBed bed = new PlanBed(TreeFile.Text("dlss5-feed.cfg", "work_resolution=50\n")).Drawing(GraphicsApi.DX11);
 
-        InstallPlan plan = await bed.PlanAfterAsync(RouteId.Feeder, ComponentIds.OptiScaler, RouteSettings.Default with { ModelResolution = 75 }, Ct);
+        InstallPlan plan = await bed.PlanAfterAsync(RouteId.Feeder, RouteId.OptiScaler, ComponentIds.OptiScaler, RouteSettings.Default with { ModelResolution = 75 }, Ct);
 
         StringAssert.Contains(plan.Text("dlss5-feed.cfg"), "work_resolution=50\n", StringComparison.Ordinal);
     }

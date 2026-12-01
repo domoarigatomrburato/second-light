@@ -2,7 +2,6 @@ using SecondLight.Core.Components;
 using SecondLight.Core.Components.Fetch;
 using SecondLight.Core.Components.Mirror;
 using SecondLight.Core.Net;
-using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Install.Plans;
 
@@ -43,7 +42,11 @@ internal sealed class BuildFetch(ComponentFiles files, GatheredFiles gathered, I
     /// </summary>
     public async Task AddPickedAsync(PickedBuild picked, BuildCatalog catalog, string file, string? label)
     {
-        gathered.Note(picked.WantedMissing ? Texts.Format("PlanNoteWantedMissing", label, file, picked.Entry.Label) : null);
+        if (picked.WantedMissing)
+        {
+            gathered.WantedMissing(label, file, picked.Entry.Label);
+        }
+
         await AddBuildAsync(picked.Entry, catalog, file, await FetchAsync(picked.Entry, catalog, file));
     }
 

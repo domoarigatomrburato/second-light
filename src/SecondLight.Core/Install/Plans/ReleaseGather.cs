@@ -3,7 +3,6 @@ using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.Fetch;
 using SecondLight.Core.Components.Sources;
 using SecondLight.Core.Graphics;
-using SecondLight.Core.Net;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install.Plans;
@@ -57,7 +56,7 @@ internal sealed class ReleaseGather(BuildFetch fetch, GatherRequest request, Rou
         {
             await ComponentAsync(release);
         }
-        catch (Exception failure) when (failure is ComponentException or NetException or Archives.ArchiveException)
+        catch (Exception failure) when (ComponentFailures.IsSourceFailure(failure))
         {
             fetch.Gathered.Fail(release.Id, failure.Message);
         }

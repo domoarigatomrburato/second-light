@@ -23,10 +23,20 @@ public sealed class MfgPlanTests(TestContext testContext)
 
         Assert.AreEqual(MfgBeds.Unlock + ", place version.dll, place version.ini", plan.Group(MfgBeds.Group));
         Assert.AreEqual(
-            "[GlobalSets]\r\nLoadPlugins=1\r\nLoadFromScriptsOnly=1\r\nLoadExtraPlugins=RTX40MFG.asi\r\nDontLoadFromDllMain=0\r\nForceEntryPointHook=0\r\n",
+            "[GlobalSets]\nLoadPlugins = 1\nLoadFromScriptsOnly = 1\nLoadExtraPlugins = RTX40MFG.asi\nDontLoadFromDllMain = 0\nForceEntryPointHook = 0\n",
             plan.Text("version.ini"));
         Assert.Contains("the game's own DLSS Frame Generation must be on", plan.Notes());
         Assert.Contains("research software", plan.Notes());
+    }
+
+    [TestMethod]
+    public async Task The_loaders_own_ini_written_whole_is_recorded_as_a_config_file()
+    {
+        using PlanBed bed = MfgBeds.Game([KnownFiles.Version]);
+
+        InstallPlan plan = await bed.PlanAsync(Ct);
+
+        Assert.AreEqual(EntryClass.Config, plan.ClassOf("version.ini"));
     }
 
     [TestMethod]

@@ -7,9 +7,25 @@ namespace SecondLight.Core.Install.Plans;
 /// </summary>
 internal static class KeysOrOwnFile
 {
-    /// <summary>The steps setting <paramref name="keys"/> in <paramref name="section"/> of the file at <paramref name="path"/>, or placing <paramref name="generated"/> there.</summary>
-    public static IEnumerable<PlanStep> At(FolderSurvey survey, string path, string? section, IEnumerable<(string Key, string Value)> keys, byte[] generated) =>
-        survey.At(path) is { Ours: false }
+    /// <summary>
+    /// The steps setting <paramref name="keys"/> in <paramref name="section"/> of the file at <paramref name="path"/>, or placing
+    /// our own file there, recorded as <paramref name="entryClass"/>: the keys as setting them one by one writes them into an
+    /// empty file.
+    /// </summary>
+    public static IEnumerable<PlanStep> At(FolderSurvey survey, string path, string? section, IEnumerable<(string Key, string Value)> keys, EntryClass entryClass) =>
+        survey.Foreign(path)
             ? keys.Select(key => new SetConfigKey(path, section, key.Key, key.Value))
-            : [PlaceFile.Generated(path, EntryClass.Component, generated)];
+            : [PlaceFile.Generated(path, entryClass, Own(path, section, keys))];
+
+    // Our own file: the keys set one by one into an empty file.
+    private static byte[] Own(string path, string? section, IEnumerable<(string Key, string Value)> keys)
+    {
+        var own = IniText.ParseOwned(ReadOnlyMemory<byte>.Empty);
+        foreach ((string key, string value) in keys)
+        {
+            _ = own.SetOwned(path, section, key, value);
+        }
+
+        return own.ToBytes();
+    }
 }

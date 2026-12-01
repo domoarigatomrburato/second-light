@@ -1,4 +1,5 @@
 using SecondLight.Core.Components.Fetch;
+using SecondLight.Core.Resources;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install.Plans;
@@ -99,6 +100,9 @@ internal sealed class GatheredFiles : PlanFiles, IPackageMembers
     private readonly Dictionary<(string Id, string File), Gathered> _files = [];
     private readonly Dictionary<string, string> _failed = [with(StringComparer.Ordinal)];
     private readonly Dictionary<string, List<PackageMember>> _members = [with(StringComparer.Ordinal)];
+
+    /// <summary>The note that build <paramref name="label"/> of <paramref name="file"/> is no longer listed, and <paramref name="served"/>, the newest, stands in for it.</summary>
+    internal void WantedMissing(string? label, string file, string served) => Note(Texts.Format("PlanNoteWantedMissing", label, file, served));
 
     /// <summary>
     /// The files of <paramref name="id"/>'s package as gathered; for a component gathered file by file (a runtime, a build), the

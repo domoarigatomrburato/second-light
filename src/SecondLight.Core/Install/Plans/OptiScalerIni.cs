@@ -10,7 +10,8 @@ namespace SecondLight.Core.Install.Plans;
 /// <summary>
 /// <c>OptiScaler.ini</c> as the optiscaler route writes it (routes.md, "<c>OptiScaler.ini</c>"): only the keys of the table,
 /// under their conditions, set in the file the folder holds, else in the one the package ships; every other key, comment and
-/// section as it was. OptiScaler rewrites the file while it runs, so it is recorded as a config file, as <c>ReShade.ini</c> is.
+/// section as it was; a key a setting gone back to blank no longer chooses is taken back by BridgeConfig's rule. OptiScaler
+/// rewrites the file while it runs, so it is recorded as a config file, as <c>ReShade.ini</c> is.
 /// </summary>
 internal static class OptiScalerIni
 {
@@ -23,9 +24,28 @@ internal static class OptiScalerIni
     private const string UpscalerSection = "Upscalers";
     private const string InputSection = "Inputs";
     private const string True = "true";
+    private const string False = "false";
+
+    // OptiScaler's own word for "its default", which its shipped file uses for every key it leaves to itself.
+    private const string Auto = "auto";
 
     // The FSR inputs OptiScaler hooks for a game shipping FSR 2/3 and no DLSS.
     private static readonly string[] _fsrInputs = ["EnableFsr2Inputs", "UseFsr2Inputs", "EnableFsr3Inputs", "UseFsr3Inputs", "EnableFfxInputs", "UseFfxInputs"];
+
+    // The keys a setting chooses: the value it writes (null when the setting does not choose it), and the key's off value.
+    // FSR 3.1 frame generation runs on the upscaler's output; wilsjo2's RTX 40 package has its unlock on.
+    private static readonly (string Section, string Key, Func<RouteSettings, string?> Chosen, string Off)[] _chosenKeys =
+    [
+        (NeuralSection, "WorkingScale", read => read.ModelResolution is { } percent ? (percent / 100.0).ToString("0.0#", CultureInfo.InvariantCulture) : null, Auto),
+        (NeuralSection, "Preset", read => read.OptiScalerPreset is { } preset ? Number((int)preset) : null, "0"),
+        (NeuralSection, "Style", read => read.OptiScalerStyle is { } style ? Number((int)style) : null, "0"),
+        ("Menu", "ShortcutKey", read => read.OverlayKey is { } key ? string.Create(CultureInfo.InvariantCulture, $"0x{key:X2}") : null, Auto),
+        ("FrameGen", "Enabled", read => When(read.FrameGeneration, True), False),
+        ("FrameGen", "FGInput", read => When(read.FrameGeneration, "upscaler"), Auto),
+        ("FrameGen", "FGOutput", read => When(read.FrameGeneration, "fsrfg"), Auto),
+        ("OptiFG", "HUDFix", read => When(read.FrameGeneration, True), False),
+        ("DLSSG", "AdaMfgUnlock", read => When(IsMfg(read), True), False),
+    ];
 
     /// <summary>The file, and what the plan says of it: frame generation left out for a package without its libraries, with the RTX 40 unlock warned of when both are on.</summary>
     public static PlaceFile Of(PlanDraft draft)
@@ -33,45 +53,23 @@ internal static class OptiScalerIni
         string path = draft.Survey.Beside(KnownFiles.OptiScalerIni);
         ReadOnlyMemory<byte>? shipped = Shipped(draft.Files);
         var ini = IniText.Parse(draft.Survey.Content(path) ?? shipped);
-        OptiScalerIniUnset.Apply(draft, ini, shipped);
         Neural(ini, draft.Read);
         Log(ini);
         _ = ini.Set("Hotfix", "CheckForUpdate", "false");
-        if (draft.Read.OverlayKey is { } key)
-        {
-            _ = ini.Set("Menu", "ShortcutKey", string.Create(CultureInfo.InvariantCulture, $"0x{key:X2}"));
-        }
-
         Upscalers(ini, draft.Request.Facts);
-        MultiFrame(draft, ini);
-        byte[] bytes = ini.ToBytes();
-        return PlaceFile.Generated(path, EntryClass.Config, bytes);
+        Chosen(draft, ini, IniText.Parse(shipped));
+        return PlaceFile.Generated(path, EntryClass.Config, ini.ToBytes());
     }
 
     // The file the package ships, once gathered: a new file keeps its comments and defaults.
     private static ReadOnlyMemory<byte>? Shipped(PlanFiles files) =>
         files.Holds(ComponentIds.OptiScaler, KnownFiles.OptiScalerIni) == true ? files.Content(ComponentIds.OptiScaler, KnownFiles.OptiScalerIni) : null;
 
-    // Neural rendering on, the dials the person set, and on a build that runs before super resolution its passes ("auto" is 1
-    // there, so 3 passes kept from an earlier install do not stay) and its placement unless the person set it.
+    // Neural rendering on, and on a build that runs before super resolution its passes ("auto" is 1 there, so 3 passes kept
+    // from an earlier install do not stay) and its placement unless the person set it.
     private static void Neural(IniText ini, RouteSettings read)
     {
         _ = ini.Set(NeuralSection, "Enabled", True);
-        if (read.ModelResolution is { } percent)
-        {
-            _ = ini.Set(NeuralSection, "WorkingScale", (percent / 100.0).ToString("0.0#", CultureInfo.InvariantCulture));
-        }
-
-        if (read.OptiScalerPreset is { } preset)
-        {
-            _ = ini.Set(NeuralSection, "Preset", Number((int)preset));
-        }
-
-        if (read.OptiScalerStyle is { } style)
-        {
-            _ = ini.Set(NeuralSection, "Style", Number((int)style));
-        }
-
         if (read.OptiScaler.RunsBeforeSuperResolution)
         {
             _ = ini.Set(NeuralSection, "Passes", read.OptiScalerPasses switch { NeuralPasses.Two => "2", NeuralPasses.Three => "3", _ => "1" });
@@ -121,9 +119,40 @@ internal static class OptiScalerIni
         }
     }
 
-    // FSR 3.1 frame generation on the upscaler's output, when the package carries its libraries (not known in the preview,
-    // which shows the keys); else nothing written, said in a note.
-    private static bool FrameGeneration(PlanDraft draft, IniText ini)
+    // Each key of the table the settings choose set to its value; one they no longer choose and the previous OptiScaler install
+    // wrote goes back to the package's value, else to its off value; one we never wrote stays as the person left it.
+    private static void Chosen(PlanDraft draft, IniText ini, IniText package)
+    {
+        RouteSettings now = draft.Read with { FrameGeneration = draft.Read.FrameGeneration && CarriesFrameGeneration(draft) };
+        RouteSettings? before = Written(draft.Survey);
+        foreach ((string section, string key, Func<RouteSettings, string?> chosen, string off) in _chosenKeys)
+        {
+            if (chosen(now) is { } value)
+            {
+                _ = ini.Set(section, key, value);
+            }
+            else if (before is not null && chosen(before) is not null)
+            {
+                _ = ini.Set(section, key, package.Value(section, key) ?? off);
+            }
+        }
+
+        if (now.FrameGeneration && IsMfg(now))
+        {
+            draft.Warnings.Add(Texts.Text("PlanWarningOptiScalerMfgFrameGeneration"));
+        }
+    }
+
+    // What the previous OptiScaler install wrote, as the settings that chose it: frame generation's keys only when it placed the
+    // package's libraries, which its record lists; null after another route's install, or none.
+    private static RouteSettings? Written(FolderSurvey survey) =>
+        survey.PreviousRoute == RouteId.OptiScaler && survey.PreviousChoices is { } choices
+            ? choices with { FrameGeneration = choices.FrameGeneration && FrameGenerationLibraries.All(library => survey.Previous.Contains(survey.Beside(library))) }
+            : null;
+
+    // Whether the package carries FSR 3.1 frame generation's libraries (not known in the preview, which shows the keys); a note
+    // says when it does not, and nothing is written.
+    private static bool CarriesFrameGeneration(PlanDraft draft)
     {
         if (FrameGenerationLibraries.Any(library => draft.Files.Holds(ComponentIds.OptiScaler, library) == false))
         {
@@ -131,71 +160,12 @@ internal static class OptiScalerIni
             return false;
         }
 
-        _ = ini.Set("FrameGen", "Enabled", True).Set("FrameGen", "FGInput", "upscaler").Set("FrameGen", "FGOutput", "fsrfg").Set("OptiFG", "HUDFix", True);
         return true;
     }
 
-    // Frame generation when chosen; wilsjo2's RTX 40 package with its unlock on, and warned of once FSR frame generation went in.
-    private static void MultiFrame(PlanDraft draft, IniText ini)
-    {
-        bool mfg = draft.Read.OptiScaler == OptiScalerBuild.Wilsjo2Mfg;
-        if (draft.Read.FrameGeneration && FrameGeneration(draft, ini) && mfg)
-        {
-            draft.Warnings.Add(Texts.Text("PlanWarningOptiScalerMfgFrameGeneration"));
-        }
+    private static bool IsMfg(RouteSettings read) => read.OptiScaler == OptiScalerBuild.Wilsjo2Mfg;
 
-        if (mfg)
-        {
-            _ = ini.Set("DLSSG", "AdaMfgUnlock", True);
-        }
-    }
+    private static string? When(bool chosen, string value) => chosen ? value : null;
 
     private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
-}
-
-/// <summary>
-/// The keys of <c>OptiScaler.ini</c> a setting gone back to blank takes back (BridgeConfig's rule): one the previous install of
-/// ours wrote goes back to the value the package ships, else to its off value; one we never wrote stays as the person left it.
-/// </summary>
-internal static class OptiScalerIniUnset
-{
-    // OptiScaler's own word for "its default", which its shipped file uses for every key it leaves to itself.
-    private const string Auto = "auto";
-    private const string False = "false";
-
-    /// <summary>Takes back in <paramref name="ini"/> what the previous install wrote and the settings no longer ask for.</summary>
-    /// <param name="draft">The plan.</param>
-    /// <param name="ini">The file being written.</param>
-    /// <param name="shipped">The file the package ships; null when not gathered yet.</param>
-    public static void Apply(PlanDraft draft, IniText ini, ReadOnlyMemory<byte>? shipped)
-    {
-        if (!draft.Survey.PreviousComponents.ContainsKey(ComponentIds.OptiScaler) || draft.Survey.PreviousChoices is not { } before)
-        {
-            return;
-        }
-
-        RouteSettings now = draft.Read;
-        var package = IniText.Parse(shipped);
-        static bool IsMfg(RouteSettings read) => read.OptiScaler == OptiScalerBuild.Wilsjo2Mfg;
-        Back(ini, package, before.FrameGeneration && !now.FrameGeneration, ("FrameGen", "Enabled", False), ("FrameGen", "FGInput", Auto), ("FrameGen", "FGOutput", Auto), ("OptiFG", "HUDFix", False));
-        Back(ini, package, IsMfg(before) && !IsMfg(now), ("DLSSG", "AdaMfgUnlock", False));
-        Back(ini, package, before.OverlayKey is not null && now.OverlayKey is null, ("Menu", "ShortcutKey", Auto));
-        Back(ini, package, before.ModelResolution is not null && now.ModelResolution is null, ("DlssNr", "WorkingScale", Auto));
-        Back(ini, package, before.OptiScalerPreset is not null && now.OptiScalerPreset is null, ("DlssNr", "Preset", "0"));
-        Back(ini, package, before.OptiScalerStyle is not null && now.OptiScalerStyle is null, ("DlssNr", "Style", "0"));
-    }
-
-    // When unset, each key back to the package's value, else to its off value.
-    private static void Back(IniText ini, IniText package, bool unset, params (string Section, string Key, string Off)[] keys)
-    {
-        if (!unset)
-        {
-            return;
-        }
-
-        foreach ((string section, string key, string off) in keys)
-        {
-            _ = ini.Set(section, key, package.Value(section, key) ?? off);
-        }
-    }
 }

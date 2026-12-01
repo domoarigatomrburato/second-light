@@ -1,12 +1,12 @@
 using System.Globalization;
 using System.Text;
-using SecondLight.Core.Graphics;
+using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.Install.Plans;
 
 /// <summary>
 /// A config file of <c>key=value</c> lines without sections (<c>dlss5-bridge.cfg</c>, the feeder's <c>dlss5-feed.cfg</c>), which
-/// the tool writes whole. Read leniently: any encoding its mark says, any line ending, blank lines, <c>#</c> and <c>;</c>
+/// the tool writes whole. Read leniently: any encoding <see cref="TextEncodings"/> finds, any line ending, blank lines, <c>#</c> and <c>;</c>
 /// comments and lines without <c>=</c> skipped, spaces around either side dropped, a key repeated keeping its first place and
 /// its last value. Keys keep their order; a key set anew goes after them. Written back in the encoding it was read in, with its
 /// mark, so a value or a byte outside ASCII comes back as it was (UTF-8 for a new file).
@@ -36,7 +36,7 @@ internal sealed class KeyValueText
     public static KeyValueText Parse(ReadOnlyMemory<byte>? bytes)
     {
         byte[] read = bytes?.ToArray() ?? [];
-        (Encoding encoding, int mark) = bytes is null ? (Encoding.UTF8, 0) : IniFile.EncodingOf(read);
+        (Encoding encoding, int mark) = bytes is null ? (TextEncodings.NewFile, 0) : TextEncodings.Detect(read);
         string[] lines = encoding.GetString(read, mark, read.Length - mark).Split(_lineEnds, StringSplitOptions.None);
         KeyValueText text = new(lines[0].Trim(), encoding, read[..mark]);
         foreach (string line in lines.Select(line => line.Trim()))

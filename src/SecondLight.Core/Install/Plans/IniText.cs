@@ -1,4 +1,5 @@
 using System.Text;
+using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.Install.Plans;
 
@@ -11,16 +12,6 @@ namespace SecondLight.Core.Install.Plans;
 internal sealed partial class IniText
 {
     private const string NewFileEnding = "\r\n";
-    private static readonly UTF8Encoding _strict = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
-
-    // The byte-order marks a config file may start with, and the encoding each one says.
-    private static readonly (byte[] Mark, Encoding Encoding)[] _marks =
-    [
-        ([0xEF, 0xBB, 0xBF], _strict),
-        ([0xFF, 0xFE], new UnicodeEncoding(bigEndian: false, byteOrderMark: false)),
-        ([0xFE, 0xFF], new UnicodeEncoding(bigEndian: true, byteOrderMark: false)),
-    ];
-
     private readonly List<Line> _lines;
     private readonly string _ending;
     private readonly byte[] _mark;
@@ -35,8 +26,8 @@ internal sealed partial class IniText
     }
 
     /// <summary>
-    /// The file whose bytes are <paramref name="bytes"/>; a new, empty one when null. UTF-8 with or without its mark, or UTF-16
-    /// by its mark; bytes that are not UTF-8 are read one character per byte, so they are written back as they were.
+    /// The file whose bytes are <paramref name="bytes"/>; a new, empty one when null, in the encoding <see cref="TextEncodings"/>
+    /// finds, so they are written back as they were.
     /// </summary>
     public static IniText Parse(ReadOnlyMemory<byte>? bytes) => Parse(bytes, NewFileEnding);
 
@@ -45,25 +36,13 @@ internal sealed partial class IniText
     {
         if (bytes is not { } content)
         {
-            return new([], plainEnding, [], _strict);
+            return new([], plainEnding, [], TextEncodings.NewFile);
         }
 
-        ReadOnlySpan<byte> span = content.Span;
-        (byte[] mark, Encoding encoding) = Array.Find(_marks, known => content.Span.StartsWith(known.Mark)) is { Mark: not null } found ? found : ([], _strict);
-        ReadOnlySpan<byte> body = span[mark.Length..];
-        string text;
-        try
-        {
-            text = encoding.GetString(body);
-        }
-        catch (DecoderFallbackException)
-        {
-            encoding = Encoding.Latin1;
-            text = encoding.GetString(body);
-        }
-
+        (Encoding encoding, int mark) = TextEncodings.Detect(content.Span);
+        string text = encoding.GetString(content.Span[mark..]);
         List<Line> lines = Split(text);
-        return new(lines, lines.Select(line => line.Ending).FirstOrDefault(ending => ending.Length > 0) ?? plainEnding, mark, encoding);
+        return new(lines, lines.Select(line => line.Ending).FirstOrDefault(ending => ending.Length > 0) ?? plainEnding, content.Span[..mark].ToArray(), encoding);
     }
 
     /// <summary>

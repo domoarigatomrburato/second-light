@@ -30,7 +30,7 @@ internal static class OptiScalerRoute
         draft.Group("PlanStepCleanUp", CleanUp(draft, proxy));
         draft.Group("PlanStepReframework", BaseSteps.Reframework(draft));
         draft.Group("PlanStepOptiScaler", [Package(draft.Survey, proxy)]);
-        draft.Group("PlanStepDlssnr", [draft.Place(draft.Runtime(KnownFiles.NeuralRendering), ComponentIds.Dlssnr, KnownFiles.NeuralRendering)]);
+        BaseSteps.Dlssnr(draft);
         draft.Group("PlanStepDlss", BaseSteps.Dlss(draft));
         draft.Group("PlanStepOwnFrameGeneration", OwnFiles(draft));
         draft.Group("PlanStepOptiScalerIni", [OptiScalerIni.Of(draft)]);

@@ -18,13 +18,10 @@ internal static class UpliftRoute
     // The shaders the add-on compiles, found by ReShade's search paths.
     private static readonly string[] _shaders = [ListedComponents.UpliftShader, ListedComponents.UpliftMaskShader];
 
-    private const string ShaderFolder = "reshade-shaders/Shaders/";
-
     /// <summary>Adds the route's groups: <paramref name="addOns"/> (its purge set, beside the executable), the shaders, and the neighbour aside.</summary>
     public static void Add(PlanDraft draft, IEnumerable<PlanStep> addOns)
     {
-        FolderSurvey survey = draft.Survey;
-        draft.Group("PlanStepUplift", [.. addOns, .. _shaders.Select(name => draft.Place(survey.Beside(ShaderFolder + name), ComponentIds.Uplift, name))]);
+        draft.Group("PlanStepUplift", [.. addOns, .. _shaders.Select(name => draft.Place(ShaderSteps.Shader(draft, name), ComponentIds.Uplift, name))]);
         draft.Group("PlanStepUpliftNeighbour", Neighbour(draft));
         draft.Notes.Add(Texts.Text("PlanNoteUpliftSwitchedOff"));
     }

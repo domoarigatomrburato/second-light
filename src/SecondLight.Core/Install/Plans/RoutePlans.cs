@@ -55,25 +55,6 @@ internal static class RoutePlans
         return draft.Plan();
     }
 
-    /// <summary>
-    /// The folder, relative to the install folder, where the route puts NVIDIA's runtimes and the add-on that calls them:
-    /// the feeder's helper folder in its split layout, where NGX runs in its host process; uplift's own folder (on RTX 50
-    /// NVIDIA's DLSS loads a <c>nvngx_dlssnr.dll</c> beside the executable first, and the add-on cannot use that copy); empty
-    /// for beside the executable.
-    /// </summary>
-    /// <param name="request">The install asked for.</param>
-    /// <param name="settings">The settings as the route reads them (<see cref="ShownSettings.Reset"/>).</param>
-    public static string RuntimeFolder(PlanRequest request, RouteSettings settings)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        return request.Route switch
-        {
-            _ when RouteComponents.SplitsFeeder(request.Route, request.Facts, settings) => KnownFiles.HelperFolder,
-            RouteId.Uplift => UpliftRoute.RuntimeFolder,
-            _ => "",
-        };
-    }
-
     // The route's own keys in ReShade.ini.
     private static Action<IniText>? OwnIni(PlanDraft draft) => draft.Request.Route switch
     {
@@ -177,8 +158,11 @@ internal sealed class PlanDraft(PlanRequest request, FolderSurvey survey, PlanFi
     /// <summary>The feeder's split layout: NGX in its host process, in the helper folder.</summary>
     public bool Splits { get; } = RouteComponents.SplitsFeeder(request.Route, request.Facts, request.Read);
 
-    /// <summary>The path of NVIDIA's runtime <paramref name="name"/> (or the add-on calling it), in the route's <see cref="RoutePlans.RuntimeFolder"/>.</summary>
-    public string Runtime(string name) => RoutePlans.RuntimeFolder(request, request.Read) is { Length: > 0 } folder ? survey.Beside(folder + "/" + name) : survey.Beside(name);
+    // The folder, relative to the game folder, where the route puts NVIDIA's runtimes and the add-on that calls them.
+    private readonly string _runtimeFolder = RuntimeFolder(request, survey);
+
+    /// <summary>The path of NVIDIA's runtime <paramref name="name"/> (or the add-on calling it), in the route's runtime folder.</summary>
+    public string Runtime(string name) => FolderSurvey.Join(_runtimeFolder, name);
 
     public List<string> Notes { get; } = [];
 
@@ -200,6 +184,21 @@ internal sealed class PlanDraft(PlanRequest request, FolderSurvey survey, PlanFi
         {
             _groups.Add(new(Texts.Text(name), all));
         }
+    }
+
+    /// <summary>
+    /// What the previous install placed of component <paramref name="id"/> among <paramref name="paths"/>, kept: each path it
+    /// listed and did not move aside, at the version it recorded when it keeps anything.
+    /// </summary>
+    public KeepEntry[] KeepPrevious(string id, IEnumerable<string> paths)
+    {
+        KeepEntry[] kept = [.. paths.Where(path => survey.Previous.Contains(path) && !survey.MovedAside.Contains(path)).Select(path => new KeepEntry(path))];
+        if (kept.Length > 0 && survey.PreviousComponents.GetValueOrDefault(id) is { } label)
+        {
+            Components[id] = label;
+        }
+
+        return kept;
     }
 
     /// <summary>A file of component <paramref name="id"/> placed at <paramref name="path"/>.</summary>
@@ -230,6 +229,17 @@ internal sealed class PlanDraft(PlanRequest request, FolderSurvey survey, PlanFi
 
         return versions;
     }
+
+    // The feeder's helper folder in its split layout, where NGX runs in its host process; uplift's own folder (on RTX 50
+    // NVIDIA's DLSS loads a nvngx_dlssnr.dll beside the executable first, and the add-on cannot use that copy); Remix's .trex
+    // folder, where its runtime loads NGX; else the install folder.
+    private static string RuntimeFolder(PlanRequest request, FolderSurvey survey) => request.Route switch
+    {
+        _ when RouteComponents.SplitsFeeder(request.Route, request.Facts, request.Read) => survey.Beside(KnownFiles.HelperFolder),
+        RouteId.Uplift => survey.Beside(UpliftRoute.RuntimeFolder),
+        RouteId.Remix when survey.RemixFolder is { } trex => trex,
+        _ => survey.InstallFolder,
+    };
 
     /// <summary>
     /// The plan, each path named once: a path a step places is not also moved aside, since placing backs up whatever is there

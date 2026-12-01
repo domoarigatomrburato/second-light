@@ -112,8 +112,8 @@ public sealed class ShownSettingsTests
         Assert.AreEqual(
             "Native, OptiScaler, Bridge, Feeder, Standalone, Renodx",
             string.Join(", ", Enum.GetValues<RouteId>().Where(route => Shown(route, Game()).Contains(RouteSetting.DlssBuild))));
-        Assert.DoesNotContain(RouteSetting.DlssBuild, Shown(RouteId.Native, Game() with { DlssBesideExecutable = true }), "the game's own is kept");
-        Assert.Contains(RouteSetting.DlssBuild, Shown(RouteId.Native, Game() with { DlssBesideExecutable = true }, new RouteSettings { KeepGameDlss = false }));
+        Assert.DoesNotContain(RouteSetting.DlssBuild, Shown(RouteId.Native, Game() with { OwnBesideExecutable = OwnBeside(KnownFiles.Dlss) }), "the game's own is kept");
+        Assert.Contains(RouteSetting.DlssBuild, Shown(RouteId.Native, Game() with { OwnBesideExecutable = OwnBeside(KnownFiles.Dlss) }, new RouteSettings { KeepGameDlss = false }));
         Assert.Contains(RouteSetting.KeepGameDlss, Shown(RouteId.Native, Game()));
         Assert.DoesNotContain(RouteSetting.KeepGameDlss, Shown(RouteId.Feeder, Game() with { Bitness = Bitness.Bits32 }));
         Assert.DoesNotContain(RouteSetting.KeepGameDlss, Shown(RouteId.Upstream, Game()));
@@ -204,7 +204,7 @@ public sealed class ShownSettingsTests
     {
         // A 64-bit game on the feeder, its own file beside the executable and kept: the build is hidden, and its label goes back.
         RouteSettings kept = new() { DlssLabel = "310.3.0", MotionProvider = MotionProvider.Vort };
-        RouteFacts game = Game() with { DlssBesideExecutable = true };
+        RouteFacts game = Game() with { OwnBesideExecutable = OwnBeside(KnownFiles.Dlss) };
 
         Assert.AreEqual(new RouteSettings { MotionProvider = MotionProvider.Vort }, ShownSettings.Reset(RouteId.Feeder, game, kept));
         Assert.AreEqual(RouteSettings.Default, ShownSettings.Reset(RouteId.Remix, game, kept));
@@ -217,7 +217,7 @@ public sealed class ShownSettingsTests
     {
         // The host in host64\ always gets our nvngx_dlss.dll; the game's own beside the executable is left as it is.
         RouteSettings chosen = new() { DlssLabel = "310.3.0", HelperProcess = helper };
-        RouteFacts game = Game() with { Bitness = bitness, DlssBesideExecutable = true };
+        RouteFacts game = Game() with { Bitness = bitness, OwnBesideExecutable = OwnBeside(KnownFiles.Dlss) };
 
         Assert.Contains(RouteSetting.DlssBuild, Shown(RouteId.Feeder, game, chosen));
         Assert.AreEqual("310.3.0", ShownSettings.Reset(RouteId.Feeder, game, chosen).DlssLabel);

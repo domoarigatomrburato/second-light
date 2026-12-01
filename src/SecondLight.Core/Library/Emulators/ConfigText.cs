@@ -1,13 +1,12 @@
 using System.Xml;
 using System.Xml.Linq;
-using SecondLight.Core.Graphics;
 using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.Library.Emulators;
 
 /// <summary>
 /// Reads one setting out of an emulator's config file, as untrusted text: capped in size, any
-/// encoding with a BOM, either line ending, comments. Only the one key is read; nothing is parsed
+/// encoding <see cref="TextEncodings"/> tells apart, either line ending, comments. Only the one key is read; nothing is parsed
 /// whole, so a file the emulator itself would refuse still gives what that key says.
 /// </summary>
 internal static class ConfigText
@@ -22,8 +21,8 @@ internal static class ConfigText
     /// <summary>The file's bytes; null when it is missing, too large or cannot be read.</summary>
     public static Task<byte[]?> ReadAsync(string path, CancellationToken cancellationToken) => BoundedFile.ReadAsync(path, MaxBytes, cancellationToken);
 
-    /// <summary>The lines of a text file, decoded from its BOM.</summary>
-    public static string[] Lines(byte[] bytes) => IniFile.Decode(bytes).Split(_lineEnds, StringSplitOptions.None);
+    /// <summary>The lines of a text file, decoded in the encoding <see cref="TextEncodings.Detect"/> finds.</summary>
+    public static string[] Lines(byte[] bytes) => TextEncodings.Decode(bytes).Split(_lineEnds, StringSplitOptions.None);
 
     /// <summary>
     /// The value of <paramref name="key"/> in an ini, TOML or cfg file: inside <c>[section]</c>, or

@@ -15,15 +15,17 @@ internal static class RouteFactsBeds
             Bitness = Bitness.Bits64,
             ArchitectureRead = true,
             Executables = 1,
-            DlssBesideExecutable = false,
+            OwnBesideExecutable = OwnBeside(),
             LoaderNameFree = false,
-            FrameGenerationBesideExecutable = false,
             Gpu = null,
         };
 
     /// <summary>An RTX 40 card, the game's own DLSS and frame generation, and a loader name free in its imports: the unlock is offered on a ReShade route.</summary>
     public static RouteFacts Rtx40Game(GraphicsApi api) =>
         Game(api, ownDlss: true) with { Runtimes = Game(api, ownDlss: true).Runtimes with { ShipsFrameGeneration = true }, LoaderNameFree = true, Gpu = Card(0x10DE, "NVIDIA GeForce RTX 4070") };
+
+    /// <summary>The game's own runtimes <paramref name="names"/> beside the executable.</summary>
+    public static IReadOnlySet<string> OwnBeside(params string[] names) => new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>A card as Windows names it.</summary>
     public static GpuFacts Card(int vendor, string name) => GpuFacts.From(new GpuReading([new(vendor, name, false)], null, []));

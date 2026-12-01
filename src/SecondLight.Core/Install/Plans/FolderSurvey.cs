@@ -48,6 +48,9 @@ internal sealed record FolderSurvey
     /// <summary>Each component's id and version as the previous install's record lists them; empty on a fresh install.</summary>
     public required IReadOnlyDictionary<string, string> PreviousComponents { get; init; }
 
+    /// <summary>The route the previous install's record names; null on a fresh install.</summary>
+    public required RouteId? PreviousRoute { get; init; }
+
     /// <summary>The settings the previous install read; null on a fresh install.</summary>
     public required RouteSettings? PreviousChoices { get; init; }
 
@@ -116,9 +119,10 @@ internal sealed record FolderSurvey
             {
                 RemixFolder = remix,
                 Present = present,
-                MovedAside = Keys(prior, movedAsideOnly: true),
-                Previous = Keys(prior, movedAsideOnly: false),
+                MovedAside = prior.Keys(movedAsideOnly: true),
+                Previous = prior.Keys(movedAsideOnly: false),
                 PreviousComponents = prior.Components,
+                PreviousRoute = prior.Record?.Route,
                 PreviousChoices = prior.Choices,
                 InstallFolder = install,
                 NamedPreset = preset,
@@ -193,13 +197,6 @@ internal sealed record FolderSurvey
 
     /// <summary><paramref name="name"/> in <paramref name="folder"/>, both relative to the game folder; the name alone for the game folder itself.</summary>
     internal static string Join(string folder, string name) => folder.Length == 0 ? name : folder + "/" + name;
-
-    // The paths the previous install's record lists, or only those it keeps moved aside.
-    private static HashSet<string> Keys(PriorInstall prior, bool movedAsideOnly) =>
-    [
-        with(StringComparer.OrdinalIgnoreCase),
-        .. prior.Entries.Select(entry => entry.Value.Entry).Where(entry => !movedAsideOnly || entry.State == EntryState.MovedAside).Select(entry => RecordPaths.Key(entry.Path)),
-    ];
 }
 
 /// <summary>The names <see cref="FolderSurvey"/> looks at beside the executable, and the config files whose bytes it reads.</summary>

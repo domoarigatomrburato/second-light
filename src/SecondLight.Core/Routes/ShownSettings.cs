@@ -200,10 +200,10 @@ public static class ShownSettings
         && !RouteComponents.UsesDxvk(game.Route, game.Facts, game.Settings.Dxvk);
 
     // Krish's add-on's build, where the route loads it; renodx loads ShortFuse's instead, always its newest build.
-    private static bool ShowsRenodxBuild(Game game) => RouteComponents.LoadsRenodx(game.Route) && game.Route != RouteId.Renodx;
+    private static bool ShowsRenodxBuild(Game game) => RouteComponents.PlacesKrishRenodx(game.Route);
 
     private static bool ShowsDlssBuild(Game game) =>
-        RouteComponents.PlacesDlss(game.Route, game.Facts) && !RouteComponents.KeepsGameDlss(game.Route, game.Facts, game.Settings);
+        RouteComponents.PlacesDlss(game.Route, game.Facts) && !RouteComponents.KeepsGameOwn(game.Route, game.Facts, game.Settings, Graphics.KnownFiles.Dlss);
 
     private static bool ShowsDxvk(Game game) =>
         game.Route is RouteId.Native or RouteId.Bridge or RouteId.Feeder

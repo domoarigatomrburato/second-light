@@ -2,7 +2,6 @@ using SecondLight.Core.Components;
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.Mirror;
 using SecondLight.Core.Graphics;
-using SecondLight.Core.Resources;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install.Plans;
@@ -81,7 +80,11 @@ internal sealed class MirrorGather(BuildFetch fetch, GatherRequest request, Rout
     // The chosen build, and what the choice says: a label not listed, the builds skipped, a warning.
     private async Task RecordAsync(DlssnrChosen chosen, BuildCatalog catalog, bool wantedMissing, string path)
     {
-        Gathered.Note(wantedMissing ? Texts.Format("PlanNoteWantedMissing", read.DlssnrLabel, KnownFiles.NeuralRendering, chosen.Entry.Label) : null);
+        if (wantedMissing)
+        {
+            Gathered.WantedMissing(read.DlssnrLabel, KnownFiles.NeuralRendering, chosen.Entry.Label);
+        }
+
         Gathered.Note(chosen.SkippedNote);
         Gathered.Note(chosen.UntrustedNote);
         Gathered.Warn(chosen.Warning);

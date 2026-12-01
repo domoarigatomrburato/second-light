@@ -71,11 +71,7 @@ internal static class RemixRuntimeSwap
     // failed; its fork read again, lunks' neural one when it names neither (remix.md, "After a swap the flavour is read again").
     private static RemixFlavour Keep(PlanDraft draft, string[] files, string? failed, SurveyedFile runtime)
     {
-        draft.Group("PlanStepRemixRuntime", files.Where(path => draft.Survey.At(path) is { Ours: true }).Select(path => new KeepEntry(path)));
-        if (draft.Survey.PreviousComponents.GetValueOrDefault(ComponentIds.RemixRuntime) is { } label)
-        {
-            draft.Components[ComponentIds.RemixRuntime] = label;
-        }
+        draft.Group("PlanStepRemixRuntime", draft.KeepPrevious(ComponentIds.RemixRuntime, files.Where(path => draft.Survey.At(path) is { Ours: true })));
 
         if (failed is not null)
         {

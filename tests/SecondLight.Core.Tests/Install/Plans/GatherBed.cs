@@ -6,12 +6,14 @@ using SecondLight.Core.Components.Sources;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Install.Plans;
+using SecondLight.Core.Net;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.Archives;
 using SecondLight.Core.Tests.Components;
 using SecondLight.Core.Tests.Components.Fetch;
 using SecondLight.Core.Tests.Components.Mirror;
 using SecondLight.Core.Tests.Executables;
+using SecondLight.Core.Tests.Net;
 using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Install.Plans;
@@ -206,8 +208,16 @@ internal static class GatherBedRuns
     /// <summary>Component <paramref name="id"/> gathered on its own, as its source resolves it.</summary>
     public static async Task<GatheredFiles> GatherComponentAsync(this GatherBed bed, string id)
     {
-        BuildFetch fetch = new(bed.Components.Files, new GatheredFiles(), null, bed.Components.Cancellation);
-        await new ReleaseGather(fetch, GatherRequests.Of(RouteId.Native, GatherFiles.Rtx50Game, RouteSettings.Default), RouteSettings.Default, bed.Components.Cancellation).ComponentAsync(await bed.Components.Resolve(id));
+        BuildFetch fetch = Fetch(bed, null);
+        await Releases(bed, fetch).ComponentAsync(await bed.Components.Resolve(id));
+        return fetch.Gathered;
+    }
+
+    /// <summary>Component <paramref name="id"/> gathered on its own as an extra the install carries on without, every download filling the drive.</summary>
+    public static async Task<GatheredFiles> GatherExtraOnAFullDriveAsync(this GatherBed bed, string id)
+    {
+        BuildFetch fetch = Fetch(bed, FillingTheDrive());
+        await Releases(bed, fetch).OptionalAsync(await bed.Components.Resolve(id));
         return fetch.Gathered;
     }
 
@@ -226,6 +236,16 @@ internal static class GatherBedRuns
 
     /// <summary>The file <paramref name="file"/> of <paramref name="id"/> was gathered at, full.</summary>
     public static string PathOf(GatheredFiles files, string id, string file) => ((CachedSource)files.Of(id, file).Source).Path;
+
+    // A fetch on bed's network, its downloads reporting to progress.
+    private static BuildFetch Fetch(GatherBed bed, IProgress<DownloadProgress>? progress) => new(bed.Components.Files, new GatheredFiles(), progress, bed.Components.Cancellation);
+
+    // The release part of a native gather with the default settings, through fetch.
+    private static ReleaseGather Releases(GatherBed bed, BuildFetch fetch) =>
+        new(fetch, GatherRequests.Of(RouteId.Native, GatherFiles.Rtx50Game, RouteSettings.Default), RouteSettings.Default, bed.Components.Cancellation);
+
+    // Downloads that fail as a write to a full drive does.
+    private static FullDrive FillingTheDrive() => new(new IOException("full", DiskFullPoints.Code(DiskFullError.Windows112)));
 }
 
 /// <summary>The files a gather bed serves.</summary>

@@ -51,7 +51,7 @@ internal static class ReShadeIni
     private static IniText LoadingAddOns(PlanDraft draft, string path)
     {
         IniText ini = IniText.Parse(draft.Survey.Content(path)).Set(AddonSection, "AddonPath", @".\");
-        if (RouteComponents.LoadsRenodx(draft.Request.Route) && draft.Request.Route != RouteId.Renodx && path == draft.Runtime(PlanNames.ReShadeIni))
+        if (RouteComponents.PlacesKrishRenodx(draft.Request.Route) && path == draft.Runtime(PlanNames.ReShadeIni))
         {
             _ = ini.SetIfAbsent(AddonSwitchSection, "NeuralUplift", "1");
         }
