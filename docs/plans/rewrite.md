@@ -98,9 +98,19 @@ specified.
   - atomic writes that `fsync`;
   - an all-users Vulkan layer never built from a per-user cache;
   - a self-update that refuses a release without verified sums.
-- **CI later.** The gate runs locally until the first milestone works end
-  to end; then GitHub Actions runs it on Windows. Releases are built,
-  hashed and attested in CI.
+- **CI on Windows from M5.** GitHub Actions runs the gate's `check` on
+  Windows for every push to `main` and every pull request: nothing written
+  so far had run on Windows, and the install's design rests on Windows file
+  behaviour (renaming a loaded DLL, holding a file until commit). The gate
+  still runs locally before each commit. Releases are built, hashed and
+  attested in CI (M7).
+- **One install record per game folder, whatever the layer.** The DLSS file
+  update (M5) and every later layer write into the same record and the same
+  transaction as a route's install, each entry marked with the layer that
+  owns it; a plan keeps another layer's entries unless it takes them over.
+  No layer gets a record, a backup scheme or a recovery of its own.
+  Changed from the reference: its DLSS update kept a second record
+  (`dlss5-dlss-update.json`) with its own backup suffixes.
 - **The compatibility feed and its page** come back in M8, served by a
   Cloudflare Worker that receives results from the app with no GitHub
   account ([community](../spec/community.md)). Until then the last published
@@ -192,7 +202,34 @@ specified.
     - [x] j2. the install as one call and the end-to-end tests;
     - [x] j3. the cross-cutting `/simplify` over the whole of M4.
 - [ ] **M5. DLSS files kept current.** Every game's DLSS runtimes against
-      NVIDIA's newest; update and restore original.
+      NVIDIA's newest; update and restore original. Before that, from the
+      architectural review at M4's end, the first run on Windows and the
+      engine's first real caller. Sub-tasks, each reviewed on its own diff:
+  - [ ] a. CI on Windows: the gate's `check` on a Windows runner, with probes
+        for the file behaviour the transaction rests on (a loaded DLL
+        renamed, deleted, overwritten, and what `FileLocks` reports; a
+        replace over a read-only target; the sharing-violation codes); each
+        failure triaged before b;
+  - [ ] b. one game, one call: a per-game service in Core that reads the
+        record, the runtimes and the facts, builds the offer and the
+        request, and previews, installs, uninstalls, checks versions and
+        recovers; the cross-process job lock ([platform](../spec/platform.md),
+        "Jobs") taken by every writing entry point; the CLI
+        ([cli](../spec/cli.md)) on top, with the Windows implementations it
+        needs; the Windows runner installs into a synthetic game folder and
+        removes it, byte for byte;
+  - [ ] c. the record for the long run: a reader that keeps uninstall exact
+        when the route or the choices no longer read (strict on what
+        uninstall needs, lenient on the rest), format-1 records checked in as
+        files that must read forever, each enum's wire names pinned; the
+        record's contract in a namespace of its own below Library, Graphics
+        and Routes, and the allowed namespace directions under a test;
+  - [ ] d. the DLSS update as a layer of the record: dlss-updates.md
+        rewritten on the one record (an entry's owner, a header without a
+        route, how it stacks with a DLSS 5 install), checked first with a
+        spike against M4's resolver; then the walk, the newest build, update,
+        restore original, update all;
+  - [ ] e. one cross-cutting `/simplify` over M5.
 - [ ] **M6. Diagnosis.** Logs to a verdict and a next step, driven by the
       report corpus: only the verdicts the corpus exercises; the bug-report
       text.
@@ -204,8 +241,8 @@ specified.
       (`dist/second-light.exe`). One cache-root object feeds both
       `NetClient` and `DownloadCache`. The atomic write's rename gains
       Windows' write-through flag (`MOVEFILE_WRITE_THROUGH`). The job queue
-      and the cross-process job lock ([platform](../spec/platform.md),
-      "Jobs") come with the app; M4's run owns only the component memories.
+      ([platform](../spec/platform.md), "Jobs") comes with the app, on M5's
+      job lock and per-game service.
       `IUserRegistry`, the current user's 64-bit registry the install
       writes (layer values, the graphics preference), and `IRegistry`'s
       value-name and DWORD reads get their Windows implementations; the

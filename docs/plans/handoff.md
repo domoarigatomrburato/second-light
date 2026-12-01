@@ -45,12 +45,16 @@ Ale's machines.
 
 ## Next: M5
 
-M4 is done. Next is **M5, DLSS files kept current** (`rewrite.md`): every
-game's DLSS runtimes against NVIDIA's newest, update and restore original.
-Plan it in `rewrite.md` as sub-tasks with briefs in `docs/plans/briefs/`
-(`m4-j3.md` and `m4-h1.md` are the models), shared infrastructure first.
-It builds on the record, the transaction and `RouteInstaller` below; the
-dlss page it feeds is M7's (`app.md`, "11. The dlss page").
+M4 is done. An architectural review at its end (Fable, 2026-12-01) kept the
+engine as it is and reordered what comes next; Ale agreed. **M5** in
+`rewrite.md` now starts with CI on Windows (a), the per-game service, the
+job lock and the CLI pulled forward from M7 (b), and the record hardened for
+the long run (c), before the DLSS update itself, rewritten as a layer of the
+one install record (d; Decisions, "One install record per game folder").
+Plan each sub-task with a brief in `docs/plans/briefs/` (`m4-j3.md` and
+`m4-h1.md` are the models). The review also suggested, for Ale to decide
+once the Windows runner reports: a coverage floor per project, and a named
+CA1506 waiver for the composition root.
 
 Where j put things (`src/SecondLight.Core/Install/` unless named):
 
@@ -128,10 +132,10 @@ Where j put things (`src/SecondLight.Core/Install/` unless named):
   scan stops early, the second read hits the page cache); reusing the
   post-gather check's `ResolvedInstall` in the transaction (it resolves
   the record again when it starts).
-- **Open: no writer exclusion.** Nothing in `Install/` stops two installs,
-  an uninstall or a recovery from running on one folder at once (only the
-  state store has a named mutex), and install.md names no rule. Settle it
-  before anything runs jobs side by side (M5, M7's autopilot).
+- **Open: no writer exclusion yet.** Nothing in `Install/` stops two
+  installs, an uninstall or a recovery from running on one folder at once
+  (only the state store has a named mutex). platform.md's "Jobs" asks for
+  one job at a time; the lock lands in M5 b.
 - **Watch:** a missing-folder test failed once in j2 and never again in 15
   targeted and 6 full runs.
 
