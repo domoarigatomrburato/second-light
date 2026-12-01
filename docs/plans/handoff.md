@@ -51,6 +51,15 @@ engine as it is and reordered what comes next; Ale agreed. **M5** in
 job lock and the CLI pulled forward from M7 (b), and the record hardened for
 the long run (c), before the DLSS update itself, rewritten as a layer of the
 one install record (d; Decisions, "One install record per game folder").
+**Where M5 stands (2026-12-01):** a is implemented on branch `m5/a`
+(draft PR #2, worktree `~/coding/second-light-m5a`, head `292c021`): the
+gate green on Windows (run 46644760660: 3278 tests, 98.20%), the probes
+show a loaded DLL can be renamed aside (backup by rename and hold until
+commit hold on Windows). Still to do for a: check the last push's run,
+review the diff (`/simplify`, then `/code-review high`), squash into main,
+record in the specs that full paths from the library are in the host's
+form and that the record keeps read-only, hidden, system and archive. A
+full-disk probe is left (no cheap way to fill a runner's drive).
 Plan each sub-task with a brief in `docs/plans/briefs/` (`m4-j3.md` and
 `m4-h1.md` are the models). The review also suggested, for Ale to decide
 once the Windows runner reports: a coverage floor per project, and a named
