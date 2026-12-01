@@ -7,5 +7,8 @@ public interface IProcesses
     IReadOnlyList<RunningProcess> List();
 }
 
-/// <summary>A running process: its id, and the full path of its executable image, null when it cannot be read (another user's process, a protected one).</summary>
+/// <summary>
+/// A running process: its id, and the full path of its executable image, whoever runs it (another user, elevated,
+/// protected); null when the process has no image file or has gone, or its volume is mounted nowhere.
+/// </summary>
 public sealed record RunningProcess(int Id, string? ImagePath);
