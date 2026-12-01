@@ -69,6 +69,12 @@ MSTest on Microsoft.Testing.Platform; run one project with
 - Tests are offline: code that talks to the network takes its
   `HttpMessageHandler` from the caller and tests pass a fake one;
   `tests/Shared/NoNetwork.cs` routes any stray `HttpClient` to a dead proxy.
+- Tests are host-neutral wherever the behaviour is: the same test runs on
+  macOS and Windows, with no path separator, error code or attribute bit
+  assumed; a host-specific way to set up a case sits behind one test helper.
+  Behaviour that exists only on Windows (loaded DLLs, Authenticode, ACLs, the
+  registry) is tested on Windows only and is inconclusive elsewhere, never
+  emulated on another host.
 - UI tests run headless (Avalonia.Headless); no test opens a window.
 - `SecondLight.Windows.Tests` checks the Windows implementations on real APIs
   and files: it builds on every host, so compile errors fail the gate
