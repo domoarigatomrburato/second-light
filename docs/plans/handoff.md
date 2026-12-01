@@ -33,10 +33,20 @@ Windows laptop after M5 b3. Start the next session from this file, and from
 
 ## Moving to the Windows laptop
 
-From 2026-12-01 a Claude Code session on Ale's old gaming laptop (Windows,
-a power-limited RTX 2080, sm 75) carries the work: it can run the command
-line on real games and settle the specs' "to verify on Windows" items
-directly. The Mac session stopped with everything pushed.
+From 2026-12-01 a Claude Code session on Ale's old gaming laptop (Windows 11
+Home, i7-10750H, a power-limited **RTX 2070 Super**, sm 75, 16 GB) carries the
+work: it can run the command line on real games and settle the specs' "to
+verify on Windows" items directly. The Mac session stopped with everything
+pushed.
+
+**The laptop as set up (2026-12-01):** the clone is `D:\code\second-light` on
+a Dev Drive (ReFS VHDX, Defender in performance mode); .NET SDK 11.0.100,
+`typos` 1.52.2 and `gitleaks` 8.30.1 from winget; `gh` signed in. Two things
+the gate needs unelevated that the runner (elevated) does not: **Developer
+Mode** on (15 Core tests create symbolic links), and **`TEMP`/`TMP` at
+`D:\tmp`**, shaped like the runner's (`gate.yml`); with the temp folder on C:
+five crash-replay tests and one CLI test time out (gate 8.8 min against 3.1).
+Games for manual checks go under `C:\Games`, not `Program Files`.
 
 **Set up** (once, as the normal user, not elevated):
 
@@ -71,6 +81,21 @@ evidence line, the `dxvk` line, the `renodx` line, the outlook's reason,
 download progress; `--own-fg` takes only a stored set's name (the import of a
 downloaded `.dll` is a later sub-task). No log sink is wired
 (`NullLoggerFactory`).
+
+**Done on the laptop first: process images** (brief `m5-process-images.md`,
+branch `m5/process-images`). The first unelevated gate failed one test: an
+unelevated tool cannot open SYSTEM's or an elevated game's process, so
+`WindowsProcesses` read `null` and `RunningGames` skipped a game run as
+administrator (the reference's install check matched `tasklist` names, which
+saw it). Every image path now comes from
+`NtQuerySystemInformation(SystemProcessIdInformation)`, no handle, put back in
+Win32 form by `VolumeRoots` (drive letters, then folder mounts, `Mup` as UNC).
+It settles install.md's and watch.md's "To verify" rows on image paths (probe:
+97 of 168 processes readable only this way, 0 differences on the 67 readable
+both ways). Left, noted in review: a volume with both a letter and a folder
+mount reports images under the letter while `ResolvedPath` spells the folder
+mount as `\\?\Volume{guid}\` (as before); a pid reused between snapshot and
+query (as before).
 
 **Next sub-task: b4,** the runner installing into a synthetic game folder
 through the command line and removing it byte for byte (rewrite.md, M5 b).
@@ -484,7 +509,7 @@ Still open, and rules every plan keeps:
 
 ## Manual checks
 
-- **Low end:** the laptop's RTX 2080 (sm 75) is the card the `dlssnr`
+- **Low end:** the laptop's RTX 2070 Super (sm 75) is the card the `dlssnr`
   label preference and the steering rules treat differently: check installs
   there.
 - **Windows:** the "To verify" sections of the specs (`gpu.md`, `net.md`,
