@@ -51,19 +51,41 @@ engine as it is and reordered what comes next; Ale agreed. **M5** in
 job lock and the CLI pulled forward from M7 (b), and the record hardened for
 the long run (c), before the DLSS update itself, rewritten as a layer of the
 one install record (d; Decisions, "One install record per game folder").
-**Where M5 stands (2026-12-01):** a is done. The gate runs green on
-Windows in CI (`.github/workflows/gate.yml`, about 4 minutes). The probes
-(`LoadedDllTests`, `ReadOnlyTargetTests`, `HeldFileErrorTests`) show that a
-loaded DLL can be renamed aside, so backup by rename and hold until commit
-work on Windows. Deleting a loaded DLL, renaming over it or opening it for
-writing is refused, and the retry takes the refusal for a held file. Host
-setup for tests lives in `TestBeds/Access.cs` and `TestBeds/HostFiles.cs`.
-On the runner the crash replays take 4–7 times as long as on the Mac, so
-three of them have raised timeouts with the measured times beside them.
-Watch: `An_old_feeder_build_pins_its_renodx_dlss5_build` timed out once on
-Windows (0.12 s on the Mac); Ubisoft's `InstallDir` with forward slashes is
-not yet made full (library.md, "To verify"). Not done: a full-disk probe.
-Next is b.
+**Where M5 stands (2026-12-01):** a, b1 and b2 are done; b3 (the CLI,
+brief `m5-b3.md`) is next, then b4 (the runner's install through it).
+
+- **a:** the gate runs green on Windows in CI (`.github/workflows/gate.yml`).
+  The probes (`LoadedDllTests`, `ReadOnlyTargetTests`, `HeldFileErrorTests`)
+  show a loaded DLL can be renamed aside, so backup by rename and hold until
+  commit work; deleting it, renaming over it or opening it for writing is
+  refused and taken for a held file. Host setup for tests lives in
+  `TestBeds/Access.cs` and `TestBeds/HostFiles.cs`.
+- **The runner's speed** (after a): the Core suite took 215 s on
+  windows-latest against 62 s on the Mac and timed out at random. The temp
+  folder sat on C: (14 ms per flush): the workflow now points TEMP at
+  `D:\a\_tmp`, shaped like C:'s temp ACL, and `PlanBed` writes its component
+  cache on first use; the default timeout is cooperative. Core runs in about
+  50 s there now. The gate writes a `.trx` per test project, kept by CI only
+  for a failed run.
+- **b1:** `SecondLight.Core.Games.GameService` over one `ServiceHost` is the
+  one way in (reads, preview, install, uninstall, version check, recovery,
+  layer clean-up), all off the caller's thread; the shared places are wired
+  into refusals, transaction and uninstall. The job lock is the named mutex
+  `Local\second-light-job`, held on a dedicated thread per job, with a note
+  in the data folder; an elevated holder gives `JobLockRefusedException`.
+  `GameEntry.RecordFolder` is the one record-folder rule; a folder whose
+  executable is gone finds its record below it through the state store.
+- **b2:** `SecondLight.Windows` has `WindowsRegistry`, `WindowsUserRegistry`,
+  `WindowsProcesses` (ToolHelp), `WindowsFolderAccess` (an open for adding
+  files, no probe file) and `WindowsGpuReader` (DXGI), through CsWin32.
+  `RunningGames` also matches a folder reached through a link.
+- **Watch:** line coverage on Windows is 98.01% against the floor of 98;
+  Ubisoft's `InstallDir` with forward slashes is not yet made full
+  (library.md, "To verify"); no full-disk probe.
+- **Open, found in b2's review:** phase 1's per-file check (`FileLocks.Held`)
+  opens for writing but never asks for the delete right a rename needs, so a
+  file that can be written but not deleted passes phase 1 and is refused
+  only at the rename, inside the transaction (which rolls back).
 Plan each sub-task with a brief in `docs/plans/briefs/` (`m4-j3.md` and
 `m4-h1.md` are the models). The review also suggested, for Ale to decide
 once the Windows runner reports: a coverage floor per project, and a named
@@ -145,10 +167,8 @@ Where j put things (`src/SecondLight.Core/Install/` unless named):
   scan stops early, the second read hits the page cache); reusing the
   post-gather check's `ResolvedInstall` in the transaction (it resolves
   the record again when it starts).
-- **Open: no writer exclusion yet.** Nothing in `Install/` stops two
-  installs, an uninstall or a recovery from running on one folder at once
-  (only the state store has a named mutex). platform.md's "Jobs" asks for
-  one job at a time; the lock lands in M5 b.
+- **Writer exclusion:** the job lock (M5 b1) is taken by every writing
+  entry point of `GameService`.
 - **Watch:** a missing-folder test failed once in j2 and never again in 15
   targeted and 6 full runs.
 
