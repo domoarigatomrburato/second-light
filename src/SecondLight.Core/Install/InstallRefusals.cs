@@ -62,7 +62,7 @@ internal sealed class InstallRefusals(IFolderAccess access, IProcesses processes
     /// <see cref="CheckAsync"/>, and asked again just before the transaction, since gathering can take minutes.
     /// </summary>
     public InstallBlocker? GameRunning(string gameFolder, string installFolder) =>
-        FolderRefusals.GameRunning(processes, Path.GetFullPath(gameFolder), Path.GetFullPath(installFolder));
+        FolderRefusals.GameRunning(processes, gameFolder, installFolder);
 
     // The game, the route, the settings and the card; then the folder, the running game, the record and the paths.
     private async Task<List<InstallBlocker>> BeforeResolutionAsync(RefusalRequest request, PriorInstall prior, InstallRefused? planRefusal, CancellationToken cancellationToken)
@@ -151,8 +151,8 @@ internal static class GatheredCheck
             [
                 .. check.Blockers,
                 .. Unrevealed(request.Plan),
-                .. GatheredRefusals.For(request.Route, request.Facts, request.Settings, gathered),
-                .. GatheredRefusals.OverSurvey(request.Route, request.Facts, request.Settings, gathered, request.Survey),
+                .. GatheredRefusals.For(request, gathered),
+                .. GatheredRefusals.OverSurvey(request, gathered),
             ],
         };
     }

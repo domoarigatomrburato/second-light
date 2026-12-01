@@ -22,10 +22,29 @@ internal static class SharedBeds
     public static readonly byte[] Dll32 = GameFolders.Dll("ReShade32.dll from the setup");
 
     /// <summary>A bed holding <paramref name="files"/>, with empty registries and the layer folder in its data folder.</summary>
-    public static TransactionBed New(params IEnumerable<TreeFile> files)
+    public static TransactionBed New(params IEnumerable<TreeFile> files) => new TransactionBed(files).WithSharedPlaces();
+
+    /// <summary><paramref name="bed"/> given empty registries and the layer folder in its data folder.</summary>
+    public static TransactionBed WithSharedPlaces(this TransactionBed bed)
     {
-        TransactionBed bed = new(files);
         bed.Shared = new SharedPlaces(new FakeUserRegistry(), new FakeRegistry(), Path.Join(bed.DataRoot, "reshade-vulkan"));
+        return bed;
+    }
+
+    /// <summary>A bed whose fresh install registered the 64-bit Vulkan layer and was left open, as a crash leaves it.</summary>
+    public static async Task<TransactionBed> OpenWithLayerAsync(CancellationToken cancellationToken)
+    {
+        TransactionBed bed = New();
+        _ = await bed.CommitAsync(cancellationToken, Layer(RegisteredLayer.VulkanLayer64));
+        Recorded.Plant(bed.Tree.Root, (await bed.RecordAsync(cancellationToken)) with { State = RecordState.Installing });
+        return bed;
+    }
+
+    /// <summary>A bed whose committed install registered the 64-bit Vulkan layer and set the game's graphics preference.</summary>
+    public static async Task<TransactionBed> WithLayerAndPreferenceAsync(CancellationToken cancellationToken)
+    {
+        TransactionBed bed = NewGame();
+        _ = await bed.CommitAsync(cancellationToken, Layer(RegisteredLayer.VulkanLayer64), Preference());
         return bed;
     }
 

@@ -46,7 +46,7 @@ internal sealed class InstallRun(Func<InstallDisk> newDisk, IOutsideWork outside
         if (apply.Saved is { } journal)
         {
             InstallDisk disk = newDisk();
-            RollbackStop? stop = await InstallRollback.TryRunAsync(disk, outside.For(disk, failures.Subject.InstallFolder), logger, journal, failures.Subject.GameFolder, failures.Subject.InstallFolder);
+            RollbackStop? stop = await Rollbacks.TryRunAsync(disk, outside.For(disk, failures.Subject.InstallFolder), logger, journal, failures.Subject.GameFolder, failures.Subject.InstallFolder);
             outcome = stop is not null ? FailureOutcome.RollbackIncomplete
                 : apply.Changed ? FailureOutcome.RolledBack
                 : FailureOutcome.NothingWritten;

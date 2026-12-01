@@ -23,31 +23,63 @@ internal static class OutsideChanges
     /// Whether <paramref name="record"/> names any change outside its files, its own or one it still releases: a record that
     /// does is not deleted while it does.
     /// </summary>
-    public static bool Carries(InstallRecord record) =>
-        record.ConfigEdits.Count > 0 || record.Registrations.Count > 0 || record.GraphicsPreferences.Count > 0 || record.Releasing is not null;
+    public static bool Carries(InstallRecord record) => Count(record) > 0;
+
+    /// <summary>Whether <paramref name="after"/> names fewer changes outside its files than <paramref name="before"/>: some were undone, and the record is saved for them.</summary>
+    public static bool Undid(InstallRecord before, InstallRecord after) => Count(after) < Count(before);
+
+    /// <summary>How many registrations, graphics preferences and config edits <paramref name="release"/> holds; none when null.</summary>
+    public static int Count(SharedRelease? release) =>
+        release is null ? 0 : release.Registrations.Count + release.GraphicsPreferences.Count + release.ConfigEdits.Count;
+
+    private static int Count(InstallRecord record) =>
+        record.ConfigEdits.Count + record.Registrations.Count + record.GraphicsPreferences.Count + Count(record.Releasing);
 }
 
-/// <summary>A record's changes outside its files undone through an <see cref="IOutsideChanges"/>, the rollback's and the uninstall's alike.</summary>
-internal static class OutsideChangesUndo
+/// <summary>
+/// The one undo of what a record changed outside its files, the rollback's, the uninstall's and the commit's release alike:
+/// config edits first, through <see cref="ConfigEditUndo"/>, then graphics preferences and registrations, through
+/// <see cref="IOutsideChanges"/>. What could not be undone is given back, and stays on the record.
+/// </summary>
+/// <param name="configs">Puts back the config edits.</param>
+/// <param name="outside">Undoes the graphics preferences and registrations.</param>
+internal sealed class OutsideUndo(ConfigEditUndo configs, IOutsideChanges outside)
 {
+    /// <summary>The undo over <paramref name="paths"/>' game folder, its config files rewritten through <paramref name="disk"/>.</summary>
+    public OutsideUndo(InstallDisk disk, InstallPaths paths, IOutsideChanges outside)
+        : this(new ConfigEditUndo(disk, paths), outside)
+    {
+    }
+
     /// <summary>
-    /// <paramref name="record"/> with only the graphics preferences and registrations <paramref name="outside"/> could not undo:
-    /// what it still releases of the install it replaced first, then its own.
+    /// <paramref name="record"/> with only what could not be undone: its config edits and those it still releases first, then the
+    /// graphics preferences and registrations it still releases of the install it replaced, then its own.
     /// </summary>
-    public static async Task<InstallRecord> SystemChangesUndoneAsync(this IOutsideChanges outside, InstallRecord record) =>
-        record with
+    /// <param name="record">The record.</param>
+    /// <param name="between">What runs after the config edits and before the rest: uninstall's steps between the two (install.md, "Uninstall from the record").</param>
+    public async Task<InstallRecord> RecordAsync(InstallRecord record, Func<Task>? between = null)
+    {
+        record = await configs.UndoneAsync(record);
+        if (between is not null)
         {
-            Releasing = record.Releasing is { } releasing ? await outside.UndoAsync(releasing) : null,
+            await between();
+        }
+
+        return record with
+        {
+            Releasing = record.Releasing is { } releasing ? await SystemAsync(releasing) : null,
             GraphicsPreferences = await outside.UndoGraphicsPreferencesAsync(record.GraphicsPreferences, CancellationToken.None),
             Registrations = await outside.UndoRegistrationsAsync(record.Registrations, CancellationToken.None),
         };
+    }
 
-    /// <summary>
-    /// Undoes <paramref name="release"/>, its graphics preferences first, then its registrations; its config edits, which
-    /// <see cref="ConfigEditUndo"/> puts back, stay as they are.
-    /// </summary>
+    /// <summary>Undoes <paramref name="release"/>: its config edits first, then its graphics preferences, then its registrations.</summary>
     /// <returns>What could not be undone; null when nothing.</returns>
-    public static async Task<SharedRelease?> UndoAsync(this IOutsideChanges outside, SharedRelease release)
+    public async Task<SharedRelease?> ReleaseAsync(SharedRelease release) =>
+        await SystemAsync(release with { ConfigEdits = await configs.UndoAsync(release.ConfigEdits) });
+
+    // The graphics preferences, then the registrations; the config edits stay as they are.
+    private async Task<SharedRelease?> SystemAsync(SharedRelease release)
     {
         IReadOnlyList<GraphicsPreferenceEdit> preferences = await outside.UndoGraphicsPreferencesAsync(release.GraphicsPreferences, CancellationToken.None);
         IReadOnlyList<LayerRegistration> registrations = await outside.UndoRegistrationsAsync(release.Registrations, CancellationToken.None);

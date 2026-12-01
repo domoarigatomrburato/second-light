@@ -18,23 +18,22 @@ internal static class GatheredRefusals
     private static readonly ComponentVersion _upliftReShade = new("6.8.0");
 
     /// <summary>
-    /// Every refusal of <paramref name="route"/> for a game of <paramref name="facts"/> with <paramref name="settings"/> that needs
-    /// the versions <paramref name="gathered"/> holds: the one entry point the post-gather check asks, one case per route. A version
-    /// the gather did not record refuses nothing.
+    /// Every refusal of <paramref name="request"/>'s route that needs the versions <paramref name="gathered"/> holds: the one entry
+    /// point the post-gather check asks, one case per route. A version the gather did not record refuses nothing.
     /// </summary>
-    public static IReadOnlyList<InstallBlocker> For(RouteId route, RouteFacts facts, RouteSettings settings, PlanFiles gathered) => route switch
+    public static IReadOnlyList<InstallBlocker> For(RefusalRequest request, PlanFiles gathered) => request.Route switch
     {
-        RouteId.Feeder when VersionOf(gathered, ComponentIds.Feeder) is { } feeder => FeederBuild(feeder, facts.Api, ShownSettings.Reset(route, facts, settings)),
-        RouteId.Uplift when VersionOf(gathered, ComponentIds.ReShade) is { } reShade && UpliftReShade(reShade, facts.Api) is { } refused => [refused],
+        RouteId.Feeder when VersionOf(gathered, ComponentIds.Feeder) is { } feeder => FeederBuild(feeder, request.Facts.Api, request.Read),
+        RouteId.Uplift when VersionOf(gathered, ComponentIds.ReShade) is { } reShade && UpliftReShade(reShade, request.Facts.Api) is { } refused => [refused],
         _ => [],
     };
 
     /// <summary>
-    /// The refusals that need, beside what <paramref name="gathered"/> holds, the folder as <paramref name="survey"/> read it (null
-    /// for a plan built by hand, which refuses nothing here): a Remix runtime swap that is needed and whose download failed.
+    /// The refusals that need, beside what <paramref name="gathered"/> holds, the folder as <paramref name="request"/>'s survey read
+    /// it: a Remix runtime swap that is needed and whose download failed.
     /// </summary>
-    public static IReadOnlyList<InstallBlocker> OverSurvey(RouteId route, RouteFacts facts, RouteSettings settings, PlanFiles gathered, FolderSurvey? survey) =>
-        route == RouteId.Remix && survey is not null && RemixRuntimeSwap.Failed(survey, gathered, ShownSettings.Reset(route, facts, settings).SwapRemixRuntime)
+    public static IReadOnlyList<InstallBlocker> OverSurvey(RefusalRequest request, PlanFiles gathered) =>
+        request.Route == RouteId.Remix && RemixRuntimeSwap.Failed(request.Survey, gathered, request.Read.SwapRemixRuntime)
             ? [new(BlockerKind.RemixRuntimeNotGathered, Texts.Format("RefusalRemixRuntimeNotGathered", gathered.Failure(ComponentIds.RemixRuntime)))]
             : [];
 

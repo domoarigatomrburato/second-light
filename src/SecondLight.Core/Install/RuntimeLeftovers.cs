@@ -63,9 +63,9 @@ internal sealed class RuntimeLeftovers(InstallRecord record, InstallPaths paths,
             await LogFileAsync(file, removed);
         }
 
-        if (removed.Count > before && !Directory.EnumerateFileSystemEntries(logs).Any())
+        if (removed.Count > before)
         {
-            await disk.DeleteFolderAsync(logs);
+            await FolderCleanup.IfEmptyAsync(logs, disk);
         }
     }
 

@@ -60,22 +60,80 @@ internal sealed class RefusalBed : IDisposable
         Api = GraphicsApi.DX12,
     };
 
+    /// <summary>Windows' own folder as the survey reads it: none here, so the game's compiler is never compared.</summary>
+    public string SystemFolder => Path.Join(Bed.DataRoot, "System32");
+
     /// <summary>The first phase's check of <paramref name="request"/>, over the record its install folder holds now.</summary>
     public async Task<InstallCheck> CheckAsync(RefusalRequest request, CancellationToken cancellationToken) =>
-        await Refusals().CheckAsync(request, await RecordedAsync(request, cancellationToken), cancellationToken);
+        await Refusals().CheckAsync(request, await RecordedAsync(request.InstallFolder, cancellationToken), cancellationToken);
+
+    /// <summary>The first phase's check of <paramref name="request"/>, built over the folder as it is now.</summary>
+    public async Task<InstallCheck> CheckAsync(BedRequest request, CancellationToken cancellationToken) =>
+        await CheckAsync(await RequestAsync(request, cancellationToken), cancellationToken);
 
     /// <summary>The check after the gather of <paramref name="request"/> over <paramref name="gathered"/>, over the record its install folder holds now.</summary>
     public async Task<InstallCheck> CheckGatheredAsync(RefusalRequest request, PlanFiles gathered, CancellationToken cancellationToken) =>
-        await Refusals().CheckGatheredAsync(request, await RecordedAsync(request, cancellationToken), gathered, cancellationToken);
+        await Refusals().CheckGatheredAsync(request, await RecordedAsync(request.InstallFolder, cancellationToken), gathered, cancellationToken);
+
+    /// <summary>The check after the gather of <paramref name="request"/> over <paramref name="gathered"/>, built over the folder as it is now.</summary>
+    public async Task<InstallCheck> CheckGatheredAsync(BedRequest request, PlanFiles gathered, CancellationToken cancellationToken) =>
+        await CheckGatheredAsync(await RequestAsync(request, cancellationToken), gathered, cancellationToken);
+
+    /// <summary>
+    /// The checks' request for <paramref name="request"/>, built as the install builds it, through <see cref="RouteInstallRequest"/>:
+    /// the settings as the route reads them, and the request's game folder surveyed over the record its install folder holds now.
+    /// </summary>
+    public async Task<RefusalRequest> RequestAsync(BedRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        RouteInstallRequest install = request.Install();
+        RecordedInstall? recorded = await RecordedAsync(install.InstallFolder, cancellationToken);
+        FolderSurvey survey = await FolderSurvey.ReadAsync(install.Survey(recorded, SystemFolder), cancellationToken);
+        return install.Refusal(request.Plan, survey, request.Agility);
+    }
 
     /// <summary>A bed holding a copy of this one's game folder and data folder, on the same drives: one install, many runs.</summary>
     public RefusalBed Clone() => new(this);
 
     public void Dispose() => Bed.Dispose();
 
-    // The record the request's install folder holds now, as the survey would read it.
-    private Task<RecordedInstall?> RecordedAsync(RefusalRequest request, CancellationToken cancellationToken) =>
-        Bed.Records().FindAsync(request.InstallFolder, cancellationToken);
+    // The record the install folder holds now, as the survey would read it.
+    private Task<RecordedInstall?> RecordedAsync(string installFolder, CancellationToken cancellationToken) =>
+        Bed.Records().FindAsync(installFolder, cancellationToken);
+}
+
+/// <summary>
+/// What a test asks a refusal bed to check: a plan, and the game, the offer, the facts and the settings an install request names.
+/// The bed builds the checks' request from it as the install does (<see cref="RefusalBed.RequestAsync"/>).
+/// </summary>
+/// <param name="Plan">The plan checked.</param>
+/// <param name="Game">The game, as the library read it.</param>
+internal sealed record BedRequest(InstallPlan Plan, GameEntry Game)
+{
+    public RouteChoice Offer { get; init; } = RefusalGames.Offer(Plan.Header.Route);
+
+    public RouteFacts Facts { get; init; } = RefusalGames.Facts;
+
+    public RouteSettings Settings { get; init; } = RouteSettings.Default;
+
+    public bool IgnoreGpuMismatch { get; init; }
+
+    public string? OwnFrameGenerationStore { get; init; }
+
+    public AgilityUnmet? Agility { get; init; }
+
+    /// <summary>The install request it names.</summary>
+    public RouteInstallRequest Install() => new()
+    {
+        Game = Game,
+        Offer = Offer,
+        Route = Plan.Header.Route,
+        Facts = Facts,
+        Settings = Settings,
+        ToolVersion = "1.0.0-test",
+        IgnoreGpuMismatch = IgnoreGpuMismatch,
+        OwnFrameGenerationStore = OwnFrameGenerationStore,
+    };
 }
 
 /// <summary>The game and the route as a request names them.</summary>
@@ -97,11 +155,11 @@ internal static class RefusalGames
 internal static class RefusalBedRuns
 {
     /// <summary>A request to install <paramref name="plan"/>'s route, stable and without warnings, with <paramref name="settings"/>; the card not read.</summary>
-    public static RefusalRequest Request(this RefusalBed bed, InstallPlan plan, RouteSettings? settings = null) =>
-        new(bed.Game, RefusalGames.Offer(plan.Header.Route), RefusalGames.Facts, settings ?? RouteSettings.Default, plan, null);
+    public static BedRequest Request(this RefusalBed bed, InstallPlan plan, RouteSettings? settings = null) =>
+        new(plan, bed.Game) { Settings = settings ?? RouteSettings.Default };
 
     /// <summary>A request for <paramref name="route"/> placing one add-on (or <paramref name="placed"/>) in the game folder, with <paramref name="settings"/>.</summary>
-    public static RefusalRequest Request(this RefusalBed bed, RouteId route, RouteSettings? settings = null, string placed = "some.addon64") =>
+    public static BedRequest Request(this RefusalBed bed, RouteId route, RouteSettings? settings = null, string placed = "some.addon64") =>
         bed.Request(bed.Bed.Plan(route, PlanBeds.Place(placed, GameFolders.Dll("ours"))), settings);
 
     /// <summary>Holds <paramref name="relative"/> open for reading, as a launcher holds the proxy DLL, until disposed.</summary>
@@ -111,7 +169,7 @@ internal static class RefusalBedRuns
     public static FileStream Lock(this RefusalBed bed, string relative) => new(bed.Tree.PathOf(relative), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 
     /// <summary>The preview of <paramref name="request"/>'s install.</summary>
-    public static async Task<InstallPreview> PreviewAsync(this RefusalBed bed, RefusalRequest request, CancellationToken cancellationToken) =>
+    public static async Task<InstallPreview> PreviewAsync(this RefusalBed bed, BedRequest request, CancellationToken cancellationToken) =>
         InstallPreview.Of(await bed.CheckAsync(request, cancellationToken));
 }
 

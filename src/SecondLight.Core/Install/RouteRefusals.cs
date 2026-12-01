@@ -15,9 +15,9 @@ internal static class RouteRefusals
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<IReadOnlyList<InstallBlocker>> CheckAsync(RefusalRequest request, PriorInstall prior, CancellationToken cancellationToken)
     {
-        RouteSettings read = ShownSettings.Reset(request.Route, request.Facts, request.Settings);
+        RouteSettings read = request.Read;
         InstallBlocker? game = Game(request);
-        List<InstallBlocker> found = [.. game is null ? Offered(request) : [game], .. await RemixAsync(request, read, cancellationToken), .. Card(request, read)];
+        List<InstallBlocker> found = [.. game is null ? Offered(request) : [game], .. Remix(request, read), .. Card(request, read)];
         if (read.MotionProvider == MotionProvider.QuantMotion)
         {
             found.Add(new(BlockerKind.MotionProvider, Texts.Text("RouteProviderQuantMotion")));
@@ -33,7 +33,7 @@ internal static class RouteRefusals
             found.Add(new(BlockerKind.LocalAddOn, local));
         }
 
-        if (request.Survey is { } survey && FileRefusals.ProxyTaken(request.Route, request.Facts, read, survey) is { } taken)
+        if (FileRefusals.ProxyTaken(request.Route, request.Facts, read, request.Survey) is { } taken)
         {
             found.Add(new(BlockerKind.ProxyTaken, taken));
         }
@@ -66,7 +66,7 @@ internal static class RouteRefusals
 
     // A Remix game takes the Remix route only, which needs a runtime that can be read, and one with the neural pass unless it
     // is swapped: the swap too reads it, since a runtime with the pass that is not ours is never replaced.
-    private static async Task<IEnumerable<InstallBlocker>> RemixAsync(RefusalRequest request, RouteSettings read, CancellationToken cancellationToken)
+    private static IEnumerable<InstallBlocker> Remix(RefusalRequest request, RouteSettings read)
     {
         string? trex = request.Facts.Runtimes.RemixRuntime;
         bool remix = request.Route == RouteId.Remix;
@@ -80,14 +80,14 @@ internal static class RouteRefusals
             return [new(BlockerKind.NoRemixRuntime, Texts.Text("RefusalNoRemixRuntime"))];
         }
 
-        return remix ? await NeuralPassAsync(request, trex!, read.SwapRemixRuntime, cancellationToken) : [];
+        return remix ? NeuralPass(request, trex!, read.SwapRemixRuntime) : [];
     }
 
     // Nvidia's own runtime has no neural pass; one that is missing or cannot be read is named, never taken for it.
-    private static async Task<IEnumerable<InstallBlocker>> NeuralPassAsync(RefusalRequest request, string trex, bool swap, CancellationToken cancellationToken)
+    private static IEnumerable<InstallBlocker> NeuralPass(RefusalRequest request, string trex, bool swap)
     {
         string runtime = RemixNeuralPass.RuntimeOf(trex);
-        (bool present, RemixFlavour? flavour) = await RuntimeAsync(request.Survey, runtime, cancellationToken);
+        (bool present, RemixFlavour? flavour) = Runtime(request.Survey);
         if (!present)
         {
             return [new(BlockerKind.RemixRuntimeUnreadable, Texts.Format("RefusalRemixRuntimeMissing", runtime))];
@@ -101,17 +101,9 @@ internal static class RouteRefusals
         };
     }
 
-    // Whether the runtime is there, and its fork: as the plan's survey read it, else read here for a plan built by hand.
-    private static async Task<(bool Present, RemixFlavour? Flavour)> RuntimeAsync(Plans.FolderSurvey? survey, string runtime, CancellationToken cancellationToken)
-    {
-        if (survey is { RemixFolder: { } trex })
-        {
-            Plans.SurveyedFile? surveyed = survey.At(Plans.FolderSurvey.Join(trex, KnownFiles.D3d9));
-            return (surveyed is not null, surveyed?.Flavour);
-        }
-
-        return File.Exists(runtime) ? (true, await RemixNeuralPass.FlavourAsync(runtime, cancellationToken)) : (false, null);
-    }
+    // Whether the runtime is there, and its fork, as the plan's survey read it.
+    private static (bool Present, RemixFlavour? Flavour) Runtime(Plans.FolderSurvey survey) =>
+        survey.RemixFolder is { } trex && survey.At(Plans.FolderSurvey.Join(trex, KnownFiles.D3d9)) is { } surveyed ? (true, surveyed.Flavour) : (false, null);
 
     // The card no route can run on, unless "install anyway"; the RTX 40 MFG package on another card. Both read the
     // card in the facts, as the multi-frame generation row does.

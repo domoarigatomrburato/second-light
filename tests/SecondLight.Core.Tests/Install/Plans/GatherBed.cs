@@ -105,7 +105,7 @@ internal sealed class GatherBed : IDisposable
         }
 
         PlanGather gather = new(Components.Run, Components.Files, NullLogger.Instance);
-        GatherRequest request = new(route, facts ?? GatherFiles.Rtx50Game, (settings ?? (read => read))(chosen)) { OwnFrameGenerationStore = ownFrameGenerationStore };
+        GatherRequest request = GatherRequests.Of(route, facts ?? GatherFiles.Rtx50Game, (settings ?? (read => read))(chosen)) with { OwnFrameGenerationStore = ownFrameGenerationStore };
         return gather.GatherAsync(request, null, Components.Cancellation);
     }
 
@@ -207,7 +207,7 @@ internal static class GatherBedRuns
     public static async Task<GatheredFiles> GatherComponentAsync(this GatherBed bed, string id)
     {
         BuildFetch fetch = new(bed.Components.Files, new GatheredFiles(), null, bed.Components.Cancellation);
-        await new ReleaseGather(fetch, new(RouteId.Native, GatherFiles.Rtx50Game, RouteSettings.Default), RouteSettings.Default, bed.Components.Cancellation).ComponentAsync(await bed.Components.Resolve(id));
+        await new ReleaseGather(fetch, GatherRequests.Of(RouteId.Native, GatherFiles.Rtx50Game, RouteSettings.Default), RouteSettings.Default, bed.Components.Cancellation).ComponentAsync(await bed.Components.Resolve(id));
         return fetch.Gathered;
     }
 
@@ -282,4 +282,12 @@ internal static class GatherFiles
     public static int Downloads(string cacheRoot, string file) =>
         Directory.EnumerateFiles(cacheRoot, "*", SearchOption.AllDirectories)
             .Count(path => !path.Contains("unpacked", StringComparison.Ordinal) && path.EndsWith(file, StringComparison.Ordinal));
+}
+
+/// <summary>Gather requests as an install builds them: the settings as the route reads them, and its components.</summary>
+internal static class GatherRequests
+{
+    /// <summary>What a gather of <paramref name="route"/> on <paramref name="facts"/> with the person's <paramref name="settings"/> fetches for.</summary>
+    public static GatherRequest Of(RouteId route, RouteFacts facts, RouteSettings settings) =>
+        new(route, facts, ShownSettings.Reset(route, facts, settings), RouteComponents.For(route, facts, settings));
 }

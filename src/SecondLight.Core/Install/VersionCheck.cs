@@ -42,10 +42,10 @@ public sealed class VersionCheck(IInstallRecords records, ComponentRun run, ILog
         RecordedInstall? recorded = await records.FindAsync(game.InstallFolder, cancellationToken);
         if (recorded is not { Record: { } record, GameFolder: { } gameFolder, State: InstallState.Installed })
         {
-            VersionCheckOutcome outcome = recorded switch
+            VersionCheckOutcome outcome = recorded?.State switch
             {
                 null => VersionCheckOutcome.NoRecord,
-                { Record: null } => VersionCheckOutcome.Unreadable,
+                InstallState.Unreadable => VersionCheckOutcome.Unreadable,
                 _ => VersionCheckOutcome.Interrupted,
             };
             return new(game.InstallFolder, outcome, [], []);
@@ -71,8 +71,9 @@ internal sealed partial class RecordedVersions(SourceAnswers answers, ILogger lo
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<IReadOnlyList<CheckedComponent>> CompareAsync(InstallRecord record, RouteFacts facts)
     {
-        ComponentResolution resolution = new(answers, new(record.Route, facts, record.Choices));
-        IReadOnlyList<string> installed = RouteComponents.For(record.Route, facts, record.Choices);
+        var again = GatherRequest.Again(record, facts);
+        IReadOnlyList<string> installed = again.Components;
+        ComponentResolution resolution = new(answers, again);
         List<CheckedComponent> components = [];
         foreach ((string id, string label) in record.Components)
         {

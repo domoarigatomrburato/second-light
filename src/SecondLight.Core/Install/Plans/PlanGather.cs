@@ -9,9 +9,20 @@ namespace SecondLight.Core.Install.Plans;
 /// <summary>What a gather fetches for: the route, the game and the card, the settings, and the person's override.</summary>
 /// <param name="Route">The chosen route.</param>
 /// <param name="Facts">The game and the card.</param>
-/// <param name="Settings">The person's settings; only those the route shows are read.</param>
-internal sealed record GatherRequest(RouteId Route, RouteFacts Facts, RouteSettings Settings)
+/// <param name="Read">The person's settings as the route reads them (<see cref="ShownSettings.Reset"/>).</param>
+/// <param name="Components">The components the route installs, in catalog order (<see cref="RouteComponents.Of"/>).</param>
+internal sealed record GatherRequest(RouteId Route, RouteFacts Facts, RouteSettings Read, IReadOnlyList<string> Components)
 {
+    /// <summary>
+    /// What installing <paramref name="record"/> again would gather for, on the game as <paramref name="facts"/> read it today: its
+    /// route, and its choices as the route reads them now.
+    /// </summary>
+    public static GatherRequest Again(InstallRecord record, RouteFacts facts)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        return new(record.Route, facts, ShownSettings.Reset(record.Route, facts, record.Choices), RouteComponents.For(record.Route, facts, record.Choices));
+    }
+
     /// <summary>"Install anyway": an <c>nvngx_dlssnr.dll</c> build that does not match the card is placed (a one-off).</summary>
     public bool PlaceMismatch { get; init; }
 
@@ -49,7 +60,7 @@ internal sealed class PlanGather(ComponentRun run, ComponentFiles files, ILogger
     {
         ComponentResolution resolution = new(new SourceAnswers(run, cancellationToken), request);
         var gathers = ComponentGathers.Of(run, fetch, request, resolution.Read, logger, cancellationToken);
-        foreach (string id in RouteComponents.For(request.Route, request.Facts, request.Settings))
+        foreach (string id in request.Components)
         {
             ResolvedComponent resolved = await resolution.ResolveAsync(id);
             await resolved.GatherAsync(gathers);

@@ -59,6 +59,9 @@ internal sealed class InstallDisk(InstallRecords records, IWriteSteps steps, Tim
     public Task ReplaceAsync(string from, string to) =>
         DoAsync(new(WriteKind.Replace, from, to), () => RetryAsync(() => seam.Replace(from, to), AtomicFile.HeldWaits, CancellationToken.None));
 
+    /// <summary>Puts <paramref name="from"/> back at <paramref name="to"/>: over the file there in one step, else by a rename.</summary>
+    public Task PutBackAsync(string from, string to) => new FileInfo(to).Exists ? ReplaceAsync(from, to) : MoveAsync(from, to, CancellationToken.None);
+
     /// <summary>Deletes the file at <paramref name="path"/>, clearing its read-only attribute first; a file already gone is deleted.</summary>
     public Task DeleteAsync(string path, CancellationToken cancellationToken) => DeleteAsync(path, AtomicFile.HeldWaits, cancellationToken);
 

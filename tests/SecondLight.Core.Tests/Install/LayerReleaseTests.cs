@@ -103,6 +103,17 @@ public sealed class LayerReleaseTests(TestContext testContext)
         await bed.RecordAsync(cancellationToken) is { State: RecordState.Removing, Registrations: [{ Layer: RegisteredLayer.VulkanLayer64 }] };
 
     [TestMethod]
+    public async Task An_empty_release_left_on_the_record_is_cleared_rather_than_tried_again_forever()
+    {
+        using TransactionBed bed = await UninstallBed.OursAsync(Ct, "a.dll");
+        Recorded.Plant(bed.Tree.Root, (await bed.RecordAsync(Ct)) with { Releasing = new([], []) });
+
+        _ = await bed.RecoverAsync(Ct);
+
+        Assert.IsNull((await bed.RecordAsync(Ct)).Releasing);
+    }
+
+    [TestMethod]
     public async Task An_uninstall_of_the_last_game_removes_the_layers_values_and_files()
     {
         using TransactionBed bed = New();

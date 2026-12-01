@@ -72,6 +72,7 @@ contents are:
 | format version | an integer; a newer one than the tool knows is never edited (below) | `"version": 1`, `installer.py:3165` |
 | tool version | which build wrote it | `:3170` |
 | state | `Installing`, `Installed`, `Removing`; see the lifecycle | reference had only a boolean `complete`, `:3171` |
+| rolling back | on a `Removing` record only, set when a fresh install's rollback began it: the game never ran with these files, so whoever finishes the removal (the rollback, a recovery after a crash, an uninstall) leaves the runtime logs alone; a rollback keeps an entry outside the game folder on the record and reports itself incomplete, an uninstall drops it | new |
 | game facts | executable name, bitness, API, kind (store/emulator/...) | `:3172-3175`, `:3197` |
 | route and choices | the route and every choice needed to repeat the install with newer versions (provider, proxy name, OptiScaler build, DXVK, VR, MFG, keep-game-DLSS, feeder pin, helper mode, own frame-generation set, upscaler, dials). The route specs own the exact list. | `:3176-3195`, replayed by `options_from_manifest` `:3263-3342` |
 | components | component name to installed version, for "what has moved on" | `:3196` |

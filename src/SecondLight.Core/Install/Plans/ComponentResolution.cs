@@ -50,7 +50,7 @@ internal sealed class ComponentResolution
     /// <param name="request">The route, the game and the card, and the person's settings.</param>
     public ComponentResolution(SourceAnswers answers, GatherRequest request)
     {
-        Read = ShownSettings.Reset(request.Route, request.Facts, request.Settings);
+        Read = request.Read;
         _releases = new(answers, request, Read);
         _builds = new(answers, request, Read);
     }
@@ -94,7 +94,7 @@ internal sealed class ReleaseResolution(SourceAnswers answers, GatherRequest req
 
     /// <summary>The tag of the feeder build the route installs, which the <c>renodx-dlss5</c> pins read; null when it installs none.</summary>
     public async Task<string?> FeederTagAsync() =>
-        RouteComponents.For(request.Route, request.Facts, request.Settings).Contains(ComponentIds.Feeder)
+        request.Components.Contains(ComponentIds.Feeder)
             ? (await answers.FeederAsync(read.Feeder)).Tag
             : null;
 

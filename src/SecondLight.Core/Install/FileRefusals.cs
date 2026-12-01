@@ -39,7 +39,7 @@ internal static class FileRefusals
         foreach (string name in names)
         {
             string there = Path.Join(request.InstallFolder, name);
-            if (File.Exists(there) && prior.At(there) is null && request.Survey?.HoldsOptiScaler(name) != true && !await HoldsCopyAsync(there, files.StoredAt(store, name), cancellationToken))
+            if (File.Exists(there) && prior.At(there) is null && !request.Survey.HoldsOptiScaler(name) && !await HoldsCopyAsync(there, files.StoredAt(store, name), cancellationToken))
             {
                 return Texts.Format("RefusalOwnFilesTaken", name, files.Label(), request.InstallFolder);
             }

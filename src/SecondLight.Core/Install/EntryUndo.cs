@@ -146,12 +146,9 @@ internal sealed class EntryUndo(InstallDisk disk, InstallPaths paths, OwnedFiles
                 await disk.MoveAsync(backup, superseded.Full, CancellationToken.None);
                 return new(entry, UndoResult.Superseded) { Note = superseded.Note };
             }
-
-            // The backup holds the recorded bytes: it takes the path over our file in one step.
-            await disk.ReplaceAsync(backup, full);
-            return new(entry, UndoResult.Restored);
         }
 
+        // The backup holds the recorded bytes: it takes the path, over our file in one step.
         return await PutBackAsync(entry, backup, full, UndoResult.Restored);
     }
 
@@ -222,14 +219,15 @@ internal sealed class EntryUndo(InstallDisk disk, InstallPaths paths, OwnedFiles
         return File.Exists(full) ? new(entry, UndoResult.RestoreFailed) : await PutBackAsync(entry, held, full, UndoResult.Done);
     }
 
+    // A held file with ours still at the path is our file stuck; with none there, the original that could not come back.
     private async Task<Undone> PutBackAsync(RecordEntry entry, string from, string full, UndoResult done)
     {
         try
         {
-            await disk.MoveAsync(from, full, CancellationToken.None);
+            await disk.PutBackAsync(from, full);
             return new(entry, done);
         }
-        catch (FileHeldException held)
+        catch (FileHeldException held) when (!File.Exists(full))
         {
             return new(entry, UndoResult.RestoreFailed, held);
         }

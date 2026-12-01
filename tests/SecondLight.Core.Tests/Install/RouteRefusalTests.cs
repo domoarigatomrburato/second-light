@@ -2,7 +2,6 @@ using SecondLight.Core.Components;
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
-using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.TestBeds;
 
@@ -21,7 +20,10 @@ public sealed class RouteRefusalTests(TestContext testContext)
     {
         using RefusalBed bed = new();
 
-        InstallCheck check = await bed.CheckAsync(bed.Request(RouteId.Native) with { Game = bed.Game with { Executable = null } }, Ct);
+        // The survey needs an executable: the library's verdict reaches the checks on a request already built.
+        RefusalRequest request = await bed.RequestAsync(bed.Request(RouteId.Native), Ct);
+
+        InstallCheck check = await bed.CheckAsync(request with { Game = request.Game with { Executable = null } }, Ct);
 
         check.AssertSays(BlockerKind.Game, "No game executable found. Nothing was installed; set it in the game's settings");
     }
@@ -42,7 +44,7 @@ public sealed class RouteRefusalTests(TestContext testContext)
     public async Task A_card_dlss_cannot_run_on_is_refused_unless_the_person_installs_anyway()
     {
         using RefusalBed bed = new();
-        RefusalRequest request = bed.Request(RouteId.Native) with { Facts = OnCard(RouteFactsBeds.Card(0x1002, "AMD Radeon RX 7900 XTX")) };
+        BedRequest request = bed.Request(RouteId.Native) with { Facts = OnCard(RouteFactsBeds.Card(0x1002, "AMD Radeon RX 7900 XTX")) };
 
         (await bed.CheckAsync(request, Ct)).AssertSays(BlockerKind.Card, "To install anyway, choose 'install anyway'.");
         (await bed.CheckAsync(request with { IgnoreGpuMismatch = true }, Ct)).AssertAllowed();
@@ -52,7 +54,7 @@ public sealed class RouteRefusalTests(TestContext testContext)
     public async Task The_rtx_40_mfg_package_is_refused_on_any_other_card()
     {
         using RefusalBed bed = new();
-        RefusalRequest request = bed.Request(RouteId.OptiScaler, new RouteSettings { OptiScalerBuild = OptiScalerBuildKey.Wilsjo2Mfg });
+        BedRequest request = bed.Request(RouteId.OptiScaler, new RouteSettings { OptiScalerBuild = OptiScalerBuildKey.Wilsjo2Mfg });
 
         (await bed.CheckAsync(request with { Facts = OnCard(RouteFactsBeds.Card(0x10DE, "NVIDIA GeForce RTX 5090")) }, Ct)).AssertSays(BlockerKind.OptiScalerBuild, "Choose \"wilsjo2's fork\"");
         (await bed.CheckAsync(request with { Facts = OnCard(RouteFactsBeds.Card(0x10DE, "NVIDIA GeForce RTX 4070")) }, Ct)).AssertAllowed();
@@ -95,18 +97,6 @@ public sealed class RouteRefusalTests(TestContext testContext)
         Assert.IsEmpty(GatheredRefusals.FeederBuild(new ComponentVersion("v2.0.0"), GraphicsApi.DX10, helperBuiltIn));
         Assert.IsEmpty(GatheredRefusals.FeederBuild(new ComponentVersion("v0.12.0"), GraphicsApi.DX12, RouteSettings.Default));
         Assert.Contains("v1.18.0-beta.1", GatheredRefusals.FeederBuild(new ComponentVersion("v1.17.0"), GraphicsApi.DX11, new RouteSettings { HelperProcess = true })[0].Text);
-    }
-
-    [TestMethod]
-    public void The_gathered_versions_are_weighed_through_one_entry_point_by_the_route()
-    {
-        GatheredFiles gathered = new();
-        gathered.Version(ComponentIds.Feeder, "v0.12.0");
-        RouteFacts direct3D10 = RefusalGames.Facts with { Api = GraphicsApi.DX10 };
-
-        Assert.AreEqual(BlockerKind.FeederBuild, GatheredRefusals.For(RouteId.Feeder, direct3D10, RouteSettings.Default, gathered).Single().Kind);
-        Assert.IsEmpty(GatheredRefusals.For(RouteId.Native, direct3D10, RouteSettings.Default, gathered));
-        Assert.IsEmpty(GatheredRefusals.For(RouteId.Uplift, direct3D10, RouteSettings.Default, gathered));
     }
 
     [TestMethod]

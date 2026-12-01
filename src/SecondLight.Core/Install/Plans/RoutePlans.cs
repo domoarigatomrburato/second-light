@@ -14,7 +14,8 @@ namespace SecondLight.Core.Install.Plans;
 /// The game and the card as the routes read them. Where the game keeps its own DLSS runtimes comes from its runtimes, which
 /// must be read with the folder's record: the runtime reader leaves out the files the record lists as ours.
 /// </param>
-/// <param name="Settings">The person's settings; only those the route shows for the game are read.</param>
+/// <param name="Read">The person's settings as the route reads them for the game (<see cref="ShownSettings.Reset"/>).</param>
+/// <param name="Components">The components the route installs (<see cref="RouteComponents.Of"/>): what the gather fetches.</param>
 /// <param name="Game">The game as the record says it.</param>
 /// <param name="ToolVersion">The build installing.</param>
 internal sealed record PlanRequest(
@@ -23,7 +24,8 @@ internal sealed record PlanRequest(
     string Executable,
     RouteId Route,
     RouteFacts Facts,
-    RouteSettings Settings,
+    RouteSettings Read,
+    IReadOnlyList<string> Components,
     RecordedGame Game,
     string ToolVersion);
 
@@ -41,8 +43,7 @@ internal static class RoutePlans
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(survey);
         ArgumentNullException.ThrowIfNull(files);
-        RouteSettings read = ShownSettings.Reset(request.Route, request.Facts, request.Settings);
-        PlanDraft draft = new(request, read, survey, files);
+        PlanDraft draft = new(request, survey, files);
         if (draft.Needs(ComponentIds.ReShade))
         {
             ReShadeBase.Add(draft, OwnIni(draft));
@@ -154,7 +155,7 @@ internal static class RoutePlans
 }
 
 /// <summary>A plan being built: its groups in order, and what its header will say.</summary>
-internal sealed class PlanDraft(PlanRequest request, RouteSettings read, FolderSurvey survey, PlanFiles files)
+internal sealed class PlanDraft(PlanRequest request, FolderSurvey survey, PlanFiles files)
 {
     private readonly List<PlanGroup> _groups = [];
 
@@ -162,22 +163,22 @@ internal sealed class PlanDraft(PlanRequest request, RouteSettings read, FolderS
     private readonly HashSet<string> _placed = [with(StringComparer.Ordinal)];
 
     // The components the gather fetches for the request: the one list the plan's steps ask, so the two cannot disagree.
-    private readonly HashSet<string> _components = [with(StringComparer.Ordinal), .. RouteComponents.For(request.Route, request.Facts, request.Settings)];
+    private readonly HashSet<string> _components = [with(StringComparer.Ordinal), .. request.Components];
 
     public PlanRequest Request => request;
 
     /// <summary>The settings as the route reads them: those it hides back at their defaults.</summary>
-    public RouteSettings Read => read;
+    public RouteSettings Read => request.Read;
 
     public FolderSurvey Survey => survey;
 
     public PlanFiles Files => files;
 
     /// <summary>The feeder's split layout: NGX in its host process, in the helper folder.</summary>
-    public bool Splits { get; } = RouteComponents.SplitsFeeder(request.Route, request.Facts, read);
+    public bool Splits { get; } = RouteComponents.SplitsFeeder(request.Route, request.Facts, request.Read);
 
     /// <summary>The path of NVIDIA's runtime <paramref name="name"/> (or the add-on calling it), in the route's <see cref="RoutePlans.RuntimeFolder"/>.</summary>
-    public string Runtime(string name) => RoutePlans.RuntimeFolder(request, read) is { Length: > 0 } folder ? survey.Beside(folder + "/" + name) : survey.Beside(name);
+    public string Runtime(string name) => RoutePlans.RuntimeFolder(request, request.Read) is { Length: > 0 } folder ? survey.Beside(folder + "/" + name) : survey.Beside(name);
 
     public List<string> Notes { get; } = [];
 
@@ -241,7 +242,7 @@ internal sealed class PlanDraft(PlanRequest request, RouteSettings read, FolderS
             request.ToolVersion,
             request.Game,
             request.Route,
-            read,
+            request.Read,
             Versions(),
             [.. files.Notes, .. Notes],
             [.. files.Warnings, .. Warnings],

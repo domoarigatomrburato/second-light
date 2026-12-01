@@ -17,7 +17,7 @@ internal static class InstallWarnings
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<IReadOnlyList<string>> ForAsync(RefusalRequest request, PriorInstall prior, CancellationToken cancellationToken)
     {
-        List<string> warnings = [.. OfRoute(request.Option, ShownSettings.Reset(request.Route, request.Facts, request.Settings)), .. Launcher(request.Game), .. OtherHooks(request.InstallFolder, prior)];
+        List<string> warnings = [.. OfRoute(request.Option, request.Read), .. Launcher(request.Game), .. OtherHooks(request.InstallFolder, prior)];
         AntiCheatFinding antiCheat = await AntiCheat.DetectAsync(request.InstallFolder, request.GameFolder, cancellationToken);
         if (antiCheat.Verdict != AntiCheatVerdict.None)
         {

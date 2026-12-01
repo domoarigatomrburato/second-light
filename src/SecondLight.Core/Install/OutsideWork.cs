@@ -50,32 +50,3 @@ internal sealed class NoOutsideWork : IOutsideWork, IOutsideChanges
     public Task<IReadOnlyList<LayerRegistration>> UndoRegistrationsAsync(IReadOnlyList<LayerRegistration> registrations, CancellationToken cancellationToken) =>
         Task.FromResult(registrations);
 }
-
-/// <summary>What a rollback over an earlier install takes back out of what it added outside the files.</summary>
-internal static class OutsideRollback
-{
-    /// <summary>
-    /// <paramref name="previous"/>, the install the rolled-back <paramref name="record"/> returns to, once what <paramref name="record"/>
-    /// made outside its files that <paramref name="previous"/> does not rely on is undone. What could not be undone is added to
-    /// what <paramref name="previous"/> still releases, for the next transaction to finish, with <paramref name="editsLeft"/>,
-    /// the run's own config edits that could not be put back.
-    /// </summary>
-    public static async Task<InstallRecord> PreviousBackAsync(this IOutsideChanges outside, InstallRecord record, InstallRecord previous, IReadOnlyList<ConfigEdit> editsLeft)
-    {
-        SharedRelease? left = Releases.Leftover(record, previous) is { } added ? await outside.UndoAsync(added) : null;
-        if (left is null && editsLeft.Count == 0)
-        {
-            return previous;
-        }
-
-        SharedRelease releasing = previous.Releasing ?? new([], []);
-        SharedRelease more = left ?? new([], []);
-        return previous with
-        {
-            Releasing = new([.. releasing.Registrations, .. more.Registrations], [.. releasing.GraphicsPreferences, .. more.GraphicsPreferences])
-            {
-                ConfigEdits = [.. releasing.ConfigEdits, .. editsLeft],
-            },
-        };
-    }
-}

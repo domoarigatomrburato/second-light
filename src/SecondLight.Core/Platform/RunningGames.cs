@@ -12,4 +12,14 @@ internal static class RunningGames
         string[] searched = [.. folders];
         return [.. processes.Where(process => process.ImagePath is { } image && searched.Any(folder => PathParts.IsAtOrBelow(folder, image)))];
     }
+
+    /// <summary>
+    /// A game's program running now from <paramref name="gameFolder"/> or <paramref name="installFolder"/>, each made full here: the
+    /// one "is the game running" of install and uninstall. Null when none runs.
+    /// </summary>
+    public static RunningProcess? Of(IProcesses processes, string gameFolder, string installFolder)
+    {
+        ArgumentNullException.ThrowIfNull(processes);
+        return Inside(processes.List(), [Path.GetFullPath(gameFolder), Path.GetFullPath(installFolder)]) is [{ } first, ..] ? first : null;
+    }
 }

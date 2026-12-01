@@ -66,15 +66,15 @@ public sealed class UninstallLeftoverTests(TestContext testContext)
     [TestMethod]
     public async Task Outside_changes_undone_let_the_record_go()
     {
-        using TransactionBed bed = await WithOutsideChangesAsync(Ct);
-        UndoAll outside = new();
+        using TransactionBed bed = await SharedBeds.WithLayerAndPreferenceAsync(Ct);
+        Recorded.Plant(bed.Tree.Root, (await bed.RecordAsync(Ct)) with { ConfigEdits = WithOutside(Recorded.Install()).ConfigEdits });
 
-        UninstallFinished finished = await bed.UninstallFinishedAsync(Ct, outside);
+        UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);
 
         Assert.IsTrue(finished.Complete);
         Assert.IsNull(await bed.FindAsync(Ct));
-        // The registration and the preference through the fake; the config edit, its file absent, settled by ConfigEditUndo.
-        Assert.AreEqual(2, outside.Undone);
+        // The registration and the preference through the registry; the config edit, its file absent, settled by ConfigEditUndo.
+        Assert.AreEqual("", bed.User().Snapshot());
         Assert.IsFalse(bed.Exists("rtx.conf"));
     }
 
@@ -91,14 +91,15 @@ public sealed class UninstallLeftoverTests(TestContext testContext)
     [TestMethod]
     public async Task A_rollback_lets_the_record_go_once_its_outside_changes_are_undone()
     {
-        using TransactionBed bed = OpenWithRegistration();
-        UndoAll outside = new();
+        using TransactionBed bed = await SharedBeds.OpenWithLayerAsync(Ct);
 
-        UninstallFinished finished = await bed.UninstallFinishedAsync(Ct, outside);
+        UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);
 
         Assert.IsTrue(finished is { Recovered: true, Complete: true });
         Assert.IsNull(await bed.FindAsync(Ct));
-        Assert.AreEqual(1, outside.Undone);
+        // The registration the open install made, taken back out of the registry and the layer folder.
+        Assert.AreEqual("", bed.User().Snapshot());
+        Assert.AreEqual("", bed.LayerFiles());
     }
 
     // An install left open, registering a layer.
@@ -129,20 +130,4 @@ public sealed class UninstallLeftoverTests(TestContext testContext)
         GraphicsPreferences = [new GraphicsPreferenceEdit(@"C:\Games\Game.exe", null, "GpuPreference=2;")],
         ConfigEdits = [new ConfigEdit("rtx.conf", null, GameFolders.RtxNeuralKey, null, false, true, "True", true)],
     };
-
-    /// <summary>Every outside change undone, as with the registry and the layer folder there.</summary>
-    private sealed class UndoAll : IOutsideChanges
-    {
-        public int Undone { get; private set; }
-
-        public Task<IReadOnlyList<GraphicsPreferenceEdit>> UndoGraphicsPreferencesAsync(IReadOnlyList<GraphicsPreferenceEdit> preferences, CancellationToken cancellationToken) => None(preferences);
-
-        public Task<IReadOnlyList<LayerRegistration>> UndoRegistrationsAsync(IReadOnlyList<LayerRegistration> registrations, CancellationToken cancellationToken) => None(registrations);
-
-        private Task<IReadOnlyList<T>> None<T>(IReadOnlyList<T> undone)
-        {
-            Undone += undone.Count;
-            return Task.FromResult<IReadOnlyList<T>>([]);
-        }
-    }
 }

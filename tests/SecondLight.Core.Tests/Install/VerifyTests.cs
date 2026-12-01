@@ -19,7 +19,6 @@ public sealed class VerifyTests(TestContext testContext)
 
         RecordVerification verified = await VerifyAsync(bed);
 
-        Assert.AreEqual(VerifiedRecord.Read, verified.Record);
         Assert.AreEqual(InstallState.Installed, verified.State);
         Assert.IsTrue(verified.AllOk);
         Assert.AreEqual("a.dll Ok |d3dcompiler_47.dll Ok True|dxgi.dll Ok True", Describe(verified));

@@ -126,5 +126,5 @@ internal sealed class InstallTransaction
 
     // A removal part way is finished only while no program from the game or install folder runs.
     private TransactionRecovery Recovery(string installFolder, Failures failures, bool removal) =>
-        Disks.Recovery(installFolder, failures, removal, () => Uninstaller.IsGameRunning(_processes, failures.Subject.GameFolder, installFolder));
+        Disks.Recovery(installFolder, failures, removal, () => RunningGames.Of(_processes, failures.Subject.GameFolder, installFolder) is not null);
 }

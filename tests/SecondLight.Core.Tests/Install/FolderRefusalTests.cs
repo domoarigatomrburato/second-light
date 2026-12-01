@@ -29,7 +29,7 @@ public sealed class FolderRefusalTests(TestContext testContext)
     {
         using RefusalBed bed = new();
 
-        RefusalRequest request = bed.Request(RouteId.Native);
+        BedRequest request = bed.Request(RouteId.Native);
 
         InstallCheck check = await bed.CheckAsync(request with { Plan = request.Plan with { InstallFolder = bed.Tree.PathOf("Binaries") } }, Ct);
 
@@ -39,7 +39,7 @@ public sealed class FolderRefusalTests(TestContext testContext)
     [TestMethod]
     public async Task An_unwritable_folder_is_refused_before_any_lock_is_asked()
     {
-        using RefusalBed bed = new(TreeFile.Bytes("dxgi.dll", GameFolders.Dll()));
+        using RefusalBed bed = new(TreeFile.Bytes("dxgi.dll", Markers.ReShadeDll));
         _ = bed.Access.Deny(bed.Tree.Root);
         using FileStream launcher = bed.Hold("dxgi.dll");
 
@@ -119,7 +119,7 @@ public sealed class FolderRefusalTests(TestContext testContext)
         using RefusalBed bed = new(TreeFile.Bytes("Game.exe", GameFolders.Dll())) { Drive = new("G:", 1024) };
         _ = bed.Processes.Run(bed.Tree.PathOf("Game.exe"));
 
-        RefusalRequest request = bed.Request(RouteId.Feeder, _quantMotion);
+        BedRequest request = bed.Request(RouteId.Feeder, _quantMotion);
 
         Assert.AreEqual("MotionProvider, GameRunning, FreeSpace", (await bed.CheckAsync(request, Ct)).Kinds());
     }

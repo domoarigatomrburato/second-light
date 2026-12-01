@@ -77,7 +77,7 @@ public sealed class OwnFileRefusalTests(TestContext testContext)
         (await bed.CheckAsync(bed.Request(RouteId.Native, new RouteSettings { RenodxFile = bed.Tree.PathOf("notes.addon64") }), Ct)).AssertSays(BlockerKind.LocalAddOn, "is not a 64-bit add-on");
     }
 
-    private static RefusalRequest Stored(RefusalRequest request, GameTree store) => request with { OwnFrameGenerationStore = store.Root };
+    private static BedRequest Stored(BedRequest request, GameTree store) => request with { OwnFrameGenerationStore = store.Root };
 
     // The tool's own copy of dlssg_for_sm86's files, its DLL holding these bytes.
     private static GameTree Store(byte[] dll) =>

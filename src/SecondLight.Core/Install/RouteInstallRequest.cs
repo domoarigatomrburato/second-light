@@ -42,6 +42,15 @@ public sealed record RouteInstallRequest
     /// <summary>The tool's own copy of the person's frame generation files (<c>own-fg</c> in its data folder); null when it has none.</summary>
     public string? OwnFrameGenerationStore { get; init; }
 
+    /// <summary>
+    /// The settings as the route reads them for the game (<see cref="ShownSettings.Reset"/>): those it does not show back at their
+    /// defaults. Every phase's request gets these in place of the raw settings.
+    /// </summary>
+    internal RouteSettings Read => ShownSettings.Reset(Route, Facts, Settings);
+
+    /// <summary>The components the route installs, in catalog order: what the gather fetches and the plan asks.</summary>
+    internal IReadOnlyList<string> Components => RouteComponents.Of(Route, Facts, Read);
+
     /// <summary>The game folder, full: the boundary of everything the install touches.</summary>
     internal string GameFolder => Path.GetFullPath(Game.Folder);
 
@@ -69,18 +78,19 @@ public sealed record RouteInstallRequest
         new InstallPaths(GameFolder).Relative(Executable),
         Route,
         Facts,
-        Settings,
+        Read,
+        Components,
         new([Path.GetFileName(Executable)], Facts.Bitness ?? Bitness.Bits64, Facts.Api, Game.Source),
         ToolVersion);
 
     /// <summary>What the gather fetches for.</summary>
-    internal GatherRequest Gather() => new(Route, Facts, Settings) { PlaceMismatch = IgnoreGpuMismatch, OwnFrameGenerationStore = OwnFrameGenerationStore };
+    internal GatherRequest Gather() => new(Route, Facts, Read, Components) { PlaceMismatch = IgnoreGpuMismatch, OwnFrameGenerationStore = OwnFrameGenerationStore };
 
     /// <summary>
     /// What the checks before the transaction read: <paramref name="plan"/> over the folder as <paramref name="survey"/> read
     /// it, with the Agility SDK request this Windows cannot meet when the executable makes one.
     /// </summary>
-    internal RefusalRequest Refusal(InstallPlan plan, FolderSurvey survey, AgilityUnmet? agility) => new(Game, Offer, Facts, Settings, plan, survey)
+    internal RefusalRequest Refusal(InstallPlan plan, FolderSurvey survey, AgilityUnmet? agility) => new(Game, Offer, Facts, Read, plan, survey)
     {
         IgnoreGpuMismatch = IgnoreGpuMismatch,
         OwnFrameGenerationStore = OwnFrameGenerationStore,

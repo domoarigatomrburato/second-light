@@ -80,7 +80,7 @@ internal sealed partial class KnownNamesCleanup(InstallDisk disk, ILogger logger
         {
             string original = KnownNames.OriginalOf(backup);
             string path = Relative(gameFolder, original);
-            if (await _report.TryAsync(path, () => File.Exists(original) ? disk.ReplaceAsync(backup, original) : disk.MoveAsync(backup, original, CancellationToken.None)))
+            if (await _report.TryAsync(path, () => disk.PutBackAsync(backup, original)))
             {
                 _ = restored.Add(original);
                 _report.Say(Texts.Format("UninstallLineRestored", path), counts: true);

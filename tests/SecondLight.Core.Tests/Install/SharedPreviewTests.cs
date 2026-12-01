@@ -48,7 +48,7 @@ public sealed class SharedPreviewTests(TestContext testContext)
     }
 
     // A request for a plan registering the 64-bit Vulkan layer.
-    private static RefusalRequest LayerRequest(RefusalBed bed) => bed.Request(bed.Bed.Plan(RouteId.Native, Layer(RegisteredLayer.VulkanLayer64)));
+    private static BedRequest LayerRequest(RefusalBed bed) => bed.Request(bed.Bed.Plan(RouteId.Native, Layer(RegisteredLayer.VulkanLayer64)));
 
     // The preview of a plan of steps for a game of bitness, resolved against the bed's places.
     private async Task<IReadOnlyList<string>> PreviewAsync(TransactionBed bed, Bitness bitness, params PlanStep[] steps) =>

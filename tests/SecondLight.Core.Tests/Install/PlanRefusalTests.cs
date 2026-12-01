@@ -32,5 +32,5 @@ public sealed class PlanRefusalTests(TestContext testContext)
     }
 
     // The request installing into folder, read as the game folder too.
-    private static RefusalRequest InFolder(RefusalRequest request, string folder) => request with { Plan = request.Plan with { GameFolder = folder, InstallFolder = folder } };
+    private static BedRequest InFolder(BedRequest request, string folder) => request with { Plan = request.Plan with { GameFolder = folder, InstallFolder = folder } };
 }

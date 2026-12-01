@@ -19,14 +19,9 @@ public sealed class InstallVerification(IInstallRecords records)
     public async Task<RecordVerification> VerifyAsync(string installFolder, CancellationToken cancellationToken)
     {
         RecordedInstall? recorded = await records.FindAsync(installFolder, cancellationToken);
-        if (recorded is null)
-        {
-            return new(VerifiedRecord.None, null, []);
-        }
-
         if (recorded is not { Record: { } record, GameFolder: { } gameFolder })
         {
-            return new(VerifiedRecord.Unreadable, recorded.Problem, []);
+            return new(recorded?.State, recorded?.Problem, []);
         }
 
         OwnedFiles owned = new(recorded);
@@ -36,7 +31,7 @@ public sealed class InstallVerification(IInstallRecords records)
             entries.Add(await EntryAsync(entry, full, owned, cancellationToken));
         }
 
-        return new(VerifiedRecord.Read, null, entries) { State = recorded.State };
+        return new(recorded.State, null, entries);
     }
 
     /// <summary>
@@ -75,32 +70,16 @@ public sealed class InstallVerification(IInstallRecords records)
 }
 
 /// <summary>The record of a folder compared with the disk.</summary>
-/// <param name="Record">Whether there was a record, and whether it could be read.</param>
+/// <param name="State">Where the recorded install stands, <see cref="InstallState.Unreadable"/> for a record that cannot be read; null when there is none.</param>
 /// <param name="Problem">Why the record cannot be read; null when it can, or there is none.</param>
-/// <param name="Entries">Each entry the record places or moves aside; empty unless <see cref="VerifiedRecord.Read"/>.</param>
-public sealed record RecordVerification(VerifiedRecord Record, RecordProblem? Problem, IReadOnlyList<VerifiedEntry> Entries)
+/// <param name="Entries">Each entry the record places or moves aside; empty unless the record was read.</param>
+public sealed record RecordVerification(InstallState? State, RecordProblem? Problem, IReadOnlyList<VerifiedEntry> Entries)
 {
-    /// <summary>Where the recorded install stands, when the record was read.</summary>
-    public InstallState? State { get; init; }
-
     /// <summary>
     /// Whether every entry written is in order (nothing gone or changed since), with every backup it relies on valid;
     /// entries an open record has not written yet are not counted: <see cref="State"/> says the record is open.
     /// </summary>
     public bool AllOk => Entries.All(entry => entry is { File: VerifiedFile.Ok or VerifiedFile.NotWritten, BackupValid: not false });
-}
-
-/// <summary>Whether a folder had a record, and whether it could be read.</summary>
-public enum VerifiedRecord
-{
-    /// <summary>No record: nothing of ours is recorded here.</summary>
-    None,
-
-    /// <summary>A record that cannot be read: damaged, the wrong shape, newer, or unreadable now.</summary>
-    Unreadable,
-
-    /// <summary>The record was read and compared.</summary>
-    Read,
 }
 
 /// <summary>One entry of the record, against the disk.</summary>

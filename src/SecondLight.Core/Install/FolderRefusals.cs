@@ -34,7 +34,7 @@ internal static class FolderRefusals
     /// runs: its files are open. Asked before anything is gathered and again just before the transaction.
     /// </summary>
     public static InstallBlocker? GameRunning(IProcesses processes, string gameFolder, string installFolder) =>
-        RunningGames.Inside(processes.List(), [gameFolder, installFolder]) is [{ ImagePath: { } image }, ..]
+        RunningGames.Of(processes, gameFolder, installFolder) is { ImagePath: { } image }
             ? new(BlockerKind.GameRunning, Texts.Format("RefusalGameRunning", Path.GetFileName(image)))
             : null;
 

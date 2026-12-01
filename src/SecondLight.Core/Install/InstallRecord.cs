@@ -64,6 +64,15 @@ public sealed record InstallRecord(
     /// </summary>
     public SharedRelease? Releasing { get; init; }
 
+    /// <summary>
+    /// On a <see cref="RecordState.Removing"/> record: whether it is the rollback of a fresh install rather than an uninstall, so
+    /// the removal, live or finished after a crash, keeps the person's runtime logs (whoever finishes it: the game never ran with
+    /// its files) and, unless a person's uninstall finishes it, the entries outside the game folder. Written only when set: a
+    /// record without it is an uninstall's.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RollingBack { get; init; }
+
     /// <summary>The entries standing for the files at their paths: every one but the held files' and the originals put back.</summary>
     internal IEnumerable<RecordEntry> Placed => Entries.Where(entry => entry.IsPlaced);
 }

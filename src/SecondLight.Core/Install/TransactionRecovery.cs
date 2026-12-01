@@ -81,7 +81,7 @@ internal sealed partial class TransactionRecovery(Func<InstallDisk> newDisk, str
     private async Task<InstallFailed?> RollBackAsync(InstallRecord open, string gameFolder)
     {
         InstallDisk disk = newDisk();
-        return await InstallRollback.TryRunAsync(disk, outside.For(disk, installFolder), logger, open, gameFolder, installFolder) is { } stop
+        return await Rollbacks.TryRunAsync(disk, outside.For(disk, installFolder), logger, open, gameFolder, installFolder) is { } stop
             ? failures.Failed(FailureOperation.Rollback, stop, FailureOutcome.RollbackIncomplete)
             : null;
     }
@@ -93,8 +93,7 @@ internal sealed partial class TransactionRecovery(Func<InstallDisk> newDisk, str
         try
         {
             InstallDisk disk = newDisk();
-            done = await ReleaseAsync(done, disk, paths);
-            FileHeldException? kept = done.Entries.Any(HeldFiles.IsHeld) ? await HeldFiles.DeleteAsync(done, paths, disk, installFolder, logger) : null;
+            FileHeldException? kept = await HeldFiles.FinishCommitAsync(done, paths, disk, installFolder, outside.For(disk, installFolder), logger);
             return kept is null ? null : failures.Failed(FailureOperation.Install, kept, FailureOutcome.NothingWritten);
         }
         catch (Exception stopped) when (stopped is not OperationCanceledException)
@@ -108,9 +107,6 @@ internal sealed partial class TransactionRecovery(Func<InstallDisk> newDisk, str
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Finishing the removal in {Folder} stopped: its record stays for the next uninstall")]
     private static partial void LogRemovalStopped(ILogger logger, Exception failure, string folder);
-
-    private Task<InstallRecord> ReleaseAsync(InstallRecord done, InstallDisk disk, InstallPaths paths) =>
-        Releases.ReleaseAsync(done, disk, installFolder, outside.For(disk, installFolder), paths);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The install in {Folder} still has shared layers, graphics settings or config lines to release: trying again first")]
     private static partial void LogReleasing(ILogger logger, string folder);

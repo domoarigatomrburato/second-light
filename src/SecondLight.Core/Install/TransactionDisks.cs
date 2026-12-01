@@ -24,14 +24,28 @@ internal sealed class TransactionDisks(InstallRecords records, IWriteSteps steps
     public InstallDisk Removal() => RecordRemoval.NewDisk(records, steps, time, seam);
 
     /// <summary>
+    /// The removal of the record in <paramref name="installFolder"/>, its changes, outside the files too, made through
+    /// <paramref name="disk"/>; a person's uninstall when <paramref name="forUninstall"/>.
+    /// </summary>
+    public RecordRemoval Removal(InstallDisk disk, string installFolder, bool forUninstall = false) =>
+        new(disk, Outside.For(disk, installFolder), logger) { ForUninstall = forUninstall };
+
+    /// <summary>
     /// The recovery of the transaction left open in <paramref name="installFolder"/>: a removal part way finished on the removal
     /// disk when <paramref name="removal"/>, else on a plain one, and only while <paramref name="gameRuns"/> says no.
     /// </summary>
-    public TransactionRecovery Recovery(string installFolder, Failures failures, bool removal, Func<bool> gameRuns)
-    {
-        InstallDisk removalDisk = removal ? Removal() : New();
-        return new(New, installFolder, failures, Outside, new RecordRemoval(removalDisk, Outside.For(removalDisk, installFolder), logger), gameRuns, logger);
-    }
+    public TransactionRecovery Recovery(string installFolder, Failures failures, bool removal, Func<bool> gameRuns) =>
+        Recovery(installFolder, failures, New, removal ? Removal() : New(), gameRuns);
+
+    /// <summary>
+    /// The recovery of the transaction left open in <paramref name="installFolder"/>, every change of it made through
+    /// <paramref name="removal"/>'s <paramref name="disk"/>, a removal part way finished by <paramref name="removal"/>.
+    /// </summary>
+    public TransactionRecovery Recovery(string installFolder, Failures failures, InstallDisk disk, RecordRemoval removal, Func<bool> gameRuns) =>
+        new(() => disk, installFolder, failures, Outside, removal, gameRuns, logger);
+
+    private TransactionRecovery Recovery(string installFolder, Failures failures, Func<InstallDisk> newDisk, InstallDisk removalDisk, Func<bool> gameRuns) =>
+        new(newDisk, installFolder, failures, Outside, Removal(removalDisk, installFolder), gameRuns, logger);
 
     /// <summary>One install's run, its plan's shared steps resolved against the registry and the layer folder.</summary>
     public InstallRun Run(Failures failures) => new(New, Outside, logger, failures, shared);

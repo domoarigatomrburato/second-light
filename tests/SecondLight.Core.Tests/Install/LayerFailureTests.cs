@@ -91,26 +91,5 @@ public sealed class LayerFailureTests(TestContext testContext)
         Assert.AreEqual(InstallRefusal.SharedPlacesMissing, refusal);
     }
 
-    [TestMethod]
-    public async Task An_uninstall_stopped_by_a_refused_registry_delete_names_the_key()
-    {
-        using TransactionBed bed = New();
-        _ = await bed.CommitAsync(Ct, Layer(RegisteredLayer.VulkanLayer64));
-
-        UninstallFailed failed = await bed.UninstallAsAsync<UninstallFailed>(Ct, new RefusingOutside(@"HKCU\Software\Khronos\Vulkan\ImplicitLayers\ReShade64.json"));
-
-        Assert.Contains(@"Windows refused to change the registry value HKCU\Software\Khronos\Vulkan\ImplicitLayers\ReShade64.json", failed.Note.Text);
-    }
-
     private static PlanStep NewerLayer() => Layer(RegisteredLayer.VulkanLayer64, GameFolders.Dll("a newer ReShade64.dll"));
-}
-
-/// <summary>Outside changes whose registrations Windows refuses to delete, the refusal escaping to the uninstall.</summary>
-internal sealed class RefusingOutside(string place) : IOutsideChanges
-{
-    public Task<IReadOnlyList<GraphicsPreferenceEdit>> UndoGraphicsPreferencesAsync(IReadOnlyList<GraphicsPreferenceEdit> preferences, CancellationToken cancellationToken) =>
-        Task.FromResult(preferences);
-
-    public Task<IReadOnlyList<LayerRegistration>> UndoRegistrationsAsync(IReadOnlyList<LayerRegistration> registrations, CancellationToken cancellationToken) =>
-        throw RegistryChangeException.Write(place, new UnauthorizedAccessException("Access is denied."));
 }

@@ -14,7 +14,8 @@ internal sealed class PriorInstall
     private readonly OwnedFiles _owned;
     private readonly InstallPaths? _folder;
     private readonly InstallPaths _paths;
-    private readonly Dictionary<string, Prior> _entries = [with(StringComparer.OrdinalIgnoreCase)];
+    // Each placed entry inside the game folder by the entry OwnedFiles answers for its path: its full path, and itself rebased.
+    private readonly Dictionary<RecordEntry, KeyValuePair<string, Prior>> _entries = [with(ReferenceEqualityComparer.Instance)];
 
     private PriorInstall(InstallRecord? record, string? folder, InstallPaths paths, ILogger logger)
     {
@@ -28,18 +29,7 @@ internal sealed class PriorInstall
         Record = record;
         _folder = new(folder);
         _owned = new(record, folder);
-        foreach (RecordEntry entry in record.Placed)
-        {
-            string full = _folder.Full(entry.Path);
-            if (paths.Contains(full))
-            {
-                _entries[full] = new(entry with { Path = paths.Relative(full) }, entry);
-            }
-            else
-            {
-                InstallResolver.LogOutside(logger, entry.Path);
-            }
-        }
+        Index(paths, logger);
 
         CreatedFolders = new HashSet<string>(record.CreatedFolders.Select(_folder.Full), StringComparer.OrdinalIgnoreCase);
         ConfigEdits = [.. record.ConfigEdits.Select(edit => edit.Moved(Rebased(edit.File)))];
@@ -55,8 +45,8 @@ internal sealed class PriorInstall
     /// <summary>Each component's id and version as the previous install's record lists them; empty on a fresh install.</summary>
     public IReadOnlyDictionary<string, string> Components => Record?.Components ?? new Dictionary<string, string>();
 
-    /// <summary>Every placed entry inside the game folder, by full path.</summary>
-    public IEnumerable<KeyValuePair<string, Prior>> Entries => _entries;
+    /// <summary>Every placed entry inside the game folder, by full path; of two naming one path, the first (<see cref="OwnedFiles.Entries"/>).</summary>
+    public IEnumerable<KeyValuePair<string, Prior>> Entries => _entries.Values;
 
     /// <summary>The previous install's config edits, their files relative to the new install's game folder.</summary>
     public IReadOnlyList<ConfigEdit> ConfigEdits { get; } = [];
@@ -80,7 +70,7 @@ internal sealed class PriorInstall
             : new(null, null, paths, logger);
 
     /// <summary>The entry naming <paramref name="full"/>; null when none does.</summary>
-    public Prior? At(string full) => _entries.GetValueOrDefault(full);
+    public Prior? At(string full) => _owned.EntryAt(full) is { } entry && _entries.TryGetValue(entry, out KeyValuePair<string, Prior> at) ? at.Value : null;
 
     /// <summary>
     /// The record an install's journal opens with: state <see cref="RecordState.Installing"/>, <paramref name="header"/>'s
@@ -129,6 +119,22 @@ internal sealed class PriorInstall
 
     /// <summary><paramref name="edit"/>, relative to the new install's game folder, as the previous install's game folder names it.</summary>
     public ConfigEdit Back(ConfigEdit edit) => _folder is null ? edit : edit.Moved(_folder.Relative(_paths.Full(edit.File)));
+
+    // Once: each entry rebased to the new install's game folder, spelled as recorded; one outside it is logged and left out.
+    private void Index(InstallPaths paths, ILogger logger)
+    {
+        foreach ((string full, RecordEntry entry) in _owned.Entries)
+        {
+            if (paths.Contains(full))
+            {
+                _entries[entry] = KeyValuePair.Create(full, new Prior(entry with { Path = Rebased(entry.Path) }, entry));
+            }
+            else
+            {
+                InstallResolver.LogOutside(logger, entry.Path);
+            }
+        }
+    }
 
     private string Rebased(string relative) => _paths.Relative(_folder!.Full(relative));
 }

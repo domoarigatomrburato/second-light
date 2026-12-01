@@ -30,15 +30,12 @@ public sealed class Uninstaller
     /// <param name="time">The clock of the note and of the retries.</param>
     /// <param name="logger">Where the uninstall's lines go.</param>
     public Uninstaller(InstallRecords records, GameStateStore store, IFreeSpace space, IProcesses processes, TimeProvider time, ILogger<Uninstaller> logger)
-        : this(records, store, space, processes, time, logger, NoWriteSteps.Instance, DiskSeam.Real, NoOutsideWork.Instance)
+        : this(records, store, space, processes, time, logger, NoWriteSteps.Instance, DiskSeam.Real)
     {
     }
 
-    /// <summary>
-    /// The uninstall with every change told to <paramref name="steps"/> first and made through <paramref name="seam"/>, and the
-    /// changes outside the files undone by <paramref name="outside"/>; with no registry, none is, and they stay on the record.
-    /// </summary>
-    internal Uninstaller(InstallRecords records, GameStateStore store, IFreeSpace space, IProcesses processes, TimeProvider time, ILogger logger, IWriteSteps steps, DiskSeam seam, IOutsideWork outside)
+    /// <summary>The uninstall with every change told to <paramref name="steps"/> first and made through <paramref name="seam"/>: the tests' crash and lock points.</summary>
+    internal Uninstaller(InstallRecords records, GameStateStore store, IFreeSpace space, IProcesses processes, TimeProvider time, ILogger logger, IWriteSteps steps, DiskSeam seam)
     {
         _records = records;
         _store = store;
@@ -48,11 +45,16 @@ public sealed class Uninstaller
         _logger = logger;
         _steps = steps;
         _seam = seam;
-        Outside = outside;
     }
 
-    // The undo of the changes outside the files.
-    private IOutsideWork Outside { get; }
+    /// <summary>
+    /// The registry and the layer folder whose registrations and graphics preferences the uninstall undoes; null when there are
+    /// none, and those stay on the record.
+    /// </summary>
+    internal SharedPlaces? Shared { get; init; }
+
+    // Built once, at first use: after Shared is set.
+    private TransactionDisks Disks => field ??= new(_records, _steps, _time, _seam, _store, _logger, Shared);
 
     /// <summary>
     /// Uninstalls what was installed in <paramref name="installFolder"/>. Refused, changing nothing, while a program
@@ -76,10 +78,6 @@ public sealed class Uninstaller
             : await new Run(this, gameFolder, installFolder, toolVersion, recorded).RunAsync(cancellationToken);
     }
 
-    /// <summary>Whether a program whose image lies inside <paramref name="installFolder"/> or <paramref name="gameFolder"/> is running.</summary>
-    internal static bool IsGameRunning(IProcesses processes, string gameFolder, string installFolder) =>
-        RunningGames.Inside(processes.List(), [Path.GetFullPath(installFolder), Path.GetFullPath(gameFolder)]).Count > 0;
-
     // A newer record, or one unreadable now, is never guessed at; nor is a record naming another game folder; and
     // nothing is touched while the game runs. A damaged record is no refusal: it falls back to known names.
     private UninstallRefused? RefusalOf(string gameFolder, string installFolder, RecordedInstall? recorded)
@@ -94,24 +92,24 @@ public sealed class Uninstaller
             return new(UninstallRefusal.RecordOutsideGameFolder);
         }
 
-        return IsGameRunning(_processes, gameFolder, installFolder) ? new(UninstallRefusal.GameRunning) : null;
+        return RunningGames.Of(_processes, gameFolder, installFolder) is not null ? new(UninstallRefusal.GameRunning) : null;
     }
 
     /// <summary>One uninstall of one folder, past its refusals, on one disk.</summary>
     private sealed class Run(Uninstaller owner, string gameFolder, string installFolder, string toolVersion, RecordedInstall? recorded)
     {
-        private readonly InstallDisk _disk = RecordRemoval.NewDisk(owner._records, owner._steps, owner._time, owner._seam);
+        private readonly InstallDisk _disk = owner.Disks.Removal();
+        private readonly Failures _failures = new(owner._store, owner._space, owner._time, owner._logger, new(gameFolder, installFolder, recorded?.Record?.Route, toolVersion));
 
         // The note cleared first; an error that stops the uninstall is kept as the note; nothing left drops the per-game state.
         public async Task<UninstallOutcome> RunAsync(CancellationToken cancellationToken)
         {
-            Failures failures = FailuresOf();
-            failures.ClearNote(cancellationToken);
+            _failures.ClearNote(cancellationToken);
             try
             {
                 UninstallOutcome outcome = recorded?.Record is null
                     ? await new KnownNamesCleanup(_disk, owner._logger).RunAsync(recorded?.Problem, gameFolder, installFolder, cancellationToken)
-                    : await FromRecordAsync(failures, cancellationToken);
+                    : await FromRecordAsync(cancellationToken);
                 if (outcome is UninstallFinished { Complete: true })
                 {
                     // Nothing of the install is left: its verdicts, measurements, plans and note go with it.
@@ -122,17 +120,16 @@ public sealed class Uninstaller
             }
             catch (Exception stopped) when (stopped is not OperationCanceledException)
             {
-                return new UninstallFailed(failures.UninstallStopped(stopped, _disk.Changed));
+                return new UninstallFailed(_failures.UninstallStopped(stopped, _disk.Changed));
             }
         }
 
-        private Failures FailuresOf() => new(owner._store, owner._space, owner._time, owner._logger, new(gameFolder, installFolder, recorded?.Record?.Route, toolVersion));
-
-        // An open transaction goes first: a removal part way is this uninstall's own; after a rollback or a commit, the record as it then is goes.
-        private async Task<UninstallOutcome> FromRecordAsync(Failures failures, CancellationToken cancellationToken)
+        // An open transaction goes first: a removal part way is this uninstall's own, a rollback's too, which it finishes as an
+        // uninstall; after a rollback or a commit, the record as it then is goes.
+        private async Task<UninstallOutcome> FromRecordAsync(CancellationToken cancellationToken)
         {
-            RecordRemoval removal = new(_disk, owner.Outside.For(_disk, installFolder), owner._logger);
-            Recovery recovery = await RecoverAsync(failures, removal, cancellationToken);
+            RecordRemoval removal = owner.Disks.Removal(_disk, installFolder, forUninstall: true);
+            Recovery recovery = await RecoverAsync(removal, cancellationToken);
             if (recovery.Failed is { } failed)
             {
                 return new UninstallFailed(failed.Note) { Recovered = true };
@@ -157,7 +154,7 @@ public sealed class Uninstaller
         }
 
         // The game was found not running as the uninstall started.
-        private Task<Recovery> RecoverAsync(Failures failures, RecordRemoval removal, CancellationToken cancellationToken) =>
-            new TransactionRecovery(() => _disk, installFolder, failures, owner.Outside, removal, static () => false, owner._logger).RunAsync(recorded, cancellationToken);
+        private Task<Recovery> RecoverAsync(RecordRemoval removal, CancellationToken cancellationToken) =>
+            owner.Disks.Recovery(installFolder, _failures, _disk, removal, static () => false).RunAsync(recorded, cancellationToken);
     }
 }

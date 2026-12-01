@@ -48,5 +48,5 @@ public sealed class SharedRefusalTests(TestContext testContext)
     }
 
     // A request for a plan registering the 64-bit Vulkan layer.
-    private static RefusalRequest LayerRequest(RefusalBed bed) => bed.Request(bed.Bed.Plan(RouteId.Native, Layer(RegisteredLayer.VulkanLayer64)));
+    private static BedRequest LayerRequest(RefusalBed bed) => bed.Request(bed.Bed.Plan(RouteId.Native, Layer(RegisteredLayer.VulkanLayer64)));
 }

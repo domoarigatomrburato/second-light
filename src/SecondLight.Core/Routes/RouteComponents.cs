@@ -91,11 +91,17 @@ public static class RouteComponents
     /// </summary>
     /// <param name="route">The chosen route.</param>
     /// <param name="facts">The game as read.</param>
-    /// <param name="settings">The person's settings for the game.</param>
-    public static IReadOnlyList<string> For(RouteId route, RouteFacts facts, RouteSettings settings)
+    /// <param name="settings">The person's settings for the game, as a record keeps them.</param>
+    public static IReadOnlyList<string> For(RouteId route, RouteFacts facts, RouteSettings settings) =>
+        Of(route, facts, ShownSettings.Reset(route, facts, settings));
+
+    /// <summary>The components <paramref name="route"/> installs, as <see cref="For"/> says, for settings already as the route reads them.</summary>
+    /// <param name="route">The chosen route.</param>
+    /// <param name="facts">The game as read.</param>
+    /// <param name="read">The settings as the route reads them (<see cref="ShownSettings.Reset"/>).</param>
+    public static IReadOnlyList<string> Of(RouteId route, RouteFacts facts, RouteSettings read)
     {
         ArgumentNullException.ThrowIfNull(facts);
-        RouteSettings read = ShownSettings.Reset(route, facts, settings);
         HashSet<string> ids = [ComponentIds.Dlssnr, .. Own(route, facts, read)];
         if (IsReShadeRoute(route))
         {

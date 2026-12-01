@@ -61,12 +61,12 @@ public sealed class UninstallRefusalTests(TestContext testContext)
     }
 
     // A record naming Link/a.dll, where Link leads to a folder outside the game's holding someone else's a.dll.
-    private static GameTree RecordedThroughLink(TransactionBed bed)
+    internal static GameTree RecordedThroughLink(TransactionBed bed, RecordState state = RecordState.Installed)
     {
         GameTree elsewhere = new("Elsewhere");
         TestFiles.Plant(elsewhere.PathOf("a.dll"), "theirs");
         _ = Directory.CreateSymbolicLink(bed.Tree.PathOf("Link"), elsewhere.Root);
-        Recorded.Plant(bed.Tree.Root, Recorded.Install("", Recorded.Ours("Link/a.dll")));
+        Recorded.Plant(bed.Tree.Root, Recorded.Install("", Recorded.Ours("Link/a.dll")) with { State = state });
         return elsewhere;
     }
 }

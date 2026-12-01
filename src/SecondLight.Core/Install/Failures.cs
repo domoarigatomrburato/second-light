@@ -42,8 +42,7 @@ internal sealed partial class Failures(GameStateStore store, IFreeSpace space, T
     public FailureNote UninstallStopped(Exception failure, bool changed)
     {
         NoteCause cause = NoteCauses.Describe(failure, subject.GameFolder, space);
-        // A refused registry change and a held layer file keep their own words.
-        if (cause.Kind is FailureKind.Locked or FailureKind.Unexpected && ExceptionChain.Find<ExplainedException>(failure) is null)
+        if (cause.Kind is FailureKind.Locked or FailureKind.Unexpected)
         {
             cause = cause with { Text = Texts.Format("UninstallError", ExceptionChain.Of(failure).Last().Message) };
         }

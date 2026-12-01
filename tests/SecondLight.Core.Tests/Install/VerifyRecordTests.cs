@@ -17,8 +17,8 @@ public sealed class VerifyRecordTests
         RecordVerification unreadable = await VerifyTests.VerifyAsync(damaged);
         RecordVerification nothing = await VerifyTests.VerifyAsync(none);
 
-        Assert.IsTrue(unreadable is { Record: VerifiedRecord.Unreadable, Problem: RecordProblem.Damaged, Entries.Count: 0 });
-        Assert.IsTrue(nothing is { Record: VerifiedRecord.None, Entries.Count: 0 });
+        Assert.IsTrue(unreadable is { State: InstallState.Unreadable, Problem: RecordProblem.Damaged, Entries.Count: 0 });
+        Assert.IsTrue(nothing is { State: null, Entries.Count: 0 });
     }
 
     [TestMethod]
