@@ -217,7 +217,9 @@ specified.
         "Jobs") taken by every writing entry point; the CLI
         ([cli](../spec/cli.md)) on top, with the Windows implementations it
         needs; the Windows runner installs into a synthetic game folder and
-        removes it, byte for byte;
+        removes it, byte for byte. In two waves: b1 (the service and the
+        lock, Core) beside b2 (the Windows registry, processes, folder
+        access and GPU reader), then b3 (the CLI and the runner's install);
   - [ ] c. the record for the long run: a reader that keeps uninstall exact
         when the route or the choices no longer read (strict on what
         uninstall needs, lenient on the rest), format-1 records checked in as
