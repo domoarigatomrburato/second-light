@@ -1,7 +1,10 @@
 using System.Buffers;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 using SecondLight.Core.Platform;
 using Windows.Win32;
+using Windows.Win32.Foundation;
 using Windows.Win32.System.Diagnostics.ToolHelp;
 using Windows.Win32.System.Threading;
 
@@ -18,12 +21,15 @@ public sealed class WindowsProcesses : IProcesses
     private const int MaxPath = 32_767;
 
     /// <inheritdoc/>
+    /// <exception cref="Win32Exception">The process list could not be read.</exception>
     public unsafe IReadOnlyList<RunningProcess> List()
     {
+        // A list that could not be read throws: read as empty, it would say the game is not running and let an install over
+        // it through.
         using SafeFileHandle snapshot = PInvoke.CreateToolhelp32Snapshot_SafeHandle(CREATE_TOOLHELP_SNAPSHOT_FLAGS.TH32CS_SNAPPROCESS, 0);
         if (snapshot.IsInvalid)
         {
-            return [];
+            throw new Win32Exception();
         }
 
         char[] buffer = ArrayPool<char>.Shared.Rent(MaxPath);
@@ -31,10 +37,17 @@ public sealed class WindowsProcesses : IProcesses
         {
             List<RunningProcess> processes = [];
             PROCESSENTRY32W entry = new() { dwSize = (uint)sizeof(PROCESSENTRY32W) };
-            for (bool more = PInvoke.Process32FirstW(snapshot, ref entry); more; more = PInvoke.Process32NextW(snapshot, ref entry))
+            if (!PInvoke.Process32FirstW(snapshot, ref entry))
+            {
+                int error = Marshal.GetLastPInvokeError();
+                return error == (int)WIN32_ERROR.ERROR_NO_MORE_FILES ? processes : throw new Win32Exception(error);
+            }
+
+            do
             {
                 processes.Add(new((int)entry.th32ProcessID, ImagePath(entry.th32ProcessID, buffer)));
             }
+            while (PInvoke.Process32NextW(snapshot, ref entry));
 
             return processes;
         }

@@ -26,15 +26,10 @@ public sealed class WindowsFolderAccess : IFolderAccess
     /// <inheritdoc/>
     public FolderAccess CanWrite(string folder)
     {
-        if (!Directory.Exists(folder))
-        {
-            return FolderAccess.Missing;
-        }
-
         // Backup semantics is what opens a folder; it bypasses the access list only with the backup privilege enabled, which
         // an ordinary or elevated token holds disabled.
         using SafeFileHandle handle = PInvoke.CreateFile(
-            folder,
+            Extended(Path.GetFullPath(folder)),
             (uint)Write,
             FILE_SHARE_MODE.FILE_SHARE_READ | FILE_SHARE_MODE.FILE_SHARE_WRITE | FILE_SHARE_MODE.FILE_SHARE_DELETE,
             null,
@@ -43,12 +38,27 @@ public sealed class WindowsFolderAccess : IFolderAccess
             null);
         if (!handle.IsInvalid)
         {
-            return FolderAccess.Writable;
+            return IsFolder(handle) ? FolderAccess.Writable : FolderAccess.Missing;
         }
 
-        // Gone since the test above: missing, not denied.
-        return (WIN32_ERROR)Marshal.GetLastPInvokeError() is WIN32_ERROR.ERROR_FILE_NOT_FOUND or WIN32_ERROR.ERROR_PATH_NOT_FOUND
-            ? FolderAccess.Missing
-            : FolderAccess.Denied;
+        return (WIN32_ERROR)Marshal.GetLastPInvokeError() switch
+        {
+            WIN32_ERROR.ERROR_FILE_NOT_FOUND or WIN32_ERROR.ERROR_PATH_NOT_FOUND => FolderAccess.Missing,
+            // The access check passed; another program's open refused the sharing.
+            WIN32_ERROR.ERROR_SHARING_VIOLATION => FolderAccess.Writable,
+            // ERROR_ACCESS_DENIED and ERROR_WRITE_PROTECT are the refusals; any other error (a bad name, a drive not ready)
+            // is no grant either, so it refuses too.
+            _ => FolderAccess.Denied,
+        };
     }
+
+    // The path with the prefix that lifts the 260-character limit: \\?\ for a drive path, \\?\UNC\ for a share.
+    private static string Extended(string full) =>
+        full.StartsWith(@"\\?\", StringComparison.Ordinal) || full.StartsWith(@"\\.\", StringComparison.Ordinal) ? full
+        : full.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + full[2..]
+        : @"\\?\" + full;
+
+    private static bool IsFolder(SafeFileHandle handle) =>
+        PInvoke.GetFileInformationByHandle(handle, out BY_HANDLE_FILE_INFORMATION info)
+        && ((FILE_FLAGS_AND_ATTRIBUTES)info.dwFileAttributes).HasFlag(FILE_FLAGS_AND_ATTRIBUTES.FILE_ATTRIBUTE_DIRECTORY);
 }

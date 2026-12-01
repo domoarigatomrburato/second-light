@@ -10,3 +10,4 @@ Process32NextW
 CreateFile
 FILE_ACCESS_RIGHTS
 WIN32_ERROR
+GetFileInformationByHandle

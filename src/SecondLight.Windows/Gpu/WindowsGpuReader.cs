@@ -43,8 +43,9 @@ public sealed class WindowsGpuReader(IRegistry registry) : IGpuReader
         }
     }
 
-    // The adapters DXGI lists, software ones flagged; none when DXGI cannot be started. DXGI lists every adapter and then
-    // answers "not found"; a description is a fixed buffer ended by a null.
+    // The adapters DXGI lists, software ones flagged; none when DXGI cannot be started (NotSupportedException: the runtime's
+    // COM support is off). DXGI lists every adapter and then answers "not found"; a description is a fixed buffer ended by a
+    // null.
     private static List<GraphicsAdapter> Adapters()
     {
         List<GraphicsAdapter> adapters = [];
@@ -59,9 +60,10 @@ public sealed class WindowsGpuReader(IRegistry registry) : IGpuReader
             {
                 for (uint index = 0; factory.EnumAdapters1(index, out IDXGIAdapter1 adapter).Succeeded; index++)
                 {
-                    DXGI_ADAPTER_DESC1 desc = adapter.GetDesc1();
-                    _ = Marshal.FinalReleaseComObject(adapter);
-                    adapters.Add(new((int)desc.VendorId, desc.Description.ToString(), desc.Flags.HasFlag(DXGI_ADAPTER_FLAG.DXGI_ADAPTER_FLAG_SOFTWARE)));
+                    if (Describe(adapter) is { } described)
+                    {
+                        adapters.Add(described);
+                    }
                 }
             }
             finally
@@ -69,12 +71,30 @@ public sealed class WindowsGpuReader(IRegistry registry) : IGpuReader
                 _ = Marshal.FinalReleaseComObject(factory);
             }
         }
-        catch (Exception e) when (e is COMException or DllNotFoundException or EntryPointNotFoundException or InvalidCastException)
+        catch (Exception e) when (e is COMException or DllNotFoundException or EntryPointNotFoundException or InvalidCastException or NotSupportedException)
         {
             adapters.Clear();
         }
 
         return adapters;
+    }
+
+    // One adapter, released here; null when it cannot be described, and the others are still listed.
+    private static GraphicsAdapter? Describe(IDXGIAdapter1 adapter)
+    {
+        try
+        {
+            DXGI_ADAPTER_DESC1 desc = adapter.GetDesc1();
+            return new((int)desc.VendorId, desc.Description.ToString(), desc.Flags.HasFlag(DXGI_ADAPTER_FLAG.DXGI_ADAPTER_FLAG_SOFTWARE));
+        }
+        catch (COMException)
+        {
+            return null;
+        }
+        finally
+        {
+            _ = Marshal.FinalReleaseComObject(adapter);
+        }
     }
 
     // Each entry is a four-digit subkey (0000, 0001, ...); the class key's other subkeys, such as Properties, are not

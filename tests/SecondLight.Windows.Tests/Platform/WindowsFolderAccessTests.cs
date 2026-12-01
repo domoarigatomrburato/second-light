@@ -17,9 +17,13 @@ public sealed class WindowsFolderAccessTests
     [TestCleanup]
     public void DeleteFolder()
     {
-        DirectorySecurity security = _folder.GetAccessControl(AccessControlSections.Access);
-        security.RemoveAccessRuleAll(new FileSystemAccessRule(CurrentUser(), FileSystemRights.FullControl, AccessControlType.Deny));
-        _folder.SetAccessControl(security);
+        // The folder first: its listing may be what a test denied.
+        Allow(_folder);
+        foreach (DirectoryInfo folder in _folder.EnumerateDirectories("*", SearchOption.AllDirectories))
+        {
+            Allow(folder);
+        }
+
         _folder.Delete(recursive: true);
     }
 
@@ -40,6 +44,34 @@ public sealed class WindowsFolderAccessTests
         Deny(FileSystemRights.CreateFiles);
 
         Assert.AreEqual(FolderAccess.Denied, _access.CanWrite(_folder.FullName));
+    }
+
+    [TestMethod]
+    public void A_folder_whose_attributes_cannot_be_read_is_denied_not_missing()
+    {
+        DirectoryInfo hidden = _folder.CreateSubdirectory("hidden");
+        Deny(hidden, FileSystemRights.ReadAttributes | NoNewEntry);
+        Deny(_folder, FileSystemRights.ListDirectory);
+
+        Assert.IsFalse(Directory.Exists(hidden.FullName), "the folder hides from Directory.Exists");
+        Assert.AreEqual(FolderAccess.Denied, _access.CanWrite(hidden.FullName));
+    }
+
+    [TestMethod]
+    public void A_folder_whose_path_is_longer_than_260_characters_is_checked()
+    {
+        string deep = _folder.FullName;
+        while (deep.Length <= 300)
+        {
+            deep = Path.Join(deep, new string('d', 40));
+        }
+
+        DirectoryInfo folder = Directory.CreateDirectory(deep);
+
+        Assert.AreEqual(FolderAccess.Writable, _access.CanWrite(folder.FullName));
+        Assert.AreEqual(FolderAccess.Missing, _access.CanWrite(Path.Join(deep, "missing")));
+        Deny(folder, NoNewEntry);
+        Assert.AreEqual(FolderAccess.Denied, _access.CanWrite(folder.FullName));
     }
 
     [TestMethod]
@@ -70,11 +102,20 @@ public sealed class WindowsFolderAccessTests
         Assert.AreEqual(before, _folder.LastWriteTimeUtc);
     }
 
-    private void Deny(FileSystemRights rights)
+    private void Deny(FileSystemRights rights) => Deny(_folder, rights);
+
+    private static void Deny(DirectoryInfo folder, FileSystemRights rights)
     {
-        DirectorySecurity security = _folder.GetAccessControl(AccessControlSections.Access);
+        DirectorySecurity security = folder.GetAccessControl(AccessControlSections.Access);
         security.AddAccessRule(new FileSystemAccessRule(CurrentUser(), rights, AccessControlType.Deny));
-        _folder.SetAccessControl(security);
+        folder.SetAccessControl(security);
+    }
+
+    private static void Allow(DirectoryInfo folder)
+    {
+        DirectorySecurity security = folder.GetAccessControl(AccessControlSections.Access);
+        security.RemoveAccessRuleAll(new FileSystemAccessRule(CurrentUser(), FileSystemRights.FullControl, AccessControlType.Deny));
+        folder.SetAccessControl(security);
     }
 
     private static SecurityIdentifier CurrentUser()
