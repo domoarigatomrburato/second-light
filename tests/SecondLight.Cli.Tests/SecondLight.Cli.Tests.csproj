@@ -1,0 +1,17 @@
+<Project Sdk="MSTest.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="Transcripts\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SecondLight.Cli\SecondLight.Cli.csproj" />
+    <!-- For its beds and fixtures (the service over fake seams, the components a gather fetches), not its tests: MSTest runs only this project's. -->
+    <ProjectReference Include="..\SecondLight.Core.Tests\SecondLight.Core.Tests.csproj" />
+  </ItemGroup>
+
+</Project>

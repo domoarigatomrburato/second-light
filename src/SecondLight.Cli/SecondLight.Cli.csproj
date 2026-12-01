@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net11.0;net11.0-windows</TargetFrameworks>
+    <AssemblyName>second-light</AssemblyName>
+    <RootNamespace>SecondLight.Cli</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SecondLight.Core\SecondLight.Core.csproj" />
+  </ItemGroup>
+
+  <!-- The Windows implementations exist only on the Windows target, so the rest builds and tests everywhere. -->
+  <ItemGroup Condition="'$(TargetPlatformIdentifier)' == 'windows'">
+    <ProjectReference Include="..\SecondLight.Windows\SecondLight.Windows.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SecondLight.Cli.Tests" />
+  </ItemGroup>
+
+</Project>

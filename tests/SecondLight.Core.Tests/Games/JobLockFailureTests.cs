@@ -20,7 +20,7 @@ public sealed class JobLockFailureTests(TestContext testContext)
         IDisposable holder = await bed.HoldAsync("install on Another Game", Ct);
 
         InvalidOperationException thrown = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => bed.Service(new ThrowingWaiting("the window is gone")).UninstallAsync(view.Entry, Ct));
+            () => bed.Service(new ThrowingWaiting("the window is gone")).UninstallAsync(view.Entry, null, Ct));
         holder.Dispose();
         WaitRecorder waiting = new();
         await bed.Service(waiting).CleanUpLayerFilesAsync(Ct);
@@ -59,7 +59,7 @@ internal static class RefusedJobs
     public static async Task<IReadOnlyList<JobLockRefusedException>> EachAsync(GameService service, GameView view, CancellationToken cancellationToken) =>
     [
         await Assert.ThrowsAsync<JobLockRefusedException>(() => service.InstallAsync(view, RouteId.Bridge, cancellationToken)),
-        await Assert.ThrowsAsync<JobLockRefusedException>(() => service.UninstallAsync(view.Entry, cancellationToken)),
+        await Assert.ThrowsAsync<JobLockRefusedException>(() => service.UninstallAsync(view.Entry, null, cancellationToken)),
         await Assert.ThrowsAsync<JobLockRefusedException>(() => service.RecoverAsync(view.Entry, cancellationToken)),
         await Assert.ThrowsAsync<JobLockRefusedException>(() => service.CleanUpLayerFilesAsync(cancellationToken)),
     ];

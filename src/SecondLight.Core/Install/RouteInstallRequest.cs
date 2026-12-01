@@ -39,6 +39,9 @@ public sealed record RouteInstallRequest
     /// <summary>"Install anyway" on a card DLSS cannot run on: a one-off, never kept.</summary>
     public bool IgnoreGpuMismatch { get; init; }
 
+    /// <summary>Whether the caller offers "install anyway" (the window does, the command line does not): a card refusal points to it only then.</summary>
+    public bool OffersInstallAnyway { get; init; } = true;
+
     /// <summary>The tool's own copy of the person's frame generation files (<c>own-fg</c> in its data folder); null when it has none.</summary>
     public string? OwnFrameGenerationStore { get; init; }
 
@@ -96,6 +99,7 @@ public sealed record RouteInstallRequest
     internal RefusalRequest Refusal(InstallPlan plan, FolderSurvey survey, AgilityUnmet? agility) => new(Game, Offer, Facts, Read, plan, survey)
     {
         IgnoreGpuMismatch = IgnoreGpuMismatch,
+        OffersInstallAnyway = OffersInstallAnyway,
         OwnFrameGenerationStore = OwnFrameGenerationStore,
         Agility = agility,
     };

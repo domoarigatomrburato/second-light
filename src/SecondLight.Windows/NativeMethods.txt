@@ -11,3 +11,12 @@ CreateFile
 FILE_ACCESS_RIGHTS
 WIN32_ERROR
 GetFileInformationByHandle
+SHGetKnownFolderPath
+FOLDERID_ProgramData
+FOLDERID_LocalAppData
+FOLDERID_RoamingAppData
+FOLDERID_ProgramFiles
+FOLDERID_ProgramFilesX86
+FOLDERID_Desktop
+FOLDERID_Downloads
+FOLDERID_Documents

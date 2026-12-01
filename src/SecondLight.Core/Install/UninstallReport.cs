@@ -8,7 +8,8 @@ namespace SecondLight.Core.Install;
 /// put back, and which items are left.
 /// </summary>
 /// <param name="logger">Where each line is logged.</param>
-internal sealed partial class UninstallReport(ILogger logger)
+/// <param name="lines">Where each line is said as it is reached; null for nowhere.</param>
+internal sealed partial class UninstallReport(ILogger logger, IProgress<string>? lines)
 {
     private readonly List<string> _lines = [];
     private readonly HashSet<string> _left = [with(StringComparer.OrdinalIgnoreCase)];
@@ -24,6 +25,7 @@ internal sealed partial class UninstallReport(ILogger logger)
 
         _lines.Add(line);
         LogLine(logger, line);
+        lines?.Report(line);
         _removed += counts ? 1 : 0;
     }
 

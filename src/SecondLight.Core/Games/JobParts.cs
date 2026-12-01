@@ -44,7 +44,7 @@ internal sealed class JobParts : IDisposable
 
     /// <summary>The uninstall of <paramref name="game"/>, from the record in its install folder.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled: the record lists what is left.</exception>
-    public Task<UninstallOutcome> UninstallAsync(GameEntry game, CancellationToken cancellationToken) => _folders.UninstallAsync(game, cancellationToken);
+    public Task<UninstallOutcome> UninstallAsync(GameEntry game, IProgress<string>? lines, CancellationToken cancellationToken) => _folders.UninstallAsync(game, lines, cancellationToken);
 
     /// <summary>The recovery of a transaction an earlier run left open in <paramref name="game"/>'s install folder.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled before the record was read.</exception>

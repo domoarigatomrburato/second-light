@@ -96,6 +96,13 @@ public sealed class RouteFitTests
         Assert.AreEqual(level, RouteFit.Level(route, api, (Bitness)Bits(bits)!));
 
     [TestMethod]
+    [DataRow(RouteId.Remix, true, RouteReliability.Experimental)]
+    [DataRow(RouteId.Remix, false, RouteReliability.Beta)]
+    [DataRow(RouteId.Bridge, true, RouteReliability.Beta)]
+    public void Swapping_the_remix_runtime_makes_remix_alone_experimental(RouteId route, bool swap, RouteReliability level) =>
+        Assert.AreEqual(level, new RouteOption(route, true, [], RouteReliability.Beta, []).ReliabilityWith(new RouteSettings { SwapRemixRuntime = swap }));
+
+    [TestMethod]
     public void The_decision_gives_each_option_its_level()
     {
         RouteChoice choice = Decide(GraphicsApi.DX12, ownDlss: true);

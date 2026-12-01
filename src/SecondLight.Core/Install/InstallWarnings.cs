@@ -51,7 +51,7 @@ internal static class InstallWarnings
             yield return warning.Text();
         }
 
-        RouteReliability level = RouteFit.Level(route.Reliability, route.Route, read);
+        RouteReliability level = route.ReliabilityWith(read);
         if (level != RouteReliability.Stable)
         {
             yield return Texts.Format(level == RouteReliability.Beta ? "WarningBeta" : "WarningExperimental", route.Route.Name());

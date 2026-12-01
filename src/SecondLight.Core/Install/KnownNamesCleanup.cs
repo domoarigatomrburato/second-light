@@ -17,9 +17,10 @@ namespace SecondLight.Core.Install;
 /// </summary>
 /// <param name="disk">Makes the changes.</param>
 /// <param name="logger">Where what was done is logged.</param>
-internal sealed partial class KnownNamesCleanup(InstallDisk disk, ILogger logger)
+/// <param name="lines">Where each line is said as it is reached; null for nowhere.</param>
+internal sealed partial class KnownNamesCleanup(InstallDisk disk, ILogger logger, IProgress<string>? lines)
 {
-    private readonly UninstallReport _report = new(logger);
+    private readonly UninstallReport _report = new(logger, lines);
 
     /// <summary>
     /// Cleans <paramref name="installFolder"/> up by known names, and puts back the backups of runtimes swapped

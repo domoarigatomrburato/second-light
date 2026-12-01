@@ -23,7 +23,7 @@ public sealed class JobLockTests(TestContext testContext)
         IDisposable holder = await bed.HoldAsync("install on Another Game", Ct);
         WaitRecorder waiting = new();
 
-        Task<UninstallOutcome> uninstall = bed.Service(waiting).UninstallAsync(view.Entry, Ct);
+        Task<UninstallOutcome> uninstall = bed.Service(waiting).UninstallAsync(view.Entry, null, Ct);
         JobWaiting told = await waiting.Told.WaitAsync(Ct);
         bool waited = !uninstall.IsCompleted;
         holder.Dispose();
@@ -43,7 +43,7 @@ public sealed class JobLockTests(TestContext testContext)
         WaitRecorder waiting = new();
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(Ct);
 
-        Task<UninstallOutcome> uninstall = bed.Service(waiting).UninstallAsync(view.Entry, cancel.Token);
+        Task<UninstallOutcome> uninstall = bed.Service(waiting).UninstallAsync(view.Entry, null, cancel.Token);
         _ = await waiting.Told.WaitAsync(Ct);
         await cancel.CancelAsync();
 
@@ -58,7 +58,7 @@ public sealed class JobLockTests(TestContext testContext)
         DeadOwners.Abandon(bed.LockName);
         WaitRecorder waiting = new();
 
-        UninstallOutcome outcome = await bed.Service(waiting).UninstallAsync(view.Entry, Ct);
+        UninstallOutcome outcome = await bed.Service(waiting).UninstallAsync(view.Entry, null, Ct);
 
         Assert.IsInstanceOfType<UninstallFinished>(outcome);
         Assert.AreEqual(0, waiting.Count);

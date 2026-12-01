@@ -77,13 +77,8 @@ internal sealed class InstallRefusals(IFolderAccess access, IProcesses processes
     private IEnumerable<InstallBlocker> FolderBlockers(GameEntry game, string gameFolder, string installFolder) =>
         new[] { FolderRefusals.Access(access, game, installFolder), GameRunning(gameFolder, installFolder) }.OfType<InstallBlocker>();
 
-    private static InstallBlocker PlanBlocker(InstallRefused refused) => refused.Reason switch
-    {
-        InstallRefusal.RecordUnreadable => new(BlockerKind.Record, Texts.Text("RefusalRecordUnreadable")),
-        InstallRefusal.RecordOutsideGameFolder => new(BlockerKind.Record, Texts.Text("RefusalRecordElsewhere")),
-        InstallRefusal.SharedPlacesMissing => new(BlockerKind.Plan, Texts.Text("RefusalSharedPlaces")),
-        _ => new(BlockerKind.Plan, Texts.Text("RefusalPlan")),
-    };
+    private static InstallBlocker PlanBlocker(InstallRefused refused) =>
+        new(refused.Reason is InstallRefusal.RecordUnreadable or InstallRefusal.RecordOutsideGameFolder ? BlockerKind.Record : BlockerKind.Plan, refused.Text);
 
     // The plan made concrete, and what it meets: a file it must read and cannot, files held, too little room. An
     // unwritable folder answers every lock check as held, so its own refusal says it, once.

@@ -109,13 +109,13 @@ internal static class RouteRefusals
     private static (bool Present, RemixFlavour? Flavour) Runtime(Plans.FolderSurvey survey) =>
         survey.RemixFolder is { } trex && survey.At(Plans.FolderSurvey.Join(trex, KnownFiles.D3d9)) is { } surveyed ? (true, surveyed.Flavour) : (false, null);
 
-    // The card no route can run on, unless "install anyway"; the RTX 40 MFG package on another card. Both read the
+    // The card no route can run on, unless "install anyway" (named only to a caller that offers it); the RTX 40 MFG package on another card. Both read the
     // card in the facts, as the multi-frame generation row does.
     private static IEnumerable<InstallBlocker> Card(RefusalRequest request, RouteSettings read)
     {
         if (request.Facts.Gpu?.Refusal is { } refusal && !request.IgnoreGpuMismatch)
         {
-            yield return new(BlockerKind.Card, Texts.Format("RefusalCard", refusal.Explain()));
+            yield return new(BlockerKind.Card, request.OffersInstallAnyway ? Texts.Format("RefusalCard", refusal.Explain()) : refusal.Explain());
         }
 
         if (request.Route == RouteId.OptiScaler && read.OptiScaler.CardRefusal(request.Facts.Gpu?.Card) is { } card)

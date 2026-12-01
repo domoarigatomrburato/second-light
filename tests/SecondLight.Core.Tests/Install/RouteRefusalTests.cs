@@ -51,6 +51,18 @@ public sealed class RouteRefusalTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task A_caller_with_no_install_anyway_gets_the_card_refusal_without_pointing_to_it()
+    {
+        using RefusalBed bed = new();
+        BedRequest request = bed.Request(RouteId.Native) with { Facts = OnCard(RouteFactsBeds.Card(0x1002, "AMD Radeon RX 7900 XTX")), OffersInstallAnyway = false };
+
+        string text = (await bed.CheckAsync(request, Ct)).Only(BlockerKind.Card);
+
+        Assert.StartsWith("No NVIDIA graphics card found", text);
+        Assert.DoesNotContain("install anyway", text);
+    }
+
+    [TestMethod]
     public async Task The_rtx_40_mfg_package_is_refused_on_any_other_card()
     {
         using RefusalBed bed = new();

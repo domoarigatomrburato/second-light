@@ -104,16 +104,19 @@ public sealed class GameService : IDisposable
     /// Uninstalls <paramref name="game"/> under the job lock, from the record in its install folder alone (by known names when
     /// the record is missing or damaged): its executable need not be there any more.
     /// </summary>
+    /// <param name="game">The game.</param>
+    /// <param name="lines">Told each line of the report (<c>removed: ...</c>) as the uninstall reaches it, so a cancelled one has already said what it did; null for none.</param>
+    /// <param name="cancellationToken">Stops between two paths of the record.</param>
     /// <exception cref="OperationCanceledException">The token was cancelled: the record lists what is left.</exception>
     /// <exception cref="JobLockRefusedException">Another copy of the tool running as administrator holds the job lock: no job ran.</exception>
-    public Task<UninstallOutcome> UninstallAsync(GameEntry game, CancellationToken cancellationToken)
+    public Task<UninstallOutcome> UninstallAsync(GameEntry game, IProgress<string>? lines, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(game);
         return Task.Run(
             async () =>
             {
                 using IDisposable held = await TakeAsync(Jobs.Uninstall, game, cancellationToken);
-                return await _parts.UninstallAsync(game, cancellationToken);
+                return await _parts.UninstallAsync(game, lines, cancellationToken);
             },
             cancellationToken);
     }

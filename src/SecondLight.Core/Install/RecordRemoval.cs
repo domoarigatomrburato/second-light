@@ -22,6 +22,9 @@ internal sealed class RecordRemoval(InstallDisk disk, IOutsideChanges outside, I
     /// </summary>
     public bool ForUninstall { get; init; }
 
+    /// <summary>Where each line of the report is said as it is reached; null for nowhere.</summary>
+    public IProgress<string>? Lines { get; init; }
+
     /// <summary>Uninstall's waits for an entry's file another program holds: four more tries, each after a longer wait, before it counts as stuck.</summary>
     private static readonly TimeSpan[] _growingWaits = [TimeSpan.FromMilliseconds(400), TimeSpan.FromMilliseconds(800), TimeSpan.FromMilliseconds(1200), TimeSpan.FromMilliseconds(1600)];
 
@@ -65,17 +68,17 @@ internal sealed class RecordRemoval(InstallDisk disk, IOutsideChanges outside, I
             await disk.SaveRecordAsync(installFolder, record, CancellationToken.None);
         }
 
-        Removing removing = new(record, new InstallPaths(recordGameFolder), installFolder, disk, logger) { KeepsOutside = record.RollingBack && !ForUninstall };
+        Removing removing = new(record, new InstallPaths(recordGameFolder), installFolder, disk, logger, Lines) { KeepsOutside = record.RollingBack && !ForUninstall };
         await removing.EntriesAsync(cancellationToken);
         await removing.FinishAsync(await new OutsideUndo(disk, removing.Paths, outside).RecordAsync(removing.Current, removing.LeftoversAsync));
         return removing;
     }
 
     /// <summary>One removal's state: the record as it is being emptied, and what the report says.</summary>
-    private sealed class Removing(InstallRecord record, InstallPaths paths, string installFolder, InstallDisk disk, ILogger logger)
+    private sealed class Removing(InstallRecord record, InstallPaths paths, string installFolder, InstallDisk disk, ILogger logger, IProgress<string>? lines)
     {
         private readonly EntryWalk _walk = new(record);
-        private readonly UninstallReport _report = new(logger);
+        private readonly UninstallReport _report = new(logger, lines);
         private int _changesSaved = disk.Changes;
         private bool _unsaved;
 

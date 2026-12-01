@@ -43,6 +43,14 @@ public sealed record UninstallRefused(UninstallRefusal Reason) : UninstallOutcom
 {
     /// <summary>Why the folder's record cannot be read, when that is the reason.</summary>
     public RecordProblem? Problem { get; init; }
+
+    /// <summary>The refusal in words, ending with what to do.</summary>
+    public string Text => Resources.Texts.Text(Reason switch
+    {
+        UninstallRefusal.GameRunning => "UninstallRefusedGameRunning",
+        UninstallRefusal.RecordUnreadable => "UninstallRefusedRecordUnreadable",
+        _ => "UninstallRefusedRecordElsewhere",
+    });
 }
 
 /// <summary>An error stopped the uninstall (the record could not be saved, a transaction left open could not be finished).</summary>

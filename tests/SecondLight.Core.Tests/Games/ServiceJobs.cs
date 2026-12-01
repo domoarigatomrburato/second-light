@@ -41,7 +41,7 @@ internal static class ServiceJobs
     /// <summary>Uninstalls <paramref name="game"/>, which the test expects to remove everything: what it did.</summary>
     public static async Task<UninstallFinished> UninstallAsync(this ServiceBed bed, GameEntry game, CancellationToken cancellationToken)
     {
-        UninstallOutcome outcome = await bed.Service().UninstallAsync(game, cancellationToken);
+        UninstallOutcome outcome = await bed.Service().UninstallAsync(game, null, cancellationToken);
         Assert.IsTrue(outcome is UninstallFinished { Complete: true }, outcome.ToString());
         return (UninstallFinished)outcome;
     }

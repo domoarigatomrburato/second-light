@@ -1,4 +1,5 @@
 using SecondLight.Core.Routes;
+using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Routes;
 
@@ -64,4 +65,76 @@ public sealed class SettingNamesTests
     [DataRow(OwnFrameGeneration.Sm86Winmm, "sm86-winmm")]
     [DataRow(OwnFrameGeneration.Enabler, "enabler")]
     public void The_stored_copy_of_own_files_sits_under_the_sets_record_name(OwnFrameGeneration files, string folder) => Assert.AreEqual(folder, files.StoreFolder());
+
+    [TestMethod]
+    [DataRow("sm86", OwnFrameGeneration.Sm86)]
+    [DataRow("SM86-Winmm", OwnFrameGeneration.Sm86Winmm)]
+    [DataRow("enabler", OwnFrameGeneration.Enabler)]
+    public void A_set_is_named_by_its_store_folder_in_any_case(string name, OwnFrameGeneration files)
+    {
+        Assert.IsTrue(SettingNames.TryParse(name, out OwnFrameGeneration named));
+        Assert.AreEqual(files, named);
+    }
+
+    [TestMethod]
+    [DataRow("sm86-mine")]
+    [DataRow("Sm86Winmm")]
+    [DataRow("")]
+    [DataRow(null)]
+    public void A_name_no_set_has_names_none(string? name) => Assert.IsFalse(SettingNames.TryParse(name, out OwnFrameGeneration _));
+
+    [TestMethod]
+    [DataRow("wilsjo2-mfg", OptiScalerBuildKey.Wilsjo2Mfg)]
+    [DataRow("Janblade", OptiScalerBuildKey.Janblade)]
+    [DataRow("y4my4my4m", OptiScalerBuildKey.Y4my4my4m)]
+    public void A_build_is_named_by_its_key_in_any_case(string key, OptiScalerBuildKey build)
+    {
+        Assert.IsTrue(SettingNames.TryParse(key, out OptiScalerBuildKey named));
+        Assert.AreEqual(build, named);
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("Wilsjo2Mfg")]
+    [DataRow("nightly")]
+    [DataRow(null)]
+    public void The_default_build_and_unknown_keys_name_no_build_choice(string? key) => Assert.IsFalse(SettingNames.TryParse(key, out OptiScalerBuildKey _));
+
+    [TestMethod]
+    public void A_set_is_stored_only_when_every_one_of_its_files_is_in_the_store()
+    {
+        using var data = GameTree.Of(TreeFile.Bytes(@"own-fg\sm86\version.dll", GameFolders.Dll()), TreeFile.Text(@"own-fg\sm86\dlssg_sm86.ini", "[dlssg]\r\n"), TreeFile.Bytes(@"own-fg\sm86-winmm\winmm.dll", GameFolders.Dll()));
+        string store = SettingNames.OwnFrameGenerationStore(data.Root);
+
+        Assert.AreEqual(data.PathOf("own-fg"), store);
+        Assert.IsTrue(OwnFrameGeneration.Sm86.IsStoredIn(store));
+        Assert.IsFalse(OwnFrameGeneration.Sm86Winmm.IsStoredIn(store), "its ini is missing");
+        Assert.IsFalse(OwnFrameGeneration.Enabler.IsStoredIn(store));
+    }
+
+    [TestMethod]
+    [DataRow(OpticalFlowGrid.Off, 0)]
+    [DataRow(OpticalFlowGrid.Finest, 1)]
+    [DataRow(OpticalFlowGrid.Balanced, 2)]
+    [DataRow(OpticalFlowGrid.Coarse, 4)]
+    public void Each_optical_flow_grid_is_the_number_the_bridge_reads(OpticalFlowGrid grid, int number) => Assert.AreEqual(number, grid.Number());
+
+    [TestMethod]
+    [DataRow(OpticalFlowLevel.Fast, 20)]
+    [DataRow(OpticalFlowLevel.Medium, 10)]
+    [DataRow(OpticalFlowLevel.Slow, 5)]
+    public void Each_optical_flow_level_is_the_number_the_bridge_reads(OpticalFlowLevel level, int number) => Assert.AreEqual(number, level.Number());
+
+    [TestMethod]
+    [DataRow(FeederHdr.Auto, -1)]
+    [DataRow(FeederHdr.Sdr, 0)]
+    [DataRow(FeederHdr.Hdr, 1)]
+    public void Each_hdr_choice_is_the_number_the_feeder_reads(FeederHdr hdr, int number) => Assert.AreEqual(number, hdr.Number());
+
+    [TestMethod]
+    public void An_optical_flow_value_no_choice_stands_for_has_no_number()
+    {
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => ((OpticalFlowGrid)99).Number());
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => ((OpticalFlowLevel)99).Number());
+    }
 }

@@ -22,7 +22,7 @@ internal sealed record SharedPlaces(IUserRegistry User, IRegistry Machine, strin
     public static string? LayerFolderOf(HostFolders folders)
     {
         ArgumentNullException.ThrowIfNull(folders);
-        return folders.LocalAppData is { } local ? Path.Join(local, "second-light", "reshade-vulkan") : null;
+        return folders.DataFolder is { } data ? Path.Join(data, "reshade-vulkan") : null;
     }
 }
 

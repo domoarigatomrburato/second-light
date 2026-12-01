@@ -1,0 +1,16 @@
+exit: 0
+--- out
+game    : Game
+gpu     : NVIDIA GeForce RTX 4070 (RTX 40 (Ada Lovelace))
+exe     : <game>/Game.exe
+arch    : 64-bit   API: OpenGL (imports opengl32.dll, no DXGI)
+route   : feeder
+          * feeder     always DLAA, shader motion vectors
+            uplift     one add-on, every API, 32- and 64-bit; switched on in its own tab
+          OpenGL is reachable only through the feeder, which shares a D3D12 device's textures into OpenGL. The game must render on the NVIDIA card.
+outlook : beta
+installed: no
+status   : ready
+warning  : feeder is beta on this game: it works in many games, not all. If nothing changes in the game, try another route.
+plan     : Placing ReShade -> Writing ReShade.ini -> Placing nvngx_dlssnr.dll -> Placing nvngx_dlss.dll -> Placing the feeder and renodx-dlss5 add-ons -> Placing the shaders -> Writing ReShadePreset.ini and dlss5-feed.cfg
+--- err

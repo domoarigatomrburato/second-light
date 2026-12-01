@@ -14,4 +14,11 @@ public sealed record HostFolders(
     string? ProgramFilesX86,
     string? Desktop = null,
     string? Downloads = null,
-    string? Documents = null);
+    string? Documents = null)
+{
+    /// <summary>The name of the tool's own folders, its data folder among them.</summary>
+    public const string ToolFolder = "second-light";
+
+    /// <summary>The tool's data folder, <c>%LOCALAPPDATA%\second-light</c>; null when the local app data folder is not set.</summary>
+    public string? DataFolder => LocalAppData is { } local ? Path.Join(local, ToolFolder) : null;
+}

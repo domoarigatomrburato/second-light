@@ -1,12 +1,14 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/SecondLight.App/SecondLight.App.csproj" />
+    <Project Path="src/SecondLight.Cli/SecondLight.Cli.csproj" />
     <Project Path="src/SecondLight.Core/SecondLight.Core.csproj" />
     <Project Path="src/SecondLight.ViewModels/SecondLight.ViewModels.csproj" />
     <Project Path="src/SecondLight.Windows/SecondLight.Windows.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/SecondLight.App.Tests/SecondLight.App.Tests.csproj" />
+    <Project Path="tests/SecondLight.Cli.Tests/SecondLight.Cli.Tests.csproj" />
     <Project Path="tests/SecondLight.Core.Tests/SecondLight.Core.Tests.csproj" />
     <Project Path="tests/SecondLight.ViewModels.Tests/SecondLight.ViewModels.Tests.csproj" />
     <Project Path="tests/SecondLight.Windows.Tests/SecondLight.Windows.Tests.csproj" />

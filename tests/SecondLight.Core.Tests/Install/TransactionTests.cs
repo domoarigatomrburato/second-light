@@ -43,6 +43,7 @@ public sealed class TransactionTests(TestContext testContext)
         Assert.AreEqual(new RecordEntry("dxgi.dll", EntryClass.Component, EntryState.Written, PlanBeds.Facts(_dxgi), null), record.Entries[0]);
         Assert.AreEqual(new RecordEntry("Shaders/a.fx", EntryClass.Config, EntryState.Written, PlanBeds.Facts(_shader), null), record.Entries[1]);
         Assert.AreEqual("installed native", committed.Notes.Single());
+        Assert.AreEqual(2, committed.FilesWritten);
         Assert.IsFalse(committed.Recovered);
         Assert.IsNull(bed.Note);
     }

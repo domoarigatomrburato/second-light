@@ -1,3 +1,5 @@
+using SecondLight.Core.Resources;
+
 namespace SecondLight.Core.Install;
 
 /// <summary>How an install ended: committed, failed (and rolled back as far as it could), or refused before writing.</summary>
@@ -14,7 +16,11 @@ public abstract record InstallOutcome
 /// <summary>The install committed.</summary>
 /// <param name="Notes">What the install says, for the report.</param>
 /// <param name="Warnings">Its warnings, the files that vanished after being written included.</param>
-public sealed record InstallCommitted(IReadOnlyList<string> Notes, IReadOnlyList<string> Warnings) : InstallOutcome;
+public sealed record InstallCommitted(IReadOnlyList<string> Notes, IReadOnlyList<string> Warnings) : InstallOutcome
+{
+    /// <summary>How many files the install wrote, as its committed record lists them.</summary>
+    public int FilesWritten { get; init; }
+}
 
 /// <summary>The install stopped; what it had done was taken back out as far as it could be.</summary>
 /// <param name="Note">The failure note kept for the folder.</param>
@@ -30,6 +36,16 @@ public sealed record InstallRefused(InstallRefusal Reason) : InstallOutcome
 {
     /// <summary>Why the folder's record cannot be read, when that is the reason.</summary>
     public RecordProblem? Problem { get; init; }
+
+    /// <summary>The refusal in words, ending with what to do.</summary>
+    public string Text => Texts.Text(Reason switch
+    {
+        InstallRefusal.RecordUnreadable => "RefusalRecordUnreadable",
+        InstallRefusal.RecordOutsideGameFolder => "RefusalRecordElsewhere",
+        InstallRefusal.SharedPlacesMissing => "RefusalSharedPlaces",
+        InstallRefusal.RemovalUnfinished => "RefusalRemovalUnfinished",
+        _ => "RefusalPlan",
+    });
 }
 
 /// <summary>Why an install was refused before writing.</summary>

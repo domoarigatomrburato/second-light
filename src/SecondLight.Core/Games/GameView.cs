@@ -55,4 +55,7 @@ public sealed record GameInstall
 
     /// <summary>"Install anyway" on a card DLSS cannot run on: a one-off, never kept.</summary>
     public bool IgnoreGpuMismatch { get; init; }
+
+    /// <summary>Whether the caller offers "install anyway" (the window does, the command line does not): a card refusal points to it only then.</summary>
+    public bool OffersInstallAnyway { get; init; } = true;
 }

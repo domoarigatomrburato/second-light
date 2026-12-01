@@ -118,6 +118,8 @@ internal sealed record BedRequest(InstallPlan Plan, GameEntry Game)
 
     public bool IgnoreGpuMismatch { get; init; }
 
+    public bool OffersInstallAnyway { get; init; } = true;
+
     public string? OwnFrameGenerationStore { get; init; }
 
     public AgilityUnmet? Agility { get; init; }
@@ -132,6 +134,7 @@ internal sealed record BedRequest(InstallPlan Plan, GameEntry Game)
         Settings = Settings,
         ToolVersion = "1.0.0-test",
         IgnoreGpuMismatch = IgnoreGpuMismatch,
+        OffersInstallAnyway = OffersInstallAnyway,
         OwnFrameGenerationStore = OwnFrameGenerationStore,
     };
 }

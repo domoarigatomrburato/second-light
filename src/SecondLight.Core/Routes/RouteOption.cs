@@ -11,4 +11,8 @@ public sealed record RouteOption(
     bool Usable,
     IReadOnlyList<RouteMessage> Notes,
     RouteReliability Reliability,
-    IReadOnlyList<RouteMessage> Warnings);
+    IReadOnlyList<RouteMessage> Warnings)
+{
+    /// <summary>How likely the route is to work with <paramref name="read"/>, the settings as it reads them: remix with the runtime swapped is experimental.</summary>
+    public RouteReliability ReliabilityWith(RouteSettings read) => RouteFit.Level(Reliability, Route, read);
+}

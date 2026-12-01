@@ -13,14 +13,16 @@ reads it without editing it.
 | `src/SecondLight.Windows` | Windows implementations of Core's interfaces (`net11.0-windows`) |
 | `src/SecondLight.ViewModels` | screens as view models; never references Avalonia |
 | `src/SecondLight.App` | Avalonia views and the composition root; references Windows only on its `net11.0-windows` target |
-| `tests/SecondLight.<Project>.Tests` | one test project per `src` project |
+| `src/SecondLight.Cli` | the command line (`second-light.exe`, a console program) and its composition root; references Windows only on its `net11.0-windows` target |
+| `tests/SecondLight.<Project>.Tests` | one test project per `src` project; `SecondLight.Cli.Tests` references `SecondLight.Core.Tests` for its beds |
 | `gate.cs` | the gate |
 
 Project references enforce the layering: Windows and ViewModels reference
-Core, App references all three. Windows APIs stay in `SecondLight.Windows`
-behind Core interfaces, and `CompositionRoot` picks the implementations per
-target. Launch the app (`dotnet run --project src/SecondLight.App`) only for a
-manual check someone asked for.
+Core, App references all three, Cli references Core and Windows. Windows APIs
+stay in `SecondLight.Windows` behind Core interfaces, and `CompositionRoot`
+(`CliRoot` for the command line) picks the implementations per target. Launch
+the app (`dotnet run --project src/SecondLight.App`) only for a manual check
+someone asked for.
 
 ## Gate
 

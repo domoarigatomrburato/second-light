@@ -1,0 +1,18 @@
+exit: 0
+--- out
+game    : Game
+gpu     : NVIDIA GeForce RTX 4070 (RTX 40 (Ada Lovelace))
+exe     : <game>/Game.exe
+arch    : 64-bit   API: DX12 (imports d3d12.dll statically)
+route   : feeder
+          * feeder     always DLAA, shader motion vectors
+            bridge     mirrors the game's DLSS onto D3D12
+            standalone own feed: DLAA at native resolution, DLSS SR below it, frame generation; experimental
+            renodx     unproven - reported not working in many games
+            uplift     one add-on, every API, 32- and 64-bit; switched on in its own tab
+          No DLSS in this game. The feeder builds a DLAA contract from ReShade's depth and shader motion vectors: the most proven way. The bridge can instead build one from the driver's optical flow; standalone-dlssnr brings its own feed and presents through a window of its own.
+outlook : stable
+installed: no
+status   : ready
+plan     : Placing ReShade -> Writing ReShade.ini -> Placing nvngx_dlssnr.dll -> Placing nvngx_dlss.dll -> Placing the feeder and renodx-dlss5 add-ons -> Placing the shaders -> Writing ReShadePreset.ini and dlss5-feed.cfg
+--- err

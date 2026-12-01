@@ -330,9 +330,36 @@ public enum OwnFrameGeneration
     Enabler,
 }
 
-/// <summary>The file names each setting's choices stand for.</summary>
+/// <summary>The file names each setting's choices stand for, and the names a person types for them.</summary>
 public static class SettingNames
 {
+    private const string OwnFrameGenerationFolder = "own-fg";
+
+    /// <summary>The tool's store of the person's own frame generation files, below its data folder <paramref name="dataFolder"/>.</summary>
+    public static string OwnFrameGenerationStore(string dataFolder) => Path.Join(dataFolder, OwnFrameGenerationFolder);
+
+    /// <summary>Whether <paramref name="store"/> keeps every file of <paramref name="files"/>.</summary>
+    public static bool IsStoredIn(this OwnFrameGeneration files, string store) => files.FileNames().All(name => File.Exists(files.StoredAt(store, name)));
+
+    /// <summary>The set whose store name (<see cref="StoreFolder"/>, <c>sm86-winmm</c>) is <paramref name="name"/>, case ignored.</summary>
+    /// <returns>Whether <paramref name="name"/> names one.</returns>
+    public static bool TryParse(string? name, out OwnFrameGeneration files)
+    {
+        OwnFrameGeneration[] named = [.. Enum.GetValues<OwnFrameGeneration>().Where(set => string.Equals(set.StoreFolder(), name, StringComparison.OrdinalIgnoreCase))];
+        files = named.FirstOrDefault();
+        return named.Length > 0;
+    }
+
+    /// <summary>The OptiScaler build besides the default one whose key (<see cref="OptiScalerBuild.ByKey"/>) is <paramref name="key"/>.</summary>
+    /// <returns>Whether <paramref name="key"/> names one.</returns>
+    public static bool TryParse(string? key, out OptiScalerBuildKey build)
+    {
+        OptiScalerBuild? named = key is null ? null : OptiScalerBuild.ByKey(key);
+        OptiScalerBuildKey[] keys = [.. Enum.GetValues<OptiScalerBuildKey>().Where(candidate => candidate.Build() == named)];
+        build = keys.FirstOrDefault();
+        return keys.Length > 0;
+    }
+
     /// <summary>The number <c>dlss5-bridge.cfg</c> holds for <paramref name="grid"/>.</summary>
     public static int Number(this OpticalFlowGrid grid) => grid switch
     {

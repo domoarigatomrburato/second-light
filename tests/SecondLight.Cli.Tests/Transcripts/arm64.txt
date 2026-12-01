@@ -1,0 +1,10 @@
+exit: 1
+--- out
+game    : Game
+gpu     : NVIDIA GeForce RTX 4070 (RTX 40 (Ada Lovelace))
+exe     : <game>/Game.exe
+arch    : API: unknown
+route   : The game's architecture (32-bit or 64-bit) could not be read. Choose it in the game's settings: until then no route is offered, because the install cannot go ahead without it.
+installed: no
+status   : Game.exe is built for an unsupported machine type: ARM64.
+--- err

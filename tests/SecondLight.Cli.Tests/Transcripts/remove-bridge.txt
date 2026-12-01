@@ -1,0 +1,12 @@
+exit: 0
+--- out
+game    : Game
+removed: dlss5-bridge.cfg
+removed: renodx-dlss5.addon64
+removed: dlss5-bridge.addon64
+removed: nvngx_dlss.dll
+removed: nvngx_dlssnr.dll
+removed: ReShade.ini
+removed: dxgi.dll
+Removed 7 items.
+--- err

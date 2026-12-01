@@ -53,6 +53,9 @@ public sealed class Uninstaller
     /// </summary>
     internal SharedPlaces? Shared { get; init; }
 
+    /// <summary>Where each line of the report is said as it is reached, so a cancelled uninstall has already said what it did; null for nowhere.</summary>
+    internal IProgress<string>? Lines { get; init; }
+
     // Built once, at first use: after Shared is set.
     private TransactionDisks Disks => field ??= new(_records, _steps, _time, _seam, _store, _logger, Shared);
 
@@ -108,7 +111,7 @@ public sealed class Uninstaller
             try
             {
                 UninstallOutcome outcome = recorded?.Record is null
-                    ? await new KnownNamesCleanup(_disk, owner._logger).RunAsync(recorded?.Problem, gameFolder, installFolder, cancellationToken)
+                    ? await new KnownNamesCleanup(_disk, owner._logger, owner.Lines).RunAsync(recorded?.Problem, gameFolder, installFolder, cancellationToken)
                     : await FromRecordAsync(cancellationToken);
                 if (outcome is UninstallFinished { Complete: true })
                 {
@@ -128,7 +131,7 @@ public sealed class Uninstaller
         // uninstall; after a rollback or a commit, the record as it then is goes.
         private async Task<UninstallOutcome> FromRecordAsync(CancellationToken cancellationToken)
         {
-            RecordRemoval removal = owner.Disks.Removal(_disk, installFolder, forUninstall: true);
+            RecordRemoval removal = owner.Disks.Removal(_disk, installFolder, forUninstall: true, owner.Lines);
             Recovery recovery = await RecoverAsync(removal, cancellationToken);
             if (recovery.Failed is { } failed)
             {

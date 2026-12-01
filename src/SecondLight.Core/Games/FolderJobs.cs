@@ -15,10 +15,10 @@ namespace SecondLight.Core.Games;
 /// <param name="places">The registry and the layer folder, the same as the install's checks.</param>
 internal sealed class FolderJobs(ServiceHost host, InstallRecords records, GameStateStore store, SharedPlaces places)
 {
-    /// <summary>The uninstall of <paramref name="game"/>, from the record in its install folder.</summary>
+    /// <summary>The uninstall of <paramref name="game"/>, from the record in its install folder, each line said to <paramref name="lines"/> as it is reached.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled: the record lists what is left.</exception>
-    public Task<UninstallOutcome> UninstallAsync(GameEntry game, CancellationToken cancellationToken) =>
-        new Uninstaller(records, store, host.Space, host.Processes, host.Time, host.Loggers.CreateLogger<Uninstaller>()) { Shared = places }
+    public Task<UninstallOutcome> UninstallAsync(GameEntry game, IProgress<string>? lines, CancellationToken cancellationToken) =>
+        new Uninstaller(records, store, host.Space, host.Processes, host.Time, host.Loggers.CreateLogger<Uninstaller>()) { Shared = places, Lines = lines }
             .RunAsync(Path.GetFullPath(game.Folder), game.RecordFolder, host.ToolVersion, cancellationToken);
 
     /// <summary>The recovery of a transaction an earlier run left open in <paramref name="game"/>'s install folder.</summary>

@@ -80,6 +80,10 @@ internal sealed class ServiceBed : IDisposable
     /// <summary>A new service over the bed, disposed with it; told of waits through <paramref name="waiting"/>.</summary>
     public GameService Service(IProgress<JobWaiting>? waiting = null) => Kept(new(Host, TestBed.SingleAttempt, LockName, NamedMutex.Open) { Waiting = waiting });
 
+    /// <summary>A new service over the bed, disposed with it, its requests sent through <paramref name="http"/> instead of the bed's server.</summary>
+    public GameService ServiceThrough(HttpMessageHandler http, IProgress<JobWaiting>? waiting = null) =>
+        Kept(new(Host with { Http = http }, TestBed.SingleAttempt, LockName, NamedMutex.Open) { Waiting = waiting });
+
     /// <summary>A new service over the bed, disposed with it, its job lock opened through <paramref name="openLock"/>.</summary>
     public GameService ServiceOpening(Func<string, Mutex> openLock) => Kept(new(Host, TestBed.SingleAttempt, LockName, openLock));
 

@@ -61,7 +61,7 @@ internal static class TwoJobs
         using HeldDownloads downloads = new();
         Task<RouteInstallOutcome> install = service.InstallAsync(view, RouteId.Bridge, downloads, cancellationToken);
         await downloads.Started.WaitAsync(cancellationToken);
-        Task<UninstallOutcome> uninstall = service.UninstallAsync(view.Entry, cancellationToken);
+        Task<UninstallOutcome> uninstall = service.UninstallAsync(view.Entry, null, cancellationToken);
         JobWaiting told = await waiting.Told.WaitAsync(cancellationToken);
         downloads.Release();
         Assert.IsInstanceOfType<RouteTransactionRan>(await install);

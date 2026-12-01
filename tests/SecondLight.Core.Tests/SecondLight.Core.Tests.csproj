@@ -18,4 +18,9 @@
     <ProjectReference Include="..\..\src\SecondLight.Core\SecondLight.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The command line's tests reference this project and run the service on its beds (ServiceBed, the gather bed). -->
+    <InternalsVisibleTo Include="SecondLight.Cli.Tests" />
+  </ItemGroup>
+
 </Project>

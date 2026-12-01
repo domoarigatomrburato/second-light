@@ -51,7 +51,7 @@ internal sealed partial class TransactionApply(InstallDisk disk, string installF
         };
         await SaveAsync(record, cancellationToken);
         await FinishCommitAsync(record, resolved.Paths);
-        return new InstallCommitted(record.Notes, warnings);
+        return new InstallCommitted(record.Notes, warnings) { FilesWritten = record.Entries.Count(entry => entry.State == EntryState.Written) };
     }
 
     // The previous install's config edits, as the record's game folder names them, merged or released at the commit.

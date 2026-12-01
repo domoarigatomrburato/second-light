@@ -25,10 +25,10 @@ internal sealed class TransactionDisks(InstallRecords records, IWriteSteps steps
 
     /// <summary>
     /// The removal of the record in <paramref name="installFolder"/>, its changes, outside the files too, made through
-    /// <paramref name="disk"/>; a person's uninstall when <paramref name="forUninstall"/>.
+    /// <paramref name="disk"/>; a person's uninstall when <paramref name="forUninstall"/>, its lines said to <paramref name="lines"/>.
     /// </summary>
-    public RecordRemoval Removal(InstallDisk disk, string installFolder, bool forUninstall = false) =>
-        new(disk, Outside.For(disk, installFolder), logger) { ForUninstall = forUninstall };
+    public RecordRemoval Removal(InstallDisk disk, string installFolder, bool forUninstall = false, IProgress<string>? lines = null) =>
+        new(disk, Outside.For(disk, installFolder), logger) { ForUninstall = forUninstall, Lines = lines };
 
     /// <summary>
     /// The recovery of the transaction left open in <paramref name="installFolder"/>: a removal part way finished on the removal

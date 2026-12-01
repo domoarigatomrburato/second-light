@@ -1,0 +1,18 @@
+exit: 0
+--- out
+game    : Game
+gpu     : NVIDIA GeForce RTX 4070 (RTX 40 (Ada Lovelace))
+exe     : <game>/Game.exe
+arch    : 32-bit   API: DX9 (imports d3d9.dll, no DXGI)
+route   : feeder
+          * feeder     always DLAA, shader motion vectors
+            uplift     one add-on, every API, 32- and 64-bit; switched on in its own tab
+          32-bit game: most DLSS 5 add-ons are 64-bit only and a 32-bit process cannot load them, so the feeder runs the network in its 64-bit helper process.
+          DirectX 9 is translated to Vulkan by DXVK first.
+outlook : experimental
+installed: no
+status   : ready
+warning  : feeder is experimental on this game: few games were tried, and it may do nothing or crash. If it does, try another route.
+plan     : Placing DXVK -> Registering ReShade's Vulkan layer -> Writing ReShade.ini -> Placing nvngx_dlssnr.dll -> Placing nvngx_dlss.dll -> Placing the feeder and renodx-dlss5 add-ons -> Placing the feeder's host process and its ReShade in host64 -> Placing the shaders -> Writing ReShadePreset.ini and dlss5-feed.cfg
+outside  : Vulkan layer: VK_LAYER_reshade32 registered for this user (files in <data>/reshade-vulkan) - it loads into EVERY Vulkan application, not just this game, until the last Vulkan install is removed. Programs started as administrator do not get it.
+--- err

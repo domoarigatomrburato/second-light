@@ -23,7 +23,7 @@ internal static class FileRefusals
             return Texts.Format("RefusalOwnFilesName", proxy, files.Label());
         }
 
-        return request.OwnFrameGenerationStore is not { } store || !names.All(name => File.Exists(files.StoredAt(store, name)))
+        return request.OwnFrameGenerationStore is not { } store || !files.IsStoredIn(store)
             ? Texts.Format("RefusalOwnFilesGone", files.Label())
             : await StoredAsync(request, files, names, store, prior, cancellationToken);
     }

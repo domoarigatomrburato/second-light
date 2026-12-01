@@ -1246,6 +1246,9 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="RefusalSharedPlaces" xml:space="preserve">
     <value>This install would register a ReShade layer or set a Windows graphics setting, and the tool cannot reach the registry or the layer folder it needs, so it was stopped before anything was written. Please report it with the log.</value>
   </data>
+  <data name="RefusalRemovalUnfinished" xml:space="preserve">
+    <value>An uninstall left part way in this folder could not be finished (is the game or its launcher running?), so nothing was installed. Close the game, uninstall, then install again.</value>
+  </data>
   <data name="RefusalUnreadable" xml:space="preserve">
     <value>A file the install must read first could not be read ({0}). Close the game and its launcher, then install again.</value>
   </data>
@@ -1412,6 +1415,15 @@ Almost always this means the game (or its launcher) is running and holding the f
   </data>
   <data name="UninstallOpeningNothingChanged" xml:space="preserve">
     <value>The uninstall stopped before it changed anything.</value>
+  </data>
+  <data name="UninstallRefusedGameRunning" xml:space="preserve">
+    <value>A program from the game's folder is running, so nothing was removed: Windows does not let anything remove files a running program has open. Close the game and its launcher, then uninstall again.</value>
+  </data>
+  <data name="UninstallRefusedRecordUnreadable" xml:space="preserve">
+    <value>This folder's install record is from a newer version of the tool, or cannot be read right now, so nothing was removed: it is not guessed at. Update the tool, or try again once nothing holds the record.</value>
+  </data>
+  <data name="UninstallRefusedRecordElsewhere" xml:space="preserve">
+    <value>This folder's install record belongs to another game folder, so nothing was removed. Uninstall from that folder.</value>
   </data>
   <data name="UninstallError" xml:space="preserve">
     <value>Windows gave this error: {0}</value>

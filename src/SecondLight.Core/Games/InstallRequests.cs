@@ -10,8 +10,6 @@ namespace SecondLight.Core.Games;
 /// <param name="store">The per-game state, which lists the folders the tool knows.</param>
 internal sealed class InstallRequests(ServiceHost host, IInstallRecords records, GameStateStore store)
 {
-    private const string OwnFrameGenerationFolder = "own-fg";
-
     /// <summary>
     /// The request for <paramref name="install"/>, whose view has facts and an offer: what the caller chose, with the tool
     /// version, the person's own frame generation files when the tool keeps any, and, for the feeder (the one route that reads
@@ -21,7 +19,7 @@ internal sealed class InstallRequests(ServiceHost host, IInstallRecords records,
     public async Task<RouteInstallRequest> ForAsync(GameInstall install, CancellationToken cancellationToken)
     {
         GameView game = install.Game;
-        string ownStore = Path.Join(host.DataFolder, OwnFrameGenerationFolder);
+        string ownStore = SettingNames.OwnFrameGenerationStore(host.DataFolder);
         return new()
         {
             Game = game.Entry,
@@ -30,6 +28,7 @@ internal sealed class InstallRequests(ServiceHost host, IInstallRecords records,
             Facts = game.Facts!,
             Settings = install.Settings,
             IgnoreGpuMismatch = install.IgnoreGpuMismatch,
+            OffersInstallAnyway = install.OffersInstallAnyway,
             ToolVersion = host.ToolVersion,
             OwnFrameGenerationStore = Directory.Exists(ownStore) ? ownStore : null,
             OtherInstallFolders = install.Route == RouteId.Feeder ? await OtherInstallsAsync(cancellationToken) : [],

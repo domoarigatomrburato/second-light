@@ -1,0 +1,21 @@
+exit: 0
+--- out
+game    : Game
+gpu     : NVIDIA GeForce RTX 4070 (RTX 40 (Ada Lovelace))
+exe     : <game>/Game.exe
+arch    : 64-bit   API: DX12 (imports d3d12.dll statically)
+route   : native
+          * native     most proven for D3D12 games with DLSS
+            upstream   runs the network before the game's DLSS, at render resolution; tested on two games
+            optiscaler model resolution dial: the fps lever; author tested RTX 50 only
+            bridge     mirrors the game's DLSS onto D3D12
+            feeder     always DLAA, shader motion vectors; ignores the game's DLSS
+            standalone own feed: DLAA at native resolution, DLSS SR below it, frame generation; experimental
+            renodx     unproven - reported not working in many games
+            uplift     one add-on, every API, 32- and 64-bit; switched on in its own tab
+          This game ships its own DLSS and renders with D3D12, so the DLSS 5 add-on hooks it directly: no synthetic contract, and the in-game DLSS quality setting still applies.
+outlook : stable
+installed: no
+status   : ready
+plan     : Placing ReShade -> Writing ReShade.ini -> Placing nvngx_dlssnr.dll -> Placing the renodx-dlss5 add-on
+--- err
