@@ -32,6 +32,27 @@ public sealed class EngineTests(TestContext testContext) : GraphicsTestBase(test
     }
 
     [TestMethod]
+    public async Task An_older_unity_player_linked_into_the_exe_is_dx11_and_the_reason_names_its_data()
+    {
+        string exe = Naming("BC.exe", Bits64, ["opengl32.dll"], "d3d11.dll", "d3d9.dll", "vulkan-1.dll");
+        string data = Path.Join("BC_Data", "globalgamemanagers");
+        Junk(exe, data, "unity data");
+
+        Is(await DecideAsync(exe), GraphicsApi.DX11, ApiReason.Unity, "Unity", data);
+    }
+
+    [TestMethod]
+    [DataRow("Other_Data", "globalgamemanagers")]
+    [DataRow("BC_Data", "level0")]
+    public async Task A_data_folder_that_is_not_the_players_leaves_an_opengl_import_opengl(string folder, string file)
+    {
+        string exe = Game("BC.exe", Bits64, "opengl32.dll");
+        Junk(exe, Path.Join(folder, file), "data");
+
+        Is(await DecideAsync(exe), GraphicsApi.OpenGL, ApiReason.StaticImport);
+    }
+
+    [TestMethod]
     public async Task The_unity_rule_is_not_cut_by_65_other_dlls()
     {
         string exe = Naming("Game.exe", Bits32, [], "opengl32.dll");

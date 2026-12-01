@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace SecondLight.Cli.Tests;
 
 /// <summary>The questions about the tool itself, answered without a game, and the run on a host that is not Windows.</summary>
@@ -19,6 +21,19 @@ public sealed class HelpTests(TestContext testContext)
         Assert.Contains("--route", result.Out);
         Assert.Contains("--own-fg", result.Out);
         Assert.AreEqual("", result.Error);
+    }
+
+    [TestMethod]
+    public async Task Help_is_english_on_a_windows_in_another_language()
+    {
+        using CliBed bed = new(testContext);
+
+        // The culture flows with this test's async context and goes back when it returns.
+        CultureInfo.CurrentUICulture = new("it-IT");
+        CliResult result = await bed.RunAsync(Ct, "--help");
+
+        Assert.Contains("Usage:", result.Out);
+        Assert.Contains("Options:", result.Out);
     }
 
     [TestMethod]

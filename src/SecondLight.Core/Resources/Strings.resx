@@ -221,7 +221,7 @@
     <value>named in {0} beside the exe</value>
   </data>
   <data name="ApiUnity" xml:space="preserve">
-    <value>a Unity game (UnityPlayer.dll beside the exe): Direct3D 11 on Windows unless the game is started with -force-d3d12, -force-vulkan or -force-glcore</value>
+    <value>a Unity game ({0} in the exe's folder): Direct3D 11 on Windows unless the game is started with -force-d3d12, -force-vulkan or -force-glcore</value>
   </data>
   <data name="ApiUnreal" xml:space="preserve">
     <value>an Unreal Engine game (Binaries\{0} beside the engine's own Engine folder): Direct3D 12 or 11, not settled. The opengl32.dll name such an executable carries is Unreal's OpenGL renderer, which its Windows builds do not use</value>

@@ -28,6 +28,9 @@ internal static class KnownFiles
 
     public const string UnityPlayer = "UnityPlayer.dll";
 
+    /// <summary>The settings file in a Unity game's data folder (Unity 5 on), there whether or not the player is a separate DLL.</summary>
+    public const string UnityData = "globalgamemanagers";
+
     public const string D3d12 = "d3d12.dll";
 
     public const string D3d11 = "d3d11.dll";
