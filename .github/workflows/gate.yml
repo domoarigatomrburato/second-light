@@ -51,6 +51,12 @@ jobs:
           }
           Add-Content -Path $env:GITHUB_PATH -Value $tools
 
+      - name: Keep Defender's real-time scan off the build and the test folders
+        # The tests write thousands of small files under the temp folder; scanning each one made the crash replays
+        # several times slower than on macOS and pushed them past their time limits.
+        shell: pwsh
+        run: Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, ([IO.Path]::GetTempPath()), (Join-Path $env:USERPROFILE '.nuget')
+
       - name: Gate check
         run: dotnet run gate.cs -- check
 

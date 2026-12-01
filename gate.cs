@@ -118,7 +118,9 @@ internal static class Gate
             "--coverage-settings",
             Path.GetFullPath("coverage.config"),
             "--results-directory",
-            ResultsDirectory);
+            ResultsDirectory,
+            // Each test's duration, kept by CI when a run fails: what a raised [Timeout] cites.
+            "--report-trx");
     }
 
     private static bool CheckCoverageFloor()
