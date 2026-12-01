@@ -22,4 +22,27 @@ internal static class TestFiles
 
     /// <summary>Puts a UTF-8 byte order mark in front of a file, as Notepad and some tools save one.</summary>
     public static void AddByteOrderMark(string path) => File.WriteAllBytes(path, [.. Encoding.UTF8.GetPreamble(), .. File.ReadAllBytes(path)]);
+
+    /// <summary>Copies the folder <paramref name="from"/>'s folders and files below <paramref name="to"/>, last write times and attributes included.</summary>
+    /// <remarks>Windows' copy carries the times and attributes; elsewhere they are set after it.</remarks>
+    public static void CopyTree(string from, string to)
+    {
+        foreach (FileSystemInfo entry in new DirectoryInfo(from).EnumerateFileSystemInfos("*", SearchOption.AllDirectories))
+        {
+            string copy = Path.Join(to, Path.GetRelativePath(from, entry.FullName));
+            if (entry is DirectoryInfo)
+            {
+                _ = Directory.CreateDirectory(copy);
+                continue;
+            }
+
+            _ = Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+            File.Copy(entry.FullName, copy);
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetLastWriteTimeUtc(copy, entry.LastWriteTimeUtc);
+                File.SetAttributes(copy, entry.Attributes);
+            }
+        }
+    }
 }

@@ -31,6 +31,11 @@ internal static class Access
 
         SkipWhenPrivileged();
         File.SetUnixFileMode(path, UnixFileMode.None);
+        if (Opens(path))
+        {
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            Assert.Inconclusive("this file system or process ignores Unix file modes");
+        }
     }
 
     /// <summary>
@@ -42,14 +47,19 @@ internal static class Access
         if (OperatingSystem.IsWindows())
         {
             Acl.Deny(folder, Acl.NoNewEntry, InheritanceFlags.None, PropagationFlags.None);
-            // A rename or delete of a file needs the delete right on the file, or the folder's right to delete its entries.
-            Acl.Deny(folder, FileSystemRights.Delete, InheritanceFlags.ObjectInherit, PropagationFlags.InheritOnly);
+            // A rename or delete of an entry needs the delete right on it, or the folder's right to delete its entries.
+            Acl.Deny(folder, FileSystemRights.Delete, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.InheritOnly);
             _deniedFolders[folder] = true;
         }
         else
         {
             SkipWhenPrivileged();
             File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            if (Creates(folder))
+            {
+                Allow(folder);
+                Assert.Inconclusive("this file system or process ignores Unix file modes");
+            }
         }
 
         return new Undo(() => Allow(folder));
@@ -104,6 +114,44 @@ internal static class Access
         }
 
         File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+    }
+
+    // Whether the file or folder can still be read: the mode just set did not bind.
+    private static bool Opens(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+            {
+                _ = Directory.EnumerateFileSystemEntries(path).Any();
+            }
+            else
+            {
+                File.OpenRead(path).Dispose();
+            }
+
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    // Whether a file can still be made in the folder: the mode just set did not bind.
+    private static bool Creates(string folder)
+    {
+        string probe = Path.Join(folder, ".access-probe");
+        try
+        {
+            File.Create(probe).Dispose();
+            File.Delete(probe);
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     private static void SkipWhenPrivileged()

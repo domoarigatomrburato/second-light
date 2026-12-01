@@ -10,6 +10,7 @@ namespace SecondLight.Core.Tests.Storage;
 /// its hold until commit and its lock check rely on. Windows only: no other host maps a loaded image that way.
 /// </summary>
 [TestClass]
+[OSCondition(OperatingSystems.Windows)]
 public sealed class LoadedDllTests(TestContext testContext) : IDisposable
 {
     private readonly GameTree _tree = new();
@@ -38,7 +39,6 @@ public sealed class LoadedDllTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Windows)]
     public async Task A_loaded_dll_can_be_renamed_aside_so_its_backup_is_a_rename()
     {
         string backup = _dll + InstallNames.BackupSuffix;
@@ -50,7 +50,6 @@ public sealed class LoadedDllTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Windows)]
     public async Task A_loaded_dll_held_aside_frees_its_name_for_the_new_file()
     {
         await HostFiles.Disk.MoveAsync(_dll, _dll + InstallNames.HeldSuffix, Ct);
@@ -61,7 +60,6 @@ public sealed class LoadedDllTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Windows)]
     public async Task A_loaded_dll_cannot_be_deleted_and_the_delete_fails_as_held()
     {
         FileHeldException held = await Assert.ThrowsExactlyAsync<FileHeldException>(() => HostFiles.Disk.DeleteAsync(_dll, Ct));
@@ -71,7 +69,6 @@ public sealed class LoadedDllTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Windows)]
     public async Task A_loaded_dll_cannot_be_replaced_by_a_rename_over_it_and_the_replace_fails_as_held()
     {
         string ours = _tree.Plant(TreeFile.Text("dxgi.dll" + TestFiles.TemporarySuffix, "ours"));
@@ -83,7 +80,6 @@ public sealed class LoadedDllTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Windows)]
     public void A_loaded_dll_cannot_be_opened_for_writing_and_the_refusal_reads_as_held()
     {
         Exception refused = HostFiles.Refusal(() => new FileStream(_dll, FileMode.Open, FileAccess.Write, FileShare.ReadWrite).Dispose());
@@ -92,7 +88,6 @@ public sealed class LoadedDllTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Windows)]
     public void The_lock_check_names_a_loaded_dll_in_use() =>
         CollectionAssert.AreEqual(new[] { new HeldFile(_dll, HeldReason.InUse) }, FileLocks.Held([_dll]).ToArray());
 }

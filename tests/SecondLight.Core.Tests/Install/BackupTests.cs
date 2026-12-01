@@ -31,10 +31,11 @@ public sealed class BackupTests(TestContext testContext)
     public async Task An_installed_dxgi_keeps_the_games_original_on_the_record()
     {
         using TransactionBed bed = new(Switches.GameFiles);
+        FileAttributes archive = bed.ArchiveBit("dxgi.dll");
 
         _ = await bed.CommitAsync(bed.Plan(RouteId.Native, PlanBeds.Place("dxgi.dll", _dxgi)), Ct);
 
-        AssertOriginal(bed, await bed.RecordAsync(Ct));
+        AssertOriginal(bed, await bed.RecordAsync(Ct), archive);
     }
 
     private static InstallPlan DxgiAndAddOn(TransactionBed bed) => bed.Plan(RouteId.Native, PlanBeds.Place("dxgi.dll", _dxgi), PlanBeds.Place("dlss5-feed.addon64", _addon));
@@ -48,10 +49,10 @@ public sealed class BackupTests(TestContext testContext)
 
     private static bool BackedUp(TransactionBed bed) => bed.BackupIsTheOriginal() && bed.Holds("dxgi.dll", _dxgi);
 
-    private static void AssertOriginal(TransactionBed bed, InstallRecord record)
+    private static void AssertOriginal(TransactionBed bed, InstallRecord record, FileAttributes archive)
     {
         Assert.IsTrue(bed.BackupIsTheOriginal());
-        OriginalFile expected = new(PlanBeds.Facts(Switches.GameDxgi), FileAttributes.ReadOnly | bed.BackupArchiveBit(), Switches.GameTime.UtcDateTime, BackupKind.Backup);
+        OriginalFile expected = new(PlanBeds.Facts(Switches.GameDxgi), FileAttributes.ReadOnly | archive, Switches.GameTime.UtcDateTime, BackupKind.Backup);
         Assert.AreEqual(expected, record.Entries.Single().Original);
     }
 }

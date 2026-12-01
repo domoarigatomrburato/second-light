@@ -74,6 +74,14 @@ public sealed class HandAddedTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
+    public async Task A_path_holding_a_nul_character_is_not_found()
+    {
+        string given = _bed.Folder("Game") + Path.DirectorySeparatorChar + "Game\0.exe";
+
+        Assert.AreEqual(new AddPathNotFound(given), await _bed.AddAsync(given, Ct));
+    }
+
+    [TestMethod]
     public async Task Adding_an_executable_keeps_it_even_when_an_earlier_install_names_another()
     {
         string exe = _bed.Exe("Game/Game.exe");

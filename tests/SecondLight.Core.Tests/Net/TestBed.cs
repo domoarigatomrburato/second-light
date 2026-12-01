@@ -65,6 +65,7 @@ internal sealed class TestBed : IDisposable
     {
         while (await Task.WhenAny(pending, Task.Delay(TimeSpan.FromMilliseconds(10), _cancellation)) != pending)
         {
+            _cancellation.ThrowIfCancellationRequested();
             Time.Advance(TimeSpan.FromMilliseconds(100));
         }
 

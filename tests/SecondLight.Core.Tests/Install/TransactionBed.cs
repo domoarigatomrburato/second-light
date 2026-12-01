@@ -16,8 +16,6 @@ namespace SecondLight.Core.Tests.Install;
 internal sealed class TransactionBed : IDisposable
 {
     private readonly GameTree _data;
-    private TreeImage? _treeImage;
-    private TreeImage? _dataImage;
 
     public TransactionBed(params IEnumerable<TreeFile> files)
         : this(GameTree.Of(files), new GameTree("second-light"))
@@ -104,8 +102,8 @@ internal sealed class TransactionBed : IDisposable
     public TransactionBed Clone()
     {
         TransactionBed clone = new(new GameTree(), new GameTree("second-light")) { InstallFolder = InstallFolder };
-        (_treeImage = TreeImage.Of(Tree.Root, _treeImage)).WriteTo(clone.Tree.Root);
-        (_dataImage = TreeImage.Of(_data.Root, _dataImage)).WriteTo(clone._data.Root);
+        TestFiles.CopyTree(Tree.Root, clone.Tree.Root);
+        TestFiles.CopyTree(_data.Root, clone._data.Root);
         return clone;
     }
 

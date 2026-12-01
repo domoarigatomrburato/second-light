@@ -37,6 +37,8 @@ public sealed class AtomicFileTests(TestContext testContext) : AtomicFileTestBas
     {
         await WriteAsync("old");
         string folder = Path.GetDirectoryName(Target)!;
+        // Whether the folder can be denied is settled here: the write's callback would turn an inconclusive into a failure.
+        Access.DenyChanges(folder).Dispose();
         using CancellationTokenSource cancel = new();
         IDisposable? denied = null;
         try
