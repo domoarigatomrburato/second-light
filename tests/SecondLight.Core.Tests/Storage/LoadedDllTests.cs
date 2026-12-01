@@ -1,7 +1,6 @@
 using System.Runtime.InteropServices;
 using SecondLight.Core.Install;
 using SecondLight.Core.Platform;
-using SecondLight.Core.Storage;
 using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Storage;
@@ -14,20 +13,18 @@ namespace SecondLight.Core.Tests.Storage;
 public sealed class LoadedDllTests(TestContext testContext) : IDisposable
 {
     private readonly GameTree _tree = new();
+    private string _dll = "";
     private nint _loaded;
 
     private CancellationToken Ct => testContext.CancellationToken;
 
     // A system DLL with few imports, copied into the game folder under a proxy's name and loaded by this process.
-    private string LoadedDll
+    [TestInitialize]
+    public void Load()
     {
-        get
-        {
-            string path = _tree.PathOf("dxgi.dll");
-            File.Copy(Path.Join(Environment.SystemDirectory, "version.dll"), path);
-            _loaded = NativeLibrary.Load(path);
-            return path;
-        }
+        _dll = _tree.PathOf("dxgi.dll");
+        File.Copy(Path.Join(Environment.SystemDirectory, "version.dll"), _dll);
+        _loaded = NativeLibrary.Load(_dll);
     }
 
     public void Dispose()
@@ -44,12 +41,11 @@ public sealed class LoadedDllTests(TestContext testContext) : IDisposable
     [OSCondition(OperatingSystems.Windows)]
     public async Task A_loaded_dll_can_be_renamed_aside_so_its_backup_is_a_rename()
     {
-        string dll = LoadedDll;
-        string backup = dll + InstallNames.BackupSuffix;
+        string backup = _dll + InstallNames.BackupSuffix;
 
-        await WindowsProbes.Disk.MoveAsync(dll, backup, Ct);
+        await HostFiles.Disk.MoveAsync(_dll, backup, Ct);
 
-        Assert.IsFalse(File.Exists(dll));
+        Assert.IsFalse(File.Exists(_dll));
         Assert.IsTrue(File.Exists(backup));
     }
 
@@ -57,54 +53,46 @@ public sealed class LoadedDllTests(TestContext testContext) : IDisposable
     [OSCondition(OperatingSystems.Windows)]
     public async Task A_loaded_dll_held_aside_frees_its_name_for_the_new_file()
     {
-        string dll = LoadedDll;
-        await WindowsProbes.Disk.MoveAsync(dll, dll + InstallNames.HeldSuffix, Ct);
+        await HostFiles.Disk.MoveAsync(_dll, _dll + InstallNames.HeldSuffix, Ct);
 
-        await WindowsProbes.WriteAsync(dll, "ours", over: false, Ct);
+        await HostFiles.WriteAsync(_dll, "ours", over: false, Ct);
 
-        Assert.AreEqual("ours", await File.ReadAllTextAsync(dll, Ct));
+        Assert.AreEqual("ours", await File.ReadAllTextAsync(_dll, Ct));
     }
 
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
     public async Task A_loaded_dll_cannot_be_deleted_and_the_delete_fails_as_held()
     {
-        string dll = LoadedDll;
+        FileHeldException held = await Assert.ThrowsExactlyAsync<FileHeldException>(() => HostFiles.Disk.DeleteAsync(_dll, Ct));
 
-        FileHeldException held = await Assert.ThrowsExactlyAsync<FileHeldException>(() => WindowsProbes.Disk.DeleteAsync(dll, Ct));
-
-        Assert.IsTrue(File.Exists(dll), WindowsProbes.Describe(held.InnerException));
+        HostFiles.AssertHeld(held.InnerException!, sharing: false);
+        Assert.IsTrue(File.Exists(_dll));
     }
 
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
     public async Task A_loaded_dll_cannot_be_replaced_by_a_rename_over_it_and_the_replace_fails_as_held()
     {
-        string dll = LoadedDll;
-        string ours = _tree.Add(TreeFile.Text("dxgi.dll.ic-1234-0123abcd.tmp", "ours")).PathOf("dxgi.dll.ic-1234-0123abcd.tmp");
+        string ours = _tree.Plant(TreeFile.Text("dxgi.dll" + TestFiles.TemporarySuffix, "ours"));
 
-        FileHeldException held = await Assert.ThrowsExactlyAsync<FileHeldException>(() => WindowsProbes.Disk.ReplaceAsync(ours, dll));
+        FileHeldException held = await Assert.ThrowsExactlyAsync<FileHeldException>(() => HostFiles.Disk.ReplaceAsync(ours, _dll));
 
-        Assert.IsTrue(File.Exists(ours), WindowsProbes.Describe(held.InnerException));
+        HostFiles.AssertHeld(held.InnerException!, sharing: false);
+        Assert.IsTrue(File.Exists(ours));
     }
 
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
     public void A_loaded_dll_cannot_be_opened_for_writing_and_the_refusal_reads_as_held()
     {
-        string dll = LoadedDll;
+        Exception refused = HostFiles.Refusal(() => new FileStream(_dll, FileMode.Open, FileAccess.Write, FileShare.ReadWrite).Dispose());
 
-        Exception refused = Assert.Throws<Exception>(() => new FileStream(dll, FileMode.Open, FileAccess.Write, FileShare.ReadWrite).Dispose());
-
-        Assert.IsTrue(HeldFileRetry.IsHeld(refused), WindowsProbes.Describe(refused));
+        HostFiles.AssertHeld(refused, sharing: true);
     }
 
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
-    public void The_lock_check_names_a_loaded_dll_in_use()
-    {
-        string dll = LoadedDll;
-
-        CollectionAssert.AreEqual(new[] { new HeldFile(dll, HeldReason.InUse) }, FileLocks.Held([dll]).ToArray());
-    }
+    public void The_lock_check_names_a_loaded_dll_in_use() =>
+        CollectionAssert.AreEqual(new[] { new HeldFile(_dll, HeldReason.InUse) }, FileLocks.Held([_dll]).ToArray());
 }

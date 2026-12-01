@@ -20,8 +20,7 @@ internal sealed class StoreBed : IDisposable
     public HostFolders Folders =>
         new(PathOf("ProgramData"), PathOf("LocalAppData"), PathOf("AppData"), PathOf("Program Files"), PathOf("Program Files (x86)"), PathOf("Desktop"), PathOf("Downloads"), PathOf("Documents"));
 
-    /// <summary>The full path of <paramref name="relative"/>, given with <c>/</c>, in the host's form.</summary>
-    public string PathOf(string relative) => Path.Join(Root, relative.Replace('/', Path.DirectorySeparatorChar));
+    public string PathOf(string relative) => TestFiles.Under(Root, relative);
 
     /// <summary>Creates a folder and returns its full path.</summary>
     public string Folder(string relative) => Directory.CreateDirectory(PathOf(relative)).FullName;
@@ -58,7 +57,7 @@ internal sealed class StoreBed : IDisposable
 
     public void Dispose()
     {
-        Access.AllowAll(Root);
+        Access.Release(Root);
         Directory.Delete(Root, recursive: true);
     }
 

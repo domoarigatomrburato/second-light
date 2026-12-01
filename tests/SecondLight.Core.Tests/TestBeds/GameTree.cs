@@ -49,15 +49,14 @@ internal sealed class GameTree : IDisposable
     public static GameTree Of(params IEnumerable<TreeFile> files) => new GameTree().Add(files);
 
     /// <summary>The full path of <paramref name="relative"/>, spelled with either slash.</summary>
-    public string PathOf(string relative) =>
-        Path.Join(Root, relative.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar));
+    public string PathOf(string relative) => TestFiles.Under(Root, relative);
 
     /// <summary>Writes each file, creating its folders.</summary>
     public GameTree Add(params IEnumerable<TreeFile> files)
     {
         foreach (TreeFile file in files)
         {
-            Write(file);
+            _ = Plant(file);
         }
 
         return this;
@@ -72,29 +71,12 @@ internal sealed class GameTree : IDisposable
 
     public void Dispose()
     {
-        Access.AllowAll(_parent);
-        Unlock(_parent);
+        Access.Release(_parent);
         Directory.Delete(_parent, recursive: true);
     }
 
-    // A test may leave files read-only: deleting needs them writable.
-    private static void Unlock(string folder)
-    {
-        foreach (string file in Directory.EnumerateFiles(folder))
-        {
-            File.SetAttributes(file, FileAttributes.Normal);
-        }
-
-        foreach (string directory in Directory.EnumerateDirectories(folder))
-        {
-            if (!new DirectoryInfo(directory).Attributes.HasFlag(FileAttributes.ReparsePoint))
-            {
-                Unlock(directory);
-            }
-        }
-    }
-
-    private void Write(TreeFile file)
+    /// <summary>Writes one file, creating its folders, and returns its full path.</summary>
+    public string Plant(TreeFile file)
     {
         string path = PathOf(file.Path);
         TestFiles.Plant(path, file.Content ?? []);
@@ -113,5 +95,7 @@ internal sealed class GameTree : IDisposable
         {
             File.SetAttributes(path, File.GetAttributes(path) | FileAttributes.ReadOnly);
         }
+
+        return path;
     }
 }

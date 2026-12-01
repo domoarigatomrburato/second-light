@@ -1,12 +1,11 @@
 using System.Runtime.Versioning;
-using SecondLight.Core.Storage;
 using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Storage;
 
 /// <summary>
 /// The errors Windows gives for a file another handle holds or the user may not open, as the tool classifies them: a held
-/// file is retried and then named, never taken for a damaged one. Windows only: elsewhere a held file is an advisory lock.
+/// file is retried and then named. Windows only: elsewhere a held file is an advisory lock.
 /// </summary>
 [TestClass]
 public sealed class HeldFileErrorTests : IDisposable
@@ -22,10 +21,7 @@ public sealed class HeldFileErrorTests : IDisposable
         string dll = Planted();
         using FileStream theirs = new(dll, FileMode.Open, FileAccess.Read, FileShare.None);
 
-        Exception refused = Assert.Throws<Exception>(() => File.Delete(dll));
-
-        Assert.IsTrue(IoErrors.IsSharingViolation(refused), WindowsProbes.Describe(refused));
-        Assert.IsTrue(HeldFileRetry.IsHeld(refused), WindowsProbes.Describe(refused));
+        HostFiles.AssertHeld(HostFiles.Refusal(() => File.Delete(dll)), sharing: true);
     }
 
     [TestMethod]
@@ -38,10 +34,7 @@ public sealed class HeldFileErrorTests : IDisposable
         theirs.Lock(0, 6);
         using FileStream ours = new(dll, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
 
-        Exception refused = Assert.Throws<Exception>(() => ours.ReadExactly(new byte[6]));
-
-        Assert.IsTrue(IoErrors.IsSharingViolation(refused), WindowsProbes.Describe(refused));
-        Assert.IsTrue(HeldFileRetry.IsHeld(refused), WindowsProbes.Describe(refused));
+        HostFiles.AssertHeld(HostFiles.Refusal(() => ours.ReadExactly(new byte[6])), sharing: true);
     }
 
     [TestMethod]
@@ -51,12 +44,11 @@ public sealed class HeldFileErrorTests : IDisposable
         string dll = Planted();
         Access.Deny(dll);
 
-        Exception refused = Assert.Throws<Exception>(() => File.OpenRead(dll).Dispose());
+        Exception refused = HostFiles.Refusal(() => File.OpenRead(dll).Dispose());
 
-        Assert.IsInstanceOfType<UnauthorizedAccessException>(refused, WindowsProbes.Describe(refused));
-        Assert.IsTrue(HeldFileRetry.IsHeld(refused));
-        Assert.IsFalse(IoErrors.IsSharingViolation(refused));
+        Assert.IsInstanceOfType<UnauthorizedAccessException>(refused);
+        HostFiles.AssertHeld(refused, sharing: false);
     }
 
-    private string Planted() => _tree.Add(TreeFile.Text("dxgi.dll", "theirs")).PathOf("dxgi.dll");
+    private string Planted() => _tree.Plant(TreeFile.Text("dxgi.dll", "theirs"));
 }

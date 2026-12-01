@@ -66,7 +66,7 @@ public sealed class LayerReleaseTests(TestContext testContext)
     {
         using TransactionBed bed = New();
         _ = await bed.CommitAsync(Ct, Layer(RegisteredLayer.VulkanLayer64));
-        TestFiles.Plant(bed.LayerFile("ReShade64.json.ic-1234-0123abcd.tmp"), "half of it");
+        TestFiles.Plant(bed.LayerFile("ReShade64.json" + TestFiles.TemporarySuffix), "half of it");
 
         await bed.Transaction().CleanUpLayerFilesAsync();
 

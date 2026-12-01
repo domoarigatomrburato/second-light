@@ -1,4 +1,3 @@
-using SecondLight.Core.Storage;
 using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Storage;
@@ -18,15 +17,26 @@ public sealed class ReadOnlyTargetTests(TestContext testContext) : IDisposable
 
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
+    public void Windows_refuses_a_rename_over_a_read_only_file_and_its_delete()
+    {
+        string config = Planted("ReShade.ini", readOnly: true);
+        string temporary = Planted("ReShade.ini" + TestFiles.TemporarySuffix, readOnly: false);
+
+        Exception renamed = HostFiles.Refusal(() => File.Move(temporary, config, overwrite: true));
+        Exception deleted = HostFiles.Refusal(() => File.Delete(config));
+
+        Assert.IsInstanceOfType<UnauthorizedAccessException>(renamed);
+        Assert.IsInstanceOfType<UnauthorizedAccessException>(deleted);
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
     public async Task A_read_only_file_is_replaced_through_the_install_disk_and_stays_read_only()
     {
         string config = Planted("ReShade.ini", readOnly: true);
-        string temporary = Planted("ReShade.ini.ic-1234-0123abcd.tmp", readOnly: false);
-        Exception refused = Assert.Throws<Exception>(() => DiskSeam.Real.Replace(temporary, config));
 
-        await WindowsProbes.WriteAsync(config, "ours", over: true, Ct);
+        await HostFiles.WriteAsync(config, "ours", over: true, Ct);
 
-        Assert.IsInstanceOfType<UnauthorizedAccessException>(refused, WindowsProbes.Describe(refused));
         Assert.AreEqual("ours", await File.ReadAllTextAsync(config, Ct));
         Assert.IsTrue(File.GetAttributes(config).HasFlag(FileAttributes.ReadOnly));
     }
@@ -36,13 +46,11 @@ public sealed class ReadOnlyTargetTests(TestContext testContext) : IDisposable
     public async Task A_read_only_file_is_deleted_through_the_install_disk()
     {
         string dll = Planted("dxgi.dll", readOnly: true);
-        Exception refused = Assert.Throws<Exception>(() => File.Delete(dll));
 
-        await WindowsProbes.Disk.DeleteAsync(dll, Ct);
+        await HostFiles.Disk.DeleteAsync(dll, Ct);
 
-        Assert.IsInstanceOfType<UnauthorizedAccessException>(refused, WindowsProbes.Describe(refused));
         Assert.IsFalse(File.Exists(dll));
     }
 
-    private string Planted(string name, bool readOnly) => _tree.Add(TreeFile.Text(name, "the person's") with { ReadOnly = readOnly }).PathOf(name);
+    private string Planted(string name, bool readOnly) => _tree.Plant(TreeFile.Text(name, "the person's") with { ReadOnly = readOnly });
 }

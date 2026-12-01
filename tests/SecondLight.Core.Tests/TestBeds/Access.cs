@@ -6,16 +6,16 @@ using System.Security.Principal;
 namespace SecondLight.Core.Tests.TestBeds;
 
 /// <summary>
-/// Takes access away from a file or folder for this process, the host's way: Unix file modes, or a deny entry for the
-/// current user in Windows' access list. A Unix process with privileges keeps every access, so the test is inconclusive
-/// there; on Windows a deny entry binds an administrator too.
+/// Takes access away from a file or folder the host's way: Unix file modes, or a deny entry for the current user in Windows'
+/// access list, which binds an administrator too. A privileged Unix process keeps every access, so the test is inconclusive there.
 /// </summary>
 internal static class Access
 {
-    // The folders given a deny entry and not given back yet: walking every bed's tree to look for one costs too much on Windows.
+    // The folders denied and not given back yet. Static, because tests without a bed deny too (ExecutableTestBase's work
+    // folder); it holds folders only, so a bed's release never reads the access list of every folder it has.
     private static readonly ConcurrentDictionary<string, bool> _deniedFolders = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Takes every access away from the file or folder at <paramref name="path"/>: as a Unix mode of none, nothing in it can be read, written or listed.</summary>
+    /// <summary>Takes every access away from the file or folder at <paramref name="path"/>, and from everything in it.</summary>
     public static void Deny(string path)
     {
         if (OperatingSystem.IsWindows())
@@ -34,14 +34,15 @@ internal static class Access
     }
 
     /// <summary>
-    /// Takes away creating, renaming and deleting anything in <paramref name="folder"/>, as a Unix folder that is read-only to
-    /// its owner; the files there can still be read. Disposing gives it back.
+    /// Takes away creating, renaming and deleting anything in <paramref name="folder"/>, as a Unix folder read-only to its owner;
+    /// disposing gives it back.
     /// </summary>
     public static IDisposable DenyChanges(string folder)
     {
         if (OperatingSystem.IsWindows())
         {
             Acl.Deny(folder, Acl.NoNewEntry, InheritanceFlags.None, PropagationFlags.None);
+            // A rename or delete of a file needs the delete right on the file, or the folder's right to delete its entries.
             Acl.Deny(folder, FileSystemRights.Delete, InheritanceFlags.ObjectInherit, PropagationFlags.InheritOnly);
             _deniedFolders[folder] = true;
         }
@@ -54,31 +55,42 @@ internal static class Access
         return new Undo(() => Allow(folder));
     }
 
-    /// <summary>Gives the folder at <paramref name="folder"/> and every folder below it that was denied back to this process, so it can be deleted.</summary>
-    public static void AllowAll(string folder)
+    /// <summary>Gives back every folder under <paramref name="root"/> a test denied, and clears read-only files, so the tree can be deleted.</summary>
+    public static void Release(string root)
     {
         if (OperatingSystem.IsWindows())
         {
-            string below = Path.TrimEndingDirectorySeparator(folder) + Path.DirectorySeparatorChar;
-            foreach (string denied in _deniedFolders.Keys.Where(path => path.Equals(folder, StringComparison.OrdinalIgnoreCase) || path.StartsWith(below, StringComparison.OrdinalIgnoreCase)))
+            string below = Path.TrimEndingDirectorySeparator(root) + Path.DirectorySeparatorChar;
+            foreach (string denied in _deniedFolders.Keys.Where(path => path.Equals(root, StringComparison.OrdinalIgnoreCase) || path.StartsWith(below, StringComparison.OrdinalIgnoreCase)))
             {
                 Allow(denied);
             }
-
-            return;
         }
 
-        Allow(folder);
-        foreach (string directory in Directory.EnumerateDirectories(folder))
+        Walk(root);
+    }
+
+    // Off Windows a folder's mode is given back before it is listed; everywhere a read-only file is made writable.
+    private static void Walk(string folder)
+    {
+        if (!OperatingSystem.IsWindows())
         {
-            if (!new DirectoryInfo(directory).Attributes.HasFlag(FileAttributes.ReparsePoint))
+            Allow(folder);
+        }
+
+        foreach (FileSystemInfo entry in new DirectoryInfo(folder).EnumerateFileSystemInfos())
+        {
+            if (entry is FileInfo { IsReadOnly: true } file)
             {
-                AllowAll(directory);
+                file.IsReadOnly = false;
+            }
+            else if (entry is DirectoryInfo && !entry.Attributes.HasFlag(FileAttributes.ReparsePoint))
+            {
+                Walk(entry.FullName);
             }
         }
     }
 
-    // A folder's own access given back, with what it passed on below; a file's deny entry never stops its deletion.
     private static void Allow(string folder)
     {
         if (OperatingSystem.IsWindows())
@@ -105,48 +117,46 @@ internal static class Access
     [SupportedOSPlatform("windows")]
     private static class Acl
     {
-        // Every right to read, write or list, and to delete what a folder holds; never the right to delete the entry itself,
-        // read its attributes or change its access list, so a bed can still clean up.
+        // Never the right to delete the entry itself, read its attributes or change its access list: the bed cleans up with them.
         public const FileSystemRights NoAccess = FileSystemRights.ReadData | FileSystemRights.WriteData | FileSystemRights.AppendData
             | FileSystemRights.ExecuteFile | FileSystemRights.ReadExtendedAttributes | FileSystemRights.WriteExtendedAttributes
             | FileSystemRights.DeleteSubdirectoriesAndFiles;
 
-        // A folder that takes no new entry and gives none up.
         public const FileSystemRights NoNewEntry = FileSystemRights.CreateFiles | FileSystemRights.CreateDirectories | FileSystemRights.DeleteSubdirectoriesAndFiles;
 
-        private static SecurityIdentifier CurrentUser
+        private static readonly SecurityIdentifier _currentUser = CurrentUser();
+
+        public static void Deny(string path, FileSystemRights rights, InheritanceFlags inheritance, PropagationFlags propagation) =>
+            Change(path, (security, folder) => security.AddAccessRule(folder
+                ? new FileSystemAccessRule(_currentUser, rights, inheritance, propagation, AccessControlType.Deny)
+                : new FileSystemAccessRule(_currentUser, rights, AccessControlType.Deny)));
+
+        // Removing a folder's deny entries removes what they passed on below.
+        public static void Allow(string folder) =>
+            Change(folder, (security, _) => security.RemoveAccessRuleAll(new FileSystemAccessRule(_currentUser, FileSystemRights.FullControl, AccessControlType.Deny)));
+
+        private static SecurityIdentifier CurrentUser()
         {
-            get
-            {
-                using var identity = WindowsIdentity.GetCurrent();
-                return identity.User!;
-            }
+            using var identity = WindowsIdentity.GetCurrent();
+            return identity.User!;
         }
 
-        public static void Deny(string path, FileSystemRights rights, InheritanceFlags inheritance, PropagationFlags propagation)
+        // Only the access list is read and written back.
+        private static void Change(string path, Action<FileSystemSecurity, bool> change)
         {
             if (Directory.Exists(path))
             {
                 DirectoryInfo directory = new(path);
-                DirectorySecurity security = directory.GetAccessControl();
-                security.AddAccessRule(new FileSystemAccessRule(CurrentUser, rights, inheritance, propagation, AccessControlType.Deny));
+                DirectorySecurity security = directory.GetAccessControl(AccessControlSections.Access);
+                change(security, true);
                 directory.SetAccessControl(security);
                 return;
             }
 
             FileInfo file = new(path);
-            FileSecurity fileSecurity = file.GetAccessControl();
-            fileSecurity.AddAccessRule(new FileSystemAccessRule(CurrentUser, rights, AccessControlType.Deny));
+            FileSecurity fileSecurity = file.GetAccessControl(AccessControlSections.Access);
+            change(fileSecurity, false);
             file.SetAccessControl(fileSecurity);
-        }
-
-        // Every deny entry of the current user on the folder removed, and with it what it passed on below.
-        public static void Allow(string folder)
-        {
-            DirectoryInfo directory = new(folder);
-            DirectorySecurity security = directory.GetAccessControl();
-            security.RemoveAccessRuleAll(new FileSystemAccessRule(CurrentUser, FileSystemRights.FullControl, AccessControlType.Deny));
-            directory.SetAccessControl(security);
         }
     }
 

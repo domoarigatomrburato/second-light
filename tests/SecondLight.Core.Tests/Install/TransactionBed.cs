@@ -16,6 +16,8 @@ namespace SecondLight.Core.Tests.Install;
 internal sealed class TransactionBed : IDisposable
 {
     private readonly GameTree _data;
+    private TreeImage? _treeImage;
+    private TreeImage? _dataImage;
 
     public TransactionBed(params IEnumerable<TreeFile> files)
         : this(GameTree.Of(files), new GameTree("second-light"))
@@ -102,8 +104,8 @@ internal sealed class TransactionBed : IDisposable
     public TransactionBed Clone()
     {
         TransactionBed clone = new(new GameTree(), new GameTree("second-light")) { InstallFolder = InstallFolder };
-        Copy(Tree.Root, clone.Tree.Root);
-        Copy(_data.Root, clone._data.Root);
+        (_treeImage = TreeImage.Of(Tree.Root, _treeImage)).WriteTo(clone.Tree.Root);
+        (_dataImage = TreeImage.Of(_data.Root, _dataImage)).WriteTo(clone._data.Root);
         return clone;
     }
 
@@ -113,22 +115,6 @@ internal sealed class TransactionBed : IDisposable
         if (_ownsData)
         {
             _data.Dispose();
-        }
-    }
-
-    private static void Copy(string from, string to)
-    {
-        foreach (string folder in Directory.EnumerateDirectories(from, "*", SearchOption.AllDirectories))
-        {
-            _ = Directory.CreateDirectory(Path.Join(to, Path.GetRelativePath(from, folder)));
-        }
-
-        foreach (string file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
-        {
-            string copy = Path.Join(to, Path.GetRelativePath(from, file));
-            File.Copy(file, copy);
-            File.SetLastWriteTimeUtc(copy, File.GetLastWriteTimeUtc(file));
-            File.SetAttributes(copy, File.GetAttributes(file));
         }
     }
 }
