@@ -480,7 +480,7 @@ settings to say, as shown with the route:
 | upstream | `renodx-dlss5`, OptiScaler, another NGX hook (ours removed, theirs named) | with DLSS frame generation, cadence Quality in the overlay; it does not upscale |
 | optiscaler | any ReShade; a frame-gen unlocker or DLSS Enabler | with "frame generation" on, the game's own frame generation off |
 | bridge | the feeder, renodx | Smooth Motion off |
-| feeder | the bridge, renodx | Smooth Motion off |
+| feeder | the bridge, renodx | Smooth Motion off; the game's own MSAA off (DLAA replaces it, and under MSAA ReShade cannot read every depth buffer: seen on Battle Chasers, 2026-12-02) |
 | renodx | `renodx-dlss5`, the feeder, the bridge | nothing to tune if it does nothing: switch route |
 | uplift | any other neural add-on | tick Enable in its tab; single-player only |
 | standalone | (its own `nvngx.dll` is part of the route) | the game's own DLSS, frame generation and anti-aliasing off |

@@ -153,10 +153,19 @@ downloaded, and its contents are checked against the card before it is used.
 | --- | --- | --- |
 | sm 120 or newer | `310.9.16-nvidia`, then `310.8.0` (NVIDIA's own, FP8) | "full speed ... a game still needs the add-on to ask for neural rendering - swapping DLSS DLLs alone does nothing" |
 | sm 89 | `310.8.0-RTX40`, then `310.9.16` (community, sm_89 kernels) | "works; expect a moderate frame-time cost" |
-| sm 75 or 86 | `310.8.SF-v2`, then `310.8.SF` (community FP16) | "heavy: roughly half your fps at full model resolution. Lower the work area / model resolution" |
+| sm 86 | `310.8.SF-v2`, then `310.8.SF` (community FP16) | "heavy: roughly half your fps at full model resolution. Lower the work area / model resolution" |
+| sm 75 (RTX 20) | `310.8.SF-v2`, then `310.8.SF` (community FP16) | "very heavy on RTX 20: measured on an RTX 2070 Super, a D3D11 game at 1080p fell from 170 fps to 12 with neural rendering, and to 34 with the feeder's DLAA alone. Expect many games to be unplayable; lower the work area / model resolution" |
 | any other sm | none preferred: the mirror's order | "This card is below RTX 20; DLSS 5 will not run on it." |
 | unknown card | none preferred | no sentence |
 
+- **Where the sentence shows:** under the card wherever the card is named (the
+  command line's `gpu` line, the app's card line), for every NVIDIA card with
+  tensor cores and a known architecture: the person learns what DLSS 5 costs on
+  that card before choosing anything. A refused card shows its refusal
+  instead. The sm 75 sentence comes from the first real install (Battle
+  Chasers: Nightwar, RTX 2070 Super laptop, driver 621.40, 2026-12-02,
+  PresentMon captures); the reference said "roughly half" for sm 75 too,
+  measured on no RTX 20 card.
 - **The order** (`gpu.py:466`): the preferred labels first, in the order
   above, then every other build in the mirror's order (newest first). The
   preference is by label because a patched build can also list sm_120, and an

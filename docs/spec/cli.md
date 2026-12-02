@@ -65,7 +65,7 @@ anything not applicable is omitted:
 | Line | Content |
 | --- | --- |
 | `game    :` | the game's name |
-| `gpu     :` | `<card> (<architecture>)  driver <version>`; with no NVIDIA card: for an AMD card `no NVIDIA card detected` and the indented AMD explanation; otherwise `no NVIDIA card detected - dlss5 will not run` |
+| `gpu     :` | `<card> (<architecture>)  driver <version>`, and below it, indented, what DLSS 5 costs on that card (gpu.md, "The `nvngx_dlssnr.dll` build for the card"); with no NVIDIA card: for an AMD card `no NVIDIA card detected` and the indented AMD explanation; otherwise `no NVIDIA card detected - dlss5 will not run` |
 | `exe     :` | the executable's path |
 | `arch    :` | `<32-bit|64-bit>   API: <api> (<why>)` |
 | `driver  :` | the driver warning for the route that will be installed, when the driver cannot run it |
