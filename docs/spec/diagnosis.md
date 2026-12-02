@@ -66,7 +66,7 @@ and is not evidence about this one (it may still be shown as a finding).
 | Remix log | the runtime's `rtx-remix\logs\remix-dxvk.log` (found through the `.trex` runtime) | 300 000 | whole tail | `[DLSS-NR] Loaded .trex\nvngx_dlssnr.dll`, `Snippet initialized`, `Created the Neural Uplift feature (id, preset) at WxH`, evaluated-frame counts, the runtime's failure phrases and skip phrases, `NVIDIA DLSS-NR inactive:` |
 | DXVK logs | `<exe-stem>_d3d9.log`, `_d3d11.log`, `_dxgi.log`, ... beside the game | existence and age | | proof the game **ran** since the install on a DXVK route (DXVK writes one the moment it loads) |
 | Install record and failure note | through install's reader ([install](install.md)), never the file | whole | | see next section |
-| Other files | `ReShade.ini`, `OptiScaler.ini`, `dlss5-feed.cfg`, the dlss page's record | whole | | the add-on's own switch (`[<section>] <key>` in ReShade.ini: on / off / absent), OptiScaler's `[Log] LogToFile` and `[DlssNr] Enabled`, `WorkingScale`/`work_resolution` |
+| Other files | `ReShade.ini`, `OptiScaler.ini`, `dlss5-feed.cfg` | whole | | the add-on's own switch (`[<section>] <key>` in ReShade.ini: on / off / absent), OptiScaler's `[Log] LogToFile` and `[DlssNr] Enabled`, `WorkingScale`/`work_resolution` |
 | Process record | the watcher's sightings, or a live process | | | see [watch](watch.md): which of our files the process had loaded, which it had from elsewhere, which graphics DLLs it held, how many modules, whether the list was refused |
 | Windows' crash record | the Application log | | | see "The Windows crash record" |
 | The game's own files | per-user data folders and the exe's folder tree | bounded walk | | "did the game write anything after the install" (below) |
@@ -709,7 +709,7 @@ headings and keys, see Fixtures):
    that route), the feed's two shaders plus the motion-vector provider (and where
    the person's own copy is, relative, when the install deliberately did not
    write it), the standalone's two shaders, runtime swaps (dlssd, nvngx_dlss,
-   the dlss page's record) as present/MISSING, `d3dcompiler_47.dll` present or
+   the DLSS update's entries) as present/MISSING, `d3dcompiler_47.dll` present or
    renamed aside, the add-on's switch value, own frame-generation files, the
    Windows graphics setting per exe, OpenXR layer status, and for Remix the
    `.trex` contents and flavour. **"install record: MISSING"** is a line, or a

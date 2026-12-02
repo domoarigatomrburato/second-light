@@ -14,9 +14,11 @@ dlss-update section and its dlss-page check (both in the history before the
 `python-reference` tag), and the 10 bug reports that show a game updated on
 this page.
 
-Related specs: [net](net.md) (downloads, archive safety) and the
-game-reading and install specs (the file walk's budgets, the anti-cheat
-markers, the DLSS 5 install's own backup and record). Where this spec
+Related specs: [net](net.md) (downloads, archive safety),
+[components](components.md) (NVIDIA's build list), the game-reading spec
+(the file walk's budgets, the anti-cheat markers) and [install](install.md):
+the update is a layer of the one install record, written by install's
+transaction with install's backups ("Layers"). Where this spec
 depends on them it says what it needs.
 
 ## What the user gets
@@ -43,16 +45,15 @@ depends on them it says what it needs.
   (`ctl_dlss.py:55-68`, `dlssupdate.py:494`, `dlssupdate.py:705-709`).
 - **Files.** Each file with one of the three names, found by the bounded
   walk the game reader uses (see below), plus the same names directly in the
-  game folder and the install folder, plus every path the update record
-  names (the record knows where a file this tool changed is, even when the
-  walk ran out of budget before reaching it). A file counts only when its PE
+  game folder and the install folder, plus every path the install record's
+  `dlss-update` entries name (the record knows where a file this tool
+  changed is, even when the walk ran out of budget before reaching it). A file counts only when its PE
   header says x64: a 32-bit runtime inside a 64-bit game is not listed
   (`dlssupdate.py:454-482`, `:505`).
 - **Never listed:**
   - anything under the feeder's `host64` helper folder;
-  - a runtime a DLSS 5 install wrote where the game had none (it is named in
-    the install record and has no DLSS 5 backup beside it): it is ours, not
-    the game's (`:503-509`, `:390-419`);
+  - a runtime a DLSS 5 install wrote where the game had none (its entry has
+    no original): it is ours, not the game's (`:503-509`, `:390-419`);
   - the second and later spellings of one file (junction, 8.3 name, absolute
     and relative): one file, one entry, keyed by its resolved path.
 - **Copies.** The same runtime in two folders of one game (an engine's
@@ -120,6 +121,9 @@ stamps on macOS and Linux (see Fixtures).
 
 ### Which build is NVIDIA's newest
 
+- The list is [components](components.md)' "NVIDIA runtimes" resolution,
+  owned there and remembered per run; this area adds no source of its own
+  and does not fall back to the mirror: the page promises NVIDIA's newest.
 - NVIDIA publishes the three runtimes in its public SDK repository
   `NVIDIA/DLSS`, in the folder `lib/Windows_x86_64/rel`, at each release
   tag. The tag is found from the redirect of
@@ -151,38 +155,40 @@ stamps on macOS and Linux (see Fixtures).
 
 ### Is a file behind
 
-A file is outdated, and only then offered an update, when all of these hold
-(`dlssupdate.py:604-612`):
+A file is outdated, and only then offered an update, when all of these hold:
 
 1. there is a newest build for its family;
-2. its state is not "set by the DLSS 5 install" and not "missing";
-3. it has a readable version;
-4. it was not written from this very build (its recorded label equals the
-   newest's label), and
-5. its version is lower than the newest build's number.
+2. its state is not "install" and not "missing";
+3. it has a readable version, and
+4. its version is lower than the version stamped in NVIDIA's published file
+   of its family at the newest tag.
 
 A version equal or higher is current: a game that ships a newer preview
-build is never downgraded. Rule 4 exists because NVIDIA versions each
-runtime on its own: a file written from this build can stamp lower than the
-SDK tag and must not read as behind forever.
+build is never downgraded.
 
-Changed from the reference: rule 5 compares a file with the SDK tag
-number, not with the version of the file NVIDIA publishes for that family.
-Rule 4 patches the symptom for files this tool wrote; a file copied by
-another tool (or by the game's own patch), whose stamp reads below the tag
-though it is NVIDIA's current file, is offered an update again and again.
-Compare with the published file's own stamped version per family. The
-stamp is read once per NVIDIA tag: the three files of a new tag are
-downloaded once (they are needed for the update anyway), their versions are
-read, and the result is cached by tag in the per-user cache ([net](net.md)),
-so a check makes no further download until NVIDIA publishes a new tag.
+Changed from the reference: it compared a file with the SDK tag number and,
+since NVIDIA versions each runtime on its own and a file can stamp lower
+than the tag, skipped a file whose recorded label was the newest's
+(`dlssupdate.py:604-612`). A file copied by another tool or by the game's
+own patch, though NVIDIA's current file, was then offered an update again
+and again. The published file's own stamp is read once per NVIDIA tag: the
+three files of a new tag are downloaded once (they are needed for the
+update anyway), their versions read, and the result cached by tag in the
+per-user cache ([net](net.md)), so a check makes no further download until
+NVIDIA publishes a new tag.
 
 ### Update, one game
 
 Pressing update on a game's row, or the game page's line, replaces the
-game's outdated runtimes with NVIDIA's newest, family by family in the
-table's order. Steps, in order; the first failing step stops the game's
-update and says why (`dlssupdate.py:943-1015`, `:810-940`):
+game's outdated runtimes with NVIDIA's newest. **The update is an install
+transaction of the `dlss-update` layer** ([install](install.md), "Layers"):
+the one record, the one backup step, the one recovery. Changed from the
+reference: it replaced file after file with a record and backups of its own,
+so a failure part way left some runtimes updated and the text had to say
+which (`dlssupdate.py:943-1015`, `:810-940`, `:160-161`). Here a game's update
+commits whole or rolls back whole, and "Nothing was changed" is true of
+every failure. Steps, in order; the first failing step stops it and says
+why:
 
 1. **Guards.**
    - Not a 64-bit game: "Only 64-bit games are offered: NVIDIA publishes
@@ -192,224 +198,164 @@ update and says why (`dlssupdate.py:943-1015`, `:810-940`):
      game's folder. Close it first - Windows does not let anything replace a
      file a running program has open." Refusal kind: running.
    - Anti-cheat present and not allowed: see Online games.
-2. **Reconcile** the record with the disk (next section). Its notes are
-   part of the report.
-3. **Read the game's files live** (not the cached row) and keep the
+   - Install's refusals for any write into the folder ([install](install.md),
+     "Refusal checks"): an open record is recovered first; a record of a
+     newer format, or damaged, is refused with install's texts; the folder
+     must be writable (install's access check, worded for Xbox and Game Pass
+     folders, kind: readonly) and the drive must have room for the new files
+     beside the backups. A record whose replay is unknown is no reason to
+     refuse ("Layers").
+2. **Read the game's files live** (not the cached row) and keep the
    requested families (a game's update takes every outdated family unless
    the caller limits it). Nothing found: "No 64-bit DLSS runtime of this
    game was found to update." (kind: nothing).
-4. **Fetch NVIDIA's newest.** None: the offline message above (kind:
+3. **Fetch NVIDIA's newest.** None: the offline message above (kind:
    offline).
-5. **Per file**, in this order:
+4. **Per file**, in this order:
    - "set by the DLSS 5 install" is skipped: "set by the DLSS 5 install -
      change it in the game's settings";
    - "missing" is skipped: "the file is gone - restore original puts the
      game's own back";
    - no newest for the family: "NVIDIA publishes no build of it";
    - not outdated: "`<version>` is current";
-   - otherwise replace it (below).
-6. **Replace one file.**
-   1. **Write probe** in the file's own folder: a file can be created there.
-      A refusal: "Windows refused to write into `<folder>` (`<reason>`)."
-      followed by, for an Xbox or Game Pass folder (`C:\XboxGames`,
-      `WindowsApps`), the text that no tool can change that folder unless the
-      game's publisher allows mods and the Steam version is the one that
-      can be set up; for any other folder: "Close the game and its
-      launcher; if it is still refused, the folder needs administrator
-      rights." (kind: readonly; `games.py:83-91`, `:126`).
-   2. **Download** NVIDIA's file through the shared download path (see
-      [net](net.md)). Failure: "`<file>` could not be downloaded: `<first
-      line of the cause>`. Nothing was changed." (kind: offline.)
-   3. **Check the download.** It must be a 64-bit Windows DLL of at least
-      200,000 bytes (an HTML error page, a cut transfer and a 32-bit file
-      fail), and its size must equal the published size when one is known
-      (`installer.py:1100-1135`). A bad download is deleted and nothing is
-      changed.
-   4. **Re-read the target.** Another writer may have been at it during the
-      download: the file must still exist, still have the version the scan
-      saw, and still have no DLSS 5 backup beside it. Otherwise: "`<file>`
-      changed while the update was downloading (`<old>` -> `<now or gone>`).
-      Nothing was changed; check again."
-   5. **Decide the backup** (table below), make it, then write the new
-      build beside the file and rename it over the file, so the file is
-      never half written.
-   6. **Record** the write (below). A failed record write is logged and does
-      not undo the update: the backup beside the file still makes it
-      restorable and a scan adopts it.
-   7. The report line is `<family label>  <old> -> <new>`, plus "(the file
-      that was there is kept as `<name>`)" when a file was set aside.
-7. A failure after some runtimes went through says which went through and
-   drops the "Nothing was changed" sentence, because it is untrue
-   (`dlssupdate.py:160-161`, `:1007`). The page shows "super resolution
-   updated; `<reason>`".
+   - otherwise it is replaced. None left: nothing is written and each
+     file's reason is the answer (kind: nothing).
+5. **The plan**: one placed file per runtime to replace (NVIDIA's file,
+   class `component`, layer `dlss-update`); every other entry of the record
+   kept as it is, of either layer, except a `dlss-update` entry whose file
+   and backup are both gone, which is dropped with the line "`<name>` and its
+   backup are both gone. Verify the game's files in its launcher to get it
+   back."
+6. **Gather** NVIDIA's files through the shared download path and cache
+   ([net](net.md), [components](components.md)): each must be signed by
+   NVIDIA Corporation (see the requirements below), be a 64-bit Windows DLL
+   of at least 200,000 bytes, and stay under the size ceiling (an HTML error
+   page, a cut transfer and a 32-bit file fail). Failure: "`<file>` could not
+   be downloaded: `<first line of the cause>`. Nothing was changed." (kind:
+   offline). A bad download never reaches the game folder.
+7. **Read the targets again.** Another writer may have been at them during
+   the download: each must still exist and still have the version step 2
+   read. Otherwise: "`<file>` changed while the update was downloading
+   (`<old>` -> `<now or gone>`). Nothing was changed; check again."
+8. **The transaction**, as install runs it: the record written first, each
+   game file backed up by install's backup step before it is replaced (next
+   section), each new build written beside its target and renamed over it,
+   the record committed last. A failure rolls the game back: "Windows
+   refused to replace `<path>` (`<reason>`). Nothing was changed. Close the
+   game and its launcher; a read-only file needs its attribute cleared."
+   (kind: readonly), or install's own text for a backup that cannot be
+   made, a full disk or a held file.
+9. The report line per file is `<family label>  <old> -> <new>`, plus "(the
+   game's own is kept beside it)" when this update backed up the game's
+   file.
 
-#### Backup decision at update time
+#### What happens to each file
 
-"Ours" means: the record has an entry for the file, and the file's SHA-256
-equals the hash the record holds for what was written.
+Install's backup rules decide ([install](install.md), "Backups of the
+game's own files"); for the three runtimes they mean:
 
-| Disk now | Backup beside (`.dlss5-dlss-original`) | Action |
-| --- | --- | --- |
-| ours | yes | keep the backup; overwrite the file |
-| ours | no | no backup is made: filing our own build as the game's would let a later restore put it over a genuine file. The record keeps the game's version; restore later says the backup is gone. Log a warning. |
-| not ours | no | back up the file as the game's own (copy, check the copy, keep the original in place until the new build is written); record the game's version as original |
-| not ours | yes, and the file is a byte-identical copy of the backup (a crash between backup and swap) | nothing to set aside; overwrite; the backup stands |
-| not ours | yes, and the file differs from the backup (the record was lost, or something changed the file) | set the file aside as `<runtime>.dlss5-dlss-displaced-<unix time>[-<n>]`, never over another file; overwrite; original is the backup's version |
+| On disk now | What the update does |
+| --- | --- |
+| the game's own: no entry names the path | backs it up as the game's own (`.second-light-backup`), then writes the new build |
+| a `dlss-update` entry, the file as this tool wrote it (by hash) | writes the new build; the backup stays, so the original is still the game's own |
+| a `dlss-update` entry, the file is the game's original again (a launcher verified its files) | writes the new build; the backup stays |
+| a `dlss-update` entry, another file (the game patched itself; another tool wrote a build) | the old backup is superseded (`.second-light-superseded`, named in the report); the file there now is backed up as the game's own; the new build is written |
+| a file under the backup name that the record does not list | not trusted: held until commit, as install says |
+| a DLSS 5 install's entry | not updated ("set by the DLSS 5 install") |
 
-A record entry that names the game's own build is not trusted to withhold a
-backup: a backup is withheld only when the bytes match the recorded hash
-(`dlssupdate.py:39-47`, `:854-899`). If writing the new file fails after
-the backup or the set-aside, both are undone (the set-aside file renamed
-back, a backup made by this attempt deleted) and the error is "Windows
-refused to replace `<path>` (`<reason>`). Nothing was changed. Close the
-game and its launcher; a read-only file needs its attribute cleared."
-(kind: readonly). A refusal of the backup copy itself: "the game's own
-`<file>` could not be backed up (`<reason>`); nothing was changed."
-
-Changed from the reference: "ours" is decided by the recorded hash
-everywhere. The reference uses version plus size to recognise its own file
-when keeping a backup, when settling and when restoring
-(`dlssupdate.py:378-384`, `:854`, `:756`, `:1063`, `:1104`) and the hash only
-when withholding a backup (`:364-375`). Two files of equal version and size
-but different bytes (a modded or re-signed copy) were therefore treated as
-ours, and could be overwritten, or deleted as a "duplicate backup", without
-being kept. There are no old records to stay compatible with, so a record
-entry without a hash is invalid.
-
-Changed from the reference: the copies are verified by hash, not by size
-alone (`dlssupdate.py:796-806`), and a leftover `*.dlss5-dlss-part` file
-from a crash is removed at the next update or restore of that folder (the
-reference leaves it).
+"Ours" is decided by the recorded hash. Changed from the reference: it used
+version plus size to recognise its own file when keeping a backup, when
+settling and when restoring (`dlssupdate.py:378-384`, `:854`, `:756`,
+`:1063`, `:1104`) and the hash only when withholding a backup (`:364-375`);
+two files of equal version and size but different bytes (a modded or
+re-signed copy) were therefore taken for ours.
 
 ### The record
 
-`dlss5-dlss-update.json` in the game's root folder (`dlssupdate.py:99`,
-`:338-357`). Written atomically (write beside, flush to disk, rename);
-removed when it has no entries.
+The update writes the one install record ([install](install.md), "The
+install record"), in the game's install folder, so a game folder that is
+moved takes record and backups with it. Its entries are the `dlss-update`
+layer's: path, class `component`, what was written (hash, size) and the
+game's own file as the original (hash, size, attributes, modified time, its
+backup). A record the update alone wrote has no DLSS 5 install part.
 
-| Field | Meaning |
-| --- | --- |
-| `tool`, `kind`, `version` | `second-light`, `dlss-update`, `1` |
-| `files[].path` | the file's path relative to the game folder, `/` separators, one entry per file |
-| `files[].family` | `dlss`, `dlssg` or `dlssd` |
-| `files[].original` | the game's own version |
-| `files[].written` | the version of what was written (read back from the written file, else the label's number) |
-| `files[].size` | its size in bytes |
-| `files[].sha256` | its SHA-256, taken right after writing |
-| `files[].label` | the build it came from, e.g. `310.9.1 (NVIDIA SDK)` |
-| `files[].at` | seconds since 1970 |
-
-The game's own file is kept beside the runtime as
-`<name>.dlss5-dlss-original`.
-
-Everything read from the record is untrusted (it sits in a folder other
-tools write into): an entry is used only when its path resolves inside the
-game folder (an absolute path is accepted only inside the game's install
-folder) and its file name is one of the three runtimes for its family. The
-backup path is derived from the file path, never read from the record.
-Entries that fail are ignored and a warning is logged. A record that is not
-JSON reads as empty. Duplicates (one file, two spellings) keep the first
-(`dlssupdate.py:270-335`).
-
-A record in a folder only an administrator can write fails to be saved;
-the backup beside the file keeps the change restorable. A game folder that
-is moved takes record and backups with it, which is why they live there and
-not in the user's data folder.
-
-### Why two suffixes
-
-`.dlss5-dlss-original` is deliberately not the DLSS 5 install's
-`.second-light-backup`. The install's uninstall restores every backup of
-its suffix, and reads one beside a runtime as "this install swapped it".
-With separate suffixes the two writers stack and each takes back only its
-own layer:
-
-```
-the game's own  ->  DLSS update  ->  DLSS 5 install swap
-                    (.dlss5-dlss-original)  (.second-light-backup)
-```
-
-Kept from the reference, with its reasoning (`dlssupdate.py:16-26`). The
-install area must therefore never treat `.dlss5-dlss-original`,
-`.dlss5-dlss-displaced-*` or `dlss5-dlss-update.json` as its own
-(`installer.py:307`). This area reads the DLSS 5 install only through
-[install](install.md)'s contract, never by its file names or suffixes.
+- The family comes from the file name. The game's own version is read from
+  the backup, the written one from the file: the record holds no versions
+  and no build label. Changed from the reference: it recorded `original`,
+  `written`, `label` and `at` per file; the versions stamped in the files
+  say the same and cannot drift from them.
+- Reading goes through install's reader: entries outside the game folder
+  are ignored, a damaged record is refused for the update and the restore,
+  as for an install. A `dlss-update` entry whose file name is not one of the
+  three runtimes is listed nowhere on this page and logged; install's
+  uninstall still handles it.
 
 ### The states of a file
 
-Each listed file is in exactly one state (`dlssupdate.py:107`,
-`:485-556`):
+Each listed file is in exactly one state, read from the record and the
+disk; a read hashes nothing:
 
 | State | When | Offered |
 | --- | --- | --- |
-| original | the game's own file: no record entry matches, and no backup beside it that differs from it. A backup of the same build beside it is also "original" (a crash between backup and swap) | update, when outdated |
-| updated | the file is the build this tool wrote (hash equals the record), or there is a backup beside a file that is not ours (the record is gone, or something changed the file: restorable; restore sets the file aside) | update when outdated; restore original |
-| install | a DLSS 5 install's backup sits beside the file (even when the install wrote the very build this tool wrote before it) | nothing here: "set by the dlss 5 install" and a link to the game's settings |
-| missing | a runtime this tool replaced is gone, and its `.dlss5-dlss-original` is still there | restore original |
+| original | no entry names the path | update, when outdated |
+| updated | a `dlss-update` entry names it and the file is there | update when outdated; restore original |
+| install | a DLSS 5 install's entry names it, with the game's file as its original | nothing here: "set by the dlss 5 install" and a link to the game's settings |
+| missing | a `dlss-update` entry names it, the file is gone, and its backup is there | restore original |
 
-Only files with a record entry are hashed to decide "ours" (a few per
-game); a file with no entry is never hashed by a read.
+A DLSS 5 install's entry with no original (a runtime the install placed
+where the game had none) is ours, not the game's: it is not listed.
 
-### Reconciling the record with the disk
-
-Run at the start of every update and restore, never during a read: a read
-runs beside installs and other jobs and reconciling changes files
-(`dlssupdate.py:732-793`, `ctl_dlss.py:264-265`). A game this tool never
-touched is only read. Each record entry:
-
-| Disk | Result |
-| --- | --- |
-| file gone, backup there | keep the entry: restore puts the game's own back |
-| file gone, no backup | drop the entry; "`<name>` is no longer at `<path>`" |
-| file is ours, or a DLSS 5 backup is beside it | keep |
-| file not ours, backup there, file byte-identical to the backup (a launcher verified its files and put the game's own back) | delete the now duplicate backup, drop the entry; "the game's own `<version>` is back (a launcher verified its files)" |
-| file not ours, backup there, any other file (the game patched itself; another tool wrote a newer or even our own build) | keep entry and backup; "`<name>`: changed to `<version>` since the update; restore original still puts the game's own `<old>` back" |
-| file not ours, no backup | drop the entry; "changed to `<version>` by something else - left as it is" |
-
-Changed from the reference: "byte-identical" is a hash comparison. The
-reference's own invariant says "exact copy" but compares version and size
-(`dlssupdate.py:761`, `:231-236`) before deleting a backup.
+Changed from the reference: a separate pass reconciled its record with the
+disk at the start of every update and restore, with a table of its own
+(`dlssupdate.py:732-793`). The transaction decides each entry from the disk
+and the hashes as install does, when it runs; a read never writes.
 
 ### Restore original
 
-Puts the game's own runtimes back and drops the record entries
-(`dlssupdate.py:1018-1143`). It is driven by the record and the backups on
-disk, not by the scan, so a runtime that is gone, unreadable or no longer
-64-bit still has its original put back. The targets are every record entry
-and every file with a `.dlss5-dlss-original` beside it, optionally limited
-to some families. No target: nothing happens. A running game is refused
-("`<name>` is running from this game's folder. Close it first."). Restore
-has no anti-cheat guard (it puts the game's file back) and no 32-bit guard.
+Puts the game's own runtimes back: install's taking back of the
+`dlss-update` layer ([install](install.md), "Layers"), all of it or only
+some families. It is driven by the record and the backups, not by the scan,
+so a runtime that is gone, unreadable or no longer 64-bit still has its
+original put back. No `dlss-update` entry for the families asked: nothing
+happens. A running game is refused ("`<name>` is running from this game's
+folder. Close it first."). Restore has no anti-cheat guard (it puts the
+game's file back) and no 32-bit guard. When the record holds nothing else,
+it is install's uninstall from the record; otherwise a transaction that
+keeps everything else.
 
-Per target, in order of family then path:
+Per entry taken back:
 
-| Disk | Action | Report |
+| On disk | What happens | Report |
 | --- | --- | --- |
-| a DLSS 5 install covers it (its backup is beside it, or its record lists the path) | refused for this file; nothing moves; keep entry and backup | "DLSS 5 is installed over `<name>` - remove DLSS 5 first, then restore original" |
-| no backup of ours, file there | file stays; drop the entry | note: "the backup of the game's own `<name>` is gone - the `<version>` stays. Verify the game's files in its launcher to get the original back." |
-| no backup, no file | drop the entry | note: "`<name>` and its backup are both gone. Verify the game's files in its launcher to get it back." |
-| backup there | if a file is there that is neither ours nor identical to the backup, set it aside as `.dlss5-dlss-displaced-<time>`; copy the backup over the file atomically; delete the backup; drop the entry | done: `<family>  <was or missing> -> <restored version>`; note when a file was set aside: "the `<version>` that was there is kept as `<name>`" |
+| the file as written, backup valid | the game's own back from its backup; the backup deleted | `<family>  <was> -> <restored version>` |
+| the file gone, backup valid | the game's own back | `<family>  missing -> <restored version>` |
+| the game's original again (a launcher verified its files) | the now redundant backup deleted; the file stays | "the game's own `<version>` was already back" |
+| another file (the game patched itself, another tool wrote) | the file stays; the backup superseded | "`<name>`: changed to `<version>` since the update - left as it is; the earlier original is kept as `<superseded name>`" |
+| backup gone or changed, file there | the file stays (the one rule that differs by layer); the entry dropped | "the backup of the game's own `<name>` is gone - the `<version>` stays. Verify the game's files in its launcher to get the original back." |
+| both gone | the entry dropped | "`<name>` and its backup are both gone. Verify the game's files in its launcher to get it back." |
 
-A failed copy puts a set-aside file back and stops the restore, keeping the
-backup: "Windows refused to replace `<path>` (`<reason>`). Nothing was
-changed. Close the game and its launcher." The record is saved after each
-target, so a stop leaves the finished ones recorded as finished. A record
-that cannot be saved is a note ("the record could not be written").
+A failure rolls the restore back whole: "Windows refused to replace
+`<path>` (`<reason>`). Nothing was changed. Close the game and its
+launcher."
 
 ### How a DLSS 5 install and the update stack
 
-(`dlssupdate.py:43-58`, old suite section 12958-13383.) The DLSS 5 install
-backs up "what was there", whoever wrote it.
+One path has one entry and one owner ([install](install.md), "Layers"):
 
 | Order | Result |
 | --- | --- |
-| update, then DLSS 5 install over the file | the install backs up our build as its backup; our backup still holds the game's own; the file reads "install" and is not updated here |
-| ...then DLSS 5 uninstall | the install's backup (our build) is restored: the update stays in place; the file reads "updated" again, and restore original then brings the game's own |
-| ...instead, restore here while DLSS 5 is installed on top | refused: "remove DLSS 5 first". The install recorded the hash of the file it found (our build) and its uninstall puts that file back, so restore original works afterwards |
-| DLSS 5 install swapped the file first (the game's own is its backup), then an update is pressed | refused for that file: "set by the DLSS 5 install"; after the DLSS 5 uninstall it can be updated here |
-| DLSS 5 install of the same build over a page update | still reads "install"; restore here is refused until DLSS 5 is removed |
-| DLSS 5 uninstall with no install record at all | restores only backups of its own suffix, so it leaves a runtime this page updated |
-| DLSS 5 install adds a runtime the game never had | not listed here (ours) |
+| update, then a DLSS 5 install that leaves the runtime alone (most routes; "keep the game's DLSS") | the entry stays the update's; the file reads "updated"; the game runs the updated build under DLSS 5 |
+| ...then removing DLSS 5 | only the DLSS 5 install is taken back; the record keeps the update's entries; the file still reads "updated" |
+| ...or restore original while DLSS 5 stays | only the update is taken back; DLSS 5 stays as it is |
+| update, then a DLSS 5 install that places its own build at the path (a pinned `nvngx_dlss.dll`, the ray-reconstruction swap) | the install takes the entry over: the update's build goes at commit, the game's own stays the original; the file reads "install". Removing DLSS 5 puts the game's own back, not the update, and this page then offers the update again |
+| a DLSS 5 install swapped the file first, then an update | refused for that file: "set by the DLSS 5 install"; after removing DLSS 5 it can be updated here |
+| a DLSS 5 install adds a runtime the game never had | not listed here |
+
+Changed from the reference: its two records stacked by suffix, so removing
+DLSS 5 put the update's build back, and a restore under DLSS 5 was refused
+until DLSS 5 was removed (`dlssupdate.py:43-58`). One entry per path makes
+the install's take-over drop the update; the update is one press away
+again.
 
 After a DLSS 5 install, uninstall, autopilot run or library-wide update,
 the affected game is read again (queued, one at a time, a game not queued
@@ -465,14 +411,16 @@ cannot be read is left out like one with an anti-cheat. Behaviour:
 - A confirmation lists up to four names and "and N more": "update dlss in N
   games?" / "`<names>`. Each game's own files are kept beside the new ones;
   restore original puts them back." with "update" and "cancel".
-- Games are updated one after another, never in parallel, under the same
-  job queue installs, autopilot and uninstall wait in ([platform](platform.md),
-  "Jobs"): two writers of one runtime at once is how the game's own file gets
+- Games are updated one after another, never in parallel, each under the
+  job lock installs, autopilot and uninstall take ([platform](platform.md),
+  "Jobs"; the app's queue waits on it in M7): two writers of one runtime at once is how the game's own file gets
   lost. A job that waits for another says so in the status line ("waiting:
   update all").
 - Each game runs the whole single-game update above, so every guard
   applies again at that moment: a game that started running meanwhile is
   refused and counted as failed.
+- A game's update is one transaction: a failed game is rolled back whole and
+  the next game goes on.
 - A game that finished with nothing to do (everything current by then) is
   not counted. The status line ends "dlss: N updated" and, when some
   failed, ", M failed - `<up to three names>`" (`ctl_dlss.py:706-716`).
@@ -498,8 +446,7 @@ cannot be read is left out like one with an anti-cheat. Behaviour:
   `<process>`"; the anti-cheat name; "kept as it is"; "set by the dlss 5
   install" with a link that opens the game's page; "missing"; "N copies".
   A failed update leaves its reason on the row, with the game's folder
-  replaced by "the game folder" in the text; a failure after a partial
-  success starts with "`<families>` updated;".
+  replaced by "the game folder" in the text.
 - **The game's page** carries a line while the game is behind:
   `<first behind family> <version> -> <newest> [and N more] [- <anti-cheat> |
   - kept as it is]`, where N counts the other behind families (families, not
@@ -545,8 +492,8 @@ What the page shows is the last read, and a read goes stale. The rules:
 - **Saved read.** `dlss-scan.json` in the settings folder holds the last read
   so the page opens with rows at once and is usable while a new scan runs.
   It holds the time, NVIDIA's newest per family (label and version), per
-  game folder its entries (path, family, version, state, original, label,
-  whether a backup exists), anti-cheat and its files, the running process,
+  game folder its entries (path, family, version, state, the game's own
+  version when updated, whether a backup exists), anti-cheat and its files, the running process,
   a stamp, the counts of 32-bit games and of games seen, the row order and an
   offline flag. It is written atomically; a file that is not that shape reads
   as empty (`dlssupdate.py:1149-1170`).
@@ -569,29 +516,27 @@ API fallbacks. No game name or path is sent anywhere.
 ## What must never happen
 
 - The game's own runtime is lost. At every moment of every operation the
-  game's own file exists as the runtime, as our `.dlss5-dlss-original`, as
-  the DLSS 5 install's backup, or set aside under a suffix of ours. Nothing
-  deletes a runtime that is not a build this tool wrote (by hash), or a
-  backup that is not an exact copy of the file on disk.
+  game's own file exists as the runtime, as its `.second-light-backup`, or
+  under a superseded or held name of install's; nothing deletes a runtime
+  that is not a build this tool wrote (by hash), or a backup that is not an
+  exact copy of the recorded original.
 - A backup is never overwritten, and never made from our own build.
-- A file the DLSS 5 install swapped is not touched by an update; an
-  install's backup is changed only by the hand-over in restore, and only
-  when it holds our build.
+- A DLSS 5 install's entry is never touched by an update or a restore.
 - A running game's files are never replaced.
 - An update never starts without its guards and the post-download re-read,
   and never half-writes a runtime (write beside, then rename).
 - A download that is not a 64-bit DLL, or not NVIDIA's, never reaches a
   game folder.
-- A record entry never leads outside the game folder, never names another
-  file than the three runtimes, and never supplies a backup path.
+- A record entry never leads outside the game folder and never supplies a
+  backup path (install's reader).
 - Update all never takes an anti-cheat game, a kept game, a hidden game or a
   running game.
-- A write failure never leaves a partial state without saying: either
-  nothing changed, or the report says what went through.
+- A game is never left part updated: its update commits whole or rolls back.
 - Two jobs never write at once.
 - "Nothing was changed" is never said after something was.
-- Reading never writes (no reconciling, no cleanup of backups, no record
-  writes), apart from the saved read itself.
+- Reading never writes (no record writes, no cleanup of backups), apart from
+  the saved read itself.
+- The update has no record, no backup suffix and no recovery of its own.
 
 ## Requirements added by the takeover and the rewrite
 
@@ -635,19 +580,16 @@ API fallbacks. No game name or path is sent anywhere.
   back, and one way back is easier to keep correct.
 - `dlssupdate.py:943-950`: `update` takes a `catalog` argument only so tests
   can pass one; the C# takes NVIDIA's list through an interface.
-- `dlssupdate.py:160-161`: the "Nothing was changed" sentence is removed
-  from an error text with a regular expression after the fact. Build the
-  error from parts.
-- `dlssupdate.py:1010`: after the first refused runtime of a game the other
-  runtimes are not tried. Kept deliberately (the usual cause, a running
-  game or a locked folder, is shared), and said on the row: "`<reason>`;
-  the other runtimes were not tried".
+- `dlssupdate.py:160-161`, `:1010`: the "Nothing was changed" sentence is
+  removed from an error text with a regular expression when some runtimes
+  went through, and after the first refused runtime the others are not
+  tried. A game's update is one transaction here: nothing is left part done.
 - `dlssupdate.py:837`, `:846-849`: two of the failures raise with no refusal
   kind, so the page cannot draw them as their own state; give every refusal a
   kind.
 - `dlssupdate.py:682-691`: the write probe creates a file in the game
-  folder; a crash leaves `.dlss5-dlss-write-test-*`. Remove leftovers with
-  the part files.
+  folder, and a crash leaves `.dlss5-dlss-write-test-*`; install's access
+  check writes nothing.
 - `ctl_dlss.py:55-68`: library "kind" and hidden-set are read from the UI
   controller; the game list must come from the library service so the
   engine (and its tests) do not need the window.
@@ -663,7 +605,7 @@ API fallbacks. No game name or path is sent anywhere.
 | Frame generation and ray reconstruction runtimes can be swapped independently of the game's Streamline plugin (`sl.dlss_g.dll`, `sl.dlss_d.dll`, interposer) without breaking the game | the Streamline programming guide's compatibility rules; reports of swaps (DLSS Swapper's notes); the 10 reports in the corpus that show swapped frame-generation files (1014, 289, 497, 579, 723, ...) |
 | `https://github.com/<repo>/releases/latest` redirects to the newest non-prerelease, non-draft release by creation date, and a HEAD request is not counted against the API limit | GitHub docs on releases and rate limits |
 | Windows reads the fixed file info's four numbers as NVIDIA's displayed version (and a string `FileVersion` can differ) | the version resource of real NVIDIA files; `VS_FIXEDFILEINFO` documentation |
-| A running game, any process holding the DLL open, blocks replacing or renaming the file; a launcher's verify does not delete unknown files such as `*.dlss5-dlss-original` (Steam, Epic, GOG, EA, Ubisoft, Xbox) | each launcher's verify behaviour, tested; Windows file-sharing documentation |
+| A running game, any process holding the DLL open, blocks replacing or renaming the file; a launcher's verify does not delete unknown files such as `*.second-light-backup` (Steam, Epic, GOG, EA, Ubisoft, Xbox) | each launcher's verify behaviour, tested; Windows file-sharing documentation |
 | Anti-cheat treatment of a changed `nvngx_*.dll` per product | each vendor's FAQ; reports |
 | Xbox and Game Pass folders refuse writes unless the publisher allows mods | Xbox app documentation for "Enable mods" |
 
@@ -684,28 +626,31 @@ API fallbacks. No game name or path is sent anywhere.
   3.7.20 and `nvngx_dlssg.dll` 3.5.0 beside the executable), Bravo Current
   (310.9.1), Charlie Online (EasyAntiCheat folder, a read-only file), Delta
   Running (a running process), Echo 32-bit, Foxtrot no DLSS, Golf Storage
-  (two copies of one build), Hotel Installed (a DLSS 5 manifest plus
-  `nvngx_dlss.dll.second-light-backup`), Lima Partial (second runtime
+  (two copies of one build), Hotel Installed (a record whose DLSS 5
+  install swapped `nvngx_dlss.dll`), Lima Partial (second runtime
   refused).
 - **The old suite's dlss-update section** (`test_all.py` lines 12958-13383
-  at `17d8a94~1`): about 45 checks, one per row of the stacking and
-  reconciling tables above; each becomes a behaviour test.
-- **Record files:** a good record; one with entries outside the folder, naming
-  another file, a family that does not match and a non-JSON file; a record
-  that names the game's own build (not trusted); a record with a missing
-  hash (invalid in the C#).
+  at `17d8a94~1`): about 45 checks over the reference's stacking and
+  reconciling; each row of this spec's tables ("What happens to each file",
+  "Restore original", "How a DLSS 5 install and the update stack") becomes a
+  behaviour test.
+- **Records:** install's format-1 cases gain a record the update alone
+  wrote and one holding both layers, read, written back and taken back the
+  same forever ([install](install.md), "Format 1 is frozen").
 - **Real corpus lines:** the 10 reports listed above have the page's "updated
   on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 3.7.0 kept beside
   it" evidence lines, in `_tools/reports/` (1014, 289, 275, 412, 461, 497,
   515, 579, 311, 723). The diagnosis area owns their text; this area
-  supplies the facts (file path, original and written versions, label).
+  supplies the facts (file path, the game's own and the written versions,
+read from the backup and the file).
 - **Anti-cheat folders:** from the diagnosis area's marker fixtures.
 
-## Open questions
+## Decided
 
-1. **Frame generation and ray reconstruction:** offer them by default or
-   only super resolution by default, with the others behind a confirmation
-   naming the risk, until the Streamline compatibility rule is verified?
-2. **Scan scope:** include folders the user added by hand and emulator
-   entries? (The reference lists whatever the library holds with an
-   executable.)
+1. **Frame generation and ray reconstruction** are offered by default, with
+   super resolution, as the reference did and as the corpus's swapped
+   frame-generation files show working; the Streamline row in "To verify"
+   stays open, and a game it breaks is reported, not guessed at.
+2. **Scan scope:** every library game with an executable, folders added by
+   hand included; emulator entries are not games of their own and are left
+   out.

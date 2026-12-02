@@ -96,6 +96,7 @@ them apart by file-name suffix, which misclassifies; `installer.py:2976`,
 | written | SHA-256 and size of what the tool wrote (known before the write: the file was downloaded and verified first) |
 | original | present only when the path held a file the tool did not write: SHA-256, size, attributes and modified time of that file, and the name its backup has |
 | superseded | on a `restored` entry only: which superseded name (1 for `.second-light-superseded`, then 2, 3, ...) an old original went to; the name itself is derived from the path, never stored |
+| layer | which layer owns the entry (below): absent for the DLSS 5 install, `dlss-update` for a runtime the DLSS update replaced ([dlss-updates](dlss-updates.md)) |
 
 Hashes are lowercase hex SHA-256. The reference recorded no hash anywhere.
 Every written file is hashed at commit and every file is hashed again at
@@ -194,10 +195,62 @@ refused until an uninstall completes.
   first bullet). An uninstall drops such an entry from the record, with a line
   "ignored: X: outside the game folder" in its report, so it never blocks the
   record's removal; a rollback keeps it on the record.
+- **A record with no DLSS 5 install.** A record the DLSS update alone
+  wrote has no replay: its five values are absent from the file (not null,
+  which reads as unknown). It reads as "no DLSS 5 install": the library
+  shows the game not installed, the version check has no route to compare,
+  and a route install over it is a fresh install that keeps the update's
+  entries (see "Layers").
 - **Two executables in one folder** (a game and its expansion launcher)
   share one record. Installing for the second one is a reinstall of the same
   folder, and the record names both executables; the report says "uninstalling
   either removes the files for both" (`installer.py:3642-3652`).
+
+**Layers.** One record holds every layer the tool puts on a game
+([rewrite](../plans/rewrite.md), Decisions, "One install record per game
+folder"): today the DLSS 5 install (a route) and the DLSS update
+([dlss-updates](dlss-updates.md)). Each entry names its layer; every other
+part of the record (the replay, components, config edits, registrations,
+graphics preferences, created folders, notes, warnings, skipped) is the DLSS 5
+install's. The tool version and the executables are the last writer's.
+**Changed from the reference:** its DLSS update kept a second record
+(`dlss5-dlss-update.json`) with its own suffixes (`.dlss5-dlss-original`,
+`.dlss5-dlss-displaced-*`), its own reconciling and no recovery; the two
+stacked by suffix.
+
+- **A plan is one layer's.** It keeps every entry of the other layer as it
+  is, and the other layer's parts, without naming them. Its own layer's
+  previous entries that it does not name go as today (held until commit).
+- **One path, one entry, one owner.** A route plan that places a file where
+  a DLSS update entry stands takes the entry over: the update's build is
+  ours, held and deleted at commit, the original stays the game's own, and
+  the uninstall puts the game's own back, not the update. The preview says
+  so: "`<name>`: replaces the DLSS update's `<version>`; uninstalling puts
+  the game's own back". The DLSS update never takes over a DLSS 5 install's
+  entry ([dlss-updates](dlss-updates.md), "set by the DLSS 5 install").
+- **Taking back one layer while the other stays** (removing DLSS 5 from a
+  game whose runtimes were updated; restore original under a DLSS 5 install)
+  is a transaction over the record whose plan keeps the other layer and names
+  nothing of the one taken back. Its entries are released as a route switch
+  releases them (ours held until commit, the game's originals back from
+  their backups, a file the game replaced since left and its backup
+  superseded), its config edits, registrations, graphics preferences and
+  created folders are released at commit, and a failure rolls back to the
+  record as it was. For the layer taken back, the folder ends as the
+  uninstall would leave it, with the same report lines; taking back the DLSS 5
+  install also removes its runtime artifacts and drops the per-game state, as
+  the uninstall does. When nothing would remain, it is the uninstall from the
+  record.
+- **The update goes over an unknown replay.** It carries the DLSS 5
+  install's part unread, so a record whose replay is unknown is no reason to
+  refuse it; a route install over that record is still refused.
+- **One rule differs by layer:** an entry whose original's backup is gone
+  while our file is there. The DLSS 5 install's file is deleted (the
+  uninstall table); a DLSS update's file stays, since NVIDIA's runtime stands
+  in for the game's own and a game left without one may not start. Both
+  report that the game's original is gone and its store can repair it.
+- **One of everything else:** refusals, the job lock, the failure note,
+  recovery and rollback are the same for every layer.
 
 ### Order of an install
 
@@ -358,6 +411,13 @@ network request.
   "Switching routes"): out of the backup name before the real backup is
   made, deleted at commit, back under its name on a rollback.
 - **Backup exists, file is ours:** keep the backup, write over our file.
+  **Backup exists, the file is the game's original again** (its hash
+  equals the recorded original: the store verified the game's files): keep
+  the backup and write over the file; an entry the plan no longer names
+  leaves the file and deletes the redundant backup at commit, as the
+  uninstall does. Nothing is superseded. Found by the M5 spike: the next
+  rule alone made a second copy of the same original, which the uninstall
+  then left behind.
   **Backup exists, file is not ours** (the game updated it since): the old
   backup is moved to `.second-light-superseded`, a name no restore ever
   touches, and the current file becomes the new original with a new backup.
@@ -379,11 +439,10 @@ network request.
   the first install is identical in content, attributes and modified time,
   except files the game or its store changed in the meantime. This is the
   headline test of the area.
-- **A runtime the DLSS page updated** is, for install, a file the tool did
-  not write: install records the hash of the DLL it found, backs it up, and
-  uninstall puts that file back. While the install covers it, the DLSS page
-  neither updates nor restores it ([dlss-updates](dlss-updates.md)), so the
-  recorded hash stays true.
+- **A runtime the DLSS update replaced** is an entry of the record, of the
+  `dlss-update` layer, with the game's own file as its original: a route
+  that places a file there takes the entry over ("Layers"), and the game's
+  own stays the one the uninstall puts back.
 - **One mechanism.** Backup logic exists in five places in the reference
   (`installer.py:791-867`, `dxvk.py:153-193`, `refw.py:72-78`,
   `mfg.py:428-434` and `:499`, `optiscaler.py:724-727`), each with its own
@@ -397,7 +456,6 @@ Suffixes, all in the game's own folder, and what each means:
 | `.dlss5-off` | the game's `d3dcompiler_47.dll`, renamed so Windows' newer one loads (the neural pass compiles for `cs_5_1`; route spec) (`installer.py:318-319`) | yes, as a backup (same rules) |
 | `.second-light-superseded` | an old original replaced by a newer one the game shipped; `.2`, `.3`, ... appended when the name is taken | never; left for the person, named in the report (a rollback puts it back as the backup) |
 | `.second-light-held` | our file of the previous install, or an untrusted file under a backup name, held until the install commits | no; deleted at commit, renamed back on a rollback |
-| `.dlss5-dlss-original` | the DLSS page's own backup of a runtime it updated ([dlss-updates](dlss-updates.md)) | never touched by this spec |
 
 **Changed from the reference:** the `.dlss5-autopilot-orphan` suffix
 (`installer.py:323`, `:3036-3041`, `:3081-3086`) is dropped. It held our own
@@ -527,7 +585,8 @@ in-process and helper mode, `installer.py:271-281`) leaves nothing of X.
 
 - **Everything X recorded goes**, including its shared registrations (when no
   other install needs them), its config edits, its graphics-preference
-  records and its runtime artifacts. The new record names only Y.
+  records and its runtime artifacts. The new record names only Y, and the
+  DLSS update's entries, which stay ("Layers").
 - **Never leave a second route's add-on loaded.** ReShade loads every
   `.addon64`, `.addon32` and `.addon` in the folder, and two NGX hooks fight.
   An add-on of another route found in the folder, recorded or not, is taken
@@ -617,7 +676,10 @@ safe").
 
 Removes exactly what the record names, restores what it replaced, and nothing
 else (README "Using it"). Reached from the game page, the library's
-right-click menu and `--remove`. Refused while the game runs, as the install
+right-click menu and `--remove`. When the record also holds DLSS update
+entries, removing DLSS 5 takes back only its own layer and the record stays
+with the update's entries ("Layers"); what follows is what happens to that
+layer. Refused while the game runs, as the install
 is: the reference attempted it and reported locked files as "stuck"
 (`installer.py:5692-5706`), which leaves a partly removed chain.
 

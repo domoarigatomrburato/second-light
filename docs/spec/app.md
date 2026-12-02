@@ -806,29 +806,27 @@ others.
 (it only puts the game's own file back). Rules, as the row and the result line
 say them:
 
-- It is driven by the record file (`dlss5-dlss-update.json` in the game folder)
-  and by the backups on disk, not by what the last read saw: a runtime that is
+- It takes back the DLSS update's layer of the game's install record
+  ([dlss-updates](dlss-updates.md), "Restore original"), driven by the record
+  and the backups on disk, not by what the last read saw: a runtime that is
   missing, unreadable or no longer 64-bit still gets its original back.
 - The game must not be running ("<process> is running from this game's folder.
   Close it first.").
-- Normal case: the backup (`<name>.dlss5-dlss-original`) is copied back whole,
-  the backup is deleted, the record entry dropped; the line reads `<family>
-  <updated version> -> <original version>`. If a file is in the way that is
-  neither a build this page wrote nor the game's own, it is **kept** as
-  `<name>.dlss5-dlss-displaced-<time>` and the result line names it - never
-  deleted.
-- DLSS 5 is installed over an updated file: restore is refused for that file,
-  "DLSS 5 is installed over <name> - remove DLSS 5 first, then restore
-  original". The DLSS 5 install recorded the hash of the file it found and puts
-  it back when it is uninstalled ([dlss-updates](dlss-updates.md)).
+- Normal case: the game's own file comes back from its backup, the backup is
+  deleted, the entry dropped; the line reads `<family>  <updated version> ->
+  <original version>`. A file the game or another tool changed since the
+  update is left as it is and the earlier original kept under a superseded
+  name, which the result line names; nothing is deleted that is not ours.
+- A file DLSS 5 took over is no longer the update's: restore original has
+  nothing to do for it, and removing DLSS 5 puts the game's own back.
 - The backup is gone: the updated file stays, the entry is dropped, and the
   line says "the backup of the game's own <name> is gone - the <version> stays.
   Verify the game's files in its launcher to get the original back."
 - The runtime and its backup are both gone: "<name> and its backup are both gone.
   Verify the game's files in its launcher to get it back."
 - A launcher that verified its files and put the game's own file back: the
-  update's record entry and the now-duplicate backup are dropped, nothing else
-  moves.
+  now redundant backup is deleted and the entry dropped; the file stays.
+- A failure rolls the restore back whole: nothing was changed.
 
 **Refusals and their wording** (each is its own state, shown as the row's result
 line in the warning colour, the reason first and what to do second; the log keeps
@@ -1111,12 +1109,12 @@ For view-model and headless UI tests; no window needed for the first four.
   architecture view and a hidden game.
 - **dlss page rows**: hand-written `dlss-scan.json` (format in
   `core/dlssupdate.py:1149-1170` and `core/ui/ctl_dlss.py:86-126`: per game folder
-  `entries[{rel, family, version, state, original, label, backup}]`, `anticheat`,
+  `entries[{rel, family, version, state, original, backup}]`, `anticheat`,
   `running`, `stamp`, plus `newest`, `at`, `seen`, `x86`, `offline`); cases: behind;
   RE Engine copies; updated with backup gone; install swap; missing; kept;
   anti-cheat; running; offline; a game that sorts first then stays.
 - **Restore and refusals**: temp game folders with `nvngx_dlss.dll`, its
-  `.dlss5-dlss-original`, `.second-light-backup` and `dlss5-dlss-update.json` in
+  `.second-light-backup` and an install record holding either layer, in
   each state of 11 (`core/dlssupdate.py:1-60` documents the stacking); built with
   the reference's PE fixture builder `tests/fake_pe.py` (at the tag
   `python-reference~1`).

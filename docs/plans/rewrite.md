@@ -235,7 +235,12 @@ specified.
         rewritten on the one record (an entry's owner, a header without a
         route, how it stacks with a DLSS 5 install), checked first with a
         spike against M4's resolver; then the walk, the newest build, update,
-        restore original, update all;
+        restore original, update all. In waves: d1 (the layers in the record
+        and the transaction: an entry's layer, a record with no route, a plan
+        that keeps the other layer, the take-over of one path, taking back one
+        layer) beside d2 (the walk for every runtime, the versions, NVIDIA's
+        newest with each file's stamp), then d3 (update and restore original
+        for one game, its guards, the command line), then d4 (update all);
   - [ ] e. one cross-cutting `/simplify` over M5.
 - [ ] **M6. Diagnosis.** Logs to a verdict and a next step, driven by the
       report corpus: only the verdicts the corpus exercises; the bug-report
