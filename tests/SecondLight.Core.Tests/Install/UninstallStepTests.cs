@@ -39,14 +39,14 @@ public sealed class UninstallStepTests(TestContext testContext)
     public async Task Runtime_logs_go_by_exact_name_and_the_games_own_logs_stay()
     {
         using TransactionBed bed = await UninstallBed.InstalledAsync([TreeFile.Text("Logs/game.log", "the game's")], Ct, PlanBeds.Place("a.dll", UninstallBed.Ours));
-        bed.Plant("ReShade.log", "nvngx.log", "dlss5-feed.log", "Game_d3d11.log", "other.log", "Logs/OptiScaler.log");
+        bed.Plant("ReShade.log", "ReShade.log1", "nvngx.log", "dlss5-feed.log", "Game_d3d11.log", "other.log", "ReShade.log2", "Logs/OptiScaler.log");
 
         UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);
 
-        Assert.IsFalse(bed.Exists("ReShade.log") || bed.Exists("nvngx.log") || bed.Exists("dlss5-feed.log") || bed.Exists("Logs/OptiScaler.log"));
-        Assert.IsTrue(bed.Exists("Game_d3d11.log") && bed.Exists("other.log") && bed.Exists("Logs/game.log"));
-        UninstallBed.AssertSaid(finished, "removed: ReShade.log", "removed: Logs/OptiScaler.log");
-        Assert.AreEqual(5, finished.Removed);
+        Assert.IsFalse(bed.Exists("ReShade.log") || bed.Exists("ReShade.log1") || bed.Exists("nvngx.log") || bed.Exists("dlss5-feed.log") || bed.Exists("Logs/OptiScaler.log"));
+        Assert.IsTrue(bed.Exists("Game_d3d11.log") && bed.Exists("other.log") && bed.Exists("ReShade.log2") && bed.Exists("Logs/game.log"));
+        UninstallBed.AssertSaid(finished, "removed: ReShade.log", "removed: ReShade.log1", "removed: Logs/OptiScaler.log");
+        Assert.AreEqual(6, finished.Removed);
     }
 
     [TestMethod]

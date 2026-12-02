@@ -19,10 +19,13 @@ internal sealed class RuntimeLeftovers(InstallRecord record, InstallPaths paths,
     /// <summary>OptiScaler's own log folder, in the install folder: only its files are taken out of it.</summary>
     private const string OptiScalerLogs = "Logs";
 
-    /// <summary>Written while the game runs, so the record cannot know them; removed by these exact names.</summary>
+    /// <summary>
+    /// Written while the game runs, so the record cannot know them; removed by these exact names. ReShade renames the
+    /// previous session's log to <c>ReShade.log1</c> when it starts again.
+    /// </summary>
     private static readonly IReadOnlyList<string> _runtimeLogs =
     [
-        "ReShade.log", "dlss5-feed.log", "dlss5-feed-host.log", "dlss5-bridge.log", "OptiScaler.log", "nvngx.log", "nvngx_dlssnr.log", "nvngx_dlss.log",
+        "ReShade.log", "ReShade.log1", "dlss5-feed.log", "dlss5-feed-host.log", "dlss5-bridge.log", "OptiScaler.log", "nvngx.log", "nvngx_dlssnr.log", "nvngx_dlss.log",
     ];
 
     /// <summary>DXVK names its logs after the executable and the DLL: <c>&lt;stem&gt;_d3d11.log</c> and so on.</summary>
