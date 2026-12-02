@@ -31,7 +31,7 @@ public sealed class CardTests
     [DataRow("NVIDIA GeForce RTX 5080", "full speed; a game still needs the add-on to ask for neural rendering")]
     [DataRow("NVIDIA GeForce RTX 4070", "works; expect a moderate frame-time cost")]
     [DataRow("NVIDIA GeForce RTX 3060", "heavy: roughly half your fps at full model resolution")]
-    [DataRow("NVIDIA GeForce RTX 2070 Super", "very heavy on RTX 20: measured on an RTX 2070 Super, a D3D11 game at 1080p fell from 170 fps to 12")]
+    [DataRow("NVIDIA GeForce RTX 2070 Super", "very heavy on RTX 20: measured on an RTX 2070 Super at 1080p, neural rendering took a D3D11 game from 170 fps to 12 and Control")]
     public void Each_rtx_family_is_told_what_dlss_5_costs_on_it(string name, string cost)
     {
         GpuCard card = Facts(Card(name)).Card!;

@@ -7,9 +7,9 @@ namespace SecondLight.Core.Install;
 /// </summary>
 internal interface IOutsideChanges
 {
-    /// <summary>Puts back the graphics preference values of <paramref name="preferences"/>.</summary>
+    /// <summary>Puts back the graphics preference values of <paramref name="preferences"/>, telling <paramref name="restored"/> each one it changed.</summary>
     /// <returns>The values left as they are.</returns>
-    Task<IReadOnlyList<GraphicsPreferenceEdit>> UndoGraphicsPreferencesAsync(IReadOnlyList<GraphicsPreferenceEdit> preferences, CancellationToken cancellationToken);
+    Task<IReadOnlyList<GraphicsPreferenceEdit>> UndoGraphicsPreferencesAsync(IReadOnlyList<GraphicsPreferenceEdit> preferences, Action<GraphicsPreferenceEdit>? restored, CancellationToken cancellationToken);
 
     /// <summary>Removes the registrations of <paramref name="registrations"/> no other install needs.</summary>
     /// <returns>The registrations left as they are.</returns>
@@ -57,7 +57,8 @@ internal sealed class OutsideUndo(ConfigEditUndo configs, IOutsideChanges outsid
     /// </summary>
     /// <param name="record">The record.</param>
     /// <param name="between">What runs after the config edits and before the rest: uninstall's steps between the two (install.md, "Uninstall from the record").</param>
-    public async Task<InstallRecord> RecordAsync(InstallRecord record, Func<Task>? between = null)
+    /// <param name="restored">Told each graphics preference put back, its own or one it still releases: the uninstall says them.</param>
+    public async Task<InstallRecord> RecordAsync(InstallRecord record, Func<Task>? between = null, Action<GraphicsPreferenceEdit>? restored = null)
     {
         record = await configs.UndoneAsync(record);
         if (between is not null)
@@ -67,8 +68,8 @@ internal sealed class OutsideUndo(ConfigEditUndo configs, IOutsideChanges outsid
 
         return record with
         {
-            Releasing = record.Releasing is { } releasing ? await SystemAsync(releasing) : null,
-            GraphicsPreferences = await outside.UndoGraphicsPreferencesAsync(record.GraphicsPreferences, CancellationToken.None),
+            Releasing = record.Releasing is { } releasing ? await SystemAsync(releasing, restored) : null,
+            GraphicsPreferences = await outside.UndoGraphicsPreferencesAsync(record.GraphicsPreferences, restored, CancellationToken.None),
             Registrations = await outside.UndoRegistrationsAsync(record.Registrations, CancellationToken.None),
         };
     }
@@ -76,12 +77,12 @@ internal sealed class OutsideUndo(ConfigEditUndo configs, IOutsideChanges outsid
     /// <summary>Undoes <paramref name="release"/>: its config edits first, then its graphics preferences, then its registrations.</summary>
     /// <returns>What could not be undone; null when nothing.</returns>
     public async Task<SharedRelease?> ReleaseAsync(SharedRelease release) =>
-        await SystemAsync(release with { ConfigEdits = await configs.UndoAsync(release.ConfigEdits) });
+        await SystemAsync(release with { ConfigEdits = await configs.UndoAsync(release.ConfigEdits) }, restored: null);
 
     // The graphics preferences, then the registrations; the config edits stay as they are.
-    private async Task<SharedRelease?> SystemAsync(SharedRelease release)
+    private async Task<SharedRelease?> SystemAsync(SharedRelease release, Action<GraphicsPreferenceEdit>? restored)
     {
-        IReadOnlyList<GraphicsPreferenceEdit> preferences = await outside.UndoGraphicsPreferencesAsync(release.GraphicsPreferences, CancellationToken.None);
+        IReadOnlyList<GraphicsPreferenceEdit> preferences = await outside.UndoGraphicsPreferencesAsync(release.GraphicsPreferences, restored, CancellationToken.None);
         IReadOnlyList<LayerRegistration> registrations = await outside.UndoRegistrationsAsync(release.Registrations, CancellationToken.None);
         return registrations.Count + preferences.Count + release.ConfigEdits.Count > 0 ? new(registrations, preferences) { ConfigEdits = release.ConfigEdits } : null;
     }

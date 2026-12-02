@@ -70,7 +70,7 @@ internal sealed class RecordRemoval(InstallDisk disk, IOutsideChanges outside, I
 
         Removing removing = new(record, new InstallPaths(recordGameFolder), installFolder, disk, logger, Lines) { KeepsOutside = record.RollingBack && !ForUninstall };
         await removing.EntriesAsync(cancellationToken);
-        await removing.FinishAsync(await new OutsideUndo(disk, removing.Paths, outside).RecordAsync(removing.Current, removing.LeftoversAsync));
+        await removing.FinishAsync(await new OutsideUndo(disk, removing.Paths, outside).RecordAsync(removing.Current, removing.LeftoversAsync, removing.PreferenceRestored));
         return removing;
     }
 
@@ -137,6 +137,10 @@ internal sealed class RecordRemoval(InstallDisk disk, IOutsideChanges outside, I
 
             Finished = _report.Finished(outsideKept);
         }
+
+        /// <summary>Says a graphics preference put back, as an item: the install's <c>outside</c> line promised it.</summary>
+        public void PreferenceRestored(GraphicsPreferenceEdit edit) =>
+            _report.Say(Texts.Format("UninstallLinePreference", Path.GetFileName(edit.Program)), counts: true);
 
         // A path reaching outside the game folder is never followed: it leaves the record, which is saved by the next path or at the end.
         private void Outside(string path)

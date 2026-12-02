@@ -480,7 +480,7 @@
     <value>heavy: roughly half your fps at full model resolution. Lower the work area / model resolution</value>
   </data>
   <data name="GpuCostTuring" xml:space="preserve">
-    <value>very heavy on RTX 20: measured on an RTX 2070 Super, a D3D11 game at 1080p fell from 170 fps to 12 with neural rendering, and to 34 with the feeder's DLAA alone. Expect many games to be unplayable; lower the work area / model resolution</value>
+    <value>very heavy on RTX 20: measured on an RTX 2070 Super at 1080p, neural rendering took a D3D11 game from 170 fps to 12 and Control (D3D12, its own DLSS) from 56 to 11. The feeder's DLAA alone took the first to 34; hooking a game's own DLSS costs about 2 ms. Expect most games to be unplayable at full resolution; lower the work area / model resolution, or the game's own DLSS render resolution</value>
   </data>
   <data name="GpuNeedsRtx" xml:space="preserve">
     <value>It needs an NVIDIA RTX card, RTX 20 or newer.</value>
@@ -1382,6 +1382,9 @@ Almost always this means the game (or its launcher) is running and holding the f
   </data>
   <data name="UninstallLineRestored" xml:space="preserve">
     <value>restored: {0} (the game's own file)</value>
+  </data>
+  <data name="UninstallLinePreference" xml:space="preserve">
+    <value>restored: Windows graphics setting for {0}</value>
   </data>
   <data name="UninstallLineChanged" xml:space="preserve">
     <value>changed since install: not removed: {0}</value>

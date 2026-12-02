@@ -119,17 +119,21 @@ internal sealed partial class SharedUndo(InstallDisk disk, SharedPlaces places, 
     /// <summary>
     /// Restores <paramref name="preferences"/>, the last first: only while the value still says <c>GpuPreference=2</c>. Untouched
     /// since, the old string returns exactly (or the value is deleted when there was none); changed by Windows since, only our
-    /// token is removed; our token changed or gone, the value is the person's and stays.
+    /// token is removed; our token changed or gone, the value is the person's and stays. <paramref name="restored"/> is told
+    /// each value changed.
     /// </summary>
     /// <returns>The values that could not be read or restored.</returns>
-    public async Task<IReadOnlyList<GraphicsPreferenceEdit>> UndoGraphicsPreferencesAsync(IReadOnlyList<GraphicsPreferenceEdit> preferences, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<GraphicsPreferenceEdit>> UndoGraphicsPreferencesAsync(IReadOnlyList<GraphicsPreferenceEdit> preferences, Action<GraphicsPreferenceEdit>? restored, CancellationToken cancellationToken)
     {
         List<GraphicsPreferenceEdit> left = [];
         foreach (GraphicsPreferenceEdit edit in preferences.Reverse())
         {
             try
             {
-                await RestoreAsync(edit);
+                if (await RestoreAsync(edit))
+                {
+                    restored?.Invoke(edit);
+                }
             }
             catch (Exception refused) when (RegistryChange.IsRefusal(refused))
             {
@@ -202,19 +206,21 @@ internal sealed partial class SharedUndo(InstallDisk disk, SharedPlaces places, 
         return true;
     }
 
-    private async Task RestoreAsync(GraphicsPreferenceEdit edit)
+    // Whether the value was changed: one gone, or no longer ours, is the person's.
+    private async Task<bool> RestoreAsync(GraphicsPreferenceEdit edit)
     {
         IUserRegistry user = places.User;
         if (GraphicsPreferences.NameOf(user, edit.Program) is not { } name
             || user.ReadString(GraphicsPreferences.Key, name) is not { } now
             || GraphicsPreferences.Chosen(now) != GraphicsPreferences.High)
         {
-            return;
+            return false;
         }
 
         string? back = now == edit.Written ? edit.Before : GraphicsPreferences.Without(now);
         DiskChange change = back is null ? new DeleteRegistryValue(user, GraphicsPreferences.Key, name) : new SetRegistryString(user, GraphicsPreferences.Key, name, back);
         await disk.RunAsync(change, CancellationToken.None);
+        return true;
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The registration of {Manifest} could not be removed")]

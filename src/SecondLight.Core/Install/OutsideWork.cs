@@ -44,7 +44,7 @@ internal sealed class NoOutsideWork : IOutsideWork, IOutsideChanges
 
     public Task CleanUpLayerFilesAsync(InstallDisk disk) => Task.CompletedTask;
 
-    public Task<IReadOnlyList<GraphicsPreferenceEdit>> UndoGraphicsPreferencesAsync(IReadOnlyList<GraphicsPreferenceEdit> preferences, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<GraphicsPreferenceEdit>> UndoGraphicsPreferencesAsync(IReadOnlyList<GraphicsPreferenceEdit> preferences, Action<GraphicsPreferenceEdit>? restored, CancellationToken cancellationToken) =>
         Task.FromResult(preferences);
 
     public Task<IReadOnlyList<LayerRegistration>> UndoRegistrationsAsync(IReadOnlyList<LayerRegistration> registrations, CancellationToken cancellationToken) =>

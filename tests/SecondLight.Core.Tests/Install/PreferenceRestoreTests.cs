@@ -43,9 +43,9 @@ public sealed class PreferenceRestoreTests(TestContext testContext)
     }
 
     [TestMethod]
-    [DataRow(Windowed + High, Windowed, DisplayName = "our token there: the old string back")]
-    [DataRow(Windowed + "GpuPreference=1;", Windowed + "GpuPreference=1;", DisplayName = "our token changed: left alone")]
-    public async Task An_uninstall_puts_the_graphics_preference_back_while_our_token_is_there(string now, string after)
+    [DataRow(Windowed + High, Windowed, true, DisplayName = "our token there: the old string back")]
+    [DataRow(Windowed + "GpuPreference=1;", Windowed + "GpuPreference=1;", false, DisplayName = "our token changed: left alone")]
+    public async Task An_uninstall_puts_the_graphics_preference_back_while_our_token_is_there(string now, string after, bool said)
     {
         using TransactionBed bed = NewGame();
         bed.SetPreference(Windowed);
@@ -56,6 +56,21 @@ public sealed class PreferenceRestoreTests(TestContext testContext)
 
         Assert.IsTrue(finished.Complete);
         Assert.AreEqual(after, bed.PreferenceOf());
+        Assert.AreEqual(said, finished.Lines.Contains("restored: Windows graphics setting for Game.exe"), string.Join("\n", finished.Lines));
+    }
+
+    [TestMethod]
+    public async Task An_uninstall_says_the_preference_it_deleted_and_counts_it_as_an_item()
+    {
+        using TransactionBed bed = NewGame();
+        _ = await bed.CommitAsync(Ct, Preference());
+        int files = (await bed.RecordAsync(Ct)).Entries.Count;
+
+        UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);
+
+        Assert.IsNull(bed.PreferenceOf());
+        Assert.AreEqual("restored: Windows graphics setting for Game.exe", finished.Lines[^1]);
+        Assert.AreEqual(files + 1, finished.Removed);
     }
 
     [TestMethod]
