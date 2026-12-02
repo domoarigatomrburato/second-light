@@ -1,9 +1,9 @@
 # Handoff: Second Light, M5 on the Windows laptop
 
 Written 2026-11-27 when M4 was planned, updated after each group of
-sub-tasks, last on 2026-12-02 with M5 c1 waiting on its branch (the
-work moved from the Mac mini to the Windows laptop on 2026-12-01). Start the next session from this file, and from
-"Moving to the Windows laptop" below first.
+sub-tasks, last on 2026-12-02 with M5 c1 merged (the work moved from the
+Mac mini to the Windows laptop on 2026-12-01 and back to the Mac on
+2026-12-02). Start the next session from this file.
 
 ## State
 
@@ -12,9 +12,9 @@ work moved from the Mac mini to the Windows laptop on 2026-12-01). Start the nex
   tag `python-reference` (b84e39c).
 - The Python reference is tag `python-reference`; check it out read-only
   beside the repository as `second-light-reference` when a spec needs it.
-- M0–M4 ticked in `docs/plans/rewrite.md`; M5 a and b done. Gate
-  green on macOS and on the Windows runner: about 3490 tests, 98.07% line
-  coverage on Windows (98.2% on the Mac), floor 98 in `coverage-floor.txt`.
+- M0–M4 ticked in `docs/plans/rewrite.md`; M5 a, b and c1 done. Gate
+  green on macOS and on the Windows runner: about 3500 tests, 98.07% line
+  coverage on Windows at b3 (98.24% on the Mac at c1), floor 98 in `coverage-floor.txt`.
 - **The tool is now Second Light** (renamed from Invidia Claritatis on
   2026-11-29; Decisions in `rewrite.md`); every name the tool gives is
   `second-light`, in the specs and in the code, and the projects and
@@ -143,41 +143,33 @@ query (as before).
 - **Working rules from Ale (2026-12-02):** no pull requests; commit and push
   straight to `main` after the gate, and check the CI run on `main`.
 
-**Next: finish M5 c1, which waits on the branch `m5/c1`** (pushed to
-origin, head `9d5d7d7`, not merged; stopped there by Ale on 2026-12-02).
-The spec (install.md, "Reading it", first bullet "Two parts, read to two
-standards") and the brief (`briefs/m5-c1.md`) are on `main`; the branch
-also carries the CLI spec's `installed: yes, route unknown` (cli.md).
+**Back on the Mac mini (2026-12-02):** the laptop's cooling cannot take
+long sessions, so the work returned to the Mac (`~/coding/second-light`,
+see "Where we worked before"); the laptop stays for short real-game checks.
 
-- **Done on the branch** (an Opus implementer, then one `/simplify`
-  round applied): the record's contract in `SecondLight.Core.Records`
-  (record types, reader, writer, `RecordJsonContext`, `RecordPaths`,
-  `RecordNames`, `OwnedFiles`); `ContentMarks` moved to `Executables`;
-  the replay (route, choices, the game's bitness, API, kind) held as
-  `JsonElement?` in the contract, written back unchanged, read by
-  `Install/InstallReplay.cs` (`Read` pure and cached, `IsUnknown` for an
-  Installed record whose replay does not read, `Onto` to write);
-  `InstallRefusal.ReplayUnknown`, `VersionCheckOutcome.ReplayUnknown`,
-  `GameView.RouteUnknown`; the failure note names no route then
-  (`FailureSubject.Of`); `UntrustedJson` shared with `GameState`;
-  `tests/SecondLight.Core.Tests/Architecture/NamespaceDirectionTests`
-  (System.Reflection.Metadata over the built Core: Records references no
-  Install, Games, Library, Graphics, Routes, Components type; Library,
-  Graphics, Routes reference no Install or Games type; proved to fail by
-  hand). Format 1 unchanged: a test writes a record byte for byte as
-  `main` did. The old tests expecting an unknown route or bad choices to
-  make the record `WrongShape` were turned into "reads, replay unknown"
-  cases (Ale approved). The implementer's last gate: 3555 tests, 98.04%.
-- **Left for c1:** `/code-review` at `high` on `git diff main...m5/c1`
-  (not run yet), fix what it confirms, the gate on the branch (the
-  `cli.md` commit came after the implementer's gate), then merge into
-  `main` (fast-forward or a merge commit, no pull request), push, check
-  the CI run on `main`, tick nothing in rewrite.md until c2 is done too.
-  Worth a look in the review: `InstallReplay`'s weak-table decode cache,
-  the `ReplayLines` logger class (the logging generator crashed with
-  CS8785 on a partial record), `PlanRequest.Route`/`Read` now computed
-  from its replay, and `GameVersions.Summary` keeping "nothing recorded
-  to check" for NoRecord, Unreadable and Interrupted (no fitting texts).
+**M5 c1 is on `main`** (the record's contract in `SecondLight.Core.Records`,
+its replay read leniently; spec: install.md, "Reading it", "Two parts, read
+to two standards"; brief `briefs/m5-c1.md`).
+
+- **What it did** (an Opus implementer, `/simplify`, then `/code-review`
+  at `high` on the Mac): the record types, reader, writer,
+  `RecordJsonContext`, `RecordPaths`, `RecordNames`, `OwnedFiles` in
+  `Records`; `ContentMarks` moved to `Executables`; the replay (route,
+  choices, the game's bitness, API, kind) held as `JsonElement?` in the
+  contract and written back unchanged, a JSON null included
+  (`KeptJsonValue`); `Install/InstallReplay.cs` reads it (`Read` pure and
+  cached, `IsUnknown` for an Installed record, `UnknownBeneath` also for
+  the earlier install an open one rolls back to, `Onto` to write);
+  `InstallRefusal.ReplayUnknown` (refused at the preview and before
+  recovery), `VersionCheckOutcome.ReplayUnknown`, `GameView.RouteUnknown`
+  (computed); the failure note names no route then; `UntrustedJson`
+  shared with `GameState`; `Architecture/NamespaceDirectionTests` keep
+  Records below Install, Games, Library, Graphics, Routes, Components.
+  Format 1 unchanged: a test writes a record byte for byte as before.
+  Gate on the Mac: 3500 tests, 98.24% line coverage.
+- **Left from its review** (pre-existing): the version check says
+  "nothing recorded to check" also for an Unreadable record and an open
+  install; each wants its own text, worded in the spec first.
 - **Then c2** (rewrite.md, M5 c): format 1 frozen, records of every
   shape the tool writes checked in as files that must read and uninstall
   the same way forever, every enum's wire name pinned; write its brief
@@ -207,8 +199,8 @@ job lock and the CLI pulled forward from M7 (b), and the record hardened for
 the long run (c), before the DLSS update itself, rewritten as a layer of the
 one install record (d; Decisions, "One install record per game folder").
 **Where M5 stands (2026-12-02):** a and b (b1 to b4) are done; c1 (the
-record's contract in `Records`, its replay read leniently) waits on the
-branch `m5/c1` for its review and merge (see "Next" above), then c2.
+record's contract in `Records`, its replay read leniently) is on `main`
+(see "Back on the Mac mini" above); next c2.
 
 - **a:** the gate runs green on Windows in CI (`.github/workflows/gate.yml`).
   The probes (`LoadedDllTests`, `ReadOnlyTargetTests`, `HeldFileErrorTests`)
