@@ -819,9 +819,11 @@ say them:
   name, which the result line names; nothing is deleted that is not ours.
 - A file DLSS 5 took over is no longer the update's: restore original has
   nothing to do for it, and removing DLSS 5 puts the game's own back.
-- The backup is gone: the updated file stays, the entry is dropped, and the
-  line says "the backup of the game's own <name> is gone - the <version> stays.
-  Verify the game's files in its launcher to get the original back."
+- The backup is gone: the updated file is removed (a later update must not take
+  it for the game's own), the entry is dropped, and the line says so and asks to
+  verify the game's files in its launcher. A backup that is not the file that
+  was recorded refuses the restore, nothing changed (dlss-updates, "Restore
+  original").
 - The runtime and its backup are both gone: "<name> and its backup are both gone.
   Verify the game's files in its launcher to get it back."
 - A launcher that verified its files and put the game's own file back: the
@@ -842,11 +844,10 @@ the whole path while the row shows it relative to the game folder):
 | nothing to do | "No 64-bit DLSS runtime of this game was found to update." |
 | a file locked while swapping | "Windows refused to replace <path> (<why>). Nothing was changed. Close the game and its launcher." |
 
-When part of an update went through before a failure the line says what was
-updated, then why the rest was not; "nothing was changed" is never said after a
-file did change. A game's own file is never deleted by this page: it exists on
-disk at all times as the runtime, as the page's own backup, as the DLSS 5
-install's backup or set aside under the displaced suffix. Rules of the swap
+A game's update commits whole or rolls back whole, so "nothing was changed" is
+true of every failure. A game's own file is never deleted by this page: it
+exists on disk at all times as the runtime, as its backup in the install record,
+or under install's superseded or held names. Rules of the swap
 itself (hash, size, whole-file replace, record) are the dlss spec's.
 
 ### 12. Remix and vr pages, before/after

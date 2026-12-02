@@ -85,7 +85,9 @@ The diagnosis consumes [install](install.md)'s typed contract, never the
 record's file or field names:
 
 - the reader's answer: no record, `Installing`, `Installed`, `Removing`, or
-  `Unreadable` with its reason;
+  `Unreadable` with its reason, and whether the record holds a DLSS 5
+  install; a record with the DLSS update's entries alone is diagnosed as a
+  game with no install, its updated runtimes listed as facts;
 - from the record: the route and its choices (proxy name or the Vulkan
   layer, OptiScaler build, upscaler, motion-vector provider, helper mode,
   own frame generation, VR, the Remix key and conf, the graphics

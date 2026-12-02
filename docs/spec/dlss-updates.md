@@ -319,9 +319,9 @@ so a runtime that is gone, unreadable or no longer 64-bit still has its
 original put back. No `dlss-update` entry for the families asked: nothing
 happens. A running game is refused ("`<name>` is running from this game's
 folder. Close it first."). Restore has no anti-cheat guard (it puts the
-game's file back) and no 32-bit guard. When the record holds nothing else,
-it is install's uninstall from the record; otherwise a transaction that
-keeps everything else.
+game's file back) and no 32-bit guard. It is always a transaction that keeps
+everything else on the record and deletes the record when nothing remains;
+it commits whole or rolls back whole.
 
 Per entry taken back:
 
@@ -331,8 +331,16 @@ Per entry taken back:
 | the file gone, backup valid | the game's own back | `<family>  missing -> <restored version>` |
 | the game's original again (a launcher verified its files) | the now redundant backup deleted; the file stays | "the game's own `<version>` was already back" |
 | another file (the game patched itself, another tool wrote) | the file stays; the backup superseded | "`<name>`: changed to `<version>` since the update - left as it is; the earlier original is kept as `<superseded name>`" |
-| backup gone or changed, file there | the file stays (the one rule that differs by layer); the entry dropped | "the backup of the game's own `<name>` is gone - the `<version>` stays. Verify the game's files in its launcher to get the original back." |
+| the game's original again, backup changed | the file stays; the backup left as it is; the entry dropped | "`<name>` is the game's own again; `<backup name>` is not the file that was recorded and is left as it is" |
+| the file as written or another file, backup changed | the whole restore refused, nothing written | "the backup of `<name>` is not the file that was recorded, so nothing was changed. Verify the game's files in its launcher, then try again." |
+| the file as written, backup gone | ours deleted; the entry dropped | "the backup of the game's own `<name>` is gone, so the updated file was removed. Verify the game's files in its launcher to get the original back." |
+| another file, backup gone | the file stays; the entry dropped | "the backup of the game's own `<name>` is gone - the `<version>` there now stays" |
 | both gone | the entry dropped | "`<name>` and its backup are both gone. Verify the game's files in its launcher to get it back." |
+
+Deleting our build when the game's own is lost keeps one rule for every
+layer, and keeps the update's build from ever being taken for the game's own
+by a later update (no entry would name it). Changed from the reference: it
+left the updated file in place.
 
 A failure rolls the restore back whole: "Windows refused to replace
 `<path>` (`<reason>`). Nothing was changed. Close the game and its

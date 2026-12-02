@@ -45,7 +45,9 @@ uses `/`.
   happened, the folder it wrote to wins (see Previous install below).
 - **Installed** is read through [install](install.md)'s typed contract,
   never from the record's file or field names:
-  - `Installed`: installed;
+  - `Installed`: installed, unless the record holds no DLSS 5 install (only
+    the DLSS update's entries, [install](install.md) "Layers"): then not
+    installed;
   - `Installing` or `Removing`: an operation was interrupted; the entry
     shows as installed, says so, and the game page offers to finish it;
   - `Unreadable`: installed, with "install record damaged"; uninstall runs

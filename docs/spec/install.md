@@ -57,7 +57,8 @@ reading the file or its field names:
   (the lifecycle below);
 - the reader's answer for a folder: no record, a record in one of those
   states, or `Unreadable` (damaged, the wrong shape, or a newer format),
-  with the reason;
+  with the reason; and for a record, whether it holds a DLSS 5 install
+  ("Layers");
 - the record's fields (below);
 - the **failure note** (below).
 
@@ -196,11 +197,14 @@ refused until an uninstall completes.
   "ignored: X: outside the game folder" in its report, so it never blocks the
   record's removal; a rollback keeps it on the record.
 - **A record with no DLSS 5 install.** A record the DLSS update alone
-  wrote has no replay: its five values are absent from the file (not null,
-  which reads as unknown). It reads as "no DLSS 5 install": the library
-  shows the game not installed, the version check has no route to compare,
-  and a route install over it is a fresh install that keeps the update's
-  entries (see "Layers").
+  wrote has no replay: all five of its values are absent from the file. It
+  reads as "no DLSS 5 install": the library shows the game not installed,
+  the watcher does not watch it, the version check has no route to compare.
+  Some values absent and others present, or any of them null, is a replay
+  that does not read: unknown, as above. A route install over it is an
+  install over an earlier one: the open record carries it as the install it
+  replaces, a failure rolls back to it, and the update's entries stay
+  ("Layers"); there is no route to say it replaced.
 - **Two executables in one folder** (a game and its expansion launcher)
   share one record. Installing for the second one is a reinstall of the same
   folder, and the record names both executables; the report says "uninstalling
@@ -212,7 +216,9 @@ folder"): today the DLSS 5 install (a route) and the DLSS update
 ([dlss-updates](dlss-updates.md)). Each entry names its layer; every other
 part of the record (the replay, components, config edits, registrations,
 graphics preferences, created folders, notes, warnings, skipped) is the DLSS 5
-install's. The tool version and the executables are the last writer's.
+install's. The DLSS update leaves the tool version and the executables as
+the record has them; on a record with no DLSS 5 install it writes its own
+build and adds its game's executable to those listed.
 **Changed from the reference:** its DLSS update kept a second record
 (`dlss5-dlss-update.json`) with its own suffixes (`.dlss5-dlss-original`,
 `.dlss5-dlss-displaced-*`), its own reconciling and no recovery; the two
@@ -228,27 +234,33 @@ stacked by suffix.
   so: "`<name>`: replaces the DLSS update's `<version>`; uninstalling puts
   the game's own back". The DLSS update never takes over a DLSS 5 install's
   entry ([dlss-updates](dlss-updates.md), "set by the DLSS 5 install").
-- **Taking back one layer while the other stays** (removing DLSS 5 from a
-  game whose runtimes were updated; restore original under a DLSS 5 install)
-  is a transaction over the record whose plan keeps the other layer and names
-  nothing of the one taken back. Its entries are released as a route switch
-  releases them (ours held until commit, the game's originals back from
-  their backups, a file the game replaced since left and its backup
-  superseded), its config edits, registrations, graphics preferences and
-  created folders are released at commit, and a failure rolls back to the
-  record as it was. For the layer taken back, the folder ends as the
-  uninstall would leave it, with the same report lines; taking back the DLSS 5
-  install also removes its runtime artifacts and drops the per-game state, as
-  the uninstall does. When nothing would remain, it is the uninstall from the
-  record.
+- **Taking back a layer by transaction.** Restore original (the DLSS
+  update's layer, all of it or some families) always, and removing DLSS 5
+  when the record also holds DLSS update entries, are a transaction over the
+  record whose plan keeps everything else and names nothing of what is taken
+  back. Its entries are released as a route switch releases them (ours held
+  until commit, the game's originals back from their backups, a file the
+  game replaced since left and its backup superseded), its config edits,
+  registrations, graphics preferences and created folders are released at
+  commit, and the record is deleted at commit when nothing remains. It
+  commits whole or rolls back whole: it never leaves a `Removing` record,
+  and "Nothing was changed" is true of every failure. Removing DLSS 5 this way
+  ends, for its layer, as the uninstall would (its runtime artifacts removed,
+  the per-game state dropped, the same report lines); removing DLSS 5 from a
+  record without DLSS update entries is the uninstall from the record,
+  unchanged.
+- **A backup that does not match**, met while taking a layer back: with the
+  file the game's original again, the file stays, the backup is left as it
+  is (it is not ours to delete) and the entry dropped, with a line naming
+  it; otherwise the take-back is refused before anything is written: "the
+  backup of `<name>` is not the file that was recorded, so nothing was
+  changed. Verify the game's files in its launcher, then try again." A
+  backup that is gone, with our file there: ours is deleted and the report
+  says the game's original is gone and its store can repair it, as the
+  uninstall does; with another file there, the file stays.
 - **The update goes over an unknown replay.** It carries the DLSS 5
   install's part unread, so a record whose replay is unknown is no reason to
   refuse it; a route install over that record is still refused.
-- **One rule differs by layer:** an entry whose original's backup is gone
-  while our file is there. The DLSS 5 install's file is deleted (the
-  uninstall table); a DLSS update's file stays, since NVIDIA's runtime stands
-  in for the game's own and a game left without one may not start. Both
-  report that the game's original is gone and its store can repair it.
 - **One of everything else:** refusals, the job lock, the failure note,
   recovery and rollback are the same for every layer.
 

@@ -36,8 +36,9 @@ the install, and autopilot then moves on from a route that worked.
 
 ### Watching installed games
 
-**Which games**: every game that is installed (it has our install record, a
-picked exe, and the record lists files). A game with no record is never
+**Which games**: every game that is installed (it has our install record
+with a DLSS 5 install, a picked exe, and the record lists files; a record
+holding only the DLSS update's entries is not an install to watch). A game with no record is never
 watched: nothing would be read against. The set is re-read after every scan,
 install and uninstall. Games are keyed by their install folder, compared
 case-insensitively with normalised separators.
