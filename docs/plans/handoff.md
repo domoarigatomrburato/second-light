@@ -1,7 +1,7 @@
 # Handoff: Second Light, M5 on the Windows laptop
 
 Written 2026-11-27 when M4 was planned, updated after each group of
-sub-tasks, last on 2026-12-02 with M5 c merged (the work moved from the
+sub-tasks, last on 2026-12-02 with M5 d1 and d2 merged (the work moved from the
 Mac mini to the Windows laptop on 2026-12-01 and back to the Mac on
 2026-12-02). Start the next session from this file.
 
@@ -12,9 +12,11 @@ Mac mini to the Windows laptop on 2026-12-01 and back to the Mac on
   tag `python-reference` (b84e39c).
 - The Python reference is tag `python-reference`; check it out read-only
   beside the repository as `second-light-reference` when a spec needs it.
-- M0–M4 ticked in `docs/plans/rewrite.md`; M5 a, b and c done. Gate
-  green on macOS and on the Windows runner: about 3580 tests, 98.06% line
-  coverage on Windows at c1 (98.24% on the Mac at c2), floor 98 in `coverage-floor.txt`.
+- M0–M4 ticked in `docs/plans/rewrite.md`; M5 a, b and c done, d1 and d2
+  on `main`, d3 running. Gate green on macOS and on the Windows runner: 3756
+  tests, 98.11% line coverage on Windows at d1 (98.17% on the Mac), floor 98
+  in `coverage-floor.txt`; the Windows margin is thin, so read the CI's
+  coverage after every push.
 - **The tool is now Second Light** (renamed from Invidia Claritatis on
   2026-11-29; Decisions in `rewrite.md`); every name the tool gives is
   `second-light`, in the specs and in the code, and the projects and
@@ -195,9 +197,32 @@ not report wording. Install.md gained the uninstall row for a file and its
 backup both gone.
 
 - **Windows run on `main`:** green (3634 tests, 98.06% line coverage); M5 c
-  ticked in `rewrite.md`. **Next:** M5 d (brief first).
-- **Then** M5 d (the DLSS update as a layer of the record) and the next
-  real install, Wolfenstein II (Vulkan).
+  ticked in `rewrite.md`.
+
+**M5 d: the DLSS update as a layer of the record.** The specs were rewritten
+first (install.md "Layers", dlss-updates.md on the one record), checked by a
+spike (`briefs/m5-d-spike.md`) and a spec review. Then two waves side by side:
+
+- **d2 on `main`** (`briefs/m5-d2.md`): `SecondLight.Core.DlssUpdates`, a
+  game's runtime files through the one `RuntimeWalk` (which now says when its
+  budget stopped it), their versions, and NVIDIA's newest per family with
+  each published file's own stamp, kept by tag in the per-user cache. Four
+  host-neutral tests were added after the first Windows run fell to 97.97%.
+- **d1 on `main`** (`briefs/m5-d1.md`): an entry's layer (`RecordLayer`,
+  `dlss-update` on the wire, the DLSS 5 install's omitted), a record with no
+  DLSS 5 install (`ReplayRead.None`), a plan that keeps the other layer, one
+  path taken over by a route (preview line), taking back one layer as a
+  transaction (`LayerTakeBack`, `CommitTail`), the game's-original-again
+  backup rule, four new format-1 cases. Decided in review: removing DLSS 5
+  goes through the old Uninstaller when no update entry exists; a take-back
+  failure reports Windows' message; `ResolvedInstall.Outcome` keeps one layer
+  branch (removing it broke `GraphicsPreferenceTests`).
+- **d3 running** (`briefs/m5-d3.md`, worktree `../second-light-d3`): the
+  states, update and restore original for one game through the games service,
+  the guards, and `--dlss-update`/`--dlss-restore` on the command line
+  (cli.md, "The DLSS update"). **Then** d4: keep its own (in the settings)
+  and update all; then M5 e, one `/simplify` over M5; then the next real
+  install, Wolfenstein II (Vulkan).
 
 ## Where we worked before
 
@@ -222,7 +247,7 @@ the long run (c), before the DLSS update itself, rewritten as a layer of the
 one install record (d; Decisions, "One install record per game folder").
 **Where M5 stands (2026-12-02):** a and b (b1 to b4) are done; c1 (the
 record's contract in `Records`, its replay read leniently) is on `main`
-and so is c2 (format 1 frozen); next d.
+and so is c2 (format 1 frozen); d1 and d2 are on `main`, d3 runs.
 
 - **a:** the gate runs green on Windows in CI (`.github/workflows/gate.yml`).
   The probes (`LoadedDllTests`, `ReadOnlyTargetTests`, `HeldFileErrorTests`)
