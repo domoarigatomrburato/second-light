@@ -4,6 +4,7 @@ using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Net;
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Storage;
 using SecondLight.Core.Tests.Archives;

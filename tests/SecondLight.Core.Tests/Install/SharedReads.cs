@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Tests.Install;
 

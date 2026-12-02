@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging.Testing;
 using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Install;

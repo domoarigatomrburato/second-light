@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using SecondLight.Core.Components;
 using SecondLight.Core.Components.Fetch;
 using SecondLight.Core.Net;
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install.Plans;

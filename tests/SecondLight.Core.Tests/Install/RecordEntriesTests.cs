@@ -1,4 +1,4 @@
-using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Install;

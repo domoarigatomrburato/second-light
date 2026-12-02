@@ -1,5 +1,5 @@
-using SecondLight.Core.Install;
 using SecondLight.Core.Platform;
+using SecondLight.Core.Records;
 using SecondLight.Core.State;
 
 namespace SecondLight.Core.Games;

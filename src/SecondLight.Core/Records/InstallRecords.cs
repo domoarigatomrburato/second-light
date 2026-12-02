@@ -1,9 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
+using SecondLight.Core.Install;
 using SecondLight.Core.Storage;
 
-namespace SecondLight.Core.Install;
+namespace SecondLight.Core.Records;
 
 /// <summary>
 /// Reads and writes the install record, <c>second-light.json</c> in an install folder. The file is
@@ -77,7 +78,7 @@ public sealed partial class InstallRecords(ILogger<InstallRecords> logger, TimeP
     }
 
     /// <summary>The record file of the install folder <paramref name="folder"/>.</summary>
-    internal static string PathOf(string folder) => Path.Join(folder, InstallNames.InstallRecord);
+    internal static string PathOf(string folder) => Path.Join(folder, RecordNames.InstallRecord);
 
     // Read-only is cleared on a file of ours before it is replaced or deleted.
     private static void Writable(string path)

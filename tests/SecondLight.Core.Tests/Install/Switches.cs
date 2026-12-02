@@ -1,4 +1,5 @@
 using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.TestBeds;
 
@@ -69,7 +70,7 @@ internal static class Switches
     /// <summary>Checks the folder is byte for byte as X left it, but for the record's modified time, and the record is X's.</summary>
     public static void AssertBackToX(TreeSnapshot before, TransactionBed bed, InstallRecord x, InstallRecord record, string at = "")
     {
-        Assert.IsNull(before.Difference(bed.Snapshot(), InstallNames.InstallRecord), at);
+        Assert.IsNull(before.Difference(bed.Snapshot(), RecordNames.InstallRecord), at);
         FullRecord.AssertSame(x, record);
     }
 

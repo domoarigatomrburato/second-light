@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using SecondLight.Core.Install;
 using SecondLight.Core.Platform;
+using SecondLight.Core.Records;
 using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Storage;
@@ -41,7 +42,7 @@ public sealed class LoadedDllTests(TestContext testContext) : IDisposable
     [TestMethod]
     public async Task A_loaded_dll_can_be_renamed_aside_so_its_backup_is_a_rename()
     {
-        string backup = _dll + InstallNames.BackupSuffix;
+        string backup = _dll + RecordNames.BackupSuffix;
 
         await HostFiles.Disk.MoveAsync(_dll, backup, Ct);
 
@@ -52,7 +53,7 @@ public sealed class LoadedDllTests(TestContext testContext) : IDisposable
     [TestMethod]
     public async Task A_loaded_dll_held_aside_frees_its_name_for_the_new_file()
     {
-        await HostFiles.Disk.MoveAsync(_dll, _dll + InstallNames.HeldSuffix, Ct);
+        await HostFiles.Disk.MoveAsync(_dll, _dll + RecordNames.HeldSuffix, Ct);
 
         await HostFiles.WriteAsync(_dll, "ours", over: false, Ct);
 

@@ -1,4 +1,4 @@
-namespace SecondLight.Core.Install;
+namespace SecondLight.Core.Records;
 
 /// <summary>
 /// Which files are this tool's, by the install record as <see cref="InstallRecords"/> read it: the one
@@ -7,7 +7,7 @@ namespace SecondLight.Core.Install;
 /// </summary>
 internal sealed class OwnedFiles
 {
-    private readonly InstallPaths? _paths;
+    private readonly string? _gameFolder;
     private readonly Dictionary<string, RecordEntry> _entries = [with(StringComparer.OrdinalIgnoreCase)];
 
     /// <param name="recorded">The record found by <see cref="InstallRecords"/>, or null: its entries are relative to the game folder it derived.</param>
@@ -18,7 +18,7 @@ internal sealed class OwnedFiles
             return;
         }
 
-        _paths = new(gameFolder);
+        _gameFolder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(gameFolder));
         // A held file is beside its path and a restored original is the game's: the entry placed at the path answers for it.
         foreach (RecordEntry entry in record.Placed)
         {
@@ -81,11 +81,11 @@ internal sealed class OwnedFiles
     /// The placed entries, one per path, each with its full path: of two entries naming one path, the first, as the reader keeps it.
     /// None without a record.
     /// </summary>
-    public IEnumerable<(string Full, RecordEntry Entry)> Entries => _paths is { } paths ? _entries.Values.Select(entry => (paths.Full(entry.Path), entry)) : [];
+    public IEnumerable<(string Full, RecordEntry Entry)> Entries => _gameFolder is { } folder ? _entries.Values.Select(entry => (RecordPaths.Full(folder, entry.Path), entry)) : [];
 
     /// <summary>The placed entry naming the file at <paramref name="path"/>, moved aside or not; null when none does.</summary>
     public RecordEntry? EntryAt(string path) =>
-        _paths is not null && RecordPaths.KeyBelow(_paths.GameFolder, path) is { } key ? _entries.GetValueOrDefault(key) : null;
+        _gameFolder is not null && RecordPaths.KeyBelow(_gameFolder, path) is { } key ? _entries.GetValueOrDefault(key) : null;
 
     /// <summary>Whether the file at <paramref name="path"/> (a superseded backup, say) is there and holds exactly <paramref name="entry"/>'s recorded original.</summary>
     /// <exception cref="IOException">The file cannot be read.</exception>
@@ -99,7 +99,7 @@ internal sealed class OwnedFiles
 
     // The backup's name is derived from the entry's path, never read from the record.
     private string? BackupOf(RecordEntry entry) =>
-        _paths is not null && entry.Original is { } original ? InstallPaths.BackupOf(_paths.Full(entry.Path), original.Backup) : null;
+        _gameFolder is not null && entry.Original is { } original ? RecordPaths.BackupOf(RecordPaths.Full(_gameFolder, entry.Path), original.Backup) : null;
 
     // An entry moved aside holds nothing of ours under its path.
     private RecordEntry? Listed(string path) => EntryAt(path) is { State: not EntryState.MovedAside } entry ? entry : null;

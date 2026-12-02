@@ -4,6 +4,7 @@ using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.Fetch;
 using SecondLight.Core.Components.Sources;
 using SecondLight.Core.Net;
+using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Install.Plans;
 

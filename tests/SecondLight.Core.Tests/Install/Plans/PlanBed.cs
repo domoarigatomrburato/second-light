@@ -6,6 +6,7 @@ using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Install.Plans;
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.Executables;
 using SecondLight.Core.Tests.TestBeds;

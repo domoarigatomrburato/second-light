@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.Sources;
 using SecondLight.Core.Graphics;
+using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Install.Plans;

@@ -1,3 +1,4 @@
+using SecondLight.Core.Records;
 using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.Install;
@@ -57,7 +58,7 @@ internal sealed record ResolvedInstall(InstallPaths Paths, string InstallFolder,
     // A held file is not there yet: the file it will hold is, with the attributes a rename keeps.
     private static bool IsReadOnlyWhenChanged(string path)
     {
-        string now = !File.Exists(path) && path.EndsWith(InstallNames.HeldSuffix, StringComparison.Ordinal) ? path[..^InstallNames.HeldSuffix.Length] : path;
+        string now = !File.Exists(path) && path.EndsWith(RecordNames.HeldSuffix, StringComparison.Ordinal) ? path[..^RecordNames.HeldSuffix.Length] : path;
         return File.Exists(now) && File.GetAttributes(now).HasFlag(FileAttributes.ReadOnly);
     }
 }

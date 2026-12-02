@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 using SecondLight.Core.Routes;
 

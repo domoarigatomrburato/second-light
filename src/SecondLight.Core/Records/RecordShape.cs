@@ -1,9 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
+using SecondLight.Core.Install;
 using SecondLight.Core.Platform;
 
-namespace SecondLight.Core.Install;
+namespace SecondLight.Core.Records;
 
 /// <summary>
 /// A parsed record checked for shape: every required field there and of its type, no list holding
@@ -59,7 +60,7 @@ internal static partial class RecordShape
     // entry standing for the file at the path, so each is a place of its own.
     private static string EntryKey(RecordEntry entry) => entry.State switch
     {
-        EntryState.Held => RecordPaths.Key(entry.Path) + InstallNames.HeldSuffix,
+        EntryState.Held => RecordPaths.Key(entry.Path) + RecordNames.HeldSuffix,
         EntryState.Restored => RecordPaths.Key(entry.Path) + "\nrestored",
         _ => RecordPaths.Key(entry.Path),
     };

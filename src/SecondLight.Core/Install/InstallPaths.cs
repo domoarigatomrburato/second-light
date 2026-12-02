@@ -1,6 +1,7 @@
 using System.Globalization;
 using SecondLight.Core.Archives;
 using SecondLight.Core.Platform;
+using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Install;
 
@@ -25,7 +26,7 @@ internal sealed class InstallPaths
 
     /// <summary>The full path of a recorded or planned path, normalized: the one spelling paths are compared in.</summary>
     /// <exception cref="UnsafePathException">The path is absolute, climbs out, or is not a valid Windows name.</exception>
-    public string Full(string relative) => Path.GetFullPath(SafePath.Join(GameFolder, relative));
+    public string Full(string relative) => RecordPaths.Full(GameFolder, relative);
 
     /// <summary>The recorded form of a full path below the game folder: <c>/</c> separated; <c>""</c> for the game folder itself.</summary>
     public string Relative(string full) => RecordPaths.KeyBelow(GameFolder, full) ?? "";
@@ -34,10 +35,10 @@ internal sealed class InstallPaths
     public bool Contains(string full) => PathParts.IsAtOrBelow(_resolvedRoot.Value, ResolvedPath.Of(full));
 
     /// <summary>The name a file of the previous install is held under until commit.</summary>
-    public static string HeldOf(string full) => full + InstallNames.HeldSuffix;
+    public static string HeldOf(string full) => full + RecordNames.HeldSuffix;
 
     /// <summary>The name <paramref name="kind"/> keeps a game's original under, beside it.</summary>
-    public static string BackupOf(string full, BackupKind kind) => full + OriginalFile.SuffixOf(kind);
+    public static string BackupOf(string full, BackupKind kind) => RecordPaths.BackupOf(full, kind);
 
     /// <summary>
     /// The superseded name number <paramref name="number"/> of <paramref name="full"/>, counted from 1:

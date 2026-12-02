@@ -1,5 +1,4 @@
 using SecondLight.Core.Executables;
-using SecondLight.Core.Install;
 using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.Executables;

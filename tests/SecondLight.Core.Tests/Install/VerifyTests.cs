@@ -1,4 +1,5 @@
 using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Install;
@@ -29,7 +30,7 @@ public sealed class VerifyTests(TestContext testContext)
         using TransactionBed bed = await InstalledAsync(Ct);
         bed.Delete("a.dll");
         bed.Write("d3dcompiler_47.dll", UninstallBed.Updated);
-        bed.Write("dxgi.dll" + InstallNames.BackupSuffix, UninstallBed.Updated);
+        bed.Write("dxgi.dll" + RecordNames.BackupSuffix, UninstallBed.Updated);
         TreeSnapshot before = bed.Snapshot();
 
         RecordVerification verified = await VerifyAsync(bed);

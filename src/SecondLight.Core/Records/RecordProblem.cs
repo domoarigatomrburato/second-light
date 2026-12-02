@@ -1,4 +1,4 @@
-namespace SecondLight.Core.Install;
+namespace SecondLight.Core.Records;
 
 /// <summary>Why a record that is there cannot be read: the reason behind <see cref="InstallState.Unreadable"/>.</summary>
 public enum RecordProblem

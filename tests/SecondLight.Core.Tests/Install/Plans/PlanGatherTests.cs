@@ -1,6 +1,6 @@
 using SecondLight.Core.Components;
-using SecondLight.Core.Install;
 using SecondLight.Core.Install.Plans;
+using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Tests.Install.Plans;
 

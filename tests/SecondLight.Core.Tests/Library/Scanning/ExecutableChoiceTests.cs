@@ -1,7 +1,7 @@
 using SecondLight.Core.Executables;
-using SecondLight.Core.Install;
 using SecondLight.Core.Library;
 using SecondLight.Core.Library.Stores;
+using SecondLight.Core.Records;
 using SecondLight.Core.Tests.Executables;
 
 namespace SecondLight.Core.Tests.Library.Scanning;

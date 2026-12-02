@@ -1,4 +1,5 @@
 using SecondLight.Core.Graphics;
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install.Plans;
@@ -19,7 +20,7 @@ internal static class PlanNames
     public const string FeederConfig = "dlss5-feed.cfg";
 
     /// <summary>The 64-bit ReShade's settings in the feeder's helper folder: add-ons only.</summary>
-    public const string HelperReShadeIni = InstallNames.HelperFolder + "/" + ReShadeIni;
+    public const string HelperReShadeIni = RecordNames.HelperFolder + "/" + ReShadeIni;
 
     /// <summary>Where ReShade finds shaders, below the executable's folder.</summary>
     public const string Shaders = "reshade-shaders/Shaders";

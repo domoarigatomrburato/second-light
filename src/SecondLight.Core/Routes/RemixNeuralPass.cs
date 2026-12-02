@@ -1,6 +1,6 @@
 using System.Text;
+using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
-using SecondLight.Core.Install;
 
 namespace SecondLight.Core.Routes;
 

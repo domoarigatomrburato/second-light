@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using SecondLight.Core.Executables;
 using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Storage;
 using SecondLight.Core.Tests.TestBeds;

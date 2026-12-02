@@ -1,5 +1,6 @@
 using SecondLight.Core.Games;
 using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.Install;
 using SecondLight.Core.Tests.Install.Plans;
@@ -93,7 +94,7 @@ internal static class RecordShapes
                 Recorded.Plant(folder, Recorded.Install() with { FormatVersion = InstallRecords.Format + 1 });
                 break;
             case RecordShape.Damaged:
-                File.WriteAllText(Path.Join(folder, InstallNames.InstallRecord), "not a record");
+                File.WriteAllText(Path.Join(folder, RecordNames.InstallRecord), "not a record");
                 break;
             case RecordShape.None:
             default:

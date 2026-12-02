@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Logging.Abstractions;
 using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.Tests.TestBeds;

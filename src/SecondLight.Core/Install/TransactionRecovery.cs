@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Install;
 

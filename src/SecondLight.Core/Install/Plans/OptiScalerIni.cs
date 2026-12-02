@@ -2,6 +2,7 @@ using System.Globalization;
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.Sources;
 using SecondLight.Core.Graphics;
+using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 using SecondLight.Core.Routes;
 

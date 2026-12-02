@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Testing;
 using SecondLight.Core.Gpu;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.Components;
 using SecondLight.Core.Tests.Components.Mirror;
@@ -49,7 +50,7 @@ internal sealed class VersionBed : IDisposable
     public string LastLogged => Log.LatestRecord.Message;
 
     /// <summary>A game folder holding a record that is not JSON; its path.</summary>
-    public string UnreadableGame() => Game(null, TreeFile.Text(InstallNames.InstallRecord, "{ not a record"));
+    public string UnreadableGame() => Game(null, TreeFile.Text(RecordNames.InstallRecord, "{ not a record"));
 
     /// <summary>One game folder per executable, each holding <paramref name="record"/>, and the game read with that executable.</summary>
     public (string Folder, RouteFacts Facts)[] Games(InstallRecord record, IEnumerable<string> executables) =>

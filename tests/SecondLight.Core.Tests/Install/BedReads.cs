@@ -3,6 +3,7 @@ using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Library.Stores;
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Storage;
 using SecondLight.Core.Tests.Net;
@@ -56,12 +57,12 @@ internal static class BedReads
 
     /// <summary>The held files' names, sorted and joined by <c>|</c>.</summary>
     public static string HeldFiles(this TransactionBed bed) =>
-        string.Join("|", Directory.EnumerateFiles(bed.Tree.Root, "*" + InstallNames.HeldSuffix, SearchOption.AllDirectories).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        string.Join("|", Directory.EnumerateFiles(bed.Tree.Root, "*" + RecordNames.HeldSuffix, SearchOption.AllDirectories).Select(Path.GetFileName).Order(StringComparer.Ordinal));
 
     /// <summary>Whether <c>dxgi.dll</c>'s backup is the game's file of <see cref="Switches"/>: its bytes, read-only attribute and time.</summary>
     public static bool BackupIsTheOriginal(this TransactionBed bed)
     {
-        string backup = "dxgi.dll" + InstallNames.BackupSuffix;
+        string backup = "dxgi.dll" + RecordNames.BackupSuffix;
         return bed.Holds(backup, Switches.GameDxgi)
             && File.GetAttributes(bed.Tree.PathOf(backup)).HasFlag(FileAttributes.ReadOnly)
             && File.GetLastWriteTimeUtc(bed.Tree.PathOf(backup)) == Switches.GameTime.UtcDateTime;

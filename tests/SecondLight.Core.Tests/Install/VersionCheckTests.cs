@@ -1,6 +1,7 @@
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.Sources;
 using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.Components;
 using SecondLight.Core.Tests.Components.Mirror;

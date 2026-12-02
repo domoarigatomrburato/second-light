@@ -5,6 +5,7 @@ using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Net;
+using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.Components;
@@ -138,7 +139,7 @@ internal static class RouteInstallTwists
     /// <summary>Installs <paramref name="route"/> through a new installer while another program writes a record that is not one as the downloads report progress.</summary>
     public static async Task<RouteInstallOutcome> InstallBreakingTheRecordAsync(this PlanBed bed, GatherBed gather, RouteId route, CancellationToken cancellationToken) =>
         await bed.Installer(gather, gather.Components.Runs.Next(cancellationToken))
-            .InstallAsync(await bed.RequestAsync(route, cancellationToken), new RecordBreaker(bed.Tree.PathOf(InstallNames.InstallRecord)), null, cancellationToken);
+            .InstallAsync(await bed.RequestAsync(route, cancellationToken), new RecordBreaker(bed.Tree.PathOf(RecordNames.InstallRecord)), null, cancellationToken);
 }
 
 /// <summary>Another program writing a record that is not one at <paramref name="path"/> whenever a download reports progress.</summary>

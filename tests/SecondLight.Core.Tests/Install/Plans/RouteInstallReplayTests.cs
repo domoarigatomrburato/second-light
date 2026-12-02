@@ -1,5 +1,6 @@
 using SecondLight.Core.Install;
 using SecondLight.Core.Install.Plans;
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.TestBeds;
 
@@ -214,7 +215,7 @@ internal sealed record Ends(ReplayedState After, IReadOnlyList<string> Written, 
         }
 
         TreeChange change = After.Folder.Change(now.Folder, [.. Written, .. OwnFiles.EditedInPlace, "Game.exe"]);
-        Assert.AreEqual("", string.Join(", ", [.. change.Added, .. change.Removed, .. change.Changed.Except([InstallNames.InstallRecord])]), $"{at}: neither as before nor as installed");
+        Assert.AreEqual("", string.Join(", ", [.. change.Added, .. change.Removed, .. change.Changed.Except([RecordNames.InstallRecord])]), $"{at}: neither as before nor as installed");
         Assert.AreEqual(After.Registry, now.Registry, $"{at}: the files installed, the registry not");
         Assert.AreEqual(After.Layers, now.Layers, $"{at}: the files installed, the layer files not");
         Assert.IsNotNull(now.Record, $"{at}: the files installed, no record");

@@ -1,6 +1,6 @@
 using System.Collections.Frozen;
 using SecondLight.Core.Executables;
-using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Graphics;
 

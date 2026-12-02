@@ -2,6 +2,7 @@ using SecondLight.Core.Components;
 using SecondLight.Core.Executables;
 using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Net;
+using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Install;
 

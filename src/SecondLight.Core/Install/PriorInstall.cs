@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Logging;
-
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install;

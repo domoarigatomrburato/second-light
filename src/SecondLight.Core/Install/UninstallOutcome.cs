@@ -1,3 +1,5 @@
+using SecondLight.Core.Records;
+
 namespace SecondLight.Core.Install;
 
 /// <summary>How an uninstall ended: it ran (with or without leftovers), it was refused before changing anything, or an error stopped it.</summary>

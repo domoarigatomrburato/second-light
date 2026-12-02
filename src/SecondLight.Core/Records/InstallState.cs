@@ -1,4 +1,4 @@
-namespace SecondLight.Core.Install;
+namespace SecondLight.Core.Records;
 
 /// <summary>What the install record in a folder says, as install's reader answers for it.</summary>
 public enum InstallState

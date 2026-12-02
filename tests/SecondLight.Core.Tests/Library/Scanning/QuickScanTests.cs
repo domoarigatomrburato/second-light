@@ -1,6 +1,6 @@
-using SecondLight.Core.Install;
 using SecondLight.Core.Library;
 using SecondLight.Core.Library.Stores;
+using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Tests.Library.Scanning;
 

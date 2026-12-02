@@ -3,6 +3,7 @@ using SecondLight.Core.Components;
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.Sources;
 using SecondLight.Core.Install.Plans;
+using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 using SecondLight.Core.Routes;
 

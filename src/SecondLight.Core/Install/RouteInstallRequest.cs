@@ -1,6 +1,7 @@
 using SecondLight.Core.Executables;
 using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Library;
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install;

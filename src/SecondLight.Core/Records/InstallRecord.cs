@@ -5,7 +5,7 @@ using SecondLight.Core.Library.Stores;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Storage;
 
-namespace SecondLight.Core.Install;
+namespace SecondLight.Core.Records;
 
 /// <summary>
 /// The install record (<c>second-light.json</c> in the install folder): the only thing uninstall
@@ -193,7 +193,7 @@ public sealed record OriginalFile(FileFacts Facts, FileAttributes Attributes, Da
     internal string Suffix => SuffixOf(Backup);
 
     /// <summary>The suffix <paramref name="kind"/>'s backup name adds to the path.</summary>
-    internal static string SuffixOf(BackupKind kind) => kind == BackupKind.Dlss5Off ? InstallNames.DlssOffSuffix : InstallNames.BackupSuffix;
+    internal static string SuffixOf(BackupKind kind) => kind == BackupKind.Dlss5Off ? RecordNames.DlssOffSuffix : RecordNames.BackupSuffix;
 }
 
 /// <summary>Which name a game's original is kept under, beside it.</summary>

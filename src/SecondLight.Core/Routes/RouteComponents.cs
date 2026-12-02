@@ -2,9 +2,9 @@ using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Executables;
 using SecondLight.Core.Gpu;
 using SecondLight.Core.Graphics;
-using SecondLight.Core.Install;
 using SecondLight.Core.Library;
 using SecondLight.Core.Platform;
+using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Routes;
 

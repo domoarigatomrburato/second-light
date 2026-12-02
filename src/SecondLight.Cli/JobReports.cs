@@ -1,5 +1,6 @@
 using SecondLight.Core.Games;
 using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 
 namespace SecondLight.Cli;
 

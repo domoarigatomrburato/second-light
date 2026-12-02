@@ -6,6 +6,7 @@ using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
 using SecondLight.Core.Library.Stores;
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Tests.Install;
@@ -46,7 +47,7 @@ internal static class Recorded
 
     /// <summary>Writes <paramref name="record"/> as the record in <paramref name="installFolder"/>, as the writer would.</summary>
     public static void Plant(string installFolder, InstallRecord record) =>
-        TestFiles.Plant(Path.Join(installFolder, InstallNames.InstallRecord), JsonSerializer.Serialize(record, InstallJsonContext.Default.InstallRecord));
+        TestFiles.Plant(Path.Join(installFolder, RecordNames.InstallRecord), JsonSerializer.Serialize(record, InstallJsonContext.Default.InstallRecord));
 
     /// <summary>The reader, logging to <paramref name="logger"/> when given.</summary>
     public static InstallRecords Reader(ILogger<InstallRecords>? logger = null) => new(logger ?? NullLogger<InstallRecords>.Instance, new FakeTimeProvider());

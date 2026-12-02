@@ -1,6 +1,7 @@
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install.Plans;

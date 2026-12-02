@@ -1,3 +1,4 @@
+using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Install;

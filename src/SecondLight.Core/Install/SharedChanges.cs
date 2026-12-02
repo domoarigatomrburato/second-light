@@ -1,5 +1,6 @@
 using System.Security;
 using SecondLight.Core.Platform;
+using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 using SecondLight.Core.Storage;
 

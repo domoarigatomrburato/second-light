@@ -4,6 +4,7 @@ using SecondLight.Core.Components.Fetch;
 using SecondLight.Core.Install;
 using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Net;
+using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Games;
 

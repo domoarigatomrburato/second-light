@@ -1,4 +1,4 @@
-namespace SecondLight.Core.Install;
+namespace SecondLight.Core.Records;
 
 /// <summary>The install record found in a folder, as install's reader answers for it.</summary>
 /// <param name="State">Where the recorded install stands.</param>

@@ -1,7 +1,7 @@
 using SecondLight.Core.Archives;
 using SecondLight.Core.Platform;
 
-namespace SecondLight.Core.Install;
+namespace SecondLight.Core.Records;
 
 /// <summary>
 /// The paths an install record holds, read as untrusted: relative to the game folder, compared ignoring
@@ -66,4 +66,11 @@ internal static class RecordPaths
     /// <summary>The key of <paramref name="path"/> relative to <paramref name="gameFolder"/>; null when it is not below it.</summary>
     public static string? KeyBelow(string gameFolder, string path) =>
         PathParts.RelativeParts(gameFolder, Path.GetFullPath(path)) is { Count: > 0 } parts ? string.Join('/', parts) : null;
+
+    /// <summary>The full path of a recorded path below <paramref name="gameFolder"/>, normalized: the one spelling paths are compared in.</summary>
+    /// <exception cref="UnsafePathException">The path is absolute, climbs out, or is not a valid Windows name.</exception>
+    public static string Full(string gameFolder, string relative) => Path.GetFullPath(SafePath.Join(gameFolder, relative));
+
+    /// <summary>The name <paramref name="kind"/> keeps a game's original at <paramref name="full"/> under, beside it.</summary>
+    public static string BackupOf(string full, BackupKind kind) => full + OriginalFile.SuffixOf(kind);
 }

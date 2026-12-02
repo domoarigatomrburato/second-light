@@ -1,5 +1,7 @@
 using System.Text;
+using SecondLight.Core.Executables;
 using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 using SecondLight.Core.Storage;
 using SecondLight.Core.Tests.TestBeds;
 
@@ -16,7 +18,7 @@ public sealed class UninstallWithoutRecordTests(TestContext testContext)
     [
         TreeFile.Bytes("Binaries/Win64/Game.exe", GameFolders.Dll("the game")),
         TreeFile.Bytes("Engine/Plugins/DLSS/nvngx_dlss.dll", GameFolders.Dll("ours")),
-        TreeFile.Bytes("Engine/Plugins/DLSS/nvngx_dlss.dll" + InstallNames.BackupSuffix, _gameDlss),
+        TreeFile.Bytes("Engine/Plugins/DLSS/nvngx_dlss.dll" + RecordNames.BackupSuffix, _gameDlss),
     ];
 
     private CancellationToken Ct => testContext.CancellationToken;
@@ -114,10 +116,10 @@ public sealed class UninstallWithoutRecordTests(TestContext testContext)
     {
         using TransactionBed bed = new(
             TreeFile.Bytes("dxgi.dll", Markers.Carrying(ContentMarks.ReShade)),
-            TreeFile.Bytes("dxgi.dll" + InstallNames.BackupSuffix, Switches.GameDxgi),
-            TreeFile.Bytes("d3dcompiler_47.dll" + InstallNames.DlssOffSuffix, Switches.GameCompiler),
+            TreeFile.Bytes("dxgi.dll" + RecordNames.BackupSuffix, Switches.GameDxgi),
+            TreeFile.Bytes("d3dcompiler_47.dll" + RecordNames.DlssOffSuffix, Switches.GameCompiler),
             TreeFile.Bytes("Plugins/DLSS/nvngx_dlss.dll", GameFolders.Dll("ours")),
-            TreeFile.Bytes("Plugins/DLSS/nvngx_dlss.dll" + InstallNames.BackupSuffix, _gameDlss));
+            TreeFile.Bytes("Plugins/DLSS/nvngx_dlss.dll" + RecordNames.BackupSuffix, _gameDlss));
 
         UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);
 
@@ -133,7 +135,7 @@ public sealed class UninstallWithoutRecordTests(TestContext testContext)
         _ = await bed.UninstallFinishedAsync(Ct);
 
         Assert.IsTrue(bed.Holds("Engine/Plugins/DLSS/nvngx_dlss.dll", _gameDlss));
-        Assert.IsFalse(bed.Exists("Engine/Plugins/DLSS/nvngx_dlss.dll" + InstallNames.BackupSuffix));
+        Assert.IsFalse(bed.Exists("Engine/Plugins/DLSS/nvngx_dlss.dll" + RecordNames.BackupSuffix));
     }
 
     [TestMethod]
@@ -141,13 +143,13 @@ public sealed class UninstallWithoutRecordTests(TestContext testContext)
     [DataRow(/*lang=json,strict*/ "{\"version\": 1, \"state\": 7}")]
     public async Task A_damaged_record_falls_back_to_known_names_and_is_kept_aside_as_evidence(string damaged)
     {
-        using TransactionBed bed = new(TreeFile.Text(InstallNames.InstallRecord, damaged), TreeFile.Text("dlss5-feed.addon64", "ours"));
+        using TransactionBed bed = new(TreeFile.Text(RecordNames.InstallRecord, damaged), TreeFile.Text("dlss5-feed.addon64", "ours"));
 
         UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);
 
         Assert.IsFalse(bed.Exists("dlss5-feed.addon64"));
-        Assert.IsFalse(bed.Exists(InstallNames.InstallRecord));
-        Assert.AreEqual(damaged, bed.Read(InstallNames.InstallRecord + CorruptFiles.Suffix));
+        Assert.IsFalse(bed.Exists(RecordNames.InstallRecord));
+        Assert.AreEqual(damaged, bed.Read(RecordNames.InstallRecord + CorruptFiles.Suffix));
         Assert.AreEqual("The install record was damaged: it is kept as second-light.json.corrupt, and nothing in it was trusted.", finished.Lines[0]);
         Assert.IsTrue(finished.WithoutRecord);
     }
@@ -155,12 +157,12 @@ public sealed class UninstallWithoutRecordTests(TestContext testContext)
     [TestMethod]
     public async Task A_second_damaged_record_is_kept_beside_the_first()
     {
-        using TransactionBed bed = new(TreeFile.Text(InstallNames.InstallRecord, "damaged again"), TreeFile.Text(InstallNames.InstallRecord + CorruptFiles.Suffix, "damaged first"));
+        using TransactionBed bed = new(TreeFile.Text(RecordNames.InstallRecord, "damaged again"), TreeFile.Text(RecordNames.InstallRecord + CorruptFiles.Suffix, "damaged first"));
 
         _ = await bed.UninstallFinishedAsync(Ct);
 
-        Assert.AreEqual("damaged first", bed.Read(InstallNames.InstallRecord + CorruptFiles.Suffix));
-        Assert.AreEqual("damaged again", bed.Read(InstallNames.InstallRecord + CorruptFiles.Suffix + ".2"));
+        Assert.AreEqual("damaged first", bed.Read(RecordNames.InstallRecord + CorruptFiles.Suffix));
+        Assert.AreEqual("damaged again", bed.Read(RecordNames.InstallRecord + CorruptFiles.Suffix + ".2"));
     }
 
     [TestMethod]
@@ -191,7 +193,7 @@ public sealed class UninstallWithoutRecordTests(TestContext testContext)
         using TransactionBed bed = new(
             TreeFile.Text("dlss5-feed.addon64", "ours"),
             TreeFile.Text("dxgi.dll", "ours"),
-            TreeFile.Bytes("dxgi.dll" + InstallNames.BackupSuffix, Switches.GameDxgi));
+            TreeFile.Bytes("dxgi.dll" + RecordNames.BackupSuffix, Switches.GameDxgi));
         _ = bed.Hold(held);
 
         UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);

@@ -1,8 +1,8 @@
 using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
-using SecondLight.Core.Install;
 using SecondLight.Core.Library.Emulators;
 using SecondLight.Core.Library.Stores;
+using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Library;

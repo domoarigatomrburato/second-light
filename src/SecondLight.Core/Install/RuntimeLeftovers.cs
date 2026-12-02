@@ -1,6 +1,7 @@
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Platform;
+using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Install;
@@ -35,7 +36,7 @@ internal sealed class RuntimeLeftovers(InstallRecord record, InstallPaths paths,
     /// <exception cref="IOException">The folder could not be removed.</exception>
     public async Task HelperFolderAsync()
     {
-        string helper = Path.Join(installFolder, InstallNames.HelperFolder);
+        string helper = Path.Join(installFolder, RecordNames.HelperFolder);
         bool recorded = record.Entries.Any(entry => PathParts.IsAtOrBelow(helper, paths.Full(entry.Path)));
         if (recorded)
         {

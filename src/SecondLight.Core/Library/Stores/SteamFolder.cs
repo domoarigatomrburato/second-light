@@ -1,5 +1,5 @@
-using SecondLight.Core.Install;
 using SecondLight.Core.Platform;
+using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Library.Stores;
 
@@ -16,7 +16,7 @@ internal static class SteamFolder
     /// </summary>
     public static bool Counts(string folder, SteamManifest? manifest)
     {
-        if (DrivePaths.IsFile(Path.Join(folder, InstallNames.InstallRecord)))
+        if (DrivePaths.IsFile(Path.Join(folder, RecordNames.InstallRecord)))
         {
             return true;
         }

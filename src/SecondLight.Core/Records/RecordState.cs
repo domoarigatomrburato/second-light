@@ -1,4 +1,4 @@
-namespace SecondLight.Core.Install;
+namespace SecondLight.Core.Records;
 
 /// <summary>The install record's own lifecycle state, as written in the file.</summary>
 public enum RecordState

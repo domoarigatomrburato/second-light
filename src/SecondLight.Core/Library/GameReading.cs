@@ -1,5 +1,5 @@
 using SecondLight.Core.Graphics;
-using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Library;
 

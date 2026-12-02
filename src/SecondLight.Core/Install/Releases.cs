@@ -1,3 +1,5 @@
+using SecondLight.Core.Records;
+
 namespace SecondLight.Core.Install;
 
 /// <summary>What a committed install releases of the one it replaced: the registrations, graphics preferences and config edits it no longer relies on.</summary>

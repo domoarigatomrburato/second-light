@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.TestBeds;
 

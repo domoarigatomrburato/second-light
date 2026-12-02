@@ -1,5 +1,6 @@
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Graphics;
+using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 using SecondLight.Core.Routes;
 
@@ -235,7 +236,7 @@ internal sealed class PlanDraft(PlanRequest request, FolderSurvey survey, PlanFi
     // folder, where its runtime loads NGX; else the install folder.
     private static string RuntimeFolder(PlanRequest request, FolderSurvey survey) => request.Route switch
     {
-        _ when RouteComponents.SplitsFeeder(request.Route, request.Facts, request.Read) => survey.Beside(InstallNames.HelperFolder),
+        _ when RouteComponents.SplitsFeeder(request.Route, request.Facts, request.Read) => survey.Beside(RecordNames.HelperFolder),
         RouteId.Uplift => survey.Beside(UpliftRoute.RuntimeFolder),
         RouteId.Remix when survey.RemixFolder is { } trex => trex,
         _ => survey.InstallFolder,

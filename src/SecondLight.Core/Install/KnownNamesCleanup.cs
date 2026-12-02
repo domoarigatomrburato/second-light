@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Logging;
 using SecondLight.Core.Components.Sources;
+using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Platform;
+using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Storage;
@@ -55,7 +57,7 @@ internal sealed partial class KnownNamesCleanup(InstallDisk disk, ILogger logger
     // games ship themselves are said, left as they are.
     private async Task LastAsync(string installFolder, HashSet<string> restored)
     {
-        await FolderCleanup.IfEmptyAsync(Path.Join(installFolder, InstallNames.HelperFolder), disk);
+        await FolderCleanup.IfEmptyAsync(Path.Join(installFolder, RecordNames.HelperFolder), disk);
         foreach (string full in KnownNames.PresentIn(installFolder, KnownNames.CommonlyShipped).Where(full => !restored.Contains(full)))
         {
             _report.Say(Texts.Format("UninstallLineNotTold", Path.GetFileName(full)));
@@ -196,7 +198,7 @@ internal static class KnownNames
     private static readonly IReadOnlyList<string> _suffixes = [.. Enum.GetValues<BackupKind>().Select(OriginalFile.SuffixOf)];
 
     /// <summary>The swapped runtimes' backups, put back wherever in the game folder they are.</summary>
-    private static readonly HashSet<string> _runtimeBackups = [with(StringComparer.OrdinalIgnoreCase), .. KnownFiles.NgxRuntimes.Select(name => name + InstallNames.BackupSuffix)];
+    private static readonly HashSet<string> _runtimeBackups = [with(StringComparer.OrdinalIgnoreCase), .. KnownFiles.NgxRuntimes.Select(name => name + RecordNames.BackupSuffix)];
 
     // What a file under one of ReShade's or DXVK's proxy names may be to go.
     private static ProxyContent[] ProxyKinds(string name) =>
@@ -209,7 +211,7 @@ internal static class KnownNames
     private static string FeederPath(string name) => Path.GetExtension(name).ToUpperInvariant() switch
     {
         ".FX" => PlanNames.Shaders + "/" + name,
-        ".EXE" => InstallNames.HelperFolder + "/" + name,
+        ".EXE" => RecordNames.HelperFolder + "/" + name,
         _ => name,
     };
 

@@ -1,7 +1,7 @@
 using System.Collections.Frozen;
 using System.IO.Enumeration;
-using SecondLight.Core.Install;
 using SecondLight.Core.Platform;
+using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Library;
 
@@ -24,7 +24,7 @@ internal sealed class ExecutableWalk
         "vcredist", "vc_redist", "easyanticheat", "easyanticheat_eos", "battleye", "punkbuster", "installers",
         "installer", "prerequisites", "prereq", "support", "docs", "manual", "soundtrack", "artbook", "extras",
         "dxsetup", "crashreportclient", "epicwebhelper", "thirdparty", "steamvr", "openvr", "__installer",
-        "dotnetfx", "movies", "content", "data", "assets", "textures", InstallNames.HelperFolder,
+        "dotnetfx", "movies", "content", "data", "assets", "textures", RecordNames.HelperFolder,
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     // Hidden and system entries are executables and folders like any other.

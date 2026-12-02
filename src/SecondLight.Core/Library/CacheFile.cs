@@ -1,8 +1,8 @@
 using System.Text.Json;
 using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
-using SecondLight.Core.Install;
 using SecondLight.Core.Library.Stores;
+using SecondLight.Core.Records;
 using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.Library;

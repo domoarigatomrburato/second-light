@@ -1,4 +1,5 @@
 using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Install;
@@ -7,7 +8,7 @@ namespace SecondLight.Core.Tests.Install;
 [TestClass]
 public sealed class UninstallOriginalTests(TestContext testContext)
 {
-    private const string Backup = "dxgi.dll" + InstallNames.BackupSuffix;
+    private const string Backup = "dxgi.dll" + RecordNames.BackupSuffix;
 
     private static readonly string[] _restoredByX =
     [

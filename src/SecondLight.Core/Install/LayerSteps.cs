@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SecondLight.Core.Executables;
 using SecondLight.Core.Platform;
+using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Install;

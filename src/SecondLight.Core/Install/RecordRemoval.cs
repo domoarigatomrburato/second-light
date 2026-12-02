@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 using SecondLight.Core.Storage;
 

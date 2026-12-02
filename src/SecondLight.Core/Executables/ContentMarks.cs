@@ -1,9 +1,8 @@
 using System.Buffers;
 using System.Text;
-using SecondLight.Core.Graphics;
 using SecondLight.Core.Platform;
 
-namespace SecondLight.Core.Install;
+namespace SecondLight.Core.Executables;
 
 /// <summary>What a file under one of the proxy names carries, when it is not the previous install's.</summary>
 internal enum ProxyContent
@@ -49,7 +48,7 @@ internal static class ContentMarks
     public const string SpecialK = "SpecialK";
 
     /// <summary>OptiScaler's original file name, which its version resource carries in UTF-16.</summary>
-    public const string OptiScaler = KnownFiles.OptiScalerDll;
+    public const string OptiScaler = "OptiScaler.dll";
 
     private const long MinSize = 1 << 20;
     private const int ChunkSize = 4 << 20;

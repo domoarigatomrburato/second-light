@@ -1,5 +1,6 @@
 using SecondLight.Core.Install;
 using SecondLight.Core.Platform;
+using SecondLight.Core.Records;
 using static SecondLight.Core.Tests.Install.SharedBeds;
 
 namespace SecondLight.Core.Tests.Install;

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using SecondLight.Core.Archives;
+using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Install;
 

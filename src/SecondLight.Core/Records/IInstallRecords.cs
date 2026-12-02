@@ -1,4 +1,4 @@
-namespace SecondLight.Core.Install;
+namespace SecondLight.Core.Records;
 
 /// <summary>Install's reader of its own records: the one way other areas learn what was installed where.</summary>
 public interface IInstallRecords

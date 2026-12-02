@@ -1,6 +1,7 @@
 using SecondLight.Core.Gpu;
 using SecondLight.Core.Install;
 using SecondLight.Core.Library;
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Games;

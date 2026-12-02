@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.TestBeds;
 
@@ -57,7 +58,7 @@ public sealed class RefusalTests(TestContext testContext)
 
     private static InstallPlan OneFile(TransactionBed bed, string path) => bed.Plan(RouteId.Native, PlanBeds.Place(path, _ours));
 
-    private static void Plant(TransactionBed bed, string record) => TestFiles.Plant(bed.Tree.PathOf(InstallNames.InstallRecord), record);
+    private static void Plant(TransactionBed bed, string record) => TestFiles.Plant(bed.Tree.PathOf(RecordNames.InstallRecord), record);
 
     // A folder outside the game's, reached through a link inside it.
     private static GameTree LinkedElsewhere(TransactionBed bed)

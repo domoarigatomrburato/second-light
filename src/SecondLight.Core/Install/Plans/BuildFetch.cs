@@ -2,6 +2,7 @@ using SecondLight.Core.Components;
 using SecondLight.Core.Components.Fetch;
 using SecondLight.Core.Components.Mirror;
 using SecondLight.Core.Net;
+using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Install.Plans;
 

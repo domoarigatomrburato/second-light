@@ -1,4 +1,5 @@
 using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.TestBeds;
 
@@ -23,7 +24,7 @@ public sealed class UpdateTests(TestContext testContext)
 
         InstallFailed failed = await bed.FailAtCommitAsync(Update(bed), Ct);
 
-        installed.AssertSame(bed.Snapshot(), InstallNames.InstallRecord);
+        installed.AssertSame(bed.Snapshot(), RecordNames.InstallRecord);
         FullRecord.AssertSame(first, await bed.RecordAsync(Ct));
         Assert.AreEqual(FailureOutcome.RolledBack, failed.Note.Outcome);
     }
@@ -39,7 +40,7 @@ public sealed class UpdateTests(TestContext testContext)
 
         Assert.AreEqual(FailureOutcome.RolledBack, failed.Note.Outcome);
         Assert.AreEqual("", bed.HeldFiles());
-        installed.AssertSame(bed.Snapshot(), InstallNames.InstallRecord);
+        installed.AssertSame(bed.Snapshot(), RecordNames.InstallRecord);
         FullRecord.AssertSame(first, await bed.RecordAsync(Ct));
     }
 

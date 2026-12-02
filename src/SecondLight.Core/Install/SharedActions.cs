@@ -1,5 +1,6 @@
 using SecondLight.Core.Gpu;
 using SecondLight.Core.Platform;
+using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 using SecondLight.Core.Routes;
 

@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.IO.Enumeration;
 using System.Security.Cryptography;
 using SecondLight.Core.Gpu;
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install;

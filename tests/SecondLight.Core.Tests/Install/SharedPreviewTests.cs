@@ -1,5 +1,6 @@
 using SecondLight.Core.Executables;
 using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 using static SecondLight.Core.Tests.Install.SharedBeds;
 

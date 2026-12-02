@@ -1,4 +1,5 @@
 using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Install;
@@ -10,7 +11,7 @@ public sealed class VerifyRecordTests
     [TestMethod]
     public async Task A_damaged_record_is_said_as_such_and_no_record_as_none()
     {
-        using TransactionBed damaged = new(TreeFile.Text(InstallNames.InstallRecord, "not json"));
+        using TransactionBed damaged = new(TreeFile.Text(RecordNames.InstallRecord, "not json"));
         using TransactionBed none = new(GameFolders.Empty);
 
         RecordVerification unreadable = await VerifyTests.VerifyAsync(damaged);
