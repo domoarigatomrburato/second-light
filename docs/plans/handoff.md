@@ -194,8 +194,8 @@ holds (not the failure note's enums), and `expected.txt` pins behaviour,
 not report wording. Install.md gained the uninstall row for a file and its
 backup both gone.
 
-- **Next:** tick M5 c in `rewrite.md` once the Windows run of c2 is
-  green; then M5 d (brief first).
+- **Windows run on `main`:** green (3634 tests, 98.06% line coverage); M5 c
+  ticked in `rewrite.md`. **Next:** M5 d (brief first).
 - **Then** M5 d (the DLSS update as a layer of the record) and the next
   real install, Wolfenstein II (Vulkan).
 

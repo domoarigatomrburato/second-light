@@ -221,7 +221,7 @@ specified.
         lock, Core) beside b2 (the Windows registry, processes, folder
         access and GPU reader), then b3 (the CLI) and b4 (the runner's
         install through it);
-  - [ ] c. the record for the long run: a reader that keeps uninstall exact
+  - [x] c. the record for the long run: a reader that keeps uninstall exact
         when the route or the choices no longer read (strict on what
         uninstall needs, lenient on the rest), format-1 records checked in as
         files that must read forever, each enum's wire names pinned; the
