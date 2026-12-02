@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using SecondLight.Core.DlssUpdates;
 using SecondLight.Core.Install;
 using SecondLight.Core.Library;
 using SecondLight.Core.Records;
@@ -30,6 +31,10 @@ internal sealed class FolderJobs(ServiceHost host, InstallRecords records, GameS
     /// <exception cref="OperationCanceledException">The token was cancelled before the record was read.</exception>
     public Task<InstallOutcome?> RecoverAsync(GameEntry game, CancellationToken cancellationToken) =>
         Transaction().RecoverAsync(Path.GetFullPath(game.Folder), game.RecordFolder, host.ToolVersion, cancellationToken);
+
+    /// <summary>The DLSS update's and restore's pieces, over the same records, state and shared places.</summary>
+    public DlssJobParts Dlss() =>
+        new(records, store, host.Space, host.Processes, host.Access, host.Time, host.Loggers.CreateLogger<DlssUpdate>(), host.ToolVersion) { Shared = places };
 
     /// <summary>The install's checks against the machine, over the same shared places.</summary>
     public InstallRefusals Refusals() =>

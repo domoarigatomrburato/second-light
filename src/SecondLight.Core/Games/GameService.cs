@@ -36,6 +36,7 @@ public sealed class GameService : IDisposable
         _parts = new(host, net, store);
         _reads = new(host, _parts.Records, store);
         _lock = new(lockName, Path.Join(host.DataFolder, JobLock.NoteName), openLock);
+        Dlss = new(_parts.Dlss(), TakeAsync);
     }
 
     /// <summary>Told once when a job finds the job lock held, before it waits: what the holder, in this process or another, is doing.</summary>
@@ -151,6 +152,9 @@ public sealed class GameService : IDisposable
             cancellationToken);
     }
 
+    /// <summary>The DLSS update of one game: its runtimes read, NVIDIA's newest asked, the update and restore original run.</summary>
+    public GameDlss Dlss { get; }
+
     /// <summary>
     /// Deletes, under the job lock, the layer folder's files no registration needs any more, which an uninstall left because a
     /// running program held them: what the app does at start.
@@ -167,7 +171,7 @@ public sealed class GameService : IDisposable
 
     public void Dispose() => _parts.Dispose();
 
-    private Task<IDisposable> TakeAsync(string job, GameEntry game, CancellationToken cancellationToken) =>
+    internal Task<IDisposable> TakeAsync(string job, GameEntry game, CancellationToken cancellationToken) =>
         _lock.TakeAsync($"{job} on {game.Name}", Waiting, cancellationToken);
 
     /// <summary>The jobs as the lock's note names them.</summary>

@@ -1543,4 +1543,123 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="VersionFilesChanged" xml:space="preserve">
     <value>files in the game folder: {0} changed since this tool wrote them - install again</value>
   </data>
+  <data name="DlssLabelSuperResolution" xml:space="preserve">
+    <value>super resolution</value>
+  </data>
+  <data name="DlssLabelFrameGeneration" xml:space="preserve">
+    <value>frame generation</value>
+  </data>
+  <data name="DlssLabelRayReconstruction" xml:space="preserve">
+    <value>ray reconstruction</value>
+  </data>
+  <data name="DlssUpdateStep" xml:space="preserve">
+    <value>Updating the DLSS runtimes</value>
+  </data>
+  <data name="DlssUpdateNot64" xml:space="preserve">
+    <value>Only 64-bit games are offered: NVIDIA publishes these runtimes for 64-bit Windows.</value>
+  </data>
+  <!-- {0} is the running program's file name. -->
+  <data name="DlssUpdateRunning" xml:space="preserve">
+    <value>{0} is running from this game's folder. Close it first - Windows does not let anything replace a file a running program has open.</value>
+  </data>
+  <!-- {0} is the running program's file name. -->
+  <data name="DlssRestoreRunning" xml:space="preserve">
+    <value>{0} is running from this game's folder. Close it first.</value>
+  </data>
+  <!-- {0} is the anti-cheat products found, joined by commas. -->
+  <data name="DlssUpdateAntiCheat" xml:space="preserve">
+    <value>{0} is installed with this game. An anti-cheat can treat a changed DLSS file as tampering; for anything played online, keep the game's own.</value>
+  </data>
+  <data name="DlssUpdateAntiCheatUnknown" xml:space="preserve">
+    <value>Not every folder of this game could be read to look for an anti-cheat, so it is treated as having one. An anti-cheat can treat a changed DLSS file as tampering; for anything played online, keep the game's own.</value>
+  </data>
+  <data name="DlssUpdateNoneFound" xml:space="preserve">
+    <value>No 64-bit DLSS runtime of this game was found to update.</value>
+  </data>
+  <data name="DlssUpdateOffline" xml:space="preserve">
+    <value>NVIDIA's build list could not be read. Check the connection and try again.</value>
+  </data>
+  <data name="DlssUpdateNothingLeft" xml:space="preserve">
+    <value>No DLSS runtime of this game is updated: each file says why.</value>
+  </data>
+  <data name="DlssSkipInstall" xml:space="preserve">
+    <value>set by the DLSS 5 install - change it in the game's settings</value>
+  </data>
+  <data name="DlssSkipMissing" xml:space="preserve">
+    <value>the file is gone - restore original puts the game's own back</value>
+  </data>
+  <data name="DlssSkipNoBuild" xml:space="preserve">
+    <value>NVIDIA publishes no build of it</value>
+  </data>
+  <data name="DlssSkipNoVersion" xml:space="preserve">
+    <value>its version cannot be read</value>
+  </data>
+  <!-- {0} is the file's version. -->
+  <data name="DlssSkipCurrent" xml:space="preserve">
+    <value>{0} is current</value>
+  </data>
+  <!-- {0} is the file, relative to the game folder. -->
+  <data name="DlssBothGone" xml:space="preserve">
+    <value>{0} and its backup are both gone. Verify the game's files in its launcher to get it back.</value>
+  </data>
+  <!-- {0} is the runtime's file name, {1} the first line of the cause. -->
+  <data name="DlssUpdateDownloadFailed" xml:space="preserve">
+    <value>{0} could not be downloaded: {1}. Nothing was changed.</value>
+  </data>
+  <!-- {0} is the runtime's file name. -->
+  <data name="DlssUpdateNotSigned" xml:space="preserve">
+    <value>{0} is not signed by NVIDIA - refusing to install it.</value>
+  </data>
+  <!-- {0} is the file, {1} the version read before, {2} the version now or DlssGone. -->
+  <data name="DlssUpdateChanged" xml:space="preserve">
+    <value>{0} changed while the update was downloading ({1} -&gt; {2}). Nothing was changed; check again.</value>
+  </data>
+  <data name="DlssGone" xml:space="preserve">
+    <value>gone</value>
+  </data>
+  <data name="DlssNoVersion" xml:space="preserve">
+    <value>no version</value>
+  </data>
+  <!-- {0} is the file, relative to the game folder, {1} Windows' reason. -->
+  <data name="DlssUpdateReplaceRefused" xml:space="preserve">
+    <value>Windows refused to replace {0} ({1}). Nothing was changed. Close the game and its launcher; a read-only file needs its attribute cleared.</value>
+  </data>
+  <!-- {0} is the file, relative to the game folder, {1} Windows' reason. -->
+  <data name="DlssRestoreReplaceRefused" xml:space="preserve">
+    <value>Windows refused to replace {0} ({1}). Nothing was changed. Close the game and its launcher.</value>
+  </data>
+  <data name="DlssNothingChanged" xml:space="preserve">
+    <value>Nothing was changed.</value>
+  </data>
+  <data name="DlssRestoreNone" xml:space="preserve">
+    <value>No runtime of this game was updated here, so there is no original to put back.</value>
+  </data>
+  <!-- {0} is the version there before, {1} the game's own put back. -->
+  <data name="DlssRestoredFrom" xml:space="preserve">
+    <value>{0} -&gt; {1}</value>
+  </data>
+  <!-- {0} is the game's own version put back. -->
+  <data name="DlssRestoredMissing" xml:space="preserve">
+    <value>missing -&gt; {0}</value>
+  </data>
+  <!-- {0} is the game's own version. -->
+  <data name="DlssRestoredAlreadyBack" xml:space="preserve">
+    <value>the game's own {0} was already back</value>
+  </data>
+  <!-- {0} is the file, {1} its version now, {2} the superseded name. -->
+  <data name="DlssRestoredChanged" xml:space="preserve">
+    <value>{0}: changed to {1} since the update - left as it is; the earlier original is kept as {2}</value>
+  </data>
+  <!-- {0} is the file, {1} its backup's name. -->
+  <data name="DlssRestoredBackupLeft" xml:space="preserve">
+    <value>{0} is the game's own again; {1} is not the file that was recorded and is left as it is</value>
+  </data>
+  <!-- {0} is the file. -->
+  <data name="DlssRestoredBackupGone" xml:space="preserve">
+    <value>the backup of the game's own {0} is gone, so the updated file was removed. Verify the game's files in its launcher to get the original back.</value>
+  </data>
+  <!-- {0} is the file, {1} the version there. -->
+  <data name="DlssRestoredAnotherStays" xml:space="preserve">
+    <value>the backup of the game's own {0} is gone - the {1} there now stays</value>
+  </data>
 </root>

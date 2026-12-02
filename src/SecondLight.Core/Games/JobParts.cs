@@ -51,6 +51,9 @@ internal sealed class JobParts : IDisposable
     /// <exception cref="OperationCanceledException">The token was cancelled before the record was read.</exception>
     public Task<InstallOutcome?> RecoverAsync(GameEntry game, CancellationToken cancellationToken) => _folders.RecoverAsync(game, cancellationToken);
 
+    /// <summary>The DLSS update's and restore's jobs, over the same sources, records and places.</summary>
+    public DlssJobs Dlss() => new(_host, _sources, _folders, Records);
+
     /// <summary>The layer files' clean-up.</summary>
     public Task CleanUpLayerFilesAsync() => _folders.Transaction().CleanUpLayerFilesAsync();
 
