@@ -470,6 +470,18 @@
   <data name="GpuOlderThanRtx20" xml:space="preserve">
     <value>{0} is older than RTX 20 and has no tensor cores - DLSS 5 cannot run on it with any route.</value>
   </data>
+  <data name="GpuCostBlackwell" xml:space="preserve">
+    <value>full speed; a game still needs the add-on to ask for neural rendering - swapping DLSS DLLs alone does nothing</value>
+  </data>
+  <data name="GpuCostAda" xml:space="preserve">
+    <value>works; expect a moderate frame-time cost</value>
+  </data>
+  <data name="GpuCostAmpere" xml:space="preserve">
+    <value>heavy: roughly half your fps at full model resolution. Lower the work area / model resolution</value>
+  </data>
+  <data name="GpuCostTuring" xml:space="preserve">
+    <value>very heavy on RTX 20: measured on an RTX 2070 Super, a D3D11 game at 1080p fell from 170 fps to 12 with neural rendering, and to 34 with the feeder's DLAA alone. Expect many games to be unplayable; lower the work area / model resolution</value>
+  </data>
   <data name="GpuNeedsRtx" xml:space="preserve">
     <value>It needs an NVIDIA RTX card, RTX 20 or newer.</value>
   </data>
@@ -1068,7 +1080,7 @@ Almost always this means the game (or its launcher) is running and holding the f
     <value>Placing nvngx_dlssg.dll</value>
   </data>
   <data name="PlanNoteFeederSmoothMotion" xml:space="preserve">
-    <value>in the game: switch NVIDIA Smooth Motion off; the feeder always runs DLAA and ignores the game's own DLSS</value>
+    <value>in the game: switch NVIDIA Smooth Motion off, and the game's own MSAA (DLAA replaces it, and under MSAA ReShade cannot read every depth buffer); the feeder always runs DLAA and ignores the game's own DLSS</value>
   </data>
   <data name="PlanWarningFeederGeneric" xml:space="preserve">
     <value>motion vectors come from a generic texMotionVectors shader you install yourself: put its technique above DLSS5_Feed in ReShade, or the feed gets no motion vectors and ReShade shows a red error</value>

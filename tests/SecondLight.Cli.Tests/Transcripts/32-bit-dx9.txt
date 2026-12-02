@@ -2,6 +2,7 @@ exit: 0
 --- out
 game    : Game
 gpu     : NVIDIA GeForce RTX 4070 (RTX 40 (Ada Lovelace))
+          works; expect a moderate frame-time cost
 exe     : <game>/Game.exe
 arch    : 32-bit   API: DX9 (imports d3d9.dll, no DXGI)
 route   : feeder

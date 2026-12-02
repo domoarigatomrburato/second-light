@@ -110,6 +110,10 @@ internal static class GameLines
             {
                 output.Below(refusal.Explain());
             }
+            else if (card.NeuralCost is { } cost)
+            {
+                output.Below(cost);
+            }
         }
         else if (gpu.Refusal is { } refusal)
         {

@@ -29,7 +29,7 @@ public sealed class FeederPlanTests(TestContext testContext)
     private const string Defaults =
         "enabled=1\nmode=2\nhdr=-1\ndepth_inverted=-1\nflags=-1\nreset_every=0\nwarmup_rebuild=180\nrebuild=0\nlog_frames=3\ncreate_delay=60\npreset=0\nwork_resolution=100\nmv_scale_x=1.0\nmv_scale_y=1.0\n";
 
-    private const string SmoothMotion = "in the game: switch NVIDIA Smooth Motion off; the feeder always runs DLAA and ignores the game's own DLSS";
+    private const string SmoothMotion = "in the game: switch NVIDIA Smooth Motion off, and the game's own MSAA (DLAA replaces it, and under MSAA ReShade cannot read every depth buffer); the feeder always runs DLAA and ignores the game's own DLSS";
 
     private CancellationToken Ct => testContext.CancellationToken;
 

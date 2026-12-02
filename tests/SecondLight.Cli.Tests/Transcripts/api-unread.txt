@@ -2,6 +2,7 @@ exit: 1
 --- out
 game    : Game
 gpu     : NVIDIA GeForce RTX 4070 (RTX 40 (Ada Lovelace))
+          works; expect a moderate frame-time cost
 exe     : <game>/Game.exe
 arch    : 64-bit   API: unknown (graphics DLL loaded at runtime; assuming DX11/DX12 via dxgi.dll)
 route   : It is not settled whether this game draws with Direct3D 11 or Direct3D 12, and the routes differ between the two. Choose the graphics API in the game's settings; the routes listed work with either.

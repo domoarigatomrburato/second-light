@@ -2,6 +2,7 @@ exit: 1
 --- out
 game    : Game
 gpu     : NVIDIA GeForce RTX 4070 (RTX 40 (Ada Lovelace))
+          works; expect a moderate frame-time cost
 installed: no
 status   : No game executable found.
 --- err

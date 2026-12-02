@@ -28,6 +28,25 @@ public sealed class CardTests
     }
 
     [TestMethod]
+    [DataRow("NVIDIA GeForce RTX 5080", "full speed; a game still needs the add-on to ask for neural rendering")]
+    [DataRow("NVIDIA GeForce RTX 4070", "works; expect a moderate frame-time cost")]
+    [DataRow("NVIDIA GeForce RTX 3060", "heavy: roughly half your fps at full model resolution")]
+    [DataRow("NVIDIA GeForce RTX 2070 Super", "very heavy on RTX 20: measured on an RTX 2070 Super, a D3D11 game at 1080p fell from 170 fps to 12")]
+    public void Each_rtx_family_is_told_what_dlss_5_costs_on_it(string name, string cost)
+    {
+        GpuCard card = Facts(Card(name)).Card!;
+
+        Assert.StartsWith(cost, card.NeuralCost);
+    }
+
+    [TestMethod]
+    [DataRow("NVIDIA GeForce GTX 1660 SUPER")]
+    [DataRow("NVIDIA GeForce GTX 1080")]
+    [DataRow("NVIDIA GeForce RTX 9999 Hypothetical")]
+    public void A_card_without_tensor_cores_or_of_an_unknown_architecture_is_told_no_cost(string name) =>
+        Assert.IsNull(Facts(Card(name)).Card!.NeuralCost);
+
+    [TestMethod]
     [DataRow("NVIDIA RTX 2000 Ada Generation", 89, "RTX 40 (Ada Lovelace)")]
     [DataRow("NVIDIA RTX 5000 Ada Generation", 89, "RTX 40 (Ada Lovelace)")]
     [DataRow("NVIDIA RTX PRO 6000 Blackwell Workstation Edition", 120, "RTX 50 (Blackwell)")]
