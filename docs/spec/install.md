@@ -158,7 +158,9 @@ refused until an uninstall completes.
     are read leniently: when any of them no longer reads, the record still
     reads, its replay is unknown, and the reason is logged. Uninstall,
     recovery and rollback work from the rest exactly as before. An install
-    over it (reinstall, update, route switch) is refused with "this folder
+    over it (reinstall, update, route switch), or over an open install that
+    would roll back to it, is refused before anything is recovered or
+    downloaded, with "this folder
     was set up with a route or settings this version no longer knows:
     uninstall first, then install", the version check answers that it
     cannot compare, and the library shows the game installed, route
