@@ -101,7 +101,7 @@ internal static class GameLines
     }
 
     // yes or no; an install whose record was set up with a route or settings this version no longer knows is installed, route unknown.
-    private static string Installed(GameView view) => !view.Installed ? "no" : view.RouteUnknown ? "yes, route unknown" : "yes";
+    private static string Installed(GameView view) => view.RouteUnknown ? "yes, route unknown" : view.Installed ? "yes" : "no";
 
     // The card and its driver; with no card DLSS runs on, the refusal in words.
     private static void Gpu(CliOutput output, GpuFacts gpu)

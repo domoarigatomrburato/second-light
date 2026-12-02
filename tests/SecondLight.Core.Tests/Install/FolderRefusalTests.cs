@@ -88,7 +88,7 @@ public sealed class FolderRefusalTests(TestContext testContext)
     public async Task A_record_set_up_with_a_route_this_version_no_longer_knows_is_refused_with_uninstall_first()
     {
         using RefusalBed bed = new();
-        Recorded.Plant(bed.Tree.Root, Recorded.Install().WithUnknownRoute());
+        Recorded.Plant(bed.Tree.Root, Recorded.Install().WithUnknownReplay());
 
         InstallCheck check = await bed.CheckAsync(bed.Request(RouteId.Native), Ct);
 

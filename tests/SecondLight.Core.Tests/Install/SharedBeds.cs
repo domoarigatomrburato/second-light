@@ -89,7 +89,7 @@ internal static class SharedBeds
     public static InstallPlan Plan(this TransactionBed bed, Bitness bitness, params PlanStep[] steps)
     {
         InstallPlan plan = bed.Plan(RouteId.Native, steps);
-        return plan with { Header = plan.Header with { Game = plan.Header.Game with { Bitness = bitness } } };
+        return plan with { Header = plan.Header with { Replay = plan.Header.Replay with { Bitness = bitness } } };
     }
 
     /// <summary>The program's full path in the bed's game folder: the graphics preference's value name.</summary>

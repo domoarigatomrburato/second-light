@@ -37,7 +37,7 @@ internal sealed partial class BackupDecisions(InstallPaths paths, PriorInstall p
             actions.Add(Supersede(full, before.Entry.Original));
         }
 
-        string backup = InstallPaths.BackupOf(full, kind);
+        string backup = RecordPaths.BackupOf(full, kind);
         if (superseded != kind && File.Exists(backup))
         {
             actions.Add(HoldFile.Untrusted(paths.Relative(backup)));

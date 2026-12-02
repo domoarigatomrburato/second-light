@@ -40,7 +40,7 @@ public sealed class NativePlanTests(TestContext testContext)
 
         Assert.AreEqual("1.0", plan.Header.Components["renodx"]);
         Assert.AreEqual("1.0", plan.Header.Components["reshade"]);
-        Assert.AreEqual(RouteId.Native, plan.Header.Route);
-        Assert.IsNull(plan.Header.Choices.OptiScalerPasses);
+        Assert.AreEqual(RouteId.Native, plan.Header.Replay.Route);
+        Assert.IsNull(plan.Header.Replay.Choices.OptiScalerPasses);
     }
 }

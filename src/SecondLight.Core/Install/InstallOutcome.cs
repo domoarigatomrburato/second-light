@@ -38,6 +38,9 @@ public sealed record InstallRefused(InstallRefusal Reason) : InstallOutcome
     /// <summary>Why the folder's record cannot be read, when that is the reason.</summary>
     public RecordProblem? Problem { get; init; }
 
+    /// <summary>Whether the folder's record is what refuses it, rather than the plan: unreadable, elsewhere, or set up with a route this version no longer knows.</summary>
+    internal bool ByRecord => Reason is InstallRefusal.RecordUnreadable or InstallRefusal.RecordOutsideGameFolder or InstallRefusal.ReplayUnknown;
+
     /// <summary>The refusal in words, ending with what to do.</summary>
     public string Text => Texts.Text(Reason switch
     {

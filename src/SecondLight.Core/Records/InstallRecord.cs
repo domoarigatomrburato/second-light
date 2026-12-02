@@ -32,33 +32,33 @@ namespace SecondLight.Core.Records;
 /// <param name="Warnings">The warnings it gave.</param>
 /// <param name="Skipped">What it skipped.</param>
 public sealed record InstallRecord(
-    [property: JsonPropertyName(InstallRecord.VersionKey)] int FormatVersion,
-    string ToolVersion,
-    RecordState State,
-    string InstallFolder,
-    RecordedGame Game,
-    [property: JsonPropertyOrder(InstallRecord.AfterReplay)] IReadOnlyDictionary<string, string> Components,
-    [property: JsonPropertyOrder(InstallRecord.AfterReplay)] IReadOnlyList<RecordEntry> Entries,
-    [property: JsonPropertyOrder(InstallRecord.AfterReplay)] IReadOnlyList<ConfigEdit> ConfigEdits,
-    [property: JsonPropertyOrder(InstallRecord.AfterReplay)] IReadOnlyList<LayerRegistration> Registrations,
-    [property: JsonPropertyOrder(InstallRecord.AfterReplay)] IReadOnlyList<GraphicsPreferenceEdit> GraphicsPreferences,
-    [property: JsonPropertyOrder(InstallRecord.AfterReplay)] IReadOnlyList<string> CreatedFolders,
-    [property: JsonPropertyOrder(InstallRecord.AfterReplay)] IReadOnlyList<string> Notes,
-    [property: JsonPropertyOrder(InstallRecord.AfterReplay)] IReadOnlyList<string> Warnings,
-    [property: JsonPropertyOrder(InstallRecord.AfterReplay)] IReadOnlyList<string> Skipped)
+    [property: JsonPropertyName(InstallRecord.VersionKey), JsonPropertyOrder(InstallRecord.Header)] int FormatVersion,
+    [property: JsonPropertyOrder(InstallRecord.Header)] string ToolVersion,
+    [property: JsonPropertyOrder(InstallRecord.Header)] RecordState State,
+    [property: JsonPropertyOrder(InstallRecord.Header)] string InstallFolder,
+    [property: JsonPropertyOrder(InstallRecord.Header)] RecordedGame Game,
+    IReadOnlyDictionary<string, string> Components,
+    IReadOnlyList<RecordEntry> Entries,
+    IReadOnlyList<ConfigEdit> ConfigEdits,
+    IReadOnlyList<LayerRegistration> Registrations,
+    IReadOnlyList<GraphicsPreferenceEdit> GraphicsPreferences,
+    IReadOnlyList<string> CreatedFolders,
+    IReadOnlyList<string> Notes,
+    IReadOnlyList<string> Warnings,
+    IReadOnlyList<string> Skipped)
 {
     /// <summary>The key the format version is stored under.</summary>
     internal const string VersionKey = "version";
 
-    // The keys keep the order format 1 has always had: the header, the replay's route and choices, the rest, the open parts.
-    private const int AfterReplay = 1;
-    private const int Last = 2;
+    // The keys keep the order format 1 has always had: the header and the replay's route and choices come before the rest.
+    private const int Header = -1;
 
     /// <summary>
     /// The replay's route, as the JSON value found (a route's stable id, <c>"optiscaler"</c>); null when the file holds none.
     /// Only install reads it into a route, and a value it no longer knows makes the replay unknown, not the record unreadable.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyOrder(Header)]
     public JsonElement? Route { get; init; }
 
     /// <summary>
@@ -66,13 +66,13 @@ public sealed record InstallRecord(
     /// it; null when the file holds none. Only install reads them into settings.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyOrder(Header)]
     public JsonElement? Choices { get; init; }
 
     /// <summary>
     /// While an install over an earlier one is open (an update, a reinstall, a route switch): that earlier
     /// install's record, whole, which a rollback saves back; null on a fresh install and once committed.
     /// </summary>
-    [JsonPropertyOrder(Last)]
     public InstallRecord? Previous { get; init; }
 
     /// <summary>
@@ -80,7 +80,6 @@ public sealed record InstallRecord(
     /// registrations and graphics preferences the new install no longer relies on, still to be released; null when there
     /// are none.
     /// </summary>
-    [JsonPropertyOrder(Last)]
     public SharedRelease? Releasing { get; init; }
 
     /// <summary>
@@ -90,7 +89,6 @@ public sealed record InstallRecord(
     /// record without it is an uninstall's.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    [JsonPropertyOrder(Last)]
     public bool RollingBack { get; init; }
 
     /// <summary>The entries standing for the files at their paths: every one but the held files' and the originals put back.</summary>

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
+using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.State;
 
@@ -30,14 +31,7 @@ public sealed class GameState
             return default;
         }
 
-        try
-        {
-            return node.Deserialize(info);
-        }
-        catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException or NotSupportedException)
-        {
-            return default;
-        }
+        return UntrustedJson.Read(() => node.Deserialize(info), out _);
     }
 
     /// <summary>Sets <paramref name="key"/> to <paramref name="value"/>.</summary>

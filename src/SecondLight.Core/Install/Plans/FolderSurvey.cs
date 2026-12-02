@@ -49,11 +49,8 @@ internal sealed record FolderSurvey
     /// <summary>Each component's id and version as the previous install's record lists them; empty on a fresh install.</summary>
     public required IReadOnlyDictionary<string, string> PreviousComponents { get; init; }
 
-    /// <summary>The route the previous install's record names; null on a fresh install.</summary>
-    public required RouteId? PreviousRoute { get; init; }
-
-    /// <summary>The settings the previous install read; null on a fresh install.</summary>
-    public required RouteSettings? PreviousChoices { get; init; }
+    /// <summary>The previous install's route, settings and game facts, as its record's replay; null on a fresh install, or with its replay unknown.</summary>
+    public required InstallReplay? PreviousReplay { get; init; }
 
     /// <summary>The install folder, relative to the game folder: empty when they are one.</summary>
     public required string InstallFolder { get; init; }
@@ -123,8 +120,7 @@ internal sealed record FolderSurvey
                 MovedAside = prior.Keys(movedAsideOnly: true),
                 Previous = prior.Keys(movedAsideOnly: false),
                 PreviousComponents = prior.Components,
-                PreviousRoute = prior.Replay?.Route,
-                PreviousChoices = prior.Choices,
+                PreviousReplay = prior.Replay,
                 InstallFolder = install,
                 NamedPreset = preset,
                 Contents = contents,

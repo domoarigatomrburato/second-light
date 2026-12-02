@@ -18,7 +18,7 @@ internal sealed class OwnedFiles
             return;
         }
 
-        _gameFolder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(gameFolder));
+        _gameFolder = RecordPaths.Folder(gameFolder);
         // A held file is beside its path and a restored original is the game's: the entry placed at the path answers for it.
         foreach (RecordEntry entry in record.Placed)
         {

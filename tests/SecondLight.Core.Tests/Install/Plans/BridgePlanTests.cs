@@ -132,7 +132,7 @@ public sealed class BridgePlanTests(TestContext testContext)
         Assert.IsNull(native.OfaGrid);
         Assert.IsNull(native.OfaPerf);
         Assert.AreEqual(chosen, ShownSettings.Reset(RouteId.Bridge, RouteFactsBeds.Game(), chosen));
-        Assert.IsNull(plan.Header.Choices.OfaGrid);
+        Assert.IsNull(plan.Choices().OfaGrid);
     }
 
     [TestMethod]

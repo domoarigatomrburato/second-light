@@ -19,9 +19,9 @@ public sealed class RecordChoicesTests(TestContext testContext)
     {
         using RecordBed bed = new();
 
-        await bed.SaveAsync(Recorded.Install().WithChoices(FullChoices.Value), Ct);
+        await bed.SaveAsync(Recorded.Replay(choices: FullChoices.Value).Onto(Recorded.Install()), Ct);
 
-        Assert.AreEqual(FullChoices.Value, (await bed.ReplayAsync(Ct))?.Choices);
+        Assert.AreEqual(FullChoices.Value, (await Recorded.ReplayAsync(bed.Tree.Root, Ct))?.Choices);
     }
 
     [TestMethod]
@@ -29,7 +29,7 @@ public sealed class RecordChoicesTests(TestContext testContext)
     {
         using RecordBed bed = new();
 
-        await bed.SaveAsync(Recorded.Install().WithChoices(FullChoices.Value), Ct);
+        await bed.SaveAsync(Recorded.Replay(choices: FullChoices.Value).Onto(Recorded.Install()), Ct);
         JsonObject choices = bed.OnDisk()["choices"]!.AsObject();
 
         Assert.AreEqual("wilsjo2-mfg", (string?)choices["optiScalerBuild"]);
@@ -48,7 +48,7 @@ public sealed class RecordChoicesTests(TestContext testContext)
 
         bed.PlantEdited(Recorded.Install(), json => json["choices"]!["motionProvider"] = "quant-motion");
 
-        Assert.AreEqual(MotionProvider.QuantMotion, (await bed.ReplayAsync(Ct))!.Choices.MotionProvider);
+        Assert.AreEqual(MotionProvider.QuantMotion, (await Recorded.ReplayAsync(bed.Tree.Root, Ct))!.Choices.MotionProvider);
     }
 
     [TestMethod]
@@ -79,6 +79,6 @@ public sealed class RecordChoicesTests(TestContext testContext)
 
         bed.PlantEdited(Recorded.Install(), json => json["choices"] = new JsonObject());
 
-        Assert.AreEqual(RouteSettings.Default, (await bed.ReplayAsync(Ct))?.Choices);
+        Assert.AreEqual(RouteSettings.Default, (await Recorded.ReplayAsync(bed.Tree.Root, Ct))?.Choices);
     }
 }

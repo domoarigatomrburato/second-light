@@ -123,7 +123,7 @@ internal sealed class EntryUndo(InstallDisk disk, InstallPaths paths, OwnedFiles
 
     private async Task<Undone> RestoreAsync(RecordEntry entry, string full)
     {
-        string backup = InstallPaths.BackupOf(full, entry.Original!.Backup);
+        string backup = RecordPaths.BackupOf(full, entry.Original!.Backup);
         FileFacts? current = await FileFacts.OfAsync(full, CancellationToken.None);
         if (!await owned.IsBackupValidAsync(entry, CancellationToken.None))
         {
@@ -193,7 +193,7 @@ internal sealed class EntryUndo(InstallDisk disk, InstallPaths paths, OwnedFiles
             return new(entry, UndoResult.Done);
         }
 
-        string backup = InstallPaths.BackupOf(full, original.Backup);
+        string backup = RecordPaths.BackupOf(full, original.Backup);
         string from = entry.Superseded is { } number ? InstallPaths.SupersededOf(full, number) : full;
         if (File.Exists(backup) || !File.Exists(from))
         {

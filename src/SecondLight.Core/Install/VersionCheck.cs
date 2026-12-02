@@ -41,11 +41,18 @@ public sealed class VersionCheck(IInstallRecords records, ComponentRun run, ILog
     private async Task<GameVersions> GameAsync(VersionCheckRequest game, RecordedVersions versions, CancellationToken cancellationToken)
     {
         RecordedInstall? recorded = await records.FindAsync(game.InstallFolder, cancellationToken);
-        var replay = InstallReplay.Known(recorded, logger);
-        if (recorded is not { Record: { } record, GameFolder: { } gameFolder, State: InstallState.Installed } || replay is null)
+        VersionCheckOutcome outcome = OutcomeOf(recorded);
+        if (outcome == VersionCheckOutcome.ReplayUnknown)
         {
-            return new(game.InstallFolder, Uncompared(recorded), [], []);
+            InstallReplay.LogUnknown(logger, recorded!, "check versions cannot compare it");
         }
+
+        if (outcome != VersionCheckOutcome.Checked || recorded is not { Record: { } record, GameFolder: { } gameFolder })
+        {
+            return new(game.InstallFolder, outcome, [], []);
+        }
+
+        InstallReplay replay = InstallReplay.Read(record).Known!;
 
         // Both observed whichever fails first, so no comparison keeps asking the sources unwatched after a cancellation.
         Task<IReadOnlyList<CheckedComponent>> comparing = versions.CompareAsync(record, replay, game.Facts);
@@ -54,13 +61,13 @@ public sealed class VersionCheck(IInstallRecords records, ComponentRun run, ILog
         return new(game.InstallFolder, VersionCheckOutcome.Checked, await comparing, await files);
     }
 
-    // Why a record is not compared: none, unreadable, an open transaction, or (installed) a route or settings that no longer
-    // read, so what installing again would take cannot be said.
-    private static VersionCheckOutcome Uncompared(RecordedInstall? recorded) => recorded?.State switch
+    // Whether a record is compared, and why not: none, unreadable, an open transaction, or installed with a route or settings
+    // that no longer read, so what installing again would take cannot be said.
+    private static VersionCheckOutcome OutcomeOf(RecordedInstall? recorded) => recorded?.State switch
     {
         null => VersionCheckOutcome.NoRecord,
         InstallState.Unreadable => VersionCheckOutcome.Unreadable,
-        InstallState.Installed => VersionCheckOutcome.ReplayUnknown,
+        InstallState.Installed => InstallReplay.IsUnknown(recorded) ? VersionCheckOutcome.ReplayUnknown : VersionCheckOutcome.Checked,
         _ => VersionCheckOutcome.Interrupted,
     };
 }

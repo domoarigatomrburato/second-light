@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
@@ -62,27 +63,49 @@ internal static class Recorded
     public static Task<RecordedInstall?> FindAsync(string folder, CancellationToken cancellationToken) => Reader().FindAsync(folder, cancellationToken);
 }
 
-/// <summary>A record's replay as tests set and read it: through install's own reading and writing of it.</summary>
+/// <summary>
+/// A record's replay as tests read and damage it: read through install's own reading of it, its five values found by one key
+/// each, and one edit that leaves it unknown.
+/// </summary>
 internal static class RecordReplays
 {
-    /// <summary><paramref name="record"/> with its replay's route written as <paramref name="route"/>.</summary>
-    public static InstallRecord WithRoute(this InstallRecord record, RouteId route) =>
-        record with { Route = JsonSerializer.SerializeToElement(route, InstallJsonContext.Default.RouteId) };
+    /// <summary>The keys of the replay's values in the record's JSON: the route, the choices, and the game's bitness, API and kind.</summary>
+    public static IReadOnlyList<string> Keys { get; } = ["route", "choices", "game.bitness", "game.api", "game.kind"];
 
-    /// <summary><paramref name="record"/> with its replay's choices written as <paramref name="choices"/>.</summary>
-    public static InstallRecord WithChoices(this InstallRecord record, RouteSettings choices) =>
-        record with { Choices = JsonSerializer.SerializeToElement(choices, InstallJsonContext.Default.RouteSettings) };
+    /// <summary>The object holding <paramref name="key"/> in <paramref name="record"/>'s JSON (the record, or its game), and the name it is under.</summary>
+    public static (JsonObject Holder, string Name) At(JsonObject record, string key) =>
+        key.StartsWith("game.", StringComparison.Ordinal) ? (record["game"]!.AsObject(), key["game.".Length..]) : (record, key);
 
-    /// <summary><paramref name="record"/> with its replay's route one this version does not know (<c>"warp"</c>), as a later build may write it.</summary>
-    public static InstallRecord WithUnknownRoute(this InstallRecord record)
+    /// <summary>Edits a record's JSON as a later build may leave it: a route and a setting's value this version does not know.</summary>
+    public static void Unknown(JsonObject record)
     {
-        using var warp = JsonDocument.Parse("\"warp\"");
-        return record with { Route = warp.RootElement.Clone() };
+        record["route"] = "warp";
+        record["choices"]!["motionProvider"] = "warp-drive";
+    }
+
+    /// <summary><paramref name="record"/> with its replay unknown, as <see cref="Unknown"/> edits it; its earlier install's is kept.</summary>
+    public static InstallRecord WithUnknownReplay(this InstallRecord record)
+    {
+        JsonObject json = JsonSerializer.SerializeToNode(record, RecordJsonContext.Default.InstallRecord)!.AsObject();
+        Unknown(json);
+        return json.Deserialize(RecordJsonContext.Default.InstallRecord)!;
+    }
+
+    /// <summary>Checks <paramref name="actual"/>'s replay holds the same JSON values as <paramref name="expected"/>'s: what a record keeps of a replay it cannot read.</summary>
+    public static void AssertSame(InstallRecord expected, InstallRecord actual)
+    {
+        JsonObject one = JsonSerializer.SerializeToNode(expected, RecordJsonContext.Default.InstallRecord)!.AsObject();
+        JsonObject other = JsonSerializer.SerializeToNode(actual, RecordJsonContext.Default.InstallRecord)!.AsObject();
+        foreach (string key in Keys)
+        {
+            (JsonObject expectedHolder, string name) = At(one, key);
+            (JsonObject actualHolder, _) = At(other, key);
+            Assert.IsTrue(JsonNode.DeepEquals(expectedHolder[name], actualHolder[name]), $"{key}: {expectedHolder[name]?.ToJsonString()} read as {actualHolder[name]?.ToJsonString()}");
+        }
     }
 
     /// <summary>The replay of <paramref name="record"/> as install reads it; null when it is unknown.</summary>
-    public static InstallReplay? Replay(this InstallRecord? record) =>
-        record is null ? null : InstallReplay.Read(record, "", NullLogger.Instance).Known;
+    public static InstallReplay? Replay(this InstallRecord? record) => record is null ? null : InstallReplay.Read(record).Known;
 
     /// <summary>The route of <paramref name="record"/>'s replay; null when its replay is unknown.</summary>
     public static RouteId? RouteOf(this InstallRecord? record) => record.Replay()?.Route;

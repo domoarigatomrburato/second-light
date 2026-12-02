@@ -40,7 +40,7 @@ public sealed class GameReadTests(TestContext testContext)
     public async Task A_record_whose_route_this_version_no_longer_knows_reads_as_installed_route_unknown()
     {
         using ServiceBed bed = new(testContext);
-        Recorded.Plant(bed.Root, Recorded.Install().WithUnknownRoute());
+        Recorded.Plant(bed.Root, Recorded.Install().WithUnknownReplay());
 
         GameView view = await bed.ReadAsync(Ct);
 

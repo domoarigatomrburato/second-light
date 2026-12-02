@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 using SecondLight.Core.Records;
-using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install;
 
@@ -28,7 +27,6 @@ internal sealed class PriorInstall
 
         Record = record;
         _folder = new(folder);
-        Replay = InstallReplay.Read(record, folder, logger).Known;
         _owned = new(record, folder);
         Index(paths, logger);
 
@@ -44,10 +42,7 @@ internal sealed class PriorInstall
     /// The previous install's replay, typed: its route, settings and game facts; null on a fresh install, and when its record's
     /// replay is unknown (an install over it is refused).
     /// </summary>
-    public InstallReplay? Replay { get; }
-
-    /// <summary>The settings the previous install read, as its record keeps them; null on a fresh install or with its replay unknown.</summary>
-    public RouteSettings? Choices => Replay?.Choices;
+    public InstallReplay? Replay => field ??= Record is { } record ? InstallReplay.Read(record).Known : null;
 
     /// <summary>Each component's id and version as the previous install's record lists them; empty on a fresh install.</summary>
     public IReadOnlyDictionary<string, string> Components => Record?.Components ?? new Dictionary<string, string>();
@@ -88,8 +83,25 @@ internal sealed class PriorInstall
     /// parts, <paramref name="carried"/> as its first entries (its config edits, registrations and graphics preferences only as the
     /// plan carries or journals them again), with the previous record whole.
     /// </summary>
-    public InstallRecord Opening(PlanHeader header, string installFolder, IReadOnlyList<RecordEntry> carried) =>
-        header.Opening(installFolder, carried, [.. CreatedFolders.Select(_paths.Relative)]) with { Previous = Record };
+    public InstallRecord Opening(PlanHeader header, string installFolder, IReadOnlyList<RecordEntry> carried) => header.Replay.Onto(new(
+        InstallRecords.Format,
+        header.ToolVersion,
+        RecordState.Installing,
+        installFolder,
+        new RecordedGame(header.Executables),
+        header.Components,
+        carried,
+        // Config edits, registrations and graphics preferences are the plan's to journal again; the rest are released at commit.
+        [],
+        [],
+        [],
+        [.. CreatedFolders.Select(_paths.Relative)],
+        header.Notes,
+        header.Warnings,
+        header.Skipped)
+    {
+        Previous = Record,
+    });
 
     /// <summary>Whether the file at <paramref name="full"/>, whose content is <paramref name="current"/>, is ours by <paramref name="prior"/>: written by the previous install and unchanged since.</summary>
     public bool IsOurs(Prior? prior, string full, FileFacts? current) =>

@@ -51,7 +51,7 @@ internal static class BridgeConfig
         string path = draft.Survey.Beside(PlanNames.BridgeConfig);
         KeyValueText config = Kept(draft.Survey.Content(path));
         Contract(draft, config);
-        RouteSettings? before = draft.Survey.PreviousChoices;
+        RouteSettings? before = draft.Survey.PreviousReplay?.Choices;
         Chosen(draft, config, Grid, (draft.Read.OfaGrid?.Number(), before?.OfaGrid is not null), "PlanNoteBridgeOfaGrid" + draft.Read.OfaGrid);
         Chosen(draft, config, Perf, (draft.Read.OfaPerf?.Number(), before?.OfaPerf is not null), "PlanNoteBridgeOfaPerf" + draft.Read.OfaPerf);
         return PlaceFile.Generated(path, EntryClass.Config, config.ToBytes(Stamp, Comment));

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
@@ -55,7 +54,7 @@ internal static class FullRecord
     {
         Assert.AreEqual((expected.FormatVersion, expected.ToolVersion, expected.State, expected.InstallFolder), (actual.FormatVersion, actual.ToolVersion, actual.State, actual.InstallFolder));
         Assert.AreEqual(expected.Replay(), actual.Replay());
-        SameReplayJson(expected, actual);
+        RecordReplays.AssertSame(expected, actual);
         CollectionAssert.AreEquivalent(expected.Components.ToList(), actual.Components.ToList());
         SameLists(expected, actual);
         FullShared.AssertSame(expected, actual);
@@ -66,16 +65,6 @@ internal static class FullRecord
         }
     }
 
-    // The replay's values as JSON, each the same value: what a record keeps of a replay it cannot read.
-    private static void SameReplayJson(InstallRecord expected, InstallRecord actual)
-    {
-        JsonElement?[] expectedValues = [expected.Route, expected.Choices, expected.Game.Bitness, expected.Game.Api, expected.Game.Kind];
-        JsonElement?[] actualValues = [actual.Route, actual.Choices, actual.Game.Bitness, actual.Game.Api, actual.Game.Kind];
-        foreach ((JsonElement? one, JsonElement? other) in expectedValues.Zip(actualValues))
-        {
-            Assert.IsTrue(one is null ? other is null : other is { } found && JsonElement.DeepEquals(one.Value, found), $"replay value {one?.GetRawText()} read as {other?.GetRawText()}");
-        }
-    }
 
     private static void SameLists(InstallRecord expected, InstallRecord actual)
     {

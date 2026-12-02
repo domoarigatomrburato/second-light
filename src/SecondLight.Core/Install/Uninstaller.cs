@@ -103,7 +103,7 @@ public sealed class Uninstaller
     private sealed class Run(Uninstaller owner, string gameFolder, string installFolder, string toolVersion, RecordedInstall? recorded)
     {
         private readonly InstallDisk _disk = owner.Disks.Removal();
-        private readonly Failures _failures = new(owner._store, owner._space, owner._time, owner._logger, new(gameFolder, installFolder, InstallReplay.Known(recorded, owner._logger)?.Route, toolVersion));
+        private readonly Failures _failures = new(owner._store, owner._space, owner._time, owner._logger, FailureSubject.Of(gameFolder, installFolder, recorded, toolVersion));
 
         // The note cleared first; an error that stops the uninstall is kept as the note; nothing left drops the per-game state.
         public async Task<UninstallOutcome> RunAsync(CancellationToken cancellationToken)

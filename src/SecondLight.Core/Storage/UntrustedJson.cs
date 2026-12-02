@@ -64,6 +64,25 @@ internal static class UntrustedJson
         }
     }
 
+    /// <summary>
+    /// What <paramref name="deserialize"/> reads from untrusted JSON; the default, with the reason in <paramref name="problem"/>,
+    /// when the JSON is of another shape (a wrong type, a name no enum member has, a number out of range).
+    /// </summary>
+    public static T? Read<T>(Func<T?> deserialize, out string? problem)
+    {
+        ArgumentNullException.ThrowIfNull(deserialize);
+        try
+        {
+            problem = null;
+            return deserialize();
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException or NotSupportedException)
+        {
+            problem = e.Message;
+            return default;
+        }
+    }
+
     /// <summary>A JSON file's bytes without the UTF-8 byte order mark some tools save, which the parsers refuse.</summary>
     public static ReadOnlyMemory<byte> Utf8(byte[] bytes) => bytes.AsMemory(bytes is [0xEF, 0xBB, 0xBF, ..] ? 3 : 0);
 

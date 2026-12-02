@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 using SecondLight.Core.Install;
 using SecondLight.Core.Records;
@@ -11,6 +10,8 @@ namespace SecondLight.Core.Tests.Install;
 /// <summary>A game folder with install's reader and writer, logging to a fake logger.</summary>
 internal sealed class RecordBed(params IEnumerable<TreeFile> files) : IDisposable
 {
+    private static readonly JsonSerializerOptions _indented = new() { WriteIndented = true };
+
     public GameTree Tree { get; } = GameTree.Of(files);
 
     public FakeLogger<InstallRecords> Log { get; } = new();
@@ -29,12 +30,15 @@ internal sealed class RecordBed(params IEnumerable<TreeFile> files) : IDisposabl
     /// <summary>Writes these bytes as the record, as a crash, a person or another tool may leave it.</summary>
     public void PlantRaw(string text, string installFolder = "") => TestFiles.Plant(RecordPath(installFolder), text);
 
-    /// <summary>Writes <paramref name="record"/> after <paramref name="change"/> edits its JSON.</summary>
-    public void PlantEdited(InstallRecord record, Action<JsonObject> change, string installFolder = "")
+    /// <summary>
+    /// Writes <paramref name="record"/> after <paramref name="change"/> edits its JSON: compact, or <paramref name="indented"/> in
+    /// the writer's own layout.
+    /// </summary>
+    public void PlantEdited(InstallRecord record, Action<JsonObject> change, string installFolder = "", bool indented = false)
     {
         JsonObject json = JsonSerializer.SerializeToNode(record, RecordJsonContext.Default.InstallRecord)!.AsObject();
         change(json);
-        PlantRaw(json.ToJsonString(), installFolder);
+        PlantRaw(json.ToJsonString(indented ? _indented : null), installFolder);
     }
 
     /// <summary>The record file in the game folder's root, parsed.</summary>
@@ -60,10 +64,6 @@ internal static class RecordChecks
     public static async Task<InstallRecord> RecordAsync(this RecordBed bed, CancellationToken cancellationToken, string installFolder = "") =>
         (await bed.FoundAsync(installFolder, cancellationToken)).Record ?? throw new AssertFailedException("the record does not read");
 
-    /// <summary>The replay of the folder's record as install reads it; null when it is unknown.</summary>
-    public static async Task<InstallReplay?> ReplayAsync(this RecordBed bed, CancellationToken cancellationToken, string installFolder = "") =>
-        (await bed.FoundAsync(installFolder, cancellationToken)).Record.Replay();
-
     /// <summary>The paths of the entries found, joined by <c>|</c>.</summary>
     public static async Task<string> EntryPathsAsync(this RecordBed bed, string installFolder, CancellationToken cancellationToken) =>
         string.Join("|", (await bed.FoundAsync(installFolder, cancellationToken)).Record!.Entries.Select(entry => entry.Path));
@@ -78,7 +78,7 @@ internal static class RecordChecks
         Assert.AreEqual(state, found.State);
         Assert.IsNull(found.Problem);
         Assert.AreEqual("Game.exe", string.Join("|", found.Executables));
-        ReplayRead read = InstallReplay.Read(found.Record!, bed.Tree.Root, NullLogger.Instance);
+        ReplayRead read = InstallReplay.Read(found.Record!);
         Assert.IsNull(read.Known);
         Assert.Contains(reason, read.Unknown!);
     }

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using SecondLight.Core.Platform;
+using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 using SecondLight.Core.Routes;
 using SecondLight.Core.State;
@@ -137,6 +138,13 @@ internal sealed record NoteCause(FailureKind Kind, FailureCause? Detail, string 
 /// <param name="ToolVersion">The build running.</param>
 internal sealed record FailureSubject(string GameFolder, string InstallFolder, RouteId? Route, string ToolVersion)
 {
+    /// <summary>
+    /// The subject of a note about the install <paramref name="recorded"/> holds (its uninstall, its recovery): the route its
+    /// replay names, none when there is no record or its replay is unknown.
+    /// </summary>
+    public static FailureSubject Of(string gameFolder, string installFolder, RecordedInstall? recorded, string toolVersion) =>
+        new(gameFolder, installFolder, recorded?.Record is { } record ? InstallReplay.Read(record).Known?.Route : null, toolVersion);
+
     /// <summary>The game whose note it is.</summary>
     public GameIdentity Game { get; } = GameIdentity.Of(InstallFolder);
 }

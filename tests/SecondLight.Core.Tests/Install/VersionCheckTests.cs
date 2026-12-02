@@ -249,11 +249,12 @@ public sealed class VersionCheckFolderTests(TestContext testContext)
     public async Task A_record_whose_route_this_version_no_longer_knows_is_not_compared_and_says_it_cannot_compare()
     {
         using VersionBed bed = new(testContext);
-        string game = bed.Game(VersionRecords.Record(RouteId.Native, null, ("reshade", "6.7.0")).WithUnknownRoute());
+        string game = bed.Game(VersionRecords.Record(RouteId.Native, null, ("reshade", "6.7.0")).WithUnknownReplay());
 
         GameVersions checkedGame = await bed.CheckOneAsync(game);
 
         Assert.IsTrue(checkedGame is { Outcome: VersionCheckOutcome.ReplayUnknown, Components.Count: 0, Files.Count: 0, UpdateCount: 0 });
+        Assert.Contains("check versions cannot compare it", bed.LastLogged);
         Assert.AreEqual("cannot compare: this folder was set up with a route or settings this version no longer knows", checkedGame.Summary);
         Assert.IsTrue(bed.NothingAsked);
         bed.AssertUnchanged();

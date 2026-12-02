@@ -39,7 +39,7 @@ public sealed record GameView
     public bool Installed => Record?.State == InstallState.Installed;
 
     /// <summary>
-    /// Whether the folder's record reads but was set up with a route or settings this version no longer knows: the game is
+    /// Whether the folder holds an installed record set up with a route or settings this version no longer knows: the game is
     /// installed, route unknown; it uninstalls exactly, and an install over it is refused.
     /// </summary>
     public bool RouteUnknown { get; init; }

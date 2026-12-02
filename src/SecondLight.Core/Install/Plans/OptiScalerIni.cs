@@ -147,7 +147,7 @@ internal static class OptiScalerIni
     // What the previous OptiScaler install wrote, as the settings that chose it: frame generation's keys only when it placed the
     // package's libraries, which its record lists; null after another route's install, or none.
     private static RouteSettings? Written(FolderSurvey survey) =>
-        survey.PreviousRoute == RouteId.OptiScaler && survey.PreviousChoices is { } choices
+        survey.PreviousReplay is { Route: RouteId.OptiScaler, Choices: var choices }
             ? choices with { FrameGeneration = choices.FrameGeneration && FrameGenerationLibraries.All(library => survey.Previous.Contains(survey.Beside(library))) }
             : null;
 

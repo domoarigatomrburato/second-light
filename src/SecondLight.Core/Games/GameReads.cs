@@ -46,7 +46,7 @@ internal sealed class GameReads(ServiceHost host, IInstallRecords records, GameS
             Entry = game,
             Gpu = _gpu.Value,
             Record = recorded,
-            RouteUnknown = recorded is { Record: not null } && InstallReplay.Known(recorded, _logger) is null,
+            RouteUnknown = InstallReplay.IsUnknown(recorded),
             Runtimes = null,
             Facts = null,
             Offer = null,

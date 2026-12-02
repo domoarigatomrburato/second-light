@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using SecondLight.Core.Components.Sources;
+using SecondLight.Core.Executables;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Graphics;
@@ -87,7 +88,7 @@ internal static class KnownFiles
     public const string OldBridgeAddon = "dlss5-dx11-bridge.addon64";
 
     /// <summary>OptiScaler's DLL as it ships, whatever name it is installed under.</summary>
-    public const string OptiScalerDll = "OptiScaler.dll";
+    public const string OptiScalerDll = ContentMarks.OptiScaler;
 
     /// <summary>OptiScaler's settings.</summary>
     public const string OptiScalerIni = "OptiScaler.ini";

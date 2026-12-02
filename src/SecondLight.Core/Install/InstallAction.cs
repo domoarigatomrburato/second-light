@@ -132,7 +132,7 @@ internal sealed record BackUpThenWrite(string Path, EntryClass Class, FileFacts 
     public override IReadOnlyList<DiskChange> Changes(InstallPaths paths)
     {
         string full = paths.Full(Path);
-        return [new BackUpFile(full, InstallPaths.BackupOf(full, Original.Backup)), new WriteFile(full, Facts, Source)];
+        return [new BackUpFile(full, RecordPaths.BackupOf(full, Original.Backup)), new WriteFile(full, Facts, Source)];
     }
 }
 
@@ -148,7 +148,7 @@ internal sealed record MoveAsideFile(string Path, OriginalFile Original) : Insta
     public override IReadOnlyList<DiskChange> Changes(InstallPaths paths)
     {
         string full = paths.Full(Path);
-        return [new BackUpFile(full, InstallPaths.BackupOf(full, Original.Backup))];
+        return [new BackUpFile(full, RecordPaths.BackupOf(full, Original.Backup))];
     }
 }
 
@@ -194,7 +194,7 @@ internal sealed record RestoreOriginal(string Path, OriginalFile Original, int? 
     {
         string full = paths.Full(Path);
         string to = Superseded is { } number ? InstallPaths.SupersededOf(full, number) : full;
-        return [new MoveFile(InstallPaths.BackupOf(full, Original.Backup), to)];
+        return [new MoveFile(RecordPaths.BackupOf(full, Original.Backup), to)];
     }
 }
 

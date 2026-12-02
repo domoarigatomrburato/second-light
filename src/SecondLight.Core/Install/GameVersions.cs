@@ -91,23 +91,28 @@ public sealed record GameVersions(string InstallFolder, VersionCheckOutcome Outc
     public int UpdateCount => Components.Count(component => component.IsStale) + Files.Count;
 
     /// <summary>
-    /// The summary line over the compared components; with none stale and files gone or changed, the files lines' texts
-    /// joined by <c>; </c>; with the record's replay unknown, that it cannot compare.
+    /// The summary line: for a checked record, over the compared components, or with none stale and files gone or changed, the
+    /// files lines' texts joined by <c>; </c>; with the record's replay unknown, that it cannot compare; otherwise that nothing
+    /// recorded is checked.
     /// </summary>
-    public string Summary
+    public string Summary => Outcome switch
     {
-        get
-        {
-            int compared = Components.Count(component => component.IsCompared);
-            int stale = Components.Count(component => component.IsStale);
+        VersionCheckOutcome.Checked => Compared(),
+        VersionCheckOutcome.ReplayUnknown => Texts.Text("VersionReplayUnknown"),
 
-            // Files gone or changed are what needs saying when no component is stale.
-            return Outcome == VersionCheckOutcome.ReplayUnknown ? Texts.Text("VersionReplayUnknown")
-                : stale == 0 && Files.Count > 0 ? string.Join("; ", Files.Select(line => line.Text))
-                : compared == 0 ? Texts.Text("VersionNothingToCheck")
-                : stale == 0 ? Texts.Format("VersionAllCurrent", compared)
-                : Components.Any(component => component.Note is not null) ? Texts.Format("VersionNeedInstalling", stale, compared)
-                : Texts.Format("VersionNewer", stale, compared);
-        }
+        // NoRecord, Unreadable, Interrupted: no record, an unreadable one, an open transaction; nothing recorded is checked.
+        _ => Texts.Text("VersionNothingToCheck"),
+    };
+
+    // Files gone or changed are what needs saying when no component is stale.
+    private string Compared()
+    {
+        int compared = Components.Count(component => component.IsCompared);
+        int stale = Components.Count(component => component.IsStale);
+        return stale == 0 && Files.Count > 0 ? string.Join("; ", Files.Select(line => line.Text))
+            : compared == 0 ? Texts.Text("VersionNothingToCheck")
+            : stale == 0 ? Texts.Format("VersionAllCurrent", compared)
+            : Components.Any(component => component.Note is not null) ? Texts.Format("VersionNeedInstalling", stale, compared)
+            : Texts.Format("VersionNewer", stale, compared);
     }
 }

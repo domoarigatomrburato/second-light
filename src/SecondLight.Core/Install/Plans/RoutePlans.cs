@@ -10,25 +10,33 @@ namespace SecondLight.Core.Install.Plans;
 /// <param name="GameFolder">The game folder, full: the boundary of the plan.</param>
 /// <param name="InstallFolder">The install folder (the executable's), full.</param>
 /// <param name="Executable">The game's executable, relative to the game folder.</param>
-/// <param name="Route">The chosen route.</param>
 /// <param name="Facts">
 /// The game and the card as the routes read them. Where the game keeps its own DLSS runtimes comes from its runtimes, which
 /// must be read with the folder's record: the runtime reader leaves out the files the record lists as ours.
 /// </param>
-/// <param name="Read">The person's settings as the route reads them for the game (<see cref="ShownSettings.Reset"/>).</param>
 /// <param name="Components">The components the route installs (<see cref="RouteComponents.Of"/>): what the gather fetches.</param>
-/// <param name="Game">The game as the record says it.</param>
+/// <param name="Executables">The executable file names the record names.</param>
+/// <param name="Replay">
+/// The chosen route, the person's settings as the route reads them for the game (<see cref="ShownSettings.Reset"/>), and the
+/// game's facts as the record says them.
+/// </param>
 /// <param name="ToolVersion">The build installing.</param>
 internal sealed record PlanRequest(
     string GameFolder,
     string InstallFolder,
     string Executable,
-    RouteId Route,
     RouteFacts Facts,
-    RouteSettings Read,
     IReadOnlyList<string> Components,
-    InstalledGame Game,
-    string ToolVersion);
+    IReadOnlyList<string> Executables,
+    InstallReplay Replay,
+    string ToolVersion)
+{
+    /// <summary>The chosen route.</summary>
+    public RouteId Route => Replay.Route;
+
+    /// <summary>The person's settings as the route reads them for the game (<see cref="ShownSettings.Reset"/>).</summary>
+    public RouteSettings Read => Replay.Choices;
+}
 
 /// <summary>
 /// The <see cref="InstallPlan"/> of a route, as a function of the request, the folder as surveyed and the files source: the
@@ -251,9 +259,8 @@ internal sealed class PlanDraft(PlanRequest request, FolderSurvey survey, PlanFi
         request.InstallFolder,
         new PlanHeader(
             request.ToolVersion,
-            request.Game,
-            request.Route,
-            request.Read,
+            request.Executables,
+            request.Replay,
             Versions(),
             [.. files.Notes, .. Notes],
             [.. files.Warnings, .. Warnings],

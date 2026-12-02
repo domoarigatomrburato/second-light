@@ -17,7 +17,7 @@ internal sealed class InstallPaths
     /// <param name="gameFolder">The game folder every recorded path is relative to.</param>
     public InstallPaths(string gameFolder)
     {
-        GameFolder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(gameFolder));
+        GameFolder = RecordPaths.Folder(gameFolder);
         _resolvedRoot = new(() => ResolvedPath.Of(GameFolder));
     }
 
@@ -37,14 +37,11 @@ internal sealed class InstallPaths
     /// <summary>The name a file of the previous install is held under until commit.</summary>
     public static string HeldOf(string full) => full + RecordNames.HeldSuffix;
 
-    /// <summary>The name <paramref name="kind"/> keeps a game's original under, beside it.</summary>
-    public static string BackupOf(string full, BackupKind kind) => RecordPaths.BackupOf(full, kind);
-
     /// <summary>
     /// The superseded name number <paramref name="number"/> of <paramref name="full"/>, counted from 1:
     /// <c>.second-light-superseded</c>, then <c>.2</c>, <c>.3</c> ... appended.
     /// </summary>
-    public static string SupersededOf(string full, int number) => Numbered(full, InstallNames.SupersededSuffix, number);
+    public static string SupersededOf(string full, int number) => Numbered(full, RecordNames.SupersededSuffix, number);
 
     /// <summary>
     /// The name number <paramref name="number"/> of <paramref name="full"/> with <paramref name="suffix"/>, counted from 1:

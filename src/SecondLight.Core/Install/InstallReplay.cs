@@ -7,6 +7,7 @@ using SecondLight.Core.Graphics;
 using SecondLight.Core.Library.Stores;
 using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
+using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.Install;
 
@@ -22,28 +23,31 @@ namespace SecondLight.Core.Install;
 /// <param name="Kind">Where the game came from: a store, an emulator, a folder added by hand.</param>
 internal sealed record InstallReplay(RouteId Route, RouteSettings Choices, Bitness Bitness, GraphicsApi Api, GameSource Kind)
 {
-    // Each record read is read into types once, so an unknown replay is logged once whoever asks.
+    // Each record read is decoded once, whoever asks.
     private static readonly ConditionalWeakTable<InstallRecord, ReplayRead> _reads = [];
-
-    /// <summary>The replay of the install <paramref name="header"/> describes.</summary>
-    public static InstallReplay Of(PlanHeader header) => new(header.Route, header.Choices, header.Game.Bitness, header.Game.Api, header.Game.Kind);
-
-    /// <summary>
-    /// The replay of the record <paramref name="recorded"/> holds; null when there is no record, it cannot be read, or its replay
-    /// is unknown (logged once, with the reason).
-    /// </summary>
-    public static InstallReplay? Known(RecordedInstall? recorded, ILogger logger) =>
-        recorded is { Record: { } record } ? Read(record, recorded.GameFolder ?? "", logger).Known : null;
 
     /// <summary>
     /// <paramref name="record"/>'s replay typed, or unknown with the reason when any of its values is missing, of the wrong type,
-    /// names a route or a value this version does not know, or its choices are not valid; an unknown replay is logged once, as
-    /// found in <paramref name="folder"/>.
+    /// names a route or a value this version does not know, or its choices are not valid. Logs nothing.
     /// </summary>
-    public static ReplayRead Read(InstallRecord record, string folder, ILogger logger)
+    public static ReplayRead Read(InstallRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);
-        return _reads.GetValue(record, read => ReplayLog.Logged(Parse(read), folder, logger));
+        return _reads.GetValue(record, Decode);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="recorded"/> is an installed record whose replay does not read: installed, route unknown. It
+    /// uninstalls exactly; an install over it is refused, and the version check cannot compare it.
+    /// </summary>
+    public static bool IsUnknown(RecordedInstall? recorded) =>
+        recorded is { State: InstallState.Installed, Record: { } record } && Read(record).Known is null;
+
+    /// <summary>Logs why the installed record in <paramref name="recorded"/> has its replay unknown, and what that stops.</summary>
+    public static void LogUnknown(ILogger logger, RecordedInstall recorded, string stopped)
+    {
+        ArgumentNullException.ThrowIfNull(recorded);
+        ReplayLines.LogUnknown(logger, recorded.GameFolder ?? "", Read(recorded.Record!).Unknown ?? "", stopped);
     }
 
     /// <summary><paramref name="record"/> with this replay written into it, as a new record is written.</summary>
@@ -64,7 +68,7 @@ internal sealed record InstallReplay(RouteId Route, RouteSettings Choices, Bitne
     }
 
     // Every value read, each failure said; the replay is known only when all five read and the choices are valid.
-    private static ReplayRead Parse(InstallRecord record)
+    private static ReplayRead Decode(InstallRecord record)
     {
         List<string> why = [];
         bool read = TryRead(record.Route, InstallJsonContext.Default.RouteId, "the route", why, out RouteId route)
@@ -81,6 +85,7 @@ internal sealed record InstallReplay(RouteId Route, RouteSettings Choices, Bitne
         return read ? new(new(route, choices!, bitness, api, kind), null) : new(null, string.Join("; ", why));
     }
 
+    // A value that is not JSON null never reads as null: the context checks every non-nullable value.
     private static bool TryRead<T>(JsonElement? found, JsonTypeInfo<T> info, string name, List<string> why, out T value)
     {
         value = default!;
@@ -90,17 +95,13 @@ internal sealed record InstallReplay(RouteId Route, RouteSettings Choices, Bitne
             return false;
         }
 
-        try
+        value = UntrustedJson.Read(() => element.Deserialize(info), out string? problem)!;
+        if (problem is not null)
         {
-            // A value that is not JSON null never reads as null: the context checks every non-nullable value.
-            value = element.Deserialize(info)!;
-            return true;
+            why.Add($"{name} cannot be read ({problem})");
         }
-        catch (JsonException unknown)
-        {
-            why.Add($"{name} cannot be read ({unknown.Message})");
-            return false;
-        }
+
+        return problem is null;
     }
 }
 
@@ -109,20 +110,9 @@ internal sealed record InstallReplay(RouteId Route, RouteSettings Choices, Bitne
 /// <param name="Unknown">Why it is unknown; null when it is known.</param>
 internal sealed record ReplayRead(InstallReplay? Known, string? Unknown);
 
-/// <summary>The log line of a replay that does not read.</summary>
-internal static partial class ReplayLog
+/// <summary>The log line of an installed record whose replay does not read (the logging generator does not reach into a record).</summary>
+internal static partial class ReplayLines
 {
-    /// <summary><paramref name="read"/>, logged when it is unknown.</summary>
-    public static ReplayRead Logged(ReplayRead read, string folder, ILogger logger)
-    {
-        if (read.Unknown is { } reason)
-        {
-            LogUnknown(logger, folder, reason);
-        }
-
-        return read;
-    }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The install record in {Folder} holds a replay this version cannot read ({Reason}): it uninstalls exactly, and an install over it is refused")]
-    private static partial void LogUnknown(ILogger logger, string folder, string reason);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The install record in {Folder} was set up with a route or settings this version no longer knows ({Reason}): {Stopped}")]
+    public static partial void LogUnknown(ILogger logger, string folder, string reason, string stopped);
 }

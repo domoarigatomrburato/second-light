@@ -1,8 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
-using SecondLight.Core.Executables;
-using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
-using SecondLight.Core.Library.Stores;
 using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Storage;
@@ -89,9 +86,8 @@ internal static class PlanBeds
         bed.Tree.PathOf(bed.InstallFolder),
         new PlanHeader(
             "1.0.0-test",
-            new InstalledGame(["Game.exe"], Bitness.Bits64, GraphicsApi.DX12, GameSource.Steam),
-            route,
-            RouteSettings.Default,
+            ["Game.exe"],
+            Recorded.Replay(route),
             new Dictionary<string, string> { ["component"] = "1.0" },
             [$"installed {route.Id()}"],
             [],

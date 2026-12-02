@@ -81,7 +81,7 @@ internal static class FeederConfigs
 
     // A provider's shader the previous feeder install placed and this one does not.
     private static bool Stale(PlanDraft draft, string component) =>
-        draft.Survey.PreviousRoute == RouteId.Feeder && draft.Survey.PreviousComponents.ContainsKey(component) && !draft.Needs(component);
+        draft.Survey.PreviousReplay?.Route == RouteId.Feeder && draft.Survey.PreviousComponents.ContainsKey(component) && !draft.Needs(component);
 
     // The preset ReShade.ini names below the install folder, which the feed is written in so ReShade runs it; null when it names
     // none there, or names another file the plan writes.

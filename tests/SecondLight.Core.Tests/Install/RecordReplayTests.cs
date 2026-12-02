@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using Microsoft.Extensions.Logging.Testing;
 using SecondLight.Core.Install;
 using SecondLight.Core.Records;
 
@@ -29,7 +28,7 @@ public sealed class RecordReplayTests(TestContext testContext)
     {
         using RecordBed bed = new();
 
-        bed.PlantEdited(Recorded.Install(), record => Parent(record, key)[Leaf(key)] = JsonNode.Parse(json));
+        bed.PlantEdited(Recorded.Install(), record => Set(record, key, JsonNode.Parse(json)));
 
         await bed.AssertReplayUnknownAsync(InstallState.Installed, reason, Ct);
     }
@@ -44,7 +43,7 @@ public sealed class RecordReplayTests(TestContext testContext)
     {
         using RecordBed bed = new();
 
-        bed.PlantEdited(Recorded.Install(), record => Parent(record, key).Remove(Leaf(key)));
+        bed.PlantEdited(Recorded.Install(), record => Remove(record, key));
 
         await bed.AssertReplayUnknownAsync(InstallState.Installed, reason, Ct);
     }
@@ -56,7 +55,7 @@ public sealed class RecordReplayTests(TestContext testContext)
     {
         using RecordBed bed = new();
 
-        bed.PlantEdited(Recorded.Install() with { State = state }, record => record["route"] = "warp");
+        bed.PlantEdited(Recorded.Install() with { State = state }, RecordReplays.Unknown);
 
         await bed.AssertReplayUnknownAsync(expected, "the route", Ct);
     }
@@ -71,8 +70,7 @@ public sealed class RecordReplayTests(TestContext testContext)
 
         bed.PlantEdited(Recorded.Install("", Recorded.Ours("dxgi.dll")), record =>
         {
-            record["route"] = "warp";
-            record["choices"]!["motionProvider"] = "warp-drive";
+            RecordReplays.Unknown(record);
             if (json is null)
             {
                 _ = record.Remove(key);
@@ -87,34 +85,29 @@ public sealed class RecordReplayTests(TestContext testContext)
     }
 
     [TestMethod]
-    public async Task An_unknown_replay_is_logged_once_with_the_reason()
+    public async Task An_unknown_replay_says_why_for_every_value_that_does_not_read()
     {
         using RecordBed bed = new();
-        bed.PlantEdited(Recorded.Install(), record =>
-        {
-            record["route"] = "warp";
-            record["choices"]!["motionProvider"] = "warp-drive";
-        });
+        bed.PlantEdited(Recorded.Install(), RecordReplays.Unknown);
 
-        FakeLogger log = ReadTwice(await bed.RecordAsync(Ct), bed.Tree.Root);
+        string? why = InstallReplay.Read(await bed.RecordAsync(Ct)).Unknown;
 
-        Assert.AreEqual(1, log.Collector.Count);
-        Assert.Contains("the route cannot be read", log.LatestRecord.Message);
-        Assert.Contains("the choices cannot be read", log.LatestRecord.Message);
-        Assert.Contains(bed.Tree.Root, log.LatestRecord.Message);
+        Assert.Contains("the route cannot be read", why!);
+        Assert.Contains("the choices cannot be read", why!);
+        Assert.DoesNotContain("bitness", why!);
     }
 
-    // The record's replay read into types twice, logging to a new logger.
-    private static FakeLogger ReadTwice(InstallRecord record, string folder)
+    // Takes the replay's value at key out.
+    private static void Remove(JsonObject record, string key)
     {
-        FakeLogger log = new();
-        _ = InstallReplay.Read(record, folder, log);
-        _ = InstallReplay.Read(record, folder, log);
-        return log;
+        (JsonObject holder, string name) = RecordReplays.At(record, key);
+        _ = holder.Remove(name);
     }
 
-    // The object holding key: the record, or its game for "game.x".
-    private static JsonObject Parent(JsonObject record, string key) => key.StartsWith("game.", StringComparison.Ordinal) ? record["game"]!.AsObject() : record;
-
-    private static string Leaf(string key) => key.Split('.')[^1];
+    // Sets the replay's value at key to value.
+    private static void Set(JsonObject record, string key, JsonNode? value)
+    {
+        (JsonObject holder, string name) = RecordReplays.At(record, key);
+        holder[name] = value;
+    }
 }

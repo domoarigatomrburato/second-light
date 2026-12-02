@@ -15,6 +15,12 @@ internal static class RecordNames
     /// <summary>A file of the previous install, kept beside itself until the install over it commits; no longer loaded by ReShade.</summary>
     public const string HeldSuffix = ".second-light-held";
 
-    /// <summary>The 32-bit feeder's helper folder, in the install folder: ours, never a game's.</summary>
+    /// <summary>An old original replaced by a newer one the game shipped; no restore ever touches it (a taken name gains <c>.2</c>, <c>.3</c> ...).</summary>
+    public const string SupersededSuffix = ".second-light-superseded";
+
+    /// <summary>
+    /// The 32-bit feeder's helper folder, in the install folder: ours, never a game's. It is here, below the areas that read it,
+    /// because Routes (the runtime walk) and the Library (the executable walk) skip it and may not reference Install.
+    /// </summary>
     public const string HelperFolder = "host64";
 }

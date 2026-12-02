@@ -16,10 +16,10 @@ internal static class InstallChecks
     /// Why the plan cannot run over <paramref name="recorded"/> with <paramref name="shared"/>; null when it can. Asked alike by
     /// the preview and the transaction.
     /// </summary>
-    public static InstallRefused? RefusalOf(InstallPlan plan, RecordedInstall? recorded, SharedPlaces? shared, ILogger logger)
+    public static InstallRefused? RefusalOf(InstallPlan plan, RecordedInstall? recorded, SharedPlaces? shared)
     {
         InstallPaths paths = new(plan.GameFolder);
-        if ((RecordRefusal(paths, recorded) ?? ReplayRefusal(recorded, logger)) is { } refused)
+        if ((RecordRefusal(paths, recorded) ?? ReplayRefusal(recorded)) is { } refused)
         {
             return refused;
         }
@@ -30,6 +30,20 @@ internal static class InstallChecks
         }
 
         return Conflicts(plan, paths, recorded) ? new(InstallRefusal.PlanConflict) : SharedRefusal(plan, shared);
+    }
+
+    /// <summary>
+    /// <paramref name="refused"/>, with the reason logged when it refuses a record set up with a route or settings this version
+    /// no longer knows: the person was told only to uninstall first.
+    /// </summary>
+    public static InstallRefused? Logged(InstallRefused? refused, RecordedInstall? recorded, ILogger logger)
+    {
+        if (refused?.Reason == InstallRefusal.ReplayUnknown)
+        {
+            InstallReplay.LogUnknown(logger, recorded!, "an install over it is refused");
+        }
+
+        return refused;
     }
 
     /// <summary>Why the folder's record refuses any transaction: it cannot be read, or names a game folder outside <paramref name="paths"/>; null when it does not.</summary>
@@ -50,8 +64,7 @@ internal static class InstallChecks
     /// longer reads, so the install it would update, reinstall or switch from is not known; null when it reads or there is none.
     /// An open record is recovered first, and its outcome asked again.
     /// </summary>
-    private static InstallRefused? ReplayRefusal(RecordedInstall? recorded, ILogger logger) =>
-        recorded is { State: InstallState.Installed } && InstallReplay.Known(recorded, logger) is null ? new(InstallRefusal.ReplayUnknown) : null;
+    private static InstallRefused? ReplayRefusal(RecordedInstall? recorded) => InstallReplay.IsUnknown(recorded) ? new(InstallRefusal.ReplayUnknown) : null;
 
     /// <summary>
     /// Why the plan cannot run with <paramref name="shared"/>: it registers a layer with no registry or layer folder, or sets

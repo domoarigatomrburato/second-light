@@ -55,10 +55,10 @@ internal static class FeederCfg
     private static void Choices(PlanDraft draft, KeyValueText config)
     {
         RouteSettings read = draft.Read;
-        RouteSettings? before = draft.Survey.PreviousChoices;
+        RouteSettings? before = draft.Survey.PreviousReplay?.Choices;
         Chosen(config, Preset, read.FeederPreset is { } preset ? (int)preset : null, before?.FeederPreset is not null);
         Chosen(config, Hdr, read.FeederHdr?.Number(), before?.FeederHdr is not null);
-        Chosen(config, WorkResolution, read.ModelResolution, draft.Survey.PreviousRoute == RouteId.Feeder && before?.ModelResolution is not null);
+        Chosen(config, WorkResolution, read.ModelResolution, draft.Survey.PreviousReplay?.Route == RouteId.Feeder && before?.ModelResolution is not null);
     }
 
     private static void Chosen(KeyValueText config, string key, int? chosen, bool chosenBefore) =>
@@ -72,7 +72,7 @@ internal static class FeederCfg
         {
             config.Set(HostWindow, "1");
         }
-        else if (draft.Survey.PreviousRoute == RouteId.Feeder && draft.Survey.PreviousChoices is { } before && RouteComponents.SplitsFeeder(RouteId.Feeder, draft.Request.Facts, before))
+        else if (draft.Survey.PreviousReplay is { Route: RouteId.Feeder, Choices: var before } && RouteComponents.SplitsFeeder(RouteId.Feeder, draft.Request.Facts, before))
         {
             config.Set(HostWindow, "0");
         }

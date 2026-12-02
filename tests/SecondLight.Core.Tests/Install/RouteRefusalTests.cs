@@ -86,7 +86,7 @@ public sealed class RouteRefusalTests(TestContext testContext)
     public async Task Provider_4_named_by_a_record_stops_the_install_it_repeats()
     {
         using RefusalBed bed = new();
-        Recorded.Plant(bed.Tree.Root, Recorded.Install().WithChoices(_quantMotion));
+        Recorded.Plant(bed.Tree.Root, Recorded.Replay(choices: _quantMotion).Onto(Recorded.Install()));
         RouteSettings recorded = (await Recorded.ReplayAsync(bed.Tree.Root, Ct))!.Choices;
 
         _ = (await bed.CheckAsync(bed.Request(RouteId.Feeder, recorded), Ct)).Only(BlockerKind.MotionProvider);

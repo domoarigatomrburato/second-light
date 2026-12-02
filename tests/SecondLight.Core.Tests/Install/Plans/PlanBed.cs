@@ -356,6 +356,9 @@ internal static class ShaderRouteLines
 /// <summary>A plan bed's previous install as a test sets it, for a route the bed cannot install.</summary>
 internal static class PlanBedRecords
 {
+    /// <summary>The settings <paramref name="plan"/>'s record keeps, as its replay holds them.</summary>
+    public static RouteSettings Choices(this InstallPlan plan) => plan.Header.Replay.Choices;
+
     /// <summary>
     /// The plan of <paramref name="route"/> over the folder as it is, as if the previous install had been route
     /// <paramref name="previous"/> placing <paramref name="component"/> with <paramref name="choices"/>.
@@ -363,7 +366,7 @@ internal static class PlanBedRecords
     public static async Task<InstallPlan> PlanAfterAsync(this PlanBed bed, RouteId route, RouteId previous, string component, RouteSettings choices, CancellationToken cancellationToken)
     {
         _ = await bed.PlanAsync(cancellationToken, route: route);
-        FolderSurvey after = bed.Survey! with { PreviousRoute = previous, PreviousComponents = new Dictionary<string, string> { [component] = "1.0" }, PreviousChoices = choices };
+        FolderSurvey after = bed.Survey! with { PreviousReplay = Recorded.Replay(previous, choices), PreviousComponents = new Dictionary<string, string> { [component] = "1.0" } };
         return RoutePlans.For(bed.Request(route), after, bed.Files);
     }
 }
@@ -407,7 +410,7 @@ internal static class PlanRuns
 
     /// <summary>The checks' request for <paramref name="plan"/>: the bed's game, offer, settings and survey, and where the tool keeps the person's own frame generation files.</summary>
     public static RefusalRequest RefusalRequest(this PlanBed bed, InstallPlan plan) =>
-        bed.InstallRequest(plan.Header.Route).Refusal(plan, bed.Survey ?? throw new InvalidOperationException("the bed has not planned yet"), null);
+        bed.InstallRequest(plan.Header.Replay.Route).Refusal(plan, bed.Survey ?? throw new InvalidOperationException("the bed has not planned yet"), null);
 
     /// <summary>The first phase's blockers over the plan of the folder as it is, as <c>kind: text</c> lines; empty when none.</summary>
     public static async Task<string> RefusedAsync(this PlanBed bed, CancellationToken cancellationToken) =>

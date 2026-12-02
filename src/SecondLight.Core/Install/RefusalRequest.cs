@@ -31,7 +31,7 @@ internal sealed record RefusalRequest
     public RouteChoice Offer { get; init; }
 
     /// <summary>The route the plan installs.</summary>
-    public RouteId Route => Plan.Header.Route;
+    public RouteId Route => Plan.Header.Replay.Route;
 
     /// <summary>The route's entry of the game's dropdown: its reliability and its driver warnings; null when the game is not offered it.</summary>
     public RouteOption? Option => Offer.OptionOf(Route);

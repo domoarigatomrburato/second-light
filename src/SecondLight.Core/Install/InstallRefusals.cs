@@ -29,7 +29,7 @@ internal sealed class InstallRefusals(IFolderAccess access, IProcesses processes
     public async Task<InstallCheck> CheckAsync(RefusalRequest request, RecordedInstall? recorded, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        InstallRefused? planRefusal = InstallChecks.RefusalOf(request.Plan, recorded, Shared, logger);
+        InstallRefused? planRefusal = InstallChecks.Logged(InstallChecks.RefusalOf(request.Plan, recorded, Shared), recorded, logger);
         InstallPaths paths = new(request.Plan.GameFolder);
         var prior = PriorInstall.Of(planRefusal is null ? recorded : null, paths, logger);
         Task<IReadOnlyList<string>> warnings = InstallWarnings.ForAsync(request, prior, cancellationToken);
@@ -79,7 +79,7 @@ internal sealed class InstallRefusals(IFolderAccess access, IProcesses processes
         new[] { FolderRefusals.Access(access, game, installFolder), GameRunning(gameFolder, installFolder) }.OfType<InstallBlocker>();
 
     private static InstallBlocker PlanBlocker(InstallRefused refused) =>
-        new(refused.Reason is InstallRefusal.RecordUnreadable or InstallRefusal.RecordOutsideGameFolder or InstallRefusal.ReplayUnknown ? BlockerKind.Record : BlockerKind.Plan, refused.Text);
+        new(refused.ByRecord ? BlockerKind.Record : BlockerKind.Plan, refused.Text);
 
     // The plan made concrete, and what it meets: a file it must read and cannot, files held, too little room. An
     // unwritable folder answers every lock check as held, so its own refusal says it, once.

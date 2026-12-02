@@ -83,11 +83,10 @@ public sealed record RouteInstallRequest
         GameFolder,
         InstallFolder,
         new InstallPaths(GameFolder).Relative(Executable),
-        Route,
         Facts,
-        Read,
         Components,
-        new([Path.GetFileName(Executable)], Facts.Bitness ?? Bitness.Bits64, Facts.Api, Game.Source),
+        [Path.GetFileName(Executable)],
+        new(Route, Read, Facts.Bitness ?? Bitness.Bits64, Facts.Api, Game.Source),
         ToolVersion);
 
     /// <summary>What the gather fetches for.</summary>
