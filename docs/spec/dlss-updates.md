@@ -107,8 +107,8 @@ a claim about files nobody looked at.
 ### Reading a version
 
 The version of a runtime is the file version stamped in its version
-resource (the fixed file info, four numbers), shown without trailing zero
-parts: `310.8.0.0` reads `310.8.0` (`pe.py:63-74`). Versions compare as
+resource (the fixed file info, four numbers), shown without a zero fourth
+part: `310.8.0.0` reads `310.8.0`, `310.0.0.0` reads `310.0.0` (`pe.py:63-74`). Versions compare as
 numbers part by part, never as text: `310.10.0` is newer than `310.9.0`, and
 `310.10.0` and `310.1.0` must not read as equal (`installer.py:1435-1445`).
 A file with no readable version has the empty version: it is listed, never
