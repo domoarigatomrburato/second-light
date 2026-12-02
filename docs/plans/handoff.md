@@ -12,7 +12,7 @@ Windows laptop after M5 b3. Start the next session from this file, and from
   tag `python-reference` (b84e39c).
 - The Python reference is tag `python-reference`; check it out read-only
   beside the repository as `second-light-reference` when a spec needs it.
-- M0–M4 ticked in `docs/plans/rewrite.md`; M5 a, b1, b2, b3 done. Gate
+- M0–M4 ticked in `docs/plans/rewrite.md`; M5 a and b done. Gate
   green on macOS and on the Windows runner: about 3490 tests, 98.07% line
   coverage on Windows (98.2% on the Mac), floor 98 in `coverage-floor.txt`.
 - **The tool is now Second Light** (renamed from Invidia Claritatis on
@@ -97,10 +97,33 @@ mount reports images under the letter while `ResolvedPath` spells the folder
 mount as `\\?\Volume{guid}\` (as before); a pid reused between snapshot and
 query (as before).
 
-**Next sub-task: b4,** the runner installing into a synthetic game folder
-through the command line and removing it byte for byte (rewrite.md, M5 b).
-On the laptop it can be written and run directly; it still has to pass on
-`windows-latest` (draft PR, as the earlier sub-tasks did).
+**Done on the laptop, 2026-12-02:**
+
+- **b4** (brief `m5-b4.md`): `WindowsRunTests` run the command line as
+  `CliRoot.Service(CliSeams)` composes it, through Windows' own processes,
+  folder access, machine registry and free space, components from fixtures,
+  signatures, card and user registry faked: two default routes installed
+  and removed byte for byte, `--check`, Ctrl+C. `Cli.Tests` builds
+  `net11.0` and `net11.0-windows` but runs one per host (Windows target on
+  Windows, as `Windows.Tests` does), so the non-Windows `Host()` test runs
+  only off Windows.
+- **The first real install** (Battle Chasers: Nightwar, Unity 5.5, DX11 on
+  the RTX 2070 Super; notes in `second-light-lab/2026-12-02-battle-chasers-install.md`):
+  feeder installed, ReShade and both add-ons loaded, remove byte for byte,
+  two real Ctrl+C rolled back with exit 130. Fixed from it: `--check` no
+  longer repeats driver warnings as warnings; a Ctrl+C in the transaction
+  throws `InstallCancelledException` with the note and the command line
+  says how it ended; a stopped install's opening is printed once; deleting
+  the last value of a current-user key deletes the key it leaves empty.
+- **Open from it:** 13 fps in the menu with neural rendering on the 2070
+  Super while the outlook says "stable": no performance warning for RTX 20
+  (a "DLAA only" choice for such cards is worth deciding; measure the fps
+  with the neural-rendering add-on unticked first). The fps without the tool
+  is not measured yet.
+- **Working rules from Ale (2026-12-02):** no pull requests; commit and push
+  straight to `main` after the gate, and check the CI run on `main`.
+
+**Next:** M5 c, the record for the long run (rewrite.md).
 
 ## Where we worked before
 
@@ -123,8 +146,8 @@ engine as it is and reordered what comes next; Ale agreed. **M5** in
 job lock and the CLI pulled forward from M7 (b), and the record hardened for
 the long run (c), before the DLSS update itself, rewritten as a layer of the
 one install record (d; Decisions, "One install record per game folder").
-**Where M5 stands (2026-12-01):** a, b1, b2 and b3 are done; b4 (the
-runner's install through the command line) is next, on the laptop.
+**Where M5 stands (2026-12-02):** a and b (b1 to b4) are done; c (the
+record for the long run) is next.
 
 - **a:** the gate runs green on Windows in CI (`.github/workflows/gate.yml`).
   The probes (`LoadedDllTests`, `ReadOnlyTargetTests`, `HeldFileErrorTests`)

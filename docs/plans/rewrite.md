@@ -210,7 +210,7 @@ specified.
         renamed, deleted, overwritten, and what `FileLocks` reports; a
         replace over a read-only target; the sharing-violation codes); each
         failure triaged before b;
-  - [ ] b. one game, one call: a per-game service in Core that reads the
+  - [x] b. one game, one call: a per-game service in Core that reads the
         record, the runtimes and the facts, builds the offer and the
         request, and previews, installs, uninstalls, checks versions and
         recovers; the cross-process job lock ([platform](../spec/platform.md),
