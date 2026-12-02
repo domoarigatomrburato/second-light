@@ -65,4 +65,24 @@ public sealed class GameIdentityTests
         Assert.AreNotEqual(one, other);
         Assert.AreNotEqual(one.Key, other.Key);
     }
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("")]
+    [DataRow("  ")]
+    [DataRow("Games/Some Game")]
+    public void A_folder_written_by_hand_that_does_not_normalise_is_no_game(string? folder) =>
+        Assert.IsNull(GameIdentity.TryOf(folder));
+
+    [TestMethod]
+    public void A_full_path_holding_a_character_no_path_may_hold_is_no_game() =>
+        Assert.IsNull(GameIdentity.TryOf(Path.Join(Path.GetTempPath(), "Some\0Game")));
+
+    [TestMethod]
+    public void A_folder_written_by_hand_that_normalises_is_its_game()
+    {
+        using GameTree games = new GameTree("Games").Folder("Some Game");
+
+        Assert.AreEqual(GameIdentity.Of(games.PathOf("Some Game")), GameIdentity.TryOf(games.PathOf("Some Game") + "/"));
+    }
 }

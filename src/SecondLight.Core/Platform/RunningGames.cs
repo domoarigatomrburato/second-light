@@ -21,7 +21,13 @@ internal static class RunningGames
     public static RunningProcess? Of(IProcesses processes, string gameFolder, string installFolder)
     {
         ArgumentNullException.ThrowIfNull(processes);
+        return Of(processes.List(), gameFolder, installFolder);
+    }
+
+    /// <summary>As <see cref="Of(IProcesses, string, string)"/>, over <paramref name="snapshot"/>, one listing taken for several games.</summary>
+    public static RunningProcess? Of(IReadOnlyList<RunningProcess> snapshot, string gameFolder, string installFolder)
+    {
         string[] folders = [gameFolder, installFolder];
-        return Inside(processes.List(), [.. folders.Select(Path.GetFullPath), .. folders.Select(ResolvedPath.Of)]) is [{ } first, ..] ? first : null;
+        return Inside(snapshot, [.. folders.Select(Path.GetFullPath), .. folders.Select(ResolvedPath.Of)]) is [{ } first, ..] ? first : null;
     }
 }

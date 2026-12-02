@@ -15,6 +15,9 @@ public enum DlssRefusalKind
     /// <summary>An anti-cheat is installed with the game (or a folder could not be read to tell), and the caller did not allow it.</summary>
     AntiCheat,
 
+    /// <summary>The person marked the game "keep its own", and the caller did not allow it.</summary>
+    Kept,
+
     /// <summary>Nothing to do: no runtime found, none behind, or no DLSS update entry to take back.</summary>
     Nothing,
 

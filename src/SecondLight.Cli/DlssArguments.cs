@@ -21,6 +21,8 @@ internal sealed class DlssArguments
 
     public Option<bool> AntiCheatAnyway { get; } = new("--anticheat-anyway") { Arity = ArgumentArity.Zero, Description = "with --dlss-update, update a game that ships an anti-cheat" };
 
+    public Option<bool> KeptAnyway { get; } = new("--kept-anyway") { Arity = ArgumentArity.Zero, Description = "with --dlss-update, update a game marked \"keep its own\"" };
+
     /// <summary>The DLSS action asked; null for none.</summary>
     public CliAction? ActionOf(ParseResult result) =>
         result.GetValue(Update) ? CliAction.DlssUpdate : result.GetValue(Restore) ? CliAction.DlssRestore : null;

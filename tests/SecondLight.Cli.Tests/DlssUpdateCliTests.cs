@@ -66,6 +66,32 @@ public sealed class DlssUpdateCliTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task A_kept_game_is_refused_with_the_hint_and_updated_with_kept_anyway()
+    {
+        using UpdateBed bed = new(testContext, At(Dlss, "3.7.20"));
+        await bed.KeepAsync(kept: true);
+
+        Transcripts.AssertSame("dlss-update-kept", await RunAsync(bed, Ct, bed.Root, "--dlss-update"));
+        CliResult anyway = await RunAsync(bed, Ct, bed.Root, "--dlss-update", "--kept-anyway");
+
+        Assert.AreEqual(0, anyway.Code, anyway.Error);
+        Assert.AreEqual(NewDlss, await bed.VersionAsync(Dlss));
+    }
+
+    [TestMethod]
+    public async Task A_kept_game_with_an_anti_cheat_is_refused_for_the_anti_cheat_first()
+    {
+        using UpdateBed bed = new(testContext, At(Dlss, "3.7.20"), TreeFile.Text("EasyAntiCheat/EasyAntiCheat_x64.dll", "eac"));
+        await bed.KeepAsync(kept: true);
+
+        CliResult keptAnyway = await RunAsync(bed, Ct, bed.Root, "--dlss-update", "--kept-anyway");
+
+        Assert.AreEqual(1, keptAnyway.Code);
+        Assert.Contains("hint    : --anticheat-anyway updates it anyway", keptAnyway.Out);
+        StringAssert.StartsWith(keptAnyway.Error, "error: Easy Anti-Cheat is installed with this game.", StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public async Task A_refusal_is_an_error_and_exits_1()
     {
         using UpdateBed bed = new(testContext, At(Dlss, "3.7.20"));

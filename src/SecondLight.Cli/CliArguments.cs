@@ -55,6 +55,9 @@ internal sealed record CliRequest
 
     /// <summary>Whether <c>--anticheat-anyway</c> was given.</summary>
     public bool AntiCheatAnyway { get; init; }
+
+    /// <summary>Whether <c>--kept-anyway</c> was given.</summary>
+    public bool KeptAnyway { get; init; }
 }
 
 /// <summary>The parse of the arguments: a usage error, a question about the tool, or a request on a game folder.</summary>
@@ -108,7 +111,7 @@ internal sealed class CliArguments
         [
             with("Second Light for NVIDIA RTX: installs, checks or removes DLSS 5 neural rendering in one game folder."),
             _folder, _check, _remove, .. _installOnly,
-            _dlss.Update, _dlss.Restore, _dlss.Family, _dlss.AntiCheatAnyway,
+            _dlss.Update, _dlss.Restore, _dlss.Family, _dlss.AntiCheatAnyway, _dlss.KeptAnyway,
             _version,
         ];
 
@@ -171,6 +174,7 @@ internal sealed class CliArguments
         OwnFrameGeneration = result.GetValue(_ownFrameGeneration),
         Families = _dlss.Families(result),
         AntiCheatAnyway = result.GetValue(_dlss.AntiCheatAnyway),
+        KeptAnyway = result.GetValue(_dlss.KeptAnyway),
     };
 
     private CliAction ActionOf(ParseResult result) =>

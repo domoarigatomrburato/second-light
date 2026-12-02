@@ -2,7 +2,7 @@ namespace SecondLight.Core.State;
 
 /// <summary>Something a store could not do as asked, for the app to show once (M7).</summary>
 /// <param name="Kind">What happened.</param>
-/// <param name="Folder">The game folder whose state it concerns.</param>
+/// <param name="Folder">The game folder whose state it concerns; for the settings, their file.</param>
 /// <param name="Text">The words the person reads.</param>
 public sealed record StoreNotice(StoreNoticeKind Kind, string Folder, string Text);
 

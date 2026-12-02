@@ -21,6 +21,11 @@ internal static class DlssReports
         {
             output.Error.WriteLine("note: --anticheat-anyway applies to --dlss-update only; ignored here");
         }
+
+        if (request.KeptAnyway && request.Action != CliAction.DlssUpdate)
+        {
+            output.Error.WriteLine("note: --kept-anyway applies to --dlss-update only; ignored here");
+        }
     }
 
     /// <summary>Updates the game's runtimes of the families asked, then prints what it did; a folder with no executable is refused first, as an install is.</summary>
@@ -36,7 +41,7 @@ internal static class DlssReports
 
         output.Line("game", game.Name);
         IReadOnlyList<RuntimeFamily> families = request.Families.Count == 0 ? RuntimeFamilies.All : request.Families;
-        DlssUpdateOutcome outcome = await service.Dlss.UpdateAsync(new(game, families, request.AntiCheatAnyway), null, cancellationToken);
+        DlssUpdateOutcome outcome = await service.Dlss.UpdateAsync(new(game, families, request.AntiCheatAnyway, request.KeptAnyway), null, cancellationToken);
         return Updated(output, outcome, families);
     }
 
@@ -55,10 +60,10 @@ internal static class DlssReports
         }
 
         Notes(output, outcome.Notes);
-        if (outcome.Refusal is { Kind: DlssRefusalKind.AntiCheat } refused)
+        if (outcome.Refusal is { Kind: DlssRefusalKind.AntiCheat or DlssRefusalKind.Kept } refused)
         {
             output.Fail(refused.Text);
-            output.Line("hint", "--anticheat-anyway updates it anyway");
+            output.Line("hint", refused.Kind == DlssRefusalKind.AntiCheat ? "--anticheat-anyway updates it anyway" : "--kept-anyway updates it anyway");
             return CliRunner.Failed;
         }
 

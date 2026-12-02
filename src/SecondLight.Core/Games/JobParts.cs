@@ -9,7 +9,7 @@ namespace SecondLight.Core.Games;
 
 /// <summary>
 /// The engine's parts a job runs on (handoff, "For M7"), built per job over the process-wide pieces: the sources, the records,
-/// the per-game state and the shared places, the same for the checks, the transaction and the uninstall.
+/// the per-game state, the settings and the shared places, the same for the checks, the transaction and the uninstall.
 /// </summary>
 internal sealed class JobParts : IDisposable
 {
@@ -25,7 +25,11 @@ internal sealed class JobParts : IDisposable
         Sources = new(host, net);
         _requests = new(host, Records, store);
         Folders = new(host, Records, store, new SharedPlaces(host.User, host.Machine, SharedPlaces.LayerFolderOf(host.Folders)));
+        Settings = new(host.DataFolder, host.Time, host.Loggers.CreateLogger<SettingsStore>());
     }
+
+    /// <summary>The person's settings: the games marked "keep its own".</summary>
+    public SettingsStore Settings { get; }
 
     /// <summary>Reads and saves the folders' records.</summary>
     public InstallRecords Records { get; }

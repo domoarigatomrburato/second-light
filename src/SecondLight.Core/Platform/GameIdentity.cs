@@ -36,12 +36,37 @@ public sealed record GameIdentity
     public static GameIdentity Of(string installFolder)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(installFolder);
-        string spelled = installFolder.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar);
-        return new(ResolvedPath.Of(spelled));
+        return new(ResolvedPath.Of(Spelled(installFolder)));
+    }
+
+    /// <summary>
+    /// The game whose install folder is <paramref name="installFolder"/>, a folder written by hand; null when it does not
+    /// normalise: empty, not a full path, or not a path at all.
+    /// </summary>
+    public static GameIdentity? TryOf(string? installFolder)
+    {
+        string? spelled = string.IsNullOrWhiteSpace(installFolder) ? null : Spelled(installFolder);
+        if (spelled is null || !Path.IsPathFullyQualified(spelled))
+        {
+            return null;
+        }
+
+        try
+        {
+            return new(ResolvedPath.Of(spelled));
+        }
+        catch (ArgumentException)
+        {
+            // A character no path may hold.
+            return null;
+        }
     }
 
     /// <summary>Two identities are one game when their folders are equal, ordinal, ignoring case.</summary>
     public bool Equals(GameIdentity? other) => other is not null && string.Equals(Folder, other.Folder, StringComparison.OrdinalIgnoreCase);
 
     public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Folder);
+
+    // The folder in the host's separators, spelled with either slash.
+    private static string Spelled(string folder) => folder.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar);
 }

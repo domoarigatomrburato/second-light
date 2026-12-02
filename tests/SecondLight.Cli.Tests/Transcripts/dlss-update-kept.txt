@@ -1,0 +1,6 @@
+exit: 1
+--- out
+game    : Game
+hint    : --kept-anyway updates it anyway
+--- err
+error: Game is kept as it is: you marked it to keep its own DLSS files.

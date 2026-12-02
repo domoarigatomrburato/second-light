@@ -40,7 +40,11 @@ public sealed record GameRuntime(RuntimeFamily Family, string Path, string FullP
 /// <summary>A game's runtimes with their states, by family then path, and whether the walk's folder budget ended the search.</summary>
 /// <param name="Files">Every runtime listed.</param>
 /// <param name="SearchStoppedEarly">The walk ran out of its folder budget: more files may exist.</param>
-public sealed record GameRuntimeStates(IReadOnlyList<GameRuntime> Files, bool SearchStoppedEarly);
+public sealed record GameRuntimeStates(IReadOnlyList<GameRuntime> Files, bool SearchStoppedEarly)
+{
+    /// <summary>Whether the person marked the game "keep its own": update all leaves it out, and updating it by hand asks first.</summary>
+    public bool Kept { get; init; }
+}
 
 /// <summary>Each family's label as the page and the command line show it.</summary>
 public static class RuntimeLabels

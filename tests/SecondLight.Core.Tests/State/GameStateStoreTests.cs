@@ -99,7 +99,7 @@ public sealed class GameStateStoreTests(TestContext testContext)
     {
         using StateBed bed = new();
         using CancellationTokenSource impatient = new();
-        using var held = HeldMutex.Take(bed.Game);
+        using var held = HeldMutex.Take(MutexName(bed.Game));
 
         Task<bool> writer = Task.Run(() =>
         {
@@ -178,36 +178,4 @@ public sealed class GameStateStoreTests(TestContext testContext)
     }
 
     private static string MutexName(GameIdentity game) => @"Local\second-light-games-" + game.Key;
-
-    /// <summary>The game's mutex, held by another thread, as another process would.</summary>
-    private sealed class HeldMutex : IDisposable
-    {
-        private readonly ManualResetEventSlim _taken = new();
-        private readonly ManualResetEventSlim _release = new();
-        private readonly Thread _owner;
-
-        private HeldMutex(GameIdentity game)
-        {
-            _owner = new(() =>
-            {
-                using Mutex mutex = new(false, MutexName(game));
-                _ = mutex.WaitOne();
-                _taken.Set();
-                _release.Wait();
-                mutex.ReleaseMutex();
-            });
-            _owner.Start();
-            _taken.Wait();
-        }
-
-        public static HeldMutex Take(GameIdentity game) => new(game);
-
-        public void Dispose()
-        {
-            _release.Set();
-            _owner.Join();
-            _taken.Dispose();
-            _release.Dispose();
-        }
-    }
 }

@@ -13,19 +13,34 @@ internal sealed class FakeFreeSpace(params (string Folder, DriveSpace Drive)[] d
         drives.First(drive => path.StartsWith(drive.Folder, StringComparison.Ordinal)).Drive;
 }
 
-/// <summary>A process list the test fills.</summary>
+/// <summary>A process list the test fills, from any thread, counting the listings taken.</summary>
 internal sealed class FakeProcesses : IProcesses
 {
+    private readonly Lock _lock = new();
     private readonly List<RunningProcess> _running = [];
+
+    /// <summary>How many times the list was taken.</summary>
+    public int Listings { get; private set; }
 
     /// <summary>Starts a process from <paramref name="imagePath"/> (null: an image this user cannot read).</summary>
     public FakeProcesses Run(string? imagePath)
     {
-        _running.Add(new(_running.Count + 100, imagePath));
+        lock (_lock)
+        {
+            _running.Add(new(_running.Count + 100, imagePath));
+        }
+
         return this;
     }
 
-    public IReadOnlyList<RunningProcess> List() => [.. _running];
+    public IReadOnlyList<RunningProcess> List()
+    {
+        lock (_lock)
+        {
+            Listings++;
+            return [.. _running];
+        }
+    }
 }
 
 /// <summary>Folder access as the test sets it per folder; otherwise writable when the folder exists, missing when not.</summary>

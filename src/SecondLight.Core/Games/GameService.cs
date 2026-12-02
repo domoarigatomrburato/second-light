@@ -152,7 +152,7 @@ public sealed class GameService : IDisposable
             cancellationToken);
     }
 
-    /// <summary>The DLSS update of one game: its runtimes read, NVIDIA's newest asked, the update and restore original run.</summary>
+    /// <summary>The DLSS update: a game's runtimes read, NVIDIA's newest asked, the update, restore original, "keep its own" and update all.</summary>
     public GameDlss Dlss { get; }
 
     /// <summary>
@@ -179,6 +179,7 @@ public sealed class GameService : IDisposable
     {
         public const string DlssUpdate = "DLSS update";
         public const string DlssRestore = "DLSS restore";
+        public const string DlssUpdateAll = "update all";
         public const string Install = "install";
         public const string Uninstall = "uninstall";
         public const string Recovery = "recovery";

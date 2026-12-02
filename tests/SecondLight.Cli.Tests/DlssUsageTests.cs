@@ -28,6 +28,7 @@ public sealed class DlssUsageTests(TestContext testContext)
     [TestMethod]
     [DataRow("note: --family applies to --dlss-update and --dlss-restore only; ignored here", "--family", "dlss")]
     [DataRow("note: --anticheat-anyway applies to --dlss-update only; ignored here", "--anticheat-anyway")]
+    [DataRow("note: --kept-anyway applies to --dlss-update only; ignored here", "--kept-anyway")]
     public async Task A_DLSS_option_with_check_is_a_note_and_ignored(string note, params string[] arguments)
     {
         using CliBed bed = new(testContext);
@@ -39,14 +40,16 @@ public sealed class DlssUsageTests(TestContext testContext)
     }
 
     [TestMethod]
-    public async Task Anticheat_anyway_with_a_restore_is_a_note()
+    [DataRow("--anticheat-anyway")]
+    [DataRow("--kept-anyway")]
+    public async Task An_anyway_option_with_a_restore_is_a_note(string option)
     {
         using CliBed bed = new(testContext);
 
-        CliResult result = await bed.RunAsync(Ct, bed.Root, "--dlss-restore", "--anticheat-anyway");
+        CliResult result = await bed.RunAsync(Ct, bed.Root, "--dlss-restore", option);
 
         Assert.AreEqual(0, result.Code);
-        Assert.AreEqual("note: --anticheat-anyway applies to --dlss-update only; ignored here\n", result.Error);
+        Assert.AreEqual($"note: {option} applies to --dlss-update only; ignored here\n", result.Error);
     }
 
     [TestMethod]
@@ -68,7 +71,7 @@ public sealed class DlssUsageTests(TestContext testContext)
 
         CliResult result = await bed.RunAsync(Ct, "--help");
 
-        foreach (string option in new[] { "--dlss-update", "--dlss-restore", "--family <name>", "--anticheat-anyway" })
+        foreach (string option in new[] { "--dlss-update", "--dlss-restore", "--family <name>", "--anticheat-anyway", "--kept-anyway" })
         {
             Assert.Contains(option, result.Out);
         }

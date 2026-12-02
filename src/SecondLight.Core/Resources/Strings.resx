@@ -1668,4 +1668,32 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="DlssRestoredAnotherStays" xml:space="preserve">
     <value>the backup of the game's own {0} is gone - the {1} there now stays</value>
   </data>
+  <!-- {0} is the game's name. -->
+  <data name="DlssUpdateKept" xml:space="preserve">
+    <value>{0} is kept as it is: you marked it to keep its own DLSS files.</value>
+  </data>
+  <!-- {0} is the number of games updated. -->
+  <data name="DlssUpdateAllDone" xml:space="preserve">
+    <value>dlss: {0} updated</value>
+  </data>
+  <!-- {0} is the number of games that failed, {1} up to three of their names. -->
+  <data name="DlssUpdateAllFailed" xml:space="preserve">
+    <value>, {0} failed - {1}</value>
+  </data>
+  <data name="SettingsNewer" xml:space="preserve">
+    <value>Your settings were saved by a newer version of Second Light. This version reads what it can and saves nothing to them; update the tool to keep a change.</value>
+  </data>
+  <!-- {0} is the damaged file's name. -->
+  <data name="SettingsDamaged" xml:space="preserve">
+    <value>Your settings could not be read, so the tool starts from its defaults. The damaged file is kept as {0} in the tool's folder.</value>
+  </data>
+  <data name="SettingsUnreadable" xml:space="preserve">
+    <value>Your settings are locked by another program. The tool uses what it read last and saves nothing over them until the file is free.</value>
+  </data>
+  <data name="SettingsDiskFull" xml:space="preserve">
+    <value>The drive is full, so your settings could not be saved. A change is kept until the tool closes; free some space to keep it.</value>
+  </data>
+  <data name="SettingsNotSaved" xml:space="preserve">
+    <value>Your settings could not be saved: their file cannot be written. A change is kept until the tool closes.</value>
+  </data>
 </root>

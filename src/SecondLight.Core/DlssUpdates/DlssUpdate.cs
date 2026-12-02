@@ -4,6 +4,7 @@ using SecondLight.Core.Install;
 using SecondLight.Core.Library;
 using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
+using SecondLight.Core.State;
 
 namespace SecondLight.Core.DlssUpdates;
 
@@ -11,7 +12,8 @@ namespace SecondLight.Core.DlssUpdates;
 /// <param name="Game">The game, as the library read it.</param>
 /// <param name="Families">The families to update; every family when empty.</param>
 /// <param name="AllowAntiCheat">Whether the person chose "update anyway" for a game that ships an anti-cheat.</param>
-public sealed record DlssUpdateRequest(GameEntry Game, IReadOnlyCollection<RuntimeFamily> Families, bool AllowAntiCheat);
+/// <param name="AllowKept">Whether the person chose "update anyway" for a game marked "keep its own".</param>
+public sealed record DlssUpdateRequest(GameEntry Game, IReadOnlyCollection<RuntimeFamily> Families, bool AllowAntiCheat, bool AllowKept);
 
 /// <summary>
 /// The update of one game's runtimes to NVIDIA's newest (dlss-updates.md, "Update, one game", steps 1 to 9, in that order): an
@@ -21,7 +23,8 @@ public sealed record DlssUpdateRequest(GameEntry Game, IReadOnlyCollection<Runti
 /// <param name="stamps">NVIDIA's newest, by the versions stamped in its files.</param>
 /// <param name="runtimes">The run's list of NVIDIA's runtimes, whose tag the stamps pinned.</param>
 /// <param name="files">Fetches NVIDIA's files through the download cache, checked.</param>
-internal sealed class DlssUpdate(DlssJobParts parts, NvidiaStamps stamps, NvidiaRuntimes runtimes, ComponentFiles files)
+/// <param name="settings">The person's settings: the games marked "keep its own".</param>
+internal sealed class DlssUpdate(DlssJobParts parts, NvidiaStamps stamps, NvidiaRuntimes runtimes, ComponentFiles files, SettingsStore settings)
 {
     /// <summary>Runs the update of <paramref name="request"/>'s game, its families each named (none is not every one here).</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled; during the transaction, after its rollback.</exception>
@@ -29,7 +32,7 @@ internal sealed class DlssUpdate(DlssJobParts parts, NvidiaStamps stamps, Nvidia
     {
         string gameFolder = RecordPaths.Folder(request.Game.Folder);
         string installFolder = request.Game.RecordFolder;
-        (RecordedInstall? recorded, DlssRefusal? refused) = await new UpdateGuards(parts).CheckAsync(request, gameFolder, installFolder, cancellationToken);
+        (RecordedInstall? recorded, DlssRefusal? refused) = await new UpdateGuards(parts, settings).CheckAsync(request, gameFolder, installFolder, cancellationToken);
         if (refused is not null)
         {
             return new() { Refusal = refused };

@@ -5,7 +5,7 @@ using SecondLight.Core.Storage;
 namespace SecondLight.Core.State;
 
 /// <summary>
-/// One JSON store file and its rules, whatever it holds (the per-game state now, the settings in M7):
+/// One JSON store file and its rules, whatever it holds (a game's state, the settings):
 /// a version key, unknown keys kept, one writer across processes under a named mutex, re-reading
 /// inside it, atomic writes, and what happens when the file is newer, damaged, locked or the drive
 /// full. What a change could not write is kept as an overlay (the top-level keys it set, with their

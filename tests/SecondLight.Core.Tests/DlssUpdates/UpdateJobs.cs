@@ -34,7 +34,7 @@ internal static class UpdateJobs
     public static async Task<DlssUpdateOutcome> UpdateAsync(this UpdateBed bed, UpdateRun? run = null)
     {
         run ??= new();
-        return await bed.NewService(run.Access, run.Space).Dlss.UpdateAsync(new(await bed.GameAsync(), run.Families, run.AllowAntiCheat), run.Progress, run.Cancellation ?? bed.Context.CancellationToken);
+        return await bed.NewService(run.Access, run.Space).Dlss.UpdateAsync(new(await bed.GameAsync(), run.Families, run.AllowAntiCheat, run.AllowKept), run.Progress, run.Cancellation ?? bed.Context.CancellationToken);
     }
 
     /// <summary>Updates the families asked (every one when none), which the test expects to commit.</summary>
@@ -44,6 +44,9 @@ internal static class UpdateJobs
         Assert.IsNull(outcome.Refusal, outcome.Refusal?.Text);
         return outcome;
     }
+
+    /// <summary>Marks the game "keep its own", or takes the mark back.</summary>
+    public static async Task KeepAsync(this UpdateBed bed, bool kept) => await bed.NewService().Dlss.SetKeptAsync(await bed.GameAsync(), kept, bed.Context.CancellationToken);
 
     /// <summary>Restores the families asked (every one when none).</summary>
     public static async Task<DlssRestoreOutcome> RestoreAsync(this UpdateBed bed, params RuntimeFamily[] families) =>
@@ -97,6 +100,9 @@ internal sealed record UpdateRun
 {
     /// <summary>Whether the person chose "update anyway" for a game that ships an anti-cheat.</summary>
     public bool AllowAntiCheat { get; init; }
+
+    /// <summary>Whether the person chose "update anyway" for a game marked "keep its own".</summary>
+    public bool AllowKept { get; init; }
 
     /// <summary>The families asked; every one when empty.</summary>
     public IReadOnlyCollection<RuntimeFamily> Families { get; init; } = [];
