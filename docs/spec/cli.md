@@ -82,7 +82,7 @@ Then, in `--check`:
 | --- | --- |
 | `installed:` | `yes` or `no` |
 | `status   :` | `ready`, or the reason the game cannot be set up (no executable; architecture or API unreadable, with the instruction to set them by hand; 64-bit DirectX 8), or the refusal (the RTX 40 multi-frame-generation package on another card; no card any route runs on; an own-fg set that does not apply) |
-| `warning  :` | the launcher warning (the executable is a launcher), the frame-generation package's requirements, and the OptiScaler FSR frame-generation warning |
+| `warning  :` | the launcher warning (the executable is a launcher), the frame-generation package's requirements, and the OptiScaler FSR frame-generation warning; never a driver warning, which the `driver  :` line has already said |
 | `renodx   :` | the local RenoDX add-on found, or `will download from the mirror` |
 | `plan     :` | the steps joined by ` -> ` |
 | `outside  :` | the Windows graphics-setting change the install would make (`--no-gpu-pref` to skip) |
@@ -112,7 +112,10 @@ needs an answer is a flag (`--remix-swap`, `--vr`, `--route`), so a script
 never hangs on input.
 
 **Ctrl+C** cancels the running job ([platform](platform.md), "Cancellation"):
-an install rolls back, an uninstall finishes the entry it is on and prints one
+an install rolls back and says so on standard error, in Core's words, as any
+install that stops does (the rollback's opening, then "The install was
+cancelled."; nothing when it stopped before writing anything), an uninstall
+finishes the entry it is on and prints one
 `left    : <path>` line per entry the record still lists, and the process exits
 with **130**. Ctrl+Break and closing the console cancel the same way. Changed from the reference: it had no handling,
 and a Ctrl+C mid-install left a partial chain.

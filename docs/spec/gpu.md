@@ -246,7 +246,7 @@ sets this by hand; the tool sets it for them, only when it makes sense.
 - **Taken back out** on uninstall, or on an install made with the setting off
   (`gpupref.py:277`): only while the token still says 2. Untouched since:
   the old string goes back byte for byte (or the value is deleted when there
-  was none). Changed since by Windows (the string differs from `wrote`):
+  was none, and the key with it when that leaves the key empty). Changed since by Windows (the string differs from `wrote`):
   only our token is removed, the rest stays. Our token changed or gone: the
   person's now, left alone.
 - **Never stops an install** (`installer.py:3376`): a failure to write (or

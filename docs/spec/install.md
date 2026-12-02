@@ -190,7 +190,11 @@ leaves the game folder, the registry and every config file untouched.
    originals, write, update the entries to `written`, save the record. Shared
    registrations, the graphics preference and config edits are journaled the
    same way before they are changed (the record names the registry value and
-   what it held, the config key and its original text).
+   what it held, the config key and its original text). Deleting a value of
+   the current user's registry that leaves its key with no value and no
+   subkey deletes the key too, so a key the install created does not stay
+   behind empty (Windows creates it again when a program needs it); seen on
+   Battle Chasers, 2026-12-02, with `UserGpuPreferences`.
 5. **Verify and commit.** Check every file this install wrote is there with
    its size and hash (see "Quarantined files"), set state `installed`, save. Only then are
    the files held back during a switch deleted (see "Switching routes").
@@ -803,7 +807,8 @@ the other card, where NGX does not exist. The tool sets the program's
   and the string written. Journaled before the registry write.
 - **Restore.** Only while the value still says `2`. If the whole string is
   unchanged since the install, the old string returns exactly, or the value
-  is deleted when there was none. If other tokens changed since (Windows
+  is deleted when there was none (and the key with it when that leaves the key
+  empty, as step 4 says). If other tokens changed since (Windows
   toggled Auto HDR), only our token is removed. If our token is changed or
   gone, it is the person's now and is left alone (`gpupref.py:277-307`).
 - **Never stops an install.** A failure (a locked key) becomes a warning with
