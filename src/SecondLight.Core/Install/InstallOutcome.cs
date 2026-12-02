@@ -43,6 +43,7 @@ public sealed record InstallRefused(InstallRefusal Reason) : InstallOutcome
     {
         InstallRefusal.RecordUnreadable => "RefusalRecordUnreadable",
         InstallRefusal.RecordOutsideGameFolder => "RefusalRecordElsewhere",
+        InstallRefusal.ReplayUnknown => "RefusalReplayUnknown",
         InstallRefusal.SharedPlacesMissing => "RefusalSharedPlaces",
         InstallRefusal.RemovalUnfinished => "RefusalRemovalUnfinished",
         _ => "RefusalPlan",
@@ -57,6 +58,12 @@ public enum InstallRefusal
 
     /// <summary>The folder's record names a game folder outside the one being installed into.</summary>
     RecordOutsideGameFolder,
+
+    /// <summary>
+    /// The folder's record reads, but was set up with a route or settings this version no longer knows: uninstall first, then
+    /// install. Its uninstall is exact.
+    /// </summary>
+    ReplayUnknown,
 
     /// <summary>The install would touch a place outside the game folder, by its spelling or through a link.</summary>
     PathOutsideGameFolder,

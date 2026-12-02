@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
-using SecondLight.Core.Install;
 using SecondLight.Core.Platform;
 
 namespace SecondLight.Core.Records;
@@ -10,7 +9,8 @@ namespace SecondLight.Core.Records;
 /// A parsed record checked for shape: every required field there and of its type, no list holding
 /// null, format 1, and an install folder that ends the folder the record was found in. Entries,
 /// created folders and config edits naming a place outside the game folder are dropped, and of two
-/// naming one place the first is kept, each with a line in the log.
+/// naming one place the first is kept, each with a line in the log. Only what uninstall needs is
+/// checked: the replay is kept as found, whatever it holds, for install to read.
 /// </summary>
 internal static partial class RecordShape
 {
@@ -23,7 +23,7 @@ internal static partial class RecordShape
         InstallRecord? record;
         try
         {
-            record = document.Deserialize(InstallJsonContext.Default.InstallRecord);
+            record = document.Deserialize(RecordJsonContext.Default.InstallRecord);
         }
         catch (JsonException)
         {
@@ -81,8 +81,7 @@ internal static partial class RecordShape
         && AllPresent(record.Entries, record.ConfigEdits, record.Registrations, record.GraphicsPreferences)
         && EditsWhole(record)
         && record.Entries.All(entry => entry is null or { Superseded: null or >= 1 })
-        && AllPresent(record.CreatedFolders, record.Notes, record.Warnings, record.Skipped)
-        && record.Choices.IsValid;
+        && AllPresent(record.CreatedFolders, record.Notes, record.Warnings, record.Skipped);
 
     // Every config edit's dropped lines, its own and those it still releases.
     private static bool EditsWhole(InstallRecord record) => record.ConfigEdits.All(IsWhole) && IsWhole(record.Releasing);

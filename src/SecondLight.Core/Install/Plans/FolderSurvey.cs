@@ -123,7 +123,7 @@ internal sealed record FolderSurvey
                 MovedAside = prior.Keys(movedAsideOnly: true),
                 Previous = prior.Keys(movedAsideOnly: false),
                 PreviousComponents = prior.Components,
-                PreviousRoute = prior.Record?.Route,
+                PreviousRoute = prior.Replay?.Route,
                 PreviousChoices = prior.Choices,
                 InstallFolder = install,
                 NamedPreset = preset,

@@ -5,7 +5,10 @@ using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Tests.Install;
 
-/// <summary>The settings an install read, as its record keeps them: typed, enums by name, numbers refused.</summary>
+/// <summary>
+/// The settings an install read, as its record keeps them: enums by name, numbers refused, read by install into settings. Settings
+/// this version cannot read leave the record readable, its replay unknown.
+/// </summary>
 [TestClass]
 public sealed class RecordChoicesTests(TestContext testContext)
 {
@@ -16,9 +19,9 @@ public sealed class RecordChoicesTests(TestContext testContext)
     {
         using RecordBed bed = new();
 
-        await bed.SaveAsync(Recorded.Install() with { Choices = FullChoices.Value }, Ct);
+        await bed.SaveAsync(Recorded.Install().WithChoices(FullChoices.Value), Ct);
 
-        Assert.AreEqual(FullChoices.Value, (await bed.FoundAsync("", Ct)).Record!.Choices);
+        Assert.AreEqual(FullChoices.Value, (await bed.ReplayAsync(Ct))?.Choices);
     }
 
     [TestMethod]
@@ -26,7 +29,7 @@ public sealed class RecordChoicesTests(TestContext testContext)
     {
         using RecordBed bed = new();
 
-        await bed.SaveAsync(Recorded.Install() with { Choices = FullChoices.Value }, Ct);
+        await bed.SaveAsync(Recorded.Install().WithChoices(FullChoices.Value), Ct);
         JsonObject choices = bed.OnDisk()["choices"]!.AsObject();
 
         Assert.AreEqual("wilsjo2-mfg", (string?)choices["optiScalerBuild"]);
@@ -45,7 +48,7 @@ public sealed class RecordChoicesTests(TestContext testContext)
 
         bed.PlantEdited(Recorded.Install(), json => json["choices"]!["motionProvider"] = "quant-motion");
 
-        Assert.AreEqual(MotionProvider.QuantMotion, (await bed.FoundAsync("", Ct)).Record!.Choices.MotionProvider);
+        Assert.AreEqual(MotionProvider.QuantMotion, (await bed.ReplayAsync(Ct))!.Choices.MotionProvider);
     }
 
     [TestMethod]
@@ -60,13 +63,13 @@ public sealed class RecordChoicesTests(TestContext testContext)
     [DataRow("overlayKey", "256", DisplayName = "an overlay key no Windows key has")]
     [DataRow("ofaGrid", "4", DisplayName = "an optical-flow grid as the bridge's number")]
     [DataRow("ofaPerf", "\"glacial\"", DisplayName = "an optical-flow level the bridge does not have")]
-    public async Task A_setting_of_the_wrong_shape_makes_the_record_unreadable(string key, string json)
+    public async Task A_setting_of_the_wrong_shape_leaves_the_record_readable_with_its_replay_unknown(string key, string json)
     {
         using RecordBed bed = new();
 
         bed.PlantEdited(Recorded.Install(), record => record["choices"]![key] = JsonNode.Parse(json));
 
-        await bed.AssertUnreadableAsync(RecordProblem.WrongShape, Ct);
+        await bed.AssertReplayUnknownAsync(InstallState.Installed, "the choices", Ct);
     }
 
     [TestMethod]
@@ -76,6 +79,6 @@ public sealed class RecordChoicesTests(TestContext testContext)
 
         bed.PlantEdited(Recorded.Install(), json => json["choices"] = new JsonObject());
 
-        Assert.AreEqual(RouteSettings.Default, (await bed.FoundAsync("", Ct)).Record!.Choices);
+        Assert.AreEqual(RouteSettings.Default, (await bed.ReplayAsync(Ct))?.Choices);
     }
 }

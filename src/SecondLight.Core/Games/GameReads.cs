@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using SecondLight.Core.Gpu;
+using SecondLight.Core.Install;
 using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Library;
 using SecondLight.Core.Records;
@@ -39,11 +40,13 @@ internal sealed class GameReads(ServiceHost host, IInstallRecords records, GameS
     public async Task<GameView> EntryAsync(GameEntry game, CancellationToken cancellationToken)
     {
         string installFolder = game.RecordFolder;
+        RecordedInstall? recorded = await records.FindAsync(installFolder, cancellationToken);
         GameView view = new()
         {
             Entry = game,
             Gpu = _gpu.Value,
-            Record = await records.FindAsync(installFolder, cancellationToken),
+            Record = recorded,
+            RouteUnknown = recorded is { Record: not null } && InstallReplay.Known(recorded, _logger) is null,
             Runtimes = null,
             Facts = null,
             Offer = null,

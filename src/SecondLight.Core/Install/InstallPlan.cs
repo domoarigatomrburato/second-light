@@ -2,7 +2,10 @@ using System.Buffers;
 using System.Collections.ObjectModel;
 using System.IO.Enumeration;
 using System.Security.Cryptography;
+using SecondLight.Core.Executables;
 using SecondLight.Core.Gpu;
+using SecondLight.Core.Graphics;
+using SecondLight.Core.Library.Stores;
 using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 
@@ -36,13 +39,43 @@ internal sealed record InstallPlan(string GameFolder, string InstallFolder, Plan
 /// <param name="Skipped">What it skips.</param>
 internal sealed record PlanHeader(
     string ToolVersion,
-    RecordedGame Game,
+    InstalledGame Game,
     RouteId Route,
     RouteSettings Choices,
     IReadOnlyDictionary<string, string> Components,
     IReadOnlyList<string> Notes,
     IReadOnlyList<string> Warnings,
-    IReadOnlyList<string> Skipped);
+    IReadOnlyList<string> Skipped)
+{
+    /// <summary>
+    /// The record of this install as its journal opens: state <see cref="RecordState.Installing"/>, this header's parts, the
+    /// replay written from them, <paramref name="carried"/> as its first entries and <paramref name="createdFolders"/>.
+    /// </summary>
+    public InstallRecord Opening(string installFolder, IReadOnlyList<RecordEntry> carried, IReadOnlyList<string> createdFolders) =>
+        InstallReplay.Of(this).Onto(new(
+            InstallRecords.Format,
+            ToolVersion,
+            RecordState.Installing,
+            installFolder,
+            new RecordedGame(Game.Executables),
+            Components,
+            carried,
+            // Config edits, registrations and graphics preferences are the plan's to journal again; the rest are released at commit.
+            [],
+            [],
+            [],
+            createdFolders,
+            Notes,
+            Warnings,
+            Skipped));
+}
+
+/// <summary>The game an install is made for, as its plan's header carries it; the record keeps the executables, and the rest as its replay.</summary>
+/// <param name="Executables">The executable file names in the install folder.</param>
+/// <param name="Bitness">The game's architecture.</param>
+/// <param name="Api">The graphics API installed for.</param>
+/// <param name="Kind">Where the game came from: a store, an emulator, a folder added by hand.</param>
+internal sealed record InstalledGame(IReadOnlyList<string> Executables, Bitness Bitness, GraphicsApi Api, GameSource Kind);
 
 /// <summary>One group of steps: what progress names as one step, journaled before any of it changes the disk.</summary>
 /// <param name="Name">The step's name, as progress shows it.</param>

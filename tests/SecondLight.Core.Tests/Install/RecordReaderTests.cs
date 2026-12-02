@@ -97,7 +97,6 @@ public sealed class RecordReaderTests(TestContext testContext)
     [DataRow("entries")]
     [DataRow("game")]
     [DataRow("installFolder")]
-    [DataRow("choices")]
     public async Task A_record_missing_a_field_is_the_wrong_shape(string field)
     {
         using RecordBed bed = new();
@@ -110,7 +109,6 @@ public sealed class RecordReaderTests(TestContext testContext)
     [DataRow("state", "1")]
     [DataRow("state", "\"finished\"")]
     [DataRow("version", "0")]
-    [DataRow("route", "\"opti-scaler\"")]
     [DataRow("entries", "\"dxgi.dll\"")]
     [DataRow("entries", "[null]")]
     [DataRow("notes", "[\"done\", null]")]

@@ -1,8 +1,5 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
-using SecondLight.Core.Executables;
-using SecondLight.Core.Graphics;
-using SecondLight.Core.Library.Stores;
-using SecondLight.Core.Routes;
 using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.Records;
@@ -11,6 +8,12 @@ namespace SecondLight.Core.Records;
 /// The install record (<c>second-light.json</c> in the install folder): the only thing uninstall
 /// trusts about what was done. Every path in it is relative to the game folder, with <c>/</c> separators.
 /// </summary>
+/// <remarks>
+/// Two parts, read to two standards (install.md, "Reading it"). What uninstall needs is typed and read strictly. The replay,
+/// what only repeating the install needs (the route, the choices, and the game's bitness, API and kind), is kept as the JSON
+/// values found, read as found and written back unchanged: only install's own code reads it into types, so a later build that
+/// no longer knows a route or a setting's value still reads the record, and still uninstalls it exactly.
+/// </remarks>
 /// <param name="FormatVersion">The record's format; this build knows 1, and never edits a newer one.</param>
 /// <param name="ToolVersion">The build that wrote it.</param>
 /// <param name="State">Where its lifecycle stands.</param>
@@ -19,8 +22,6 @@ namespace SecondLight.Core.Records;
 /// in the install folder, and this is how its reader finds the game folder its paths are relative to.
 /// </param>
 /// <param name="Game">What the install was made for.</param>
-/// <param name="Route">The route installed.</param>
-/// <param name="Choices">The person's settings the install read: every choice needed to repeat it.</param>
 /// <param name="Components">Each component's id and the version installed.</param>
 /// <param name="Entries">One per path the install touches.</param>
 /// <param name="ConfigEdits">Key-level edits to files the person owns.</param>
@@ -36,25 +37,42 @@ public sealed record InstallRecord(
     RecordState State,
     string InstallFolder,
     RecordedGame Game,
-    RouteId Route,
-    RouteSettings Choices,
-    IReadOnlyDictionary<string, string> Components,
-    IReadOnlyList<RecordEntry> Entries,
-    IReadOnlyList<ConfigEdit> ConfigEdits,
-    IReadOnlyList<LayerRegistration> Registrations,
-    IReadOnlyList<GraphicsPreferenceEdit> GraphicsPreferences,
-    IReadOnlyList<string> CreatedFolders,
-    IReadOnlyList<string> Notes,
-    IReadOnlyList<string> Warnings,
-    IReadOnlyList<string> Skipped)
+    [property: JsonPropertyOrder(InstallRecord.AfterReplay)] IReadOnlyDictionary<string, string> Components,
+    [property: JsonPropertyOrder(InstallRecord.AfterReplay)] IReadOnlyList<RecordEntry> Entries,
+    [property: JsonPropertyOrder(InstallRecord.AfterReplay)] IReadOnlyList<ConfigEdit> ConfigEdits,
+    [property: JsonPropertyOrder(InstallRecord.AfterReplay)] IReadOnlyList<LayerRegistration> Registrations,
+    [property: JsonPropertyOrder(InstallRecord.AfterReplay)] IReadOnlyList<GraphicsPreferenceEdit> GraphicsPreferences,
+    [property: JsonPropertyOrder(InstallRecord.AfterReplay)] IReadOnlyList<string> CreatedFolders,
+    [property: JsonPropertyOrder(InstallRecord.AfterReplay)] IReadOnlyList<string> Notes,
+    [property: JsonPropertyOrder(InstallRecord.AfterReplay)] IReadOnlyList<string> Warnings,
+    [property: JsonPropertyOrder(InstallRecord.AfterReplay)] IReadOnlyList<string> Skipped)
 {
     /// <summary>The key the format version is stored under.</summary>
     internal const string VersionKey = "version";
+
+    // The keys keep the order format 1 has always had: the header, the replay's route and choices, the rest, the open parts.
+    private const int AfterReplay = 1;
+    private const int Last = 2;
+
+    /// <summary>
+    /// The replay's route, as the JSON value found (a route's stable id, <c>"optiscaler"</c>); null when the file holds none.
+    /// Only install reads it into a route, and a value it no longer knows makes the replay unknown, not the record unreadable.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonElement? Route { get; init; }
+
+    /// <summary>
+    /// The replay's choices, as the JSON value found: the person's settings the install read, every choice needed to repeat
+    /// it; null when the file holds none. Only install reads them into settings.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonElement? Choices { get; init; }
 
     /// <summary>
     /// While an install over an earlier one is open (an update, a reinstall, a route switch): that earlier
     /// install's record, whole, which a rollback saves back; null on a fresh install and once committed.
     /// </summary>
+    [JsonPropertyOrder(Last)]
     public InstallRecord? Previous { get; init; }
 
     /// <summary>
@@ -62,6 +80,7 @@ public sealed record InstallRecord(
     /// registrations and graphics preferences the new install no longer relies on, still to be released; null when there
     /// are none.
     /// </summary>
+    [JsonPropertyOrder(Last)]
     public SharedRelease? Releasing { get; init; }
 
     /// <summary>
@@ -71,6 +90,7 @@ public sealed record InstallRecord(
     /// record without it is an uninstall's.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    [JsonPropertyOrder(Last)]
     public bool RollingBack { get; init; }
 
     /// <summary>The entries standing for the files at their paths: every one but the held files' and the originals put back.</summary>
@@ -79,10 +99,20 @@ public sealed record InstallRecord(
 
 /// <summary>The game an install was made for.</summary>
 /// <param name="Executables">The executable file names in the install folder; two executables in one folder share one record.</param>
-/// <param name="Bitness">The game's architecture.</param>
-/// <param name="Api">The graphics API installed for.</param>
-/// <param name="Kind">Where the game came from: a store, an emulator, a folder added by hand.</param>
-public sealed record RecordedGame(IReadOnlyList<string> Executables, Bitness Bitness, GraphicsApi Api, GameSource Kind);
+public sealed record RecordedGame(IReadOnlyList<string> Executables)
+{
+    /// <summary>The replay's game architecture, as the JSON value found (<c>"bits64"</c>); null when the file holds none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonElement? Bitness { get; init; }
+
+    /// <summary>The replay's graphics API installed for, as the JSON value found (<c>"dx12"</c>); null when the file holds none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonElement? Api { get; init; }
+
+    /// <summary>The replay's game source (a store, an emulator, a folder added by hand), as the JSON value found; null when the file holds none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonElement? Kind { get; init; }
+}
 
 /// <summary>One path the install touches.</summary>
 /// <param name="Path">Relative to the game folder, <c>/</c> separated, spelled as on disk; compared ignoring case, either slash.</param>

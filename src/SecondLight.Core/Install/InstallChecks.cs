@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using SecondLight.Core.Archives;
 using SecondLight.Core.Records;
@@ -15,10 +16,10 @@ internal static class InstallChecks
     /// Why the plan cannot run over <paramref name="recorded"/> with <paramref name="shared"/>; null when it can. Asked alike by
     /// the preview and the transaction.
     /// </summary>
-    public static InstallRefused? RefusalOf(InstallPlan plan, RecordedInstall? recorded, SharedPlaces? shared)
+    public static InstallRefused? RefusalOf(InstallPlan plan, RecordedInstall? recorded, SharedPlaces? shared, ILogger logger)
     {
         InstallPaths paths = new(plan.GameFolder);
-        if (RecordRefusal(paths, recorded) is { } refused)
+        if ((RecordRefusal(paths, recorded) ?? ReplayRefusal(recorded, logger)) is { } refused)
         {
             return refused;
         }
@@ -43,6 +44,14 @@ internal static class InstallChecks
             ? new(InstallRefusal.RecordOutsideGameFolder)
             : null;
     }
+
+    /// <summary>
+    /// Why an install cannot go over the folder's installed record: its replay (the route, the settings, the game's facts) no
+    /// longer reads, so the install it would update, reinstall or switch from is not known; null when it reads or there is none.
+    /// An open record is recovered first, and its outcome asked again.
+    /// </summary>
+    private static InstallRefused? ReplayRefusal(RecordedInstall? recorded, ILogger logger) =>
+        recorded is { State: InstallState.Installed } && InstallReplay.Known(recorded, logger) is null ? new(InstallRefusal.ReplayUnknown) : null;
 
     /// <summary>
     /// Why the plan cannot run with <paramref name="shared"/>: it registers a layer with no registry or layer folder, or sets

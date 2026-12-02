@@ -2,7 +2,6 @@ using Microsoft.Extensions.Logging;
 using SecondLight.Core.Components;
 using SecondLight.Core.Components.Fetch;
 using SecondLight.Core.Net;
-using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install.Plans;
@@ -15,13 +14,13 @@ namespace SecondLight.Core.Install.Plans;
 internal sealed record GatherRequest(RouteId Route, RouteFacts Facts, RouteSettings Read, IReadOnlyList<string> Components)
 {
     /// <summary>
-    /// What installing <paramref name="record"/> again would gather for, on the game as <paramref name="facts"/> read it today: its
-    /// route, and its choices as the route reads them now.
+    /// What installing again the install <paramref name="replay"/> repeats would gather for, on the game as <paramref name="facts"/>
+    /// read it today: its route, and its choices as the route reads them now.
     /// </summary>
-    public static GatherRequest Again(InstallRecord record, RouteFacts facts)
+    public static GatherRequest Again(InstallReplay replay, RouteFacts facts)
     {
-        ArgumentNullException.ThrowIfNull(record);
-        return new(record.Route, facts, ShownSettings.Reset(record.Route, facts, record.Choices), RouteComponents.For(record.Route, facts, record.Choices));
+        ArgumentNullException.ThrowIfNull(replay);
+        return new(replay.Route, facts, ShownSettings.Reset(replay.Route, facts, replay.Choices), RouteComponents.For(replay.Route, facts, replay.Choices));
     }
 
     /// <summary>"Install anyway": an <c>nvngx_dlssnr.dll</c> build that does not match the card is placed (a one-off).</summary>

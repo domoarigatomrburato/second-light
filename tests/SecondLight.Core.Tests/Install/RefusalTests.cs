@@ -70,7 +70,7 @@ public sealed class RefusalTests(TestContext testContext)
 
     private static string Newer()
     {
-        JsonObject json = JsonSerializer.SerializeToNode(Recorded.Install(), InstallJsonContext.Default.InstallRecord)!.AsObject();
+        JsonObject json = JsonSerializer.SerializeToNode(Recorded.Install(), RecordJsonContext.Default.InstallRecord)!.AsObject();
         json["version"] = 2;
         return json.ToJsonString();
     }

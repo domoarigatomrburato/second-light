@@ -27,7 +27,7 @@ internal sealed record PlanRequest(
     RouteFacts Facts,
     RouteSettings Read,
     IReadOnlyList<string> Components,
-    RecordedGame Game,
+    InstalledGame Game,
     string ToolVersion);
 
 /// <summary>

@@ -57,10 +57,10 @@ internal sealed class InstallTransaction
     private TransactionDisks Disks => field ??= new(_records, _steps, _time, _seam, _store, _logger, Shared);
 
     /// <summary>
-    /// Installs <paramref name="plan"/>. Refused, writing nothing, when the folder's record cannot be read or
-    /// belongs elsewhere, or the plan reaches outside the game folder or names a path twice. Otherwise the
-    /// folder's failure note is cleared, an open transaction an earlier run left is finished, and the plan runs;
-    /// a removal left part way that cannot be finished now refuses it.
+    /// Installs <paramref name="plan"/>. Refused, writing nothing, when the folder's record cannot be read, belongs
+    /// elsewhere, or (installed) was set up with a route or settings this version no longer knows, or the plan reaches
+    /// outside the game folder or names a path twice. Otherwise the folder's failure note is cleared, an open transaction
+    /// an earlier run left is finished, and the plan runs; a removal left part way that cannot be finished now refuses it.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled: the install was rolled back and its note says so.</exception>
     /// <exception cref="ArgumentException">A step of the plan is still a pattern or a pending file: only the preview reads such a plan.</exception>
@@ -74,7 +74,7 @@ internal sealed class InstallTransaction
 
         string installFolder = Path.GetFullPath(plan.InstallFolder);
         RecordedInstall? recorded = await _records.FindAsync(installFolder, cancellationToken);
-        return InstallChecks.RefusalOf(plan, recorded, Shared) is { } refused
+        return InstallChecks.RefusalOf(plan, recorded, Shared, _logger) is { } refused
             ? refused
             : await RunCheckedAsync(plan, recorded, installFolder, progress, cancellationToken);
     }
@@ -93,7 +93,7 @@ internal sealed class InstallTransaction
     // The failure when the open transaction could not be finished; else the plan, over the record as it now is.
     private async Task<InstallOutcome> AfterRecoveryAsync(InstallPlan plan, RecordedInstall? recorded, Recovery recovery, Failures failures, IProgress<InstallProgress>? progress, CancellationToken cancellationToken) =>
         recovery.Blocking
-            ?? (recovery.Ran ? InstallChecks.RefusalOf(plan, recorded, Shared) : null)
+            ?? (recovery.Ran ? InstallChecks.RefusalOf(plan, recorded, Shared, _logger) : null)
             ?? await Disks.Run(failures).RunAsync(plan, recorded, progress, cancellationToken);
 
     /// <summary>
@@ -112,7 +112,7 @@ internal sealed class InstallTransaction
         RecordedInstall? recorded = await _records.FindAsync(installFolder, cancellationToken);
         return InstallChecks.RecordRefusal(new(gameFolder), recorded) is { } refused
             ? refused
-            : (await Recovery(installFolder, FailuresOf(new(gameFolder, installFolder, recorded?.Record?.Route, toolVersion)), removal: false).RunAsync(recorded, CancellationToken.None)).Failed is { } failed
+            : (await Recovery(installFolder, FailuresOf(new(gameFolder, installFolder, InstallReplay.Known(recorded, _logger)?.Route, toolVersion)), removal: false).RunAsync(recorded, CancellationToken.None)).Failed is { } failed
                 ? failed with { Recovered = true }
                 : null;
     }

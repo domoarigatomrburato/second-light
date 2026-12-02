@@ -41,23 +41,28 @@ public sealed class VersionCheck(IInstallRecords records, ComponentRun run, ILog
     private async Task<GameVersions> GameAsync(VersionCheckRequest game, RecordedVersions versions, CancellationToken cancellationToken)
     {
         RecordedInstall? recorded = await records.FindAsync(game.InstallFolder, cancellationToken);
-        if (recorded is not { Record: { } record, GameFolder: { } gameFolder, State: InstallState.Installed })
+        var replay = InstallReplay.Known(recorded, logger);
+        if (recorded is not { Record: { } record, GameFolder: { } gameFolder, State: InstallState.Installed } || replay is null)
         {
-            VersionCheckOutcome outcome = recorded?.State switch
-            {
-                null => VersionCheckOutcome.NoRecord,
-                InstallState.Unreadable => VersionCheckOutcome.Unreadable,
-                _ => VersionCheckOutcome.Interrupted,
-            };
-            return new(game.InstallFolder, outcome, [], []);
+            return new(game.InstallFolder, Uncompared(recorded), [], []);
         }
 
         // Both observed whichever fails first, so no comparison keeps asking the sources unwatched after a cancellation.
-        Task<IReadOnlyList<CheckedComponent>> comparing = versions.CompareAsync(record, game.Facts);
+        Task<IReadOnlyList<CheckedComponent>> comparing = versions.CompareAsync(record, replay, game.Facts);
         Task<IReadOnlyList<FolderLine>> files = FolderLines.OfAsync(recorded, record, gameFolder, logger, cancellationToken);
         await Task.WhenAll(comparing, files);
         return new(game.InstallFolder, VersionCheckOutcome.Checked, await comparing, await files);
     }
+
+    // Why a record is not compared: none, unreadable, an open transaction, or (installed) a route or settings that no longer
+    // read, so what installing again would take cannot be said.
+    private static VersionCheckOutcome Uncompared(RecordedInstall? recorded) => recorded?.State switch
+    {
+        null => VersionCheckOutcome.NoRecord,
+        InstallState.Unreadable => VersionCheckOutcome.Unreadable,
+        InstallState.Installed => VersionCheckOutcome.ReplayUnknown,
+        _ => VersionCheckOutcome.Interrupted,
+    };
 }
 
 /// <summary>A record's component versions against what installing again would take, every game of one check sharing the sources' answers.</summary>
@@ -66,13 +71,13 @@ public sealed class VersionCheck(IInstallRecords records, ComponentRun run, ILog
 internal sealed partial class RecordedVersions(SourceAnswers answers, ILogger logger)
 {
     /// <summary>
-    /// Each component <paramref name="record"/> lists, in its order, against its route and choices on the game as
-    /// <paramref name="facts"/> read it today; one installing again would not take is not compared.
+    /// Each component <paramref name="record"/> lists, in its order, against its route and choices (<paramref name="replay"/>) on
+    /// the game as <paramref name="facts"/> read it today; one installing again would not take is not compared.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public async Task<IReadOnlyList<CheckedComponent>> CompareAsync(InstallRecord record, RouteFacts facts)
+    public async Task<IReadOnlyList<CheckedComponent>> CompareAsync(InstallRecord record, InstallReplay replay, RouteFacts facts)
     {
-        var again = GatherRequest.Again(record, facts);
+        var again = GatherRequest.Again(replay, facts);
         IReadOnlyList<string> installed = again.Components;
         ComponentResolution resolution = new(answers, again);
         List<CheckedComponent> components = [];

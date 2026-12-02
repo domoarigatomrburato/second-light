@@ -28,7 +28,7 @@ public sealed class ReplayTests(TestContext testContext)
         TreeSnapshot before = bed.Snapshot();
         bed.Steps = CrashPoints.After(survives);
         _ = await bed.InstallAsync(Switches.Y(bed), cancellationToken);
-        bool committed = await bed.RecordAsync(cancellationToken) is { State: RecordState.Installed, Route: RouteId.OptiScaler };
+        bool committed = await bed.RecordAsync(cancellationToken) is { State: RecordState.Installed } y && y.RouteOf() == RouteId.OptiScaler;
 
         _ = await bed.RecoverAsync(cancellationToken);
 

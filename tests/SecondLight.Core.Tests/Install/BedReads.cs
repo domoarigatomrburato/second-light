@@ -89,7 +89,7 @@ internal static class PlanBeds
         bed.Tree.PathOf(bed.InstallFolder),
         new PlanHeader(
             "1.0.0-test",
-            new RecordedGame(["Game.exe"], Bitness.Bits64, GraphicsApi.DX12, GameSource.Steam),
+            new InstalledGame(["Game.exe"], Bitness.Bits64, GraphicsApi.DX12, GameSource.Steam),
             route,
             RouteSettings.Default,
             new Dictionary<string, string> { ["component"] = "1.0" },

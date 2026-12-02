@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
-using SecondLight.Core.Install;
 using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.Records;
@@ -49,7 +48,7 @@ public sealed partial class InstallRecords(ILogger<InstallRecords> logger, TimeP
         Writable(path);
         return seam.WriteAsync(
             path,
-            (file, token) => JsonSerializer.SerializeAsync(file, stamped, InstallJsonContext.Default.InstallRecord, token),
+            (file, token) => JsonSerializer.SerializeAsync(file, stamped, RecordJsonContext.Default.InstallRecord, token),
             check: null,
             time,
             seam.Replace,

@@ -22,6 +22,12 @@ public enum VersionCheckOutcome
 
     /// <summary>An install or uninstall that did not finish: nothing compared until it is finished or undone.</summary>
     Interrupted,
+
+    /// <summary>
+    /// A record that reads, set up with a route or settings this version no longer knows: it cannot compare what installing
+    /// again would take, so nothing is compared.
+    /// </summary>
+    ReplayUnknown,
 }
 
 /// <summary>How a recorded component stands against what installing again would take.</summary>
@@ -86,7 +92,7 @@ public sealed record GameVersions(string InstallFolder, VersionCheckOutcome Outc
 
     /// <summary>
     /// The summary line over the compared components; with none stale and files gone or changed, the files lines' texts
-    /// joined by <c>; </c>.
+    /// joined by <c>; </c>; with the record's replay unknown, that it cannot compare.
     /// </summary>
     public string Summary
     {
@@ -96,7 +102,8 @@ public sealed record GameVersions(string InstallFolder, VersionCheckOutcome Outc
             int stale = Components.Count(component => component.IsStale);
 
             // Files gone or changed are what needs saying when no component is stale.
-            return stale == 0 && Files.Count > 0 ? string.Join("; ", Files.Select(line => line.Text))
+            return Outcome == VersionCheckOutcome.ReplayUnknown ? Texts.Text("VersionReplayUnknown")
+                : stale == 0 && Files.Count > 0 ? string.Join("; ", Files.Select(line => line.Text))
                 : compared == 0 ? Texts.Text("VersionNothingToCheck")
                 : stale == 0 ? Texts.Format("VersionAllCurrent", compared)
                 : Components.Any(component => component.Note is not null) ? Texts.Format("VersionNeedInstalling", stale, compared)

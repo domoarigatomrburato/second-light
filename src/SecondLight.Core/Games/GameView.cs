@@ -38,6 +38,12 @@ public sealed record GameView
     /// <summary>Whether an install of ours finished in the folder.</summary>
     public bool Installed => Record?.State == InstallState.Installed;
 
+    /// <summary>
+    /// Whether the folder's record reads but was set up with a route or settings this version no longer knows: the game is
+    /// installed, route unknown; it uninstalls exactly, and an install over it is refused.
+    /// </summary>
+    public bool RouteUnknown { get; init; }
+
     /// <summary>The library's verdict on a game with no executable, as phase 1 refuses with it; null when the game was read whole.</summary>
     internal InstallCheck? Unready => Facts is null ? RouteRefusals.UnsupportedGame(Entry) : null;
 }

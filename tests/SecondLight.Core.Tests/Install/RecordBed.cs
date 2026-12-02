@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 using SecondLight.Core.Install;
 using SecondLight.Core.Records;
@@ -31,7 +32,7 @@ internal sealed class RecordBed(params IEnumerable<TreeFile> files) : IDisposabl
     /// <summary>Writes <paramref name="record"/> after <paramref name="change"/> edits its JSON.</summary>
     public void PlantEdited(InstallRecord record, Action<JsonObject> change, string installFolder = "")
     {
-        JsonObject json = JsonSerializer.SerializeToNode(record, InstallJsonContext.Default.InstallRecord)!.AsObject();
+        JsonObject json = JsonSerializer.SerializeToNode(record, RecordJsonContext.Default.InstallRecord)!.AsObject();
         change(json);
         PlantRaw(json.ToJsonString(), installFolder);
     }
@@ -55,9 +56,32 @@ internal static class RecordChecks
     public static async Task<RecordedInstall> FoundAsync(this RecordBed bed, string installFolder, CancellationToken cancellationToken) =>
         await bed.FindAsync(installFolder, cancellationToken) ?? throw new AssertFailedException("no record found");
 
+    /// <summary>The record found, which the test expects to read.</summary>
+    public static async Task<InstallRecord> RecordAsync(this RecordBed bed, CancellationToken cancellationToken, string installFolder = "") =>
+        (await bed.FoundAsync(installFolder, cancellationToken)).Record ?? throw new AssertFailedException("the record does not read");
+
+    /// <summary>The replay of the folder's record as install reads it; null when it is unknown.</summary>
+    public static async Task<InstallReplay?> ReplayAsync(this RecordBed bed, CancellationToken cancellationToken, string installFolder = "") =>
+        (await bed.FoundAsync(installFolder, cancellationToken)).Record.Replay();
+
     /// <summary>The paths of the entries found, joined by <c>|</c>.</summary>
     public static async Task<string> EntryPathsAsync(this RecordBed bed, string installFolder, CancellationToken cancellationToken) =>
         string.Join("|", (await bed.FoundAsync(installFolder, cancellationToken)).Record!.Entries.Select(entry => entry.Path));
+
+    /// <summary>
+    /// Checks the folder's record reads in <paramref name="state"/>, with its executables, and its replay is unknown for a reason
+    /// naming <paramref name="reason"/>.
+    /// </summary>
+    public static async Task AssertReplayUnknownAsync(this RecordBed bed, InstallState state, string reason, CancellationToken cancellationToken, string installFolder = "")
+    {
+        RecordedInstall found = await bed.FoundAsync(installFolder, cancellationToken);
+        Assert.AreEqual(state, found.State);
+        Assert.IsNull(found.Problem);
+        Assert.AreEqual("Game.exe", string.Join("|", found.Executables));
+        ReplayRead read = InstallReplay.Read(found.Record!, bed.Tree.Root, NullLogger.Instance);
+        Assert.IsNull(read.Known);
+        Assert.Contains(reason, read.Unknown!);
+    }
 
     /// <summary>Checks the folder's record is there and unreadable for <paramref name="problem"/>.</summary>
     public static async Task AssertUnreadableAsync(this RecordBed bed, RecordProblem problem, CancellationToken cancellationToken, string installFolder = "")

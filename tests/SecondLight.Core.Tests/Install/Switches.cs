@@ -77,7 +77,7 @@ internal static class Switches
     /// <summary>Checks Y is installed and committed: its record, no held file left, its <c>dxgi.dll</c> in place.</summary>
     public static void AssertY(TransactionBed bed, InstallRecord record, string at = "")
     {
-        Assert.IsTrue(record is { State: RecordState.Installed, Route: RouteId.OptiScaler, Previous: null }, at);
+        Assert.IsTrue(record.RouteOf() == RouteId.OptiScaler && record is { State: RecordState.Installed, Previous: null }, at);
         Assert.AreEqual("", bed.HeldFiles(), at);
         Assert.IsTrue(bed.Holds("dxgi.dll", YDxgi), at);
     }

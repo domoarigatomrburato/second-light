@@ -85,6 +85,17 @@ public sealed class FolderRefusalTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task A_record_set_up_with_a_route_this_version_no_longer_knows_is_refused_with_uninstall_first()
+    {
+        using RefusalBed bed = new();
+        Recorded.Plant(bed.Tree.Root, Recorded.Install().WithUnknownRoute());
+
+        InstallCheck check = await bed.CheckAsync(bed.Request(RouteId.Native), Ct);
+
+        check.AssertSays(BlockerKind.Record, ReplayBeds.Refusal);
+    }
+
+    [TestMethod]
     public async Task A_damaged_record_is_refused_with_uninstall_first()
     {
         using RefusalBed bed = new();

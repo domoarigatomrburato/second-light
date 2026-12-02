@@ -1,7 +1,7 @@
 using System.Text.Json;
 using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
-using SecondLight.Core.Install;
+using SecondLight.Core.Records;
 using SecondLight.Core.Tests.Executables;
 using SecondLight.Core.Tests.Install;
 
@@ -82,7 +82,7 @@ public sealed class FolderEvidenceTests(TestContext testContext) : GraphicsTestB
     {
         string exe = Game(imports: "d3d11.dll");
         Dll(exe, "nvngx_dlssg.dll");
-        Junk(exe, "second-light.json", JsonSerializer.Serialize(Recorded.Install("", Recorded.Ours("nvngx_dlssg.dll")), InstallJsonContext.Default.InstallRecord) + new string(' ', 1024 * 1024));
+        Junk(exe, "second-light.json", JsonSerializer.Serialize(Recorded.Install("", Recorded.Ours("nvngx_dlssg.dll")), RecordJsonContext.Default.InstallRecord) + new string(' ', 1024 * 1024));
 
         Is(await DecideAsync(exe), GraphicsApi.DX12, ApiReason.AgilitySdk);
     }

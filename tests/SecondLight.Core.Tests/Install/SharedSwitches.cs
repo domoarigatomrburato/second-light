@@ -93,13 +93,13 @@ internal static class SharedSwitches
     {
         bed.Steps = CrashPoints.After(survives);
         _ = await bed.InstallAsync(Y(bed), cancellationToken);
-        return await bed.RecordAsync(cancellationToken) is { State: RecordState.Installed, Route: RouteId.OptiScaler };
+        return await bed.RecordAsync(cancellationToken) is { State: RecordState.Installed } y && y.RouteOf() == RouteId.OptiScaler;
     }
 
     /// <summary>Checks Y is committed and finished: the OpenXR layer and the graphics preference released, the Vulkan layer kept.</summary>
     public static void AssertY(TransactionBed bed, InstallRecord record, string at)
     {
-        Assert.IsTrue(record is { State: RecordState.Installed, Route: RouteId.OptiScaler, Releasing: null, Registrations: [{ Layer: RegisteredLayer.VulkanLayer64 }], GraphicsPreferences: [] }, at);
+        Assert.IsTrue(record.RouteOf() == RouteId.OptiScaler && record is { State: RecordState.Installed, Releasing: null, Registrations: [{ Layer: RegisteredLayer.VulkanLayer64 }], GraphicsPreferences: [] }, at);
         Assert.IsNull(bed.Registered(RegisteredLayer.OpenXr), at);
         Assert.AreEqual(0, bed.Registered(RegisteredLayer.VulkanLayer64), at);
         Assert.AreEqual(Windows, bed.PreferenceOf(), at);

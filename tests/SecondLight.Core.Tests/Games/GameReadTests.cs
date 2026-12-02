@@ -37,6 +37,28 @@ public sealed class GameReadTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task A_record_whose_route_this_version_no_longer_knows_reads_as_installed_route_unknown()
+    {
+        using ServiceBed bed = new(testContext);
+        Recorded.Plant(bed.Root, Recorded.Install().WithUnknownRoute());
+
+        GameView view = await bed.ReadAsync(Ct);
+
+        Assert.IsTrue(view is { Installed: true, RouteUnknown: true });
+    }
+
+    [TestMethod]
+    public async Task A_record_this_version_reads_whole_is_installed_with_its_route_known()
+    {
+        using ServiceBed bed = new(testContext);
+        Recorded.Plant(bed.Root, Recorded.Install());
+
+        GameView view = await bed.ReadAsync(Ct);
+
+        Assert.IsTrue(view is { Installed: true, RouteUnknown: false });
+    }
+
+    [TestMethod]
     public async Task The_runtimes_leave_out_what_the_record_lists_as_ours()
     {
         using ServiceBed bed = new(testContext, TreeFile.Bytes("nvngx_dlss.dll", GameFolders.Dll("ours")));

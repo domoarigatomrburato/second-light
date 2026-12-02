@@ -111,10 +111,8 @@ internal static class VersionRecords
 
     /// <summary>An installed record of <paramref name="route"/> with <paramref name="choices"/> (the defaults when null), listing <paramref name="components"/>.</summary>
     public static InstallRecord Record(RouteId route, RouteSettings? choices, params (string Id, string Label)[] components) =>
-        Recorded.Install() with
+        Recorded.Replay(route, choices).Onto(Recorded.Install()) with
         {
-            Route = route,
-            Choices = choices ?? RouteSettings.Default,
             Components = components.ToDictionary(component => component.Id, component => component.Label, StringComparer.Ordinal),
         };
 

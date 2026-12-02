@@ -41,7 +41,7 @@ internal static class ViewText
 {
     public static string Of(RecordedInstall? record, GameRuntimes? runtimes, RouteFacts? facts, RouteChoice? offer) => string.Join(
         "\n",
-        $"record: {record?.State} {record?.Problem} {record?.Record?.Route}",
+        $"record: {record?.State} {record?.Problem} {record?.Record.RouteOf()}",
         $"runtimes: {(runtimes is null ? "none" : Runtimes(runtimes))}",
         $"facts: {(facts is null ? "none" : Facts(facts))}",
         $"offer: {(offer is null ? "none" : Offer(offer))}");

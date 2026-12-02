@@ -1252,6 +1252,9 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="RefusalRecordElsewhere" xml:space="preserve">
     <value>This folder's install record belongs to another game folder. Uninstall from there first, then install here.</value>
   </data>
+  <data name="RefusalReplayUnknown" xml:space="preserve">
+    <value>This folder was set up with a route or settings this version no longer knows: uninstall first, then install.</value>
+  </data>
   <data name="RefusalPlan" xml:space="preserve">
     <value>This install would write outside the game folder, or twice to one file, so it was stopped before anything was written. Please report it with the log.</value>
   </data>
@@ -1500,6 +1503,9 @@ Almost always this means the game (or its launcher) is running and holding the f
   </data>
   <data name="VersionNothingToCheck" xml:space="preserve">
     <value>nothing recorded to check</value>
+  </data>
+  <data name="VersionReplayUnknown" xml:space="preserve">
+    <value>cannot compare: this folder was set up with a route or settings this version no longer knows</value>
   </data>
   <data name="VersionAllCurrent" xml:space="preserve">
     <value>all {0} components are current</value>

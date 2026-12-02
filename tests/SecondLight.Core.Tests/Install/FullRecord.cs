@@ -1,5 +1,7 @@
+using System.Text.Json;
 using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
+using SecondLight.Core.Install;
 using SecondLight.Core.Library.Stores;
 using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
@@ -15,16 +17,17 @@ internal static class FullRecord
     private static readonly FileFacts _games = new("d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35", 180_224);
 
     /// <summary>The record, installed in <c>Binaries/Win64</c>.</summary>
-    public static InstallRecord Value => WithEffects(Recorded.Install("Binaries/Win64", Entries) with
+    public static InstallRecord Value => WithEffects(Replay.Onto(Recorded.Install("Binaries/Win64", Entries) with
     {
         ToolVersion = "1.2.3",
         State = RecordState.Installing,
-        Game = new RecordedGame(["Game.exe", "GameExpansion.exe"], Bitness.Bits64, GraphicsApi.DX12, GameSource.BattleNet),
-        Route = RouteId.OptiScaler,
-        Choices = FullChoices.Value,
+        Game = new RecordedGame(["Game.exe", "GameExpansion.exe"]),
         Components = new Dictionary<string, string> { ["reshade"] = "6.4.1", ["optiscaler"] = "0.7.9" },
-        Previous = Recorded.Install("Binaries/Win64", Recorded.Ours("Binaries/Win64/dxgi.dll", _ours)) with { ToolVersion = "1.1.0", Route = RouteId.Native },
-    });
+        Previous = Recorded.Install("Binaries/Win64", Recorded.Ours("Binaries/Win64/dxgi.dll", _ours)) with { ToolVersion = "1.1.0" },
+    }));
+
+    /// <summary>The replay <see cref="Value"/> holds: OptiScaler with every choice away from its default, for a Battle.net game.</summary>
+    public static InstallReplay Replay => new(RouteId.OptiScaler, FullChoices.Value, Bitness.Bits64, GraphicsApi.DX12, GameSource.BattleNet);
 
     // What the install did beyond its entries, and what it said.
     private static InstallRecord WithEffects(InstallRecord record) => FullShared.Onto(record) with
@@ -50,9 +53,9 @@ internal static class FullRecord
     /// <summary>Checks <paramref name="actual"/> says what <paramref name="expected"/> does, part by part.</summary>
     public static void AssertSame(InstallRecord expected, InstallRecord actual)
     {
-        Assert.AreEqual((expected.FormatVersion, expected.ToolVersion, expected.State, expected.InstallFolder, expected.Route), (actual.FormatVersion, actual.ToolVersion, actual.State, actual.InstallFolder, actual.Route));
-        Assert.AreEqual(expected.Game with { Executables = [] }, actual.Game with { Executables = [] });
-        Assert.AreEqual(expected.Choices, actual.Choices);
+        Assert.AreEqual((expected.FormatVersion, expected.ToolVersion, expected.State, expected.InstallFolder), (actual.FormatVersion, actual.ToolVersion, actual.State, actual.InstallFolder));
+        Assert.AreEqual(expected.Replay(), actual.Replay());
+        SameReplayJson(expected, actual);
         CollectionAssert.AreEquivalent(expected.Components.ToList(), actual.Components.ToList());
         SameLists(expected, actual);
         FullShared.AssertSame(expected, actual);
@@ -60,6 +63,17 @@ internal static class FullRecord
         if (expected.Previous is { } previous)
         {
             AssertSame(previous, actual.Previous!);
+        }
+    }
+
+    // The replay's values as JSON, each the same value: what a record keeps of a replay it cannot read.
+    private static void SameReplayJson(InstallRecord expected, InstallRecord actual)
+    {
+        JsonElement?[] expectedValues = [expected.Route, expected.Choices, expected.Game.Bitness, expected.Game.Api, expected.Game.Kind];
+        JsonElement?[] actualValues = [actual.Route, actual.Choices, actual.Game.Bitness, actual.Game.Api, actual.Game.Kind];
+        foreach ((JsonElement? one, JsonElement? other) in expectedValues.Zip(actualValues))
+        {
+            Assert.IsTrue(one is null ? other is null : other is { } found && JsonElement.DeepEquals(one.Value, found), $"replay value {one?.GetRawText()} read as {other?.GetRawText()}");
         }
     }
 

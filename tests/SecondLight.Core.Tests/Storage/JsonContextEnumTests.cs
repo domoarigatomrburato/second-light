@@ -6,6 +6,7 @@ using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Install;
 using SecondLight.Core.Library;
 using SecondLight.Core.Net;
+using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Tests.Storage;
 
@@ -19,6 +20,7 @@ public sealed class JsonContextEnumTests
     public static IEnumerable<object[]> EveryContext() =>
     [
         [InstallJsonContext.Default],
+        [RecordJsonContext.Default],
         [LibraryJsonContext.Default],
         [NetJsonContext.Default],
     ];

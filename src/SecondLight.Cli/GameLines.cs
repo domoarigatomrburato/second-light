@@ -64,7 +64,7 @@ internal static class GameLines
     /// </summary>
     public static void Check(CliOutput output, GameView view, InstallPreview? preview, string? notReady, RouteId? route = null)
     {
-        Line("installed", view.Installed ? "yes" : "no");
+        Line("installed", Installed(view));
         if (notReady is not null)
         {
             Line("status", notReady);
@@ -99,6 +99,9 @@ internal static class GameLines
 
         void Line(string label, string value) => output.Line(label, value, CheckLabels);
     }
+
+    // yes or no; an install whose record was set up with a route or settings this version no longer knows is installed, route unknown.
+    private static string Installed(GameView view) => !view.Installed ? "no" : view.RouteUnknown ? "yes, route unknown" : "yes";
 
     // The card and its driver; with no card DLSS runs on, the refusal in words.
     private static void Gpu(CliOutput output, GpuFacts gpu)
