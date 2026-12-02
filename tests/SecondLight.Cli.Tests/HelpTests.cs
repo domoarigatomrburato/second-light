@@ -94,6 +94,11 @@ public sealed class HelpTests(TestContext testContext)
         Assert.AreEqual("error: the command line runs on Windows only\n", result.Error);
     }
 
+#if !WINDOWS
+    [TestMethod]
+    public void The_command_line_built_for_a_host_that_is_not_windows_composes_no_host() => Assert.IsNull(CliRoot.Host());
+#endif
+
     [TestMethod]
     [DataRow("--help")]
     [DataRow("--version")]

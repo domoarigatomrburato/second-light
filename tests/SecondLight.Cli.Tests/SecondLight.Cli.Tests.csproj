@@ -1,7 +1,8 @@
 <Project Sdk="MSTest.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <!-- The Windows target builds and covers CliRoot's Windows composition; its runs through Windows' own seams are inconclusive on any other host. -->
+    <TargetFrameworks>net11.0;net11.0-windows</TargetFrameworks>
   </PropertyGroup>
 
   <ItemGroup>
