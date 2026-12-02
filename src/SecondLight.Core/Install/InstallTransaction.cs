@@ -58,7 +58,7 @@ internal sealed class InstallTransaction
 
     /// <summary>
     /// Installs <paramref name="plan"/>. Refused, writing nothing, when the folder's record cannot be read, belongs
-    /// elsewhere, or (installed) was set up with a route or settings this version no longer knows, or the plan reaches
+    /// elsewhere, or (installed, or open over such an install) was set up with a route or settings this version no longer knows, or the plan reaches
     /// outside the game folder or names a path twice. Otherwise the folder's failure note is cleared, an open transaction
     /// an earlier run left is finished, and the plan runs; a removal left part way that cannot be finished now refuses it.
     /// </summary>
@@ -74,7 +74,7 @@ internal sealed class InstallTransaction
 
         string installFolder = Path.GetFullPath(plan.InstallFolder);
         RecordedInstall? recorded = await _records.FindAsync(installFolder, cancellationToken);
-        return InstallChecks.Logged(InstallChecks.RefusalOf(plan, recorded, Shared), recorded, _logger) is { } refused
+        return InstallChecks.Logged(InstallChecks.RefusalOf(plan, recorded, Shared), plan, recorded, _logger) is { } refused
             ? refused
             : await RunCheckedAsync(plan, recorded, installFolder, progress, cancellationToken);
     }
@@ -93,7 +93,7 @@ internal sealed class InstallTransaction
     // The failure when the open transaction could not be finished; else the plan, over the record as it now is.
     private async Task<InstallOutcome> AfterRecoveryAsync(InstallPlan plan, RecordedInstall? recorded, Recovery recovery, Failures failures, IProgress<InstallProgress>? progress, CancellationToken cancellationToken) =>
         recovery.Blocking
-            ?? (recovery.Ran ? InstallChecks.Logged(InstallChecks.RefusalOf(plan, recorded, Shared), recorded, _logger) : null)
+            ?? (recovery.Ran ? InstallChecks.Logged(InstallChecks.RefusalOf(plan, recorded, Shared), plan, recorded, _logger) : null)
             ?? await Disks.Run(failures).RunAsync(plan, recorded, progress, cancellationToken);
 
     /// <summary>

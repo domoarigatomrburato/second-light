@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 using SecondLight.Core.Gpu;
-using SecondLight.Core.Install;
 using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Library;
 using SecondLight.Core.Records;
@@ -46,7 +45,6 @@ internal sealed class GameReads(ServiceHost host, IInstallRecords records, GameS
             Entry = game,
             Gpu = _gpu.Value,
             Record = recorded,
-            RouteUnknown = InstallReplay.IsUnknown(recorded),
             Runtimes = null,
             Facts = null,
             Offer = null,

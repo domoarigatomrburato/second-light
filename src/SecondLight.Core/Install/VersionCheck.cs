@@ -44,7 +44,7 @@ public sealed class VersionCheck(IInstallRecords records, ComponentRun run, ILog
         VersionCheckOutcome outcome = OutcomeOf(recorded);
         if (outcome == VersionCheckOutcome.ReplayUnknown)
         {
-            InstallReplay.LogUnknown(logger, recorded!, "check versions cannot compare it");
+            InstallReplay.LogUnknown(logger, game.InstallFolder, recorded, "check versions cannot compare it");
         }
 
         if (outcome != VersionCheckOutcome.Checked || recorded is not { Record: { } record, GameFolder: { } gameFolder })

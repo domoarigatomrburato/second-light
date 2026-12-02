@@ -29,7 +29,7 @@ internal sealed class InstallRefusals(IFolderAccess access, IProcesses processes
     public async Task<InstallCheck> CheckAsync(RefusalRequest request, RecordedInstall? recorded, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        InstallRefused? planRefusal = InstallChecks.Logged(InstallChecks.RefusalOf(request.Plan, recorded, Shared), recorded, logger);
+        InstallRefused? planRefusal = InstallChecks.Logged(InstallChecks.RefusalOf(request.Plan, recorded, Shared), request.Plan, recorded, logger);
         InstallPaths paths = new(request.Plan.GameFolder);
         var prior = PriorInstall.Of(planRefusal is null ? recorded : null, paths, logger);
         Task<IReadOnlyList<string>> warnings = InstallWarnings.ForAsync(request, prior, cancellationToken);

@@ -7,8 +7,8 @@ namespace SecondLight.Core.Tests.Install;
 
 /// <summary>
 /// A record whose replay this version cannot read (install.md, "Reading it"): uninstall, recovery and rollback work from the rest
-/// exactly as before, a failure note made meanwhile names no route, and an install over it is refused, writing nothing, with the
-/// reason logged.
+/// exactly as before, a failure note made meanwhile names no route, and an install over it, or over an open install that would roll
+/// back to it, is refused, writing nothing, with the reason logged.
 /// </summary>
 [TestClass]
 public sealed class UnknownReplayTests(TestContext testContext)
@@ -56,6 +56,21 @@ public sealed class UnknownReplayTests(TestContext testContext)
         before.AssertSame(bed.Snapshot());
         Assert.Contains("the route cannot be read", bed.Log.LatestRecord.Message);
         Assert.Contains("an install over it is refused", bed.Log.LatestRecord.Message);
+    }
+
+    [TestMethod]
+    public async Task An_install_over_an_open_one_whose_earlier_install_has_its_replay_unknown_is_refused_before_anything_is_written()
+    {
+        using TransactionBed bed = await Switches.InstalledAsync(Ct);
+        await bed.OpenYAsync(Ct);
+        await bed.ForgetReplayAsync(previousToo: true, Ct);
+        TreeSnapshot before = bed.Snapshot();
+
+        InstallRefused refused = await bed.InstallAsAsync<InstallRefused>(Switches.Y(bed), Ct);
+
+        Assert.AreEqual(InstallRefusal.ReplayUnknown, refused.Reason);
+        before.AssertSame(bed.Snapshot());
+        Assert.Contains("the route cannot be read", bed.Log.LatestRecord.Message);
     }
 
     [TestMethod]

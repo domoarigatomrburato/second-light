@@ -43,12 +43,20 @@ internal sealed record InstallReplay(RouteId Route, RouteSettings Choices, Bitne
     public static bool IsUnknown(RecordedInstall? recorded) =>
         recorded is { State: InstallState.Installed, Record: { } record } && Read(record).Known is null;
 
-    /// <summary>Logs why the installed record in <paramref name="recorded"/> has its replay unknown, and what that stops.</summary>
-    public static void LogUnknown(ILogger logger, RecordedInstall recorded, string stopped)
+    /// <summary>
+    /// Why the install an install would go over has its replay unknown: the folder's installed record, or the earlier install an
+    /// open one rolls back to; null when it reads or there is none.
+    /// </summary>
+    public static string? UnknownBeneath(RecordedInstall? recorded) => recorded switch
     {
-        ArgumentNullException.ThrowIfNull(recorded);
-        ReplayLines.LogUnknown(logger, recorded.GameFolder ?? "", Read(recorded.Record!).Unknown ?? "", stopped);
-    }
+        { State: InstallState.Installed, Record: { } record } => Read(record).Unknown,
+        { State: InstallState.Installing, Record.Previous: { } previous } => Read(previous).Unknown,
+        _ => null,
+    };
+
+    /// <summary>Logs why the install <paramref name="recorded"/> in <paramref name="installFolder"/> stands for has its replay unknown, and what that stops.</summary>
+    public static void LogUnknown(ILogger logger, string installFolder, RecordedInstall? recorded, string stopped) =>
+        ReplayLines.LogUnknown(logger, installFolder, UnknownBeneath(recorded) ?? "", stopped);
 
     /// <summary><paramref name="record"/> with this replay written into it, as a new record is written.</summary>
     public InstallRecord Onto(InstallRecord record)
@@ -110,7 +118,7 @@ internal sealed record InstallReplay(RouteId Route, RouteSettings Choices, Bitne
 /// <param name="Unknown">Why it is unknown; null when it is known.</param>
 internal sealed record ReplayRead(InstallReplay? Known, string? Unknown);
 
-/// <summary>The log line of an installed record whose replay does not read (the logging generator does not reach into a record).</summary>
+/// <summary>The log line of an installed record whose replay does not read (a class of its own: the logging generator fails with CS8785 on a partial record).</summary>
 internal static partial class ReplayLines
 {
     [LoggerMessage(Level = LogLevel.Warning, Message = "The install record in {Folder} was set up with a route or settings this version no longer knows ({Reason}): {Stopped}")]

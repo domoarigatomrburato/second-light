@@ -36,11 +36,11 @@ internal static class InstallChecks
     /// <paramref name="refused"/>, with the reason logged when it refuses a record set up with a route or settings this version
     /// no longer knows: the person was told only to uninstall first.
     /// </summary>
-    public static InstallRefused? Logged(InstallRefused? refused, RecordedInstall? recorded, ILogger logger)
+    public static InstallRefused? Logged(InstallRefused? refused, InstallPlan plan, RecordedInstall? recorded, ILogger logger)
     {
         if (refused?.Reason == InstallRefusal.ReplayUnknown)
         {
-            InstallReplay.LogUnknown(logger, recorded!, "an install over it is refused");
+            InstallReplay.LogUnknown(logger, plan.InstallFolder, recorded, "an install over it is refused");
         }
 
         return refused;
@@ -60,11 +60,11 @@ internal static class InstallChecks
     }
 
     /// <summary>
-    /// Why an install cannot go over the folder's installed record: its replay (the route, the settings, the game's facts) no
-    /// longer reads, so the install it would update, reinstall or switch from is not known; null when it reads or there is none.
-    /// An open record is recovered first, and its outcome asked again.
+    /// Why an install cannot go over the folder's installed record, or the one an open install rolls back to: its replay (the
+    /// route, the settings, the game's facts) no longer reads, so the install it would update, reinstall or switch from is not
+    /// known; null when it reads or there is none. Refused before the open install is recovered, as the preview refuses it.
     /// </summary>
-    private static InstallRefused? ReplayRefusal(RecordedInstall? recorded) => InstallReplay.IsUnknown(recorded) ? new(InstallRefusal.ReplayUnknown) : null;
+    private static InstallRefused? ReplayRefusal(RecordedInstall? recorded) => InstallReplay.UnknownBeneath(recorded) is null ? null : new(InstallRefusal.ReplayUnknown);
 
     /// <summary>
     /// Why the plan cannot run with <paramref name="shared"/>: it registers a layer with no registry or layer folder, or sets

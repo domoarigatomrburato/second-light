@@ -8,7 +8,7 @@ namespace SecondLight.Core.Tests.Install;
 /// <summary>
 /// The replay kept as found (install.md, "Reading it"): a record whose replay no longer reads is written back with its replay's
 /// JSON unchanged; a record in format 1 as written before the replay was read leniently reads, and this version writes it the
-/// same, byte for byte; an unknown replay is logged once, with the reason.
+/// same, byte for byte.
 /// </summary>
 [TestClass]
 public sealed class RecordFormatTests(TestContext testContext)
@@ -123,6 +123,19 @@ public sealed class RecordFormatTests(TestContext testContext)
 
         string saved = await File.ReadAllTextAsync(bed.RecordPath(), Ct);
         SameReplay(found, saved);
+        Assert.AreEqual(found.Replace("\"state\": \"installed\"", "\"state\": \"removing\"", StringComparison.Ordinal), saved, "the whole record, but its state");
+    }
+
+    [TestMethod]
+    public async Task A_record_whose_replay_values_are_null_saved_again_keeps_them_null()
+    {
+        using RecordBed bed = new();
+        bed.PlantEdited(Recorded.Install("", Recorded.Ours("dxgi.dll")), RecordReplays.Nulled, indented: true);
+        string found = await File.ReadAllTextAsync(bed.RecordPath(), Ct);
+
+        await bed.SaveAsync(await bed.RecordAsync(Ct) with { State = RecordState.Removing }, Ct);
+
+        string saved = await File.ReadAllTextAsync(bed.RecordPath(), Ct);
         Assert.AreEqual(found.Replace("\"state\": \"installed\"", "\"state\": \"removing\"", StringComparison.Ordinal), saved, "the whole record, but its state");
     }
 

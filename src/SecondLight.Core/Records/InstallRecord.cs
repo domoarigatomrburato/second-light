@@ -58,6 +58,7 @@ public sealed record InstallRecord(
     /// Only install reads it into a route, and a value it no longer knows makes the replay unknown, not the record unreadable.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonConverter(typeof(KeptJsonValue))]
     [JsonPropertyOrder(Header)]
     public JsonElement? Route { get; init; }
 
@@ -66,6 +67,7 @@ public sealed record InstallRecord(
     /// it; null when the file holds none. Only install reads them into settings.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonConverter(typeof(KeptJsonValue))]
     [JsonPropertyOrder(Header)]
     public JsonElement? Choices { get; init; }
 
@@ -101,14 +103,17 @@ public sealed record RecordedGame(IReadOnlyList<string> Executables)
 {
     /// <summary>The replay's game architecture, as the JSON value found (<c>"bits64"</c>); null when the file holds none.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonConverter(typeof(KeptJsonValue))]
     public JsonElement? Bitness { get; init; }
 
     /// <summary>The replay's graphics API installed for, as the JSON value found (<c>"dx12"</c>); null when the file holds none.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonConverter(typeof(KeptJsonValue))]
     public JsonElement? Api { get; init; }
 
     /// <summary>The replay's game source (a store, an emulator, a folder added by hand), as the JSON value found; null when the file holds none.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonConverter(typeof(KeptJsonValue))]
     public JsonElement? Kind { get; init; }
 }
 

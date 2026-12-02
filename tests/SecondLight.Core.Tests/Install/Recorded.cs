@@ -83,6 +83,16 @@ internal static class RecordReplays
         record["choices"]!["motionProvider"] = "warp-drive";
     }
 
+    /// <summary>Edits a record's JSON with every value of its replay written as JSON null.</summary>
+    public static void Nulled(JsonObject record)
+    {
+        foreach (string key in Keys)
+        {
+            (JsonObject holder, string name) = At(record, key);
+            holder[name] = null;
+        }
+    }
+
     /// <summary><paramref name="record"/> with its replay unknown, as <see cref="Unknown"/> edits it; its earlier install's is kept.</summary>
     public static InstallRecord WithUnknownReplay(this InstallRecord record)
     {
