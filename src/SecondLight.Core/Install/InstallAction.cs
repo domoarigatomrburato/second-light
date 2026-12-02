@@ -1,4 +1,5 @@
 using SecondLight.Core.Records;
+using SecondLight.Core.Resources;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install;
@@ -11,6 +12,9 @@ namespace SecondLight.Core.Install;
 /// <param name="Path">The path, relative to the game folder, <c>/</c> separated.</param>
 internal abstract record InstallAction(string Path)
 {
+    /// <summary>The layer of the plan it resolves: the layer of every entry it journals but a held file's, which keeps its own.</summary>
+    public RecordLayer Layer { get; init; }
+
     /// <summary>The entries the record gains, as <see cref="EntryState.Pending"/>, <see cref="EntryState.Held"/> or <see cref="EntryState.Restored"/>, before the group's first change.</summary>
     public abstract IEnumerable<RecordEntry> Journal { get; }
 
@@ -40,6 +44,9 @@ internal abstract record InstallAction(string Path)
     /// preview's <c>outside:</c> line says it, with its scope and how it is undone; null for an action that stays inside it.
     /// </summary>
     public virtual RouteMessage? Outside => null;
+
+    /// <summary>What the preview says the action does to another layer's file (a DLSS update's build taken over); null for none.</summary>
+    public virtual string? PreviewNote => null;
 }
 
 /// <summary>The preview's lists of files an action can be in.</summary>
@@ -86,7 +93,7 @@ internal sealed record WriteNew(string Path, EntryClass Class, FileFacts Facts, 
 {
     public override PreviewLists Preview => PreviewLists.Written;
 
-    public override IEnumerable<RecordEntry> Journal => [new(Path, Class, EntryState.Pending, Facts, Carried)];
+    public override IEnumerable<RecordEntry> Journal => [new(Path, Class, EntryState.Pending, Facts, Carried) { Layer = Layer }];
 
     public override IReadOnlyList<DiskChange> Changes(InstallPaths paths) => [new WriteFile(paths.Full(Path), Facts, Source)];
 }
@@ -104,10 +111,43 @@ internal sealed record ReplaceOurs(string Path, EntryClass Class, FileFacts Fact
 {
     public override PreviewLists Preview => PreviewLists.Written;
 
+    /// <summary>
+    /// The DLSS update's build a route plan takes over at the path (install.md, "Layers"), by its version or file name: it goes at
+    /// commit, and the original stays the game's own; null when the previous entry is the plan's own layer.
+    /// </summary>
+    public string? TakesOver { get; init; }
+
+    /// <summary>
+    /// What a plan of <paramref name="layer"/> placing over <paramref name="previous"/>'s file at <paramref name="full"/> takes
+    /// over: the DLSS update's build, by its version or its file name when it carries none; null for the plan's own layer.
+    /// </summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public static async Task<string?> TakesOverAsync(RecordEntry previous, RecordLayer layer, string full, CancellationToken cancellationToken)
+    {
+        if (previous.Layer == layer || previous.Layer != RecordLayer.DlssUpdate)
+        {
+            return null;
+        }
+
+        string version;
+        try
+        {
+            version = await Executables.Executable.FileVersionAsync(full, cancellationToken);
+        }
+        catch (IOException)
+        {
+            version = "";
+        }
+
+        return version.Length > 0 ? version : System.IO.Path.GetFileName(full);
+    }
+
+    public override string? PreviewNote => TakesOver is { } build ? Texts.Format("PreviewTakesOver", System.IO.Path.GetFileName(Path), build) : null;
+
     public override IEnumerable<RecordEntry> Journal =>
     [
         Previous with { State = EntryState.Held, Original = null },
-        new(Path, Class, EntryState.Pending, Facts, Previous.Original),
+        new(Path, Class, EntryState.Pending, Facts, Previous.Original) { Layer = Layer },
     ];
 
     public override IReadOnlyList<DiskChange> Changes(InstallPaths paths)
@@ -127,7 +167,7 @@ internal sealed record BackUpThenWrite(string Path, EntryClass Class, FileFacts 
 {
     public override PreviewLists Preview => PreviewLists.Written | PreviewLists.BackedUp;
 
-    public override IEnumerable<RecordEntry> Journal => [new(Path, Class, EntryState.Pending, Facts, Original)];
+    public override IEnumerable<RecordEntry> Journal => [new(Path, Class, EntryState.Pending, Facts, Original) { Layer = Layer }];
 
     public override IReadOnlyList<DiskChange> Changes(InstallPaths paths)
     {
@@ -143,7 +183,7 @@ internal sealed record MoveAsideFile(string Path, OriginalFile Original) : Insta
 {
     public override PreviewLists Preview => PreviewLists.BackedUp | PreviewLists.CleanedUp;
 
-    public override IEnumerable<RecordEntry> Journal => [new(Path, EntryClass.Component, EntryState.Pending, null, Original)];
+    public override IEnumerable<RecordEntry> Journal => [new(Path, EntryClass.Component, EntryState.Pending, null, Original) { Layer = Layer }];
 
     public override IReadOnlyList<DiskChange> Changes(InstallPaths paths)
     {
@@ -188,7 +228,7 @@ internal sealed record RestoreOriginal(string Path, OriginalFile Original, int? 
 {
     public override PreviewLists Preview => PreviewLists.CleanedUp;
 
-    public override IEnumerable<RecordEntry> Journal => [new(Path, EntryClass.Component, EntryState.Restored, null, Original) { Superseded = Superseded }];
+    public override IEnumerable<RecordEntry> Journal => [new(Path, EntryClass.Component, EntryState.Restored, null, Original) { Superseded = Superseded, Layer = Layer }];
 
     public override IReadOnlyList<DiskChange> Changes(InstallPaths paths)
     {

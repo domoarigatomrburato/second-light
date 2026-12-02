@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "toolVersion": "1.0.0-test",
+  "state": "installing",
+  "installFolder": "Binaries/Win64",
+  "game": {
+    "executables": [
+      "Game.exe"
+    ],
+    "bitness": "bits64",
+    "api": "dx12",
+    "kind": "steam"
+  },
+  "route": "native",
+  "choices": {
+    "reShadeLoadsAs": null,
+    "optiScalerLoadsAs": null,
+    "optiScalerBuild": null,
+    "optiScalerPreset": null,
+    "optiScalerStyle": null,
+    "optiScalerPasses": null,
+    "modelResolution": null,
+    "frameGeneration": false,
+    "ownFrameGeneration": null,
+    "motionProvider": null,
+    "feederPreset": null,
+    "feederHdr": null,
+    "feederBuild": null,
+    "helperProcess": false,
+    "dxvk": null,
+    "renodxLabel": null,
+    "renodxFile": null,
+    "dlssnrLabel": null,
+    "dlssLabel": null,
+    "keepGameDlss": true,
+    "rayReconstructionLabel": null,
+    "multiFrameGeneration": false,
+    "overlayKey": null,
+    "ofaGrid": null,
+    "ofaPerf": null,
+    "vrHeadset": false,
+    "swapRemixRuntime": false,
+    "useNvidiaCard": true
+  },
+  "components": {
+    "component": "1.0"
+  },
+  "entries": [
+    {
+      "path": "Binaries/Win64/dxgi.dll",
+      "class": "component",
+      "state": "written",
+      "written": {
+        "sha256": "4ce53f38149c123b46d3776b452a817acbb4c24e04cd01e3609ef701e9daf003",
+        "size": 1040
+      },
+      "original": null,
+      "superseded": null
+    },
+    {
+      "path": "Binaries/Win64/reshade-shaders/x.fx",
+      "class": "config",
+      "state": "written",
+      "written": {
+        "sha256": "a7218d121bd76580b0b66cd058f7b7cc9abd708b14b04fa00151a30b33cc25e3",
+        "size": 39
+      },
+      "original": null,
+      "superseded": null
+    },
+    {
+      "path": "Engine/Plugins/DLSS/Win64/nvngx_dlss.dll",
+      "class": "component",
+      "state": "written",
+      "written": {
+        "sha256": "0ed334003935e17cb0593f9b04080388e35f7bd5241618f18bbe96a7853d6df6",
+        "size": 1044
+      },
+      "original": {
+        "facts": {
+          "sha256": "a7b459a78bee80c9957d63c3a55053e41c2db54c74568c8cba638d9b24ea561a",
+          "size": 1039
+        },
+        "lastWriteTimeUtc": "2025-06-07T08:09:10Z",
+        "backup": "backup",
+        "attributes": "none"
+      },
+      "superseded": null,
+      "layer": "dlss-update"
+    },
+    {
+      "path": "Binaries/Win64/nvngx_dlssg.dll",
+      "class": "component",
+      "state": "written",
+      "written": {
+        "sha256": "c7b88669cf5006f53d8c95351b0ea3c22ffc3a7000e737aa183ad17eccabeb2f",
+        "size": 1045
+      },
+      "original": {
+        "facts": {
+          "sha256": "60d125691e02daf096a40184d8d7672db29df35e8ba336445d0adbbc90578d06",
+          "size": 1040
+        },
+        "lastWriteTimeUtc": "2025-06-07T08:09:10Z",
+        "backup": "backup",
+        "attributes": "read-only"
+      },
+      "superseded": null,
+      "layer": "dlss-update"
+    }
+  ],
+  "configEdits": [
+    {
+      "file": "rtx.conf",
+      "section": null,
+      "key": "rtx.neuralRendering.enable",
+      "originalLine": "rtx.neuralRendering.enable = False",
+      "sectionAdded": false,
+      "keyAdded": false,
+      "value": "True",
+      "endedWithNewline": true,
+      "droppedLines": [],
+      "earlier": null
+    }
+  ],
+  "registrations": [
+    {
+      "layer": "vulkan-layer64",
+      "reused": false,
+      "manifest": "<layers>/ReShade64.json"
+    }
+  ],
+  "graphicsPreferences": [
+    {
+      "program": "<game>/Binaries/Win64/Game.exe",
+      "before": null,
+      "written": "GpuPreference=2;"
+    }
+  ],
+  "createdFolders": [
+    "Binaries/Win64/reshade-shaders"
+  ],
+  "notes": [
+    "installed native",
+    "Registered ReShade as a Vulkan layer for this user: it loads into EVERY Vulkan application, not just this game, until the last Vulkan install is removed. Programs started as administrator do not get it."
+  ],
+  "warnings": [],
+  "skipped": [],
+  "previous": {
+    "version": 1,
+    "toolVersion": "1.0.0-test",
+    "state": "installed",
+    "installFolder": "Binaries/Win64",
+    "game": {
+      "executables": [
+        "Game.exe"
+      ],
+      "bitness": "bits64",
+      "api": "dx12",
+      "kind": "steam"
+    },
+    "route": "native",
+    "choices": {
+      "reShadeLoadsAs": null,
+      "optiScalerLoadsAs": null,
+      "optiScalerBuild": null,
+      "optiScalerPreset": null,
+      "optiScalerStyle": null,
+      "optiScalerPasses": null,
+      "modelResolution": null,
+      "frameGeneration": false,
+      "ownFrameGeneration": null,
+      "motionProvider": null,
+      "feederPreset": null,
+      "feederHdr": null,
+      "feederBuild": null,
+      "helperProcess": false,
+      "dxvk": null,
+      "renodxLabel": null,
+      "renodxFile": null,
+      "dlssnrLabel": null,
+      "dlssLabel": null,
+      "keepGameDlss": true,
+      "rayReconstructionLabel": null,
+      "multiFrameGeneration": false,
+      "overlayKey": null,
+      "ofaGrid": null,
+      "ofaPerf": null,
+      "vrHeadset": false,
+      "swapRemixRuntime": false,
+      "useNvidiaCard": true
+    },
+    "components": {
+      "component": "1.0"
+    },
+    "entries": [
+      {
+        "path": "Binaries/Win64/dxgi.dll",
+        "class": "component",
+        "state": "written",
+        "written": {
+          "sha256": "4ce53f38149c123b46d3776b452a817acbb4c24e04cd01e3609ef701e9daf003",
+          "size": 1040
+        },
+        "original": null,
+        "superseded": null
+      },
+      {
+        "path": "Binaries/Win64/reshade-shaders/x.fx",
+        "class": "config",
+        "state": "written",
+        "written": {
+          "sha256": "a7218d121bd76580b0b66cd058f7b7cc9abd708b14b04fa00151a30b33cc25e3",
+          "size": 39
+        },
+        "original": null,
+        "superseded": null
+      }
+    ],
+    "configEdits": [
+      {
+        "file": "rtx.conf",
+        "section": null,
+        "key": "rtx.neuralRendering.enable",
+        "originalLine": "rtx.neuralRendering.enable = False",
+        "sectionAdded": false,
+        "keyAdded": false,
+        "value": "True",
+        "endedWithNewline": true,
+        "droppedLines": [],
+        "earlier": null
+      }
+    ],
+    "registrations": [
+      {
+        "layer": "vulkan-layer64",
+        "reused": false,
+        "manifest": "<layers>/ReShade64.json"
+      }
+    ],
+    "graphicsPreferences": [
+      {
+        "program": "<game>/Binaries/Win64/Game.exe",
+        "before": null,
+        "written": "GpuPreference=2;"
+      }
+    ],
+    "createdFolders": [
+      "Binaries/Win64/reshade-shaders"
+    ],
+    "notes": [
+      "installed native",
+      "Registered ReShade as a Vulkan layer for this user: it loads into EVERY Vulkan application, not just this game, until the last Vulkan install is removed. Programs started as administrator do not get it."
+    ],
+    "warnings": [],
+    "skipped": [],
+    "previous": null,
+    "releasing": null
+  },
+  "releasing": null
+}

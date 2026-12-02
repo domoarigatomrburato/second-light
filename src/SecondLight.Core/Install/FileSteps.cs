@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Install;
@@ -9,13 +10,30 @@ namespace SecondLight.Core.Install;
 /// <param name="paths">The game folder.</param>
 /// <param name="prior">The previous install.</param>
 /// <param name="backups">The backup decisions.</param>
-internal sealed class FileSteps(InstallPaths paths, PriorInstall prior, BackupDecisions backups)
+/// <param name="layer">The plan's layer.</param>
+internal sealed class FileSteps(InstallPaths paths, PriorInstall prior, BackupDecisions backups, RecordLayer layer)
 {
+    /// <summary>The steps over <paramref name="prior"/>, their backups decided with originals that cannot come back logged to <paramref name="logger"/>.</summary>
+    public FileSteps(InstallPaths paths, PriorInstall prior, ILogger logger, RecordLayer layer)
+        : this(paths, prior, new BackupDecisions(paths, prior, logger), layer)
+    {
+    }
+
+    /// <summary>What the backups said: each one superseded.</summary>
+    public IReadOnlyList<string> BackupNotes => backups.Notes;
+
+    /// <summary>The previous install's entries of the plan's layer released.</summary>
+    public PriorReleases Releases { get; } = new(paths, prior, backups, layer);
+
     private readonly List<RecordEntry> _carried = [];
     private readonly HashSet<string> _folders = [with(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>The previous install's entries the new record opens with: those kept, and the originals still aside.</summary>
     public IReadOnlyList<RecordEntry> Carried => _carried;
+
+    /// <summary>Carries every entry of the other layer outside <paramref name="named"/> as it is, as <see cref="KeepEntry"/> would.</summary>
+    public void CarryOtherLayer(IReadOnlySet<string> named) =>
+        _carried.AddRange(prior.Entries.Where(entry => entry.Value.Entry.Layer != layer && !named.Contains(entry.Key)).Select(entry => entry.Value.Entry));
 
     public async Task<IReadOnlyList<InstallAction>> PlaceAsync(PlaceFile place, string full, CancellationToken cancellationToken) =>
         [.. FoldersOf(Path.GetDirectoryName(full)!), .. await WriteAsync(place, full, cancellationToken)];
@@ -32,7 +50,8 @@ internal sealed class FileSteps(InstallPaths paths, PriorInstall prior, BackupDe
             return [];
         }
 
-        if (prior.IsOurs(before, full, current))
+        // Ours, or the game's original again behind its valid backup: held until commit, the backup kept.
+        if (prior.IsOurs(before, full, current) || await backups.IsOriginalAgainAsync(before, current, cancellationToken))
         {
             KeepAside(relative, before);
             return [HoldFile.Ours(before!.Entry)];
@@ -54,14 +73,14 @@ internal sealed class FileSteps(InstallPaths paths, PriorInstall prior, BackupDe
 
     /// <summary>
     /// The previous install's entry at <paramref name="full"/>: kept as it is, which the new record carries; or left, off the
-    /// record and on disk, as <see cref="BackupDecisions.ReleaseAsync"/> leaves a file that is no longer ours.
+    /// record and on disk, as <see cref="PriorReleases.ReleaseAsync"/> leaves a file that is no longer ours.
     /// </summary>
     public async Task<IReadOnlyList<InstallAction>> EntryAsync(RecordedEntryStep step, string full, CancellationToken cancellationToken)
     {
         Prior before = prior.At(full)!;
         if (step is LeaveEntry)
         {
-            return await backups.ReleaseAsync(full, before, disowned: true, cancellationToken);
+            return await Releases.ReleaseAsync(full, before, disowned: true, cancellationToken);
         }
 
         _carried.Add(before.Entry);
@@ -93,7 +112,13 @@ internal sealed class FileSteps(InstallPaths paths, PriorInstall prior, BackupDe
             return [new WriteNew(paths.Relative(full), place.Class, place.Facts, place.Source, before?.Entry.Original)];
         }
 
-        return prior.IsOurs(before, full, current)
+        if (prior.IsOurs(before, full, current))
+        {
+            return [new ReplaceOurs(paths.Relative(full), place.Class, place.Facts, place.Source, before!.Entry) { TakesOver = await ReplaceOurs.TakesOverAsync(before.Entry, layer, full, cancellationToken) }];
+        }
+
+        // The game's original again behind its valid backup: held until commit like ours, the backup kept and nothing superseded.
+        return await backups.IsOriginalAgainAsync(before, current, cancellationToken)
             ? [new ReplaceOurs(paths.Relative(full), place.Class, place.Facts, place.Source, before!.Entry)]
             : await backups.BackUpThenWriteAsync(place, full, InstallPaths.Original(full, current, BackupKind.Backup), before, cancellationToken);
     }
@@ -106,7 +131,7 @@ internal sealed class FileSteps(InstallPaths paths, PriorInstall prior, BackupDe
         }
         else if (before?.Entry.Original is { } original)
         {
-            _carried.Add(new(relative, EntryClass.Component, EntryState.MovedAside, null, original));
+            _carried.Add(new(relative, EntryClass.Component, EntryState.MovedAside, null, original) { Layer = layer });
         }
     }
 }

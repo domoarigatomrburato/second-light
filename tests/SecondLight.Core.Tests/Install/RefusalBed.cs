@@ -111,7 +111,7 @@ internal sealed class RefusalBed : IDisposable
 /// <param name="Game">The game, as the library read it.</param>
 internal sealed record BedRequest(InstallPlan Plan, GameEntry Game)
 {
-    public RouteChoice Offer { get; init; } = RefusalGames.Offer(Plan.Header.Replay.Route);
+    public RouteChoice Offer { get; init; } = RefusalGames.Offer(Plan.Header.Replay!.Route);
 
     public RouteFacts Facts { get; init; } = RefusalGames.Facts;
 
@@ -130,7 +130,7 @@ internal sealed record BedRequest(InstallPlan Plan, GameEntry Game)
     {
         Game = Game,
         Offer = Offer,
-        Route = Plan.Header.Replay.Route,
+        Route = Plan.Header.Replay!.Route,
         Facts = Facts,
         Settings = Settings,
         ToolVersion = "1.0.0-test",

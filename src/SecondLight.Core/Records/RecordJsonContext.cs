@@ -22,6 +22,7 @@ namespace SecondLight.Core.Records;
         typeof(KebabNamedOnly<FileAttributes>),
         typeof(KebabNamedOnly<BackupKind>),
         typeof(KebabNamedOnly<RegisteredLayer>),
+        typeof(KebabNamedOnly<RecordLayer>),
     ])]
 [JsonSerializable(typeof(InstallRecord))]
 internal sealed partial class RecordJsonContext : JsonSerializerContext;

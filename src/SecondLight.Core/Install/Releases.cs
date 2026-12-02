@@ -48,15 +48,16 @@ internal static class Releases
     /// <summary>
     /// Releases what the committed <paramref name="record"/> still has to through <paramref name="undo"/>, and saves it with only
     /// what could not be released left (none: no <see cref="InstallRecord.Releasing"/>); unsaved when nothing could be released.
+    /// Each graphics preference put back is told to <paramref name="restored"/>.
     /// </summary>
-    public static async Task<InstallRecord> ReleaseAsync(InstallRecord record, InstallDisk disk, string installFolder, OutsideUndo undo)
+    public static async Task<InstallRecord> ReleaseAsync(InstallRecord record, InstallDisk disk, string installFolder, OutsideUndo undo, Action<GraphicsPreferenceEdit>? restored = null)
     {
         if (record.Releasing is not { } releasing)
         {
             return record;
         }
 
-        InstallRecord released = record with { Releasing = await undo.ReleaseAsync(releasing) };
+        InstallRecord released = record with { Releasing = await undo.ReleaseAsync(releasing, restored) };
         if (released.Releasing is not null && !OutsideChanges.Undid(record, released))
         {
             return record;

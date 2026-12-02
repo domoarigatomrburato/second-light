@@ -46,13 +46,21 @@ public sealed record UninstallRefused(UninstallRefusal Reason) : UninstallOutcom
     /// <summary>Why the folder's record cannot be read, when that is the reason.</summary>
     public RecordProblem? Problem { get; init; }
 
+    /// <summary>For <see cref="UninstallRefusal.BackupChanged"/>, the file whose backup is not the one recorded, relative to the game folder.</summary>
+    public string? Path { get; init; }
+
+    /// <summary>For <see cref="UninstallRefusal.TransactionRefused"/>, the refusal of the transaction that takes the layer back.</summary>
+    public InstallRefused? Transaction { get; init; }
+
     /// <summary>The refusal in words, ending with what to do.</summary>
-    public string Text => Resources.Texts.Text(Reason switch
+    public string Text => Reason switch
     {
-        UninstallRefusal.GameRunning => "UninstallRefusedGameRunning",
-        UninstallRefusal.RecordUnreadable => "UninstallRefusedRecordUnreadable",
-        _ => "UninstallRefusedRecordElsewhere",
-    });
+        UninstallRefusal.GameRunning => Resources.Texts.Text("UninstallRefusedGameRunning"),
+        UninstallRefusal.RecordUnreadable => Resources.Texts.Text("UninstallRefusedRecordUnreadable"),
+        UninstallRefusal.BackupChanged => Resources.Texts.Format("UninstallRefusedBackupChanged", Path),
+        UninstallRefusal.TransactionRefused => Transaction?.Text ?? "",
+        _ => Resources.Texts.Text("UninstallRefusedRecordElsewhere"),
+    };
 }
 
 /// <summary>An error stopped the uninstall (the record could not be saved, a transaction left open could not be finished).</summary>
@@ -70,4 +78,13 @@ public enum UninstallRefusal
 
     /// <summary>The record names a game folder outside the one being uninstalled from.</summary>
     RecordOutsideGameFolder,
+
+    /// <summary>
+    /// Taking a layer back met a backup that is not the file recorded, beside a file that is not the game's original again:
+    /// nothing was changed (install.md, "Layers").
+    /// </summary>
+    BackupChanged,
+
+    /// <summary>The transaction that takes a layer back was refused before writing: <see cref="UninstallRefused.Transaction"/> says why.</summary>
+    TransactionRefused,
 }

@@ -14,7 +14,7 @@ public enum VersionCheckOutcome
     /// <summary>The record was read and compared.</summary>
     Checked,
 
-    /// <summary>No record: nothing set up here.</summary>
+    /// <summary>No record, or one holding no DLSS 5 install (the DLSS update alone wrote it): no route set up here.</summary>
     NoRecord,
 
     /// <summary>A record that cannot be read: nothing compared.</summary>

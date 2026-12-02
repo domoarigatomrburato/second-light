@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "toolVersion": "1.0.0-update",
+  "state": "installed",
+  "installFolder": "Binaries/Win64",
+  "game": {
+    "executables": [
+      "Game.exe"
+    ]
+  },
+  "components": {},
+  "entries": [
+    {
+      "path": "Engine/Plugins/DLSS/Win64/nvngx_dlss.dll",
+      "class": "component",
+      "state": "written",
+      "written": {
+        "sha256": "0ed334003935e17cb0593f9b04080388e35f7bd5241618f18bbe96a7853d6df6",
+        "size": 1044
+      },
+      "original": {
+        "facts": {
+          "sha256": "a7b459a78bee80c9957d63c3a55053e41c2db54c74568c8cba638d9b24ea561a",
+          "size": 1039
+        },
+        "lastWriteTimeUtc": "2025-06-07T08:09:10Z",
+        "backup": "backup",
+        "attributes": "none"
+      },
+      "superseded": null,
+      "layer": "dlss-update"
+    },
+    {
+      "path": "Binaries/Win64/nvngx_dlssg.dll",
+      "class": "component",
+      "state": "written",
+      "written": {
+        "sha256": "c7b88669cf5006f53d8c95351b0ea3c22ffc3a7000e737aa183ad17eccabeb2f",
+        "size": 1045
+      },
+      "original": {
+        "facts": {
+          "sha256": "60d125691e02daf096a40184d8d7672db29df35e8ba336445d0adbbc90578d06",
+          "size": 1040
+        },
+        "lastWriteTimeUtc": "2025-06-07T08:09:10Z",
+        "backup": "backup",
+        "attributes": "read-only"
+      },
+      "superseded": null,
+      "layer": "dlss-update"
+    }
+  ],
+  "configEdits": [],
+  "registrations": [],
+  "graphicsPreferences": [],
+  "createdFolders": [],
+  "notes": [],
+  "warnings": [],
+  "skipped": [],
+  "previous": null,
+  "releasing": null
+}

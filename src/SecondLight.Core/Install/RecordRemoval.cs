@@ -171,23 +171,12 @@ internal sealed class RecordRemoval(InstallDisk disk, IOutsideChanges outside, I
         // A held file or an original put back during an open transaction is not an item of the install: only what is left of it is said.
         private void Report(Undone done)
         {
-            string path = done.Entry.Path;
             if (!done.Entry.IsPlaced && done.IsSettled)
             {
                 return;
             }
 
-            (string? line, bool counts) = done.Result switch
-            {
-                UndoResult.Done => (Texts.Format("UninstallLineRemoved", path), true),
-                UndoResult.Restored => (Texts.Format("UninstallLineRestored", path), true),
-                UndoResult.OriginalGone => (Texts.Format("UninstallLineOriginalGone", path), true),
-                UndoResult.LeftChanged => (Texts.Format("UninstallLineChanged", path), false),
-                UndoResult.Superseded => (done.Note, false),
-                UndoResult.Stuck => (Texts.Format("UninstallLineStuck", path), false),
-                UndoResult.RestoreFailed => (Texts.Format("UninstallLineRestoreFailed", path), false),
-                _ => (null, false),
-            };
+            (string? line, bool counts) = UninstallReport.LineOf(done);
             _report.Say(line, counts);
         }
     }

@@ -132,8 +132,25 @@ public sealed record RecordEntry(string Path, EntryClass Class, EntryState State
     /// </summary>
     public int? Superseded { get; init; }
 
+    /// <summary>
+    /// Which layer owns the entry (install.md, "Layers"): the DLSS 5 install, written as no value at all, so every record
+    /// written before layers reads as it always did; or the DLSS update.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public RecordLayer Layer { get; init; }
+
     /// <summary>Whether the entry stands for the file at its path: neither a held file beside it nor an original put back.</summary>
     internal bool IsPlaced => State is not (EntryState.Held or EntryState.Restored);
+}
+
+/// <summary>The layers the tool puts on a game, each owning its entries of the one record.</summary>
+public enum RecordLayer
+{
+    /// <summary>The DLSS 5 install: a route, and every part of the record that is not an entry.</summary>
+    Dlss5,
+
+    /// <summary>The DLSS update: a runtime the update replaced with NVIDIA's newest.</summary>
+    DlssUpdate,
 }
 
 /// <summary>Whether a file the tool placed is expected to stay as written.</summary>

@@ -352,4 +352,7 @@ internal enum UndoResult
 
     /// <summary>The original could not be put back; its backup, if any, stays.</summary>
     RestoreFailed,
+
+    /// <summary>The file is the game's original again, and the backup beside it is not the file recorded: both left as they are.</summary>
+    BackupLeft,
 }

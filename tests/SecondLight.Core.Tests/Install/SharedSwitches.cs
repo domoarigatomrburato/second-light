@@ -55,7 +55,7 @@ internal static class SharedSwitches
     public static InstallPlan Y(TransactionBed bed)
     {
         InstallPlan plan = bed.Plan(Bitness.Bits64, Dxgi(_yDxgi), Layer(RegisteredLayer.VulkanLayer64));
-        return plan with { Header = plan.Header with { Replay = plan.Header.Replay with { Route = RouteId.OptiScaler } } };
+        return plan with { Header = plan.Header with { Replay = plan.Header.Replay! with { Route = RouteId.OptiScaler } } };
     }
 
     /// <summary>The steps a whole run of Y over X makes.</summary>

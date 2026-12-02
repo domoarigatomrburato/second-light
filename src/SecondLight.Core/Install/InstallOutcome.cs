@@ -21,6 +21,12 @@ public sealed record InstallCommitted(IReadOnlyList<string> Notes, IReadOnlyList
 {
     /// <summary>How many files the install wrote, as its committed record lists them.</summary>
     public int FilesWritten { get; init; }
+
+    /// <summary>What became of each previous entry of its layer the install no longer names, as the uninstall says it.</summary>
+    internal IReadOnlyList<Undone> Released { get; init; } = [];
+
+    /// <summary>The graphics preferences of the replaced install put back at commit.</summary>
+    internal IReadOnlyList<GraphicsPreferenceEdit> PreferencesRestored { get; init; } = [];
 }
 
 /// <summary>The install stopped; what it had done was taken back out as far as it could be.</summary>

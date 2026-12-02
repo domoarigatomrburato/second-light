@@ -357,7 +357,7 @@ internal static class ShaderRouteLines
 internal static class PlanBedRecords
 {
     /// <summary>The settings <paramref name="plan"/>'s record keeps, as its replay holds them.</summary>
-    public static RouteSettings Choices(this InstallPlan plan) => plan.Header.Replay.Choices;
+    public static RouteSettings Choices(this InstallPlan plan) => plan.Header.Replay!.Choices;
 
     /// <summary>
     /// The plan of <paramref name="route"/> over the folder as it is, as if the previous install had been route
@@ -410,7 +410,7 @@ internal static class PlanRuns
 
     /// <summary>The checks' request for <paramref name="plan"/>: the bed's game, offer, settings and survey, and where the tool keeps the person's own frame generation files.</summary>
     public static RefusalRequest RefusalRequest(this PlanBed bed, InstallPlan plan) =>
-        bed.InstallRequest(plan.Header.Replay.Route).Refusal(plan, bed.Survey ?? throw new InvalidOperationException("the bed has not planned yet"), null);
+        bed.InstallRequest(plan.Header.Replay!.Route).Refusal(plan, bed.Survey ?? throw new InvalidOperationException("the bed has not planned yet"), null);
 
     /// <summary>The first phase's blockers over the plan of the folder as it is, as <c>kind: text</c> lines; empty when none.</summary>
     public static async Task<string> RefusedAsync(this PlanBed bed, CancellationToken cancellationToken) =>

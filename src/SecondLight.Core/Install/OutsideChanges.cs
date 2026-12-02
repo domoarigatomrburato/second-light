@@ -76,10 +76,13 @@ internal sealed class OutsideUndo(ConfigEditUndo configs, IOutsideChanges outsid
         };
     }
 
-    /// <summary>Undoes <paramref name="release"/>: its config edits first, then its graphics preferences, then its registrations.</summary>
+    /// <summary>
+    /// Undoes <paramref name="release"/>: its config edits first, then its graphics preferences, then its registrations, telling
+    /// <paramref name="restored"/> each graphics preference put back.
+    /// </summary>
     /// <returns>What could not be undone; null when nothing.</returns>
-    public async Task<SharedRelease?> ReleaseAsync(SharedRelease release) =>
-        await SystemAsync(release with { ConfigEdits = await configs.UndoAsync(release.ConfigEdits) }, restored: null);
+    public async Task<SharedRelease?> ReleaseAsync(SharedRelease release, Action<GraphicsPreferenceEdit>? restored = null) =>
+        await SystemAsync(release with { ConfigEdits = await configs.UndoAsync(release.ConfigEdits) }, restored);
 
     // The graphics preferences, then the registrations; the config edits stay as they are.
     private async Task<SharedRelease?> SystemAsync(SharedRelease release, Action<GraphicsPreferenceEdit>? restored)

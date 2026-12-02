@@ -19,7 +19,7 @@ internal static class InstallChecks
     public static InstallRefused? RefusalOf(InstallPlan plan, RecordedInstall? recorded, SharedPlaces? shared)
     {
         InstallPaths paths = new(plan.GameFolder);
-        if ((RecordRefusal(paths, recorded) ?? ReplayRefusal(recorded)) is { } refused)
+        if ((RecordRefusal(paths, recorded) ?? ReplayRefusal(plan, recorded)) is { } refused)
         {
             return refused;
         }
@@ -62,9 +62,11 @@ internal static class InstallChecks
     /// <summary>
     /// Why an install cannot go over the folder's installed record, or the one an open install rolls back to: its replay (the
     /// route, the settings, the game's facts) no longer reads, so the install it would update, reinstall or switch from is not
-    /// known; null when it reads or there is none. Refused before the open install is recovered, as the preview refuses it.
+    /// known; null when it reads or there is none. Refused before the open install is recovered, as the preview refuses it. A plan
+    /// that leaves no DLSS 5 install (a DLSS update's, which carries the replay unread; the DLSS 5 install taken back) is not.
     /// </summary>
-    private static InstallRefused? ReplayRefusal(RecordedInstall? recorded) => InstallReplay.UnknownBeneath(recorded) is null ? null : new(InstallRefusal.ReplayUnknown);
+    private static InstallRefused? ReplayRefusal(InstallPlan plan, RecordedInstall? recorded) =>
+        plan.Header.Replay is null || InstallReplay.UnknownBeneath(recorded) is null ? null : new(InstallRefusal.ReplayUnknown);
 
     /// <summary>
     /// Why the plan cannot run with <paramref name="shared"/>: it registers a layer with no registry or layer folder, or sets
@@ -75,7 +77,7 @@ internal static class InstallChecks
         IEnumerable<PlanStep> steps = plan.Groups.SelectMany(group => group.Steps);
         bool unplaced = steps.Any(step => step switch
         {
-            RegisterLayer => shared?.LayerFolder is null,
+            RegisterLayer => shared?.LayerFolder is null || plan.Header.Replay is null,
             SetGraphicsPreference => shared is null,
             _ => false,
         });
@@ -94,8 +96,8 @@ internal static class InstallChecks
         }
     }
 
-    // One path named twice, or kept when the previous install does not list it; one layer, or one program's graphics
-    // preference, named twice. The resolver logs the entries leading outside the game folder; this check only reads the
+    // One path named twice, or kept when the previous install does not list it, or a DLSS update's naming a DLSS 5 install's
+    // entry, which it never takes over; one layer, or one program's graphics preference, named twice. The resolver logs the entries leading outside the game folder; this check only reads the
     // previous install.
     private static bool Conflicts(InstallPlan plan, InstallPaths paths, RecordedInstall? recorded)
     {
@@ -115,7 +117,7 @@ internal static class InstallChecks
             }
 
             string full = step.FullIn(paths);
-            if (!named.Add(full) || (step is RecordedEntryStep && prior.At(full) is null))
+            if (!named.Add(full) || (step is RecordedEntryStep && prior.At(full) is null) || (plan.Layer == RecordLayer.DlssUpdate && prior.At(full) is { Entry.Layer: RecordLayer.Dlss5 }))
             {
                 return true;
             }

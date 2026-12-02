@@ -29,8 +29,11 @@ public sealed record InstallPreview(
 {
     private const int NamedWrites = 3;
 
+    /// <summary>What the install does to another layer's files: a DLSS update's build taken over, and what uninstalling then puts back.</summary>
+    public IReadOnlyList<string> Notes { get; init; } = [];
+
     /// <summary>
-    /// The preview's lines, in order: with a blocker, only <c>cannot install:</c> lines; otherwise the warnings, the
+    /// The preview's lines, in order: with a blocker, only <c>cannot install:</c> lines; otherwise the warnings, the notes, the
     /// clean-up, the writes (the first three named), the backups or that none is needed, and the outside effects
     /// or that there is none.
     /// </summary>
@@ -41,7 +44,7 @@ public sealed record InstallPreview(
             return [.. Blockers.Select(blocker => Texts.Format("PreviewCannotInstall", blocker))];
         }
 
-        List<string> lines = [.. Warnings.Select(warning => Texts.Format("PreviewWarning", warning))];
+        List<string> lines = [.. Warnings.Select(warning => Texts.Format("PreviewWarning", warning)), .. Notes];
         if (CleanedUp.Count > 0)
         {
             lines.Add(Texts.Format("PreviewCleanUp", string.Join(", ", CleanedUp)));
@@ -71,7 +74,10 @@ public sealed record InstallPreview(
             [.. In(actions, PreviewLists.CleanedUp).Select(action => action.Path)],
             [.. actions.Select(action => action.Outside?.Text()).OfType<string>()],
             [.. check.Blockers.Select(blocker => blocker.Text)],
-            [.. check.Warnings, .. resolved?.Opening.Warnings ?? []]);
+            [.. check.Warnings, .. resolved?.Warnings ?? []])
+        {
+            Notes = [.. actions.Select(action => action.PreviewNote).OfType<string>()],
+        };
     }
 
     private static IEnumerable<InstallAction> In(IEnumerable<InstallAction> actions, PreviewLists list) =>

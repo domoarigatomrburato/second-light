@@ -36,7 +36,7 @@ internal sealed partial class TransactionRecovery(Func<InstallDisk> newDisk, str
             return new(RecoveryKind.Rollback, await RollBackAsync(open, folder));
         }
 
-        if (recorded is { State: InstallState.Installed, Record: { } done, GameFolder: { } doneFolder } && done.Entries.Any(HeldFiles.IsHeld))
+        if (recorded is { State: InstallState.Installed, Record: { } done, GameFolder: { } doneFolder } && (done.Entries.Any(HeldFiles.IsHeld) || HeldFiles.HoldsNothing(done)))
         {
             LogRecovering(logger, installFolder);
             return new(RecoveryKind.Commit, await FinishCommitAsync(done, new InstallPaths(doneFolder)));

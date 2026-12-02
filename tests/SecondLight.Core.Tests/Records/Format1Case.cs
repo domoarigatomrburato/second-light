@@ -226,7 +226,9 @@ internal sealed class TokenMap(Dictionary<string, string> folders)
 /// <code>
 /// reads: installed                       the reader's answer
 /// entry: written dxgi.dll                each entry read, its state and path
-/// replay: optiscaler                     the replay read: its route, by its stable id
+/// entry: written nvngx_dlss.dll (dlss-update)
+///                                        and its layer, by its wire name, when it is not the DLSS 5 install's
+/// replay: optiscaler                     the replay read: its route, by its stable id; "replay: none" for no DLSS 5 install
 /// replay bitness: bits64                 the game's bitness, API and kind, as install's context writes them
 /// choice: reShadeLoadsAs = "d3d12"       each choice that is not null, as install's context writes it
 /// replay unknown: route, choices         instead, when the replay does not read: which of route, choices, bitness, API, kind do not
@@ -280,8 +282,9 @@ internal static class CaseText
     /// <summary>A line per item of <paramref name="items"/>, after <paramref name="label"/>.</summary>
     public static string Lines(string label, IEnumerable<string> items) => string.Concat(items.Select(item => label + ": " + item + "\n"));
 
-    /// <summary>A line per entry of <paramref name="record"/>, its state and path, after <paramref name="label"/>.</summary>
-    public static string EntryLines(string label, InstallRecord record) => Lines(label, record.Entries.Select(entry => Wire(entry.State) + " " + entry.Path));
+    /// <summary>A line per entry of <paramref name="record"/>, its state and path, and its layer when not the DLSS 5 install's, after <paramref name="label"/>.</summary>
+    public static string EntryLines(string label, InstallRecord record) =>
+        Lines(label, record.Entries.Select(entry => Wire(entry.State) + " " + entry.Path + (entry.Layer == RecordLayer.Dlss5 ? "" : " (" + Wire(entry.Layer) + ")")));
 
     /// <summary>The wire name of a value the record holds.</summary>
     public static string Wire<T>(T value)
@@ -313,7 +316,12 @@ internal static class CaseReads
     private static string Replay(InstallRecord record)
     {
         ReplayRead replay = InstallReplay.Read(record);
-        return replay.Known is { } known ? Known(known) : "replay unknown: " + Unreadable(replay.Unknown!) + "\n";
+        return replay switch
+        {
+            { Known: { } known } => Known(known),
+            { None: true } => "replay: none\n",
+            _ => "replay unknown: " + Unreadable(replay.Unknown!) + "\n",
+        };
     }
 
     // The replay as install's context writes it back: the route, the game's facts, and each choice set.

@@ -35,8 +35,8 @@ public sealed record GameView
     /// <summary>The folder holding the record and the files an install places, full: the executable's unless an earlier install wrote elsewhere.</summary>
     public required string InstallFolder { get; init; }
 
-    /// <summary>Whether an install of ours finished in the folder.</summary>
-    public bool Installed => Record?.State == InstallState.Installed;
+    /// <summary>Whether a DLSS 5 install of ours finished in the folder; a record the DLSS update alone wrote is none.</summary>
+    public bool Installed => InstallReplay.HoldsDlss5(Record);
 
     /// <summary>
     /// Whether the folder holds an installed record set up with a route or settings this version no longer knows: the game is

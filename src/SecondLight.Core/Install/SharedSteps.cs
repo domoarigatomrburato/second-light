@@ -19,11 +19,11 @@ internal sealed class SharedSteps
     /// <param name="logger">Where the decisions are logged.</param>
     public SharedSteps(SharedPlaces shared, InstallPaths paths, PriorInstall prior, PlanHeader header, ILogger logger)
     {
-        Layers = shared.LayerFolder is { } folder ? new(shared.User, shared.Machine, folder, header.Replay.Bitness, _texts, logger) : null;
+        Layers = shared.LayerFolder is { } folder && header.Replay is { } replay ? new(shared.User, shared.Machine, folder, replay.Bitness, _texts, logger) : null;
         Preferences = new(shared.User, paths, prior, _texts, logger);
     }
 
-    /// <summary>The layer registrations; null without a layer folder, which the checks refuse.</summary>
+    /// <summary>The layer registrations; null without a layer folder or a replay (the game's architecture), which the checks refuse.</summary>
     public LayerSteps? Layers { get; }
 
     private PreferenceSteps Preferences { get; }

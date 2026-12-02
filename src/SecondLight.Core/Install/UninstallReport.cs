@@ -63,6 +63,25 @@ internal sealed partial class UninstallReport(ILogger logger, IProgress<string>?
         }
     }
 
+    /// <summary>The line an uninstall says of <paramref name="done"/>, and whether it counts as an item removed or put back; no line for an entry already gone.</summary>
+    public static (string? Line, bool Counts) LineOf(Undone done)
+    {
+        ArgumentNullException.ThrowIfNull(done);
+        string path = done.Entry.Path;
+        return done.Result switch
+        {
+            UndoResult.Done => (Texts.Format("UninstallLineRemoved", path), true),
+            UndoResult.Restored => (Texts.Format("UninstallLineRestored", path), true),
+            UndoResult.OriginalGone => (Texts.Format("UninstallLineOriginalGone", path), true),
+            UndoResult.LeftChanged => (Texts.Format("UninstallLineChanged", path), false),
+            UndoResult.Superseded => (done.Note, false),
+            UndoResult.Stuck => (Texts.Format("UninstallLineStuck", path), false),
+            UndoResult.RestoreFailed => (Texts.Format("UninstallLineRestoreFailed", path), false),
+            UndoResult.BackupLeft => (Texts.Format("UninstallLineBackupLeft", path, path + done.Entry.Original?.Suffix), false),
+            _ => (null, false),
+        };
+    }
+
     /// <summary>What the uninstall came to, as reported so far.</summary>
     public UninstallFinished Finished(bool outsideKept) => new(_removed, [.. _lines], _left.Count) { OutsideKept = outsideKept };
 

@@ -1353,6 +1353,9 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="PreviewCannotInstall" xml:space="preserve">
     <value>cannot install: {0}</value>
   </data>
+  <data name="PreviewTakesOver" xml:space="preserve">
+    <value>{0}: replaces the DLSS update's {1}; uninstalling puts the game's own back</value>
+  </data>
   <data name="PreviewWarning" xml:space="preserve">
     <value>warning: {0}</value>
   </data>
@@ -1410,6 +1413,9 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="UninstallLineRemixRuntime" xml:space="preserve">
     <value>RTX Remix is installed here: d3d9.dll is its runtime, left alone.</value>
   </data>
+  <data name="UninstallLineBackupLeft" xml:space="preserve">
+    <value>{0} is the game's own again; {1} is not the file that was recorded and is left as it is</value>
+  </data>
   <data name="UninstallDone" xml:space="preserve">
     <value>Removed {0} items.</value>
   </data>
@@ -1433,6 +1439,9 @@ Almost always this means the game (or its launcher) is running and holding the f
   </data>
   <data name="UninstallOpeningNothingChanged" xml:space="preserve">
     <value>The uninstall stopped before it changed anything.</value>
+  </data>
+  <data name="UninstallRefusedBackupChanged" xml:space="preserve">
+    <value>The backup of {0} is not the file that was recorded, so nothing was changed. Verify the game's files in its launcher, then try again.</value>
   </data>
   <data name="UninstallRefusedGameRunning" xml:space="preserve">
     <value>A program from the game's folder is running, so nothing was removed: Windows does not let anything remove files a running program has open. Close the game and its launcher, then uninstall again.</value>

@@ -1,0 +1,2 @@
+registry: Software\Khronos\Vulkan\ImplicitLayers | <layers>/ReShade64.json | dword 0
+registry: Software\Microsoft\DirectX\UserGpuPreferences | <game>/Binaries/Win64/Game.exe | string GpuPreference=2;

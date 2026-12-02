@@ -20,9 +20,18 @@ public sealed class RefusalTextTests
     [TestMethod]
     public void Each_uninstall_refusal_reads_as_its_own_sentence()
     {
-        string[] texts = [.. Enum.GetValues<UninstallRefusal>().Select(reason => new UninstallRefused(reason).Text)];
+        string[] texts = [.. Enum.GetValues<UninstallRefusal>().Select(reason => Refused(reason).Text)];
 
-        Assert.HasCount(3, texts.Distinct());
+        Assert.HasCount(Enum.GetValues<UninstallRefusal>().Length, texts.Distinct());
         Assert.IsTrue(texts.All(text => text.Length > 0));
     }
+
+    // A refusal as the uninstall gives it: a changed backup names its file, and a take-back's transaction refusal is the one a
+    // take-back over a removal it cannot finish gives.
+    private static UninstallRefused Refused(UninstallRefusal reason) => reason switch
+    {
+        UninstallRefusal.BackupChanged => new(reason) { Path = "nvngx_dlss.dll" },
+        UninstallRefusal.TransactionRefused => (UninstallRefused)TakeBackReport.Stopped(new InstallRefused(InstallRefusal.RemovalUnfinished)),
+        _ => new(reason),
+    };
 }

@@ -1,0 +1,29 @@
+reads: installed
+entry: written Binaries/Win64/dxgi.dll
+entry: written Binaries/Win64/reshade-shaders/x.fx
+entry: written Engine/Plugins/DLSS/Win64/nvngx_dlss.dll (dlss-update)
+entry: written Binaries/Win64/nvngx_dlssg.dll (dlss-update)
+replay: native
+replay bitness: bits64
+replay api: dx12
+replay kind: steam
+choice: frameGeneration = false
+choice: helperProcess = false
+choice: keepGameDlss = true
+choice: multiFrameGeneration = false
+choice: vrHeadset = false
+choice: swapRemixRuntime = false
+choice: useNvidiaCard = true
+run: uninstall
+outcome: finished, removed 5, left 0, complete
+record: none
+folder: Binaries
+folder: Binaries/Win64
+folder: Engine
+folder: Engine/Plugins
+folder: Engine/Plugins/DLSS
+folder: Engine/Plugins/DLSS/Win64
+file: Binaries/Win64/Game.exe 3dc91c081986327eefc5347de4e48baef74dc1c924c28c65c8d6c451e189ba67 modified 2000-01-01T00:00:00Z
+file: Binaries/Win64/nvngx_dlssg.dll 60d125691e02daf096a40184d8d7672db29df35e8ba336445d0adbbc90578d06 read-only modified 2025-06-07T08:09:10Z
+file: Engine/Plugins/DLSS/Win64/nvngx_dlss.dll a7b459a78bee80c9957d63c3a55053e41c2db54c74568c8cba638d9b24ea561a modified 2025-06-07T08:09:10Z
+file: rtx.conf ccec6757564a3fd001b97555acd693661a14e96122991429458c28e3a2cd0141 modified by the run

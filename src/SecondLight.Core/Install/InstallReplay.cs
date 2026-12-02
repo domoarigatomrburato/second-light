@@ -27,8 +27,9 @@ internal sealed record InstallReplay(RouteId Route, RouteSettings Choices, Bitne
     private static readonly ConditionalWeakTable<InstallRecord, ReplayRead> _reads = [];
 
     /// <summary>
-    /// <paramref name="record"/>'s replay typed, or unknown with the reason when any of its values is missing, of the wrong type,
-    /// names a route or a value this version does not know, or its choices are not valid. Logs nothing.
+    /// <paramref name="record"/>'s replay typed; none when all five of its values are absent from the file (a record with no DLSS 5
+    /// install: the DLSS update alone wrote it); or unknown with the reason when some are absent and others present, any is null
+    /// or of the wrong type, names a route or a value this version does not know, or its choices are not valid. Logs nothing.
     /// </summary>
     public static ReplayRead Read(InstallRecord record)
     {
@@ -41,7 +42,14 @@ internal sealed record InstallReplay(RouteId Route, RouteSettings Choices, Bitne
     /// uninstalls exactly; an install over it is refused, and the version check cannot compare it.
     /// </summary>
     public static bool IsUnknown(RecordedInstall? recorded) =>
-        recorded is { State: InstallState.Installed, Record: { } record } && Read(record).Known is null;
+        recorded is { State: InstallState.Installed, Record: { } record } && Read(record).Unknown is not null;
+
+    /// <summary>
+    /// Whether <paramref name="recorded"/> holds a DLSS 5 install: an installed record whose replay is known or unknown, not one
+    /// the DLSS update alone wrote (install.md, "A record with no DLSS 5 install").
+    /// </summary>
+    public static bool HoldsDlss5(RecordedInstall? recorded) =>
+        recorded is { State: InstallState.Installed, Record: { } record } && !Read(record).None;
 
     /// <summary>
     /// Why the install an install would go over has its replay unknown: the folder's installed record, or the earlier install an
@@ -75,9 +83,15 @@ internal sealed record InstallReplay(RouteId Route, RouteSettings Choices, Bitne
         };
     }
 
-    // Every value read, each failure said; the replay is known only when all five read and the choices are valid.
+    // Every value read, each failure said; the replay is known only when all five read and the choices are valid, and none when
+    // the file holds none of them.
     private static ReplayRead Decode(InstallRecord record)
     {
+        if (record is { Route: null, Choices: null, Game: { Bitness: null, Api: null, Kind: null } })
+        {
+            return new(null, null) { None = true };
+        }
+
         List<string> why = [];
         bool read = TryRead(record.Route, InstallJsonContext.Default.RouteId, "the route", why, out RouteId route)
             & TryRead(record.Choices, InstallJsonContext.Default.RouteSettings, "the choices", why, out RouteSettings? choices)
@@ -113,10 +127,14 @@ internal sealed record InstallReplay(RouteId Route, RouteSettings Choices, Bitne
     }
 }
 
-/// <summary>A record's replay as install reads it: typed, or unknown with the reason.</summary>
-/// <param name="Known">The replay typed; null when it is unknown.</param>
-/// <param name="Unknown">Why it is unknown; null when it is known.</param>
-internal sealed record ReplayRead(InstallReplay? Known, string? Unknown);
+/// <summary>A record's replay as install reads it: typed, none (no DLSS 5 install), or unknown with the reason.</summary>
+/// <param name="Known">The replay typed; null when it is none or unknown.</param>
+/// <param name="Unknown">Why it is unknown; null when it is known or none.</param>
+internal sealed record ReplayRead(InstallReplay? Known, string? Unknown)
+{
+    /// <summary>Whether the record holds no replay at all: no DLSS 5 install, the DLSS update alone wrote it.</summary>
+    public bool None { get; init; }
+}
 
 /// <summary>The log line of an installed record whose replay does not read (a class of its own: the logging generator fails with CS8785 on a partial record).</summary>
 internal static partial class ReplayLines

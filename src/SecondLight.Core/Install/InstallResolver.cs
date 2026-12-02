@@ -43,27 +43,15 @@ internal sealed partial class InstallResolver(ILogger logger)
     [LoggerMessage(Level = LogLevel.Warning, Message = "The install record names {Path}, which leads outside the game folder: ignored")]
     internal static partial void LogOutside(ILogger logger, string path);
 
-    private sealed class Resolution
+    private sealed class Resolution(InstallPlan plan, InstallPaths paths, PriorInstall prior, ILogger logger, SharedSteps? shared)
     {
-        private readonly InstallPlan _plan;
-        private readonly InstallPaths _paths;
-        private readonly PriorInstall _prior;
-        private readonly BackupDecisions _backups;
-        private readonly FileSteps _files;
-        private readonly ConfigSteps _configs;
-        private readonly SharedSteps? _shared;
+        private readonly InstallPlan _plan = plan;
+        private readonly InstallPaths _paths = paths;
+        private readonly PriorInstall _prior = prior;
+        private readonly FileSteps _files = new(paths, prior, logger, plan.Layer);
+        private readonly ConfigSteps _configs = new(paths, prior);
+        private readonly SharedSteps? _shared = shared;
         private readonly HashSet<string> _named = [with(StringComparer.OrdinalIgnoreCase)];
-
-        public Resolution(InstallPlan plan, InstallPaths paths, PriorInstall prior, ILogger logger, SharedSteps? shared)
-        {
-            _plan = plan;
-            _paths = paths;
-            _prior = prior;
-            _backups = new(paths, prior, logger);
-            _files = new(paths, prior, _backups);
-            _configs = new(paths, prior);
-            _shared = shared;
-        }
 
         public async Task<ResolvedInstall> RunAsync(CancellationToken cancellationToken)
         {
@@ -74,30 +62,25 @@ internal sealed partial class InstallResolver(ILogger logger)
                 foreach (PlanStep step in group.Steps)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    actions.AddRange(await StepAsync(step, cancellationToken));
+                    actions.AddRange(ResolvedGroup.Layered(await StepAsync(step, cancellationToken), _plan.Layer));
                 }
 
                 groups.Add(new(group.Name, actions));
             }
 
-            List<InstallAction> released = await _backups.ReleasedAsync(_named, cancellationToken);
+            await ReleaseFirstAsync(groups, cancellationToken);
+            return JournalOpening.Resolved(_plan, _paths, _prior, new(_files, _configs, _shared), groups);
+        }
+
+        // The other layer's entries are kept as they are; only the plan's own layer's are released, before the plan's groups.
+        private async Task ReleaseFirstAsync(List<ResolvedGroup> groups, CancellationToken cancellationToken)
+        {
+            _files.CarryOtherLayer(_named);
+            IReadOnlyList<InstallAction> released = ResolvedGroup.Layered(await _files.Releases.ReleasedAsync(_named, cancellationToken), _plan.Layer);
             if (released.Count > 0)
             {
                 groups.Insert(0, new(Texts.Text("InstallStepSetAside"), released));
             }
-
-            string installFolder = Path.GetFullPath(_plan.InstallFolder);
-            return new(_paths, installFolder, Opening(installFolder), _configs.Rewritten(groups));
-        }
-
-        // The record the journal opens with, saying what the plan, the backups and the shared steps said.
-        private InstallRecord Opening(string installFolder)
-        {
-            InstallRecord opening = _configs.Carrying(_prior.Opening(_plan.Header, _paths.Relative(installFolder), _files.Carried)) with
-            {
-                Notes = [.. _plan.Header.Notes, .. _backups.Notes],
-            };
-            return _shared?.Annotated(opening) ?? opening;
         }
 
         // A layer and a graphics preference are no entries of the game folder: they neither name nor keep one. The checks

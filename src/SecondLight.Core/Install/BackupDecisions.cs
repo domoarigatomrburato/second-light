@@ -5,7 +5,7 @@ namespace SecondLight.Core.Install;
 
 /// <summary>
 /// The one backup mechanism, decided: what happens to whatever already sits under a backup name before a game's
-/// file takes it, and what becomes of an entry of the previous install the new one no longer names. Read-only.
+/// file takes it, and whether a file is the game's original again behind its backup. Read-only.
 /// </summary>
 /// <param name="paths">The game folder.</param>
 /// <param name="prior">The previous install.</param>
@@ -17,6 +17,19 @@ internal sealed partial class BackupDecisions(InstallPaths paths, PriorInstall p
 
     /// <summary>What the report says about backups: each one superseded.</summary>
     public IReadOnlyList<string> Notes => _notes;
+
+    /// <summary>Where an original that cannot come back is logged.</summary>
+    public void OriginalLost(string path) => LogOriginalLost(logger, path);
+
+    /// <summary>
+    /// Whether the file at a path <paramref name="before"/> names, whose content is <paramref name="current"/>, is the game's original
+    /// again (a launcher verified its files) behind a valid backup: the backup is kept, and nothing is superseded.
+    /// </summary>
+    /// <exception cref="IOException">The backup cannot be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">The backup cannot be opened.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public async Task<bool> IsOriginalAgainAsync(Prior? before, FileFacts? current, CancellationToken cancellationToken) =>
+        before?.Entry.Original is { } original && original.Facts.Matches(current) && await prior.IsBackupValidAsync(before, cancellationToken);
 
     /// <summary>The game's file at <paramref name="full"/>, read as <paramref name="original"/>, backed up after its backup name is cleared, and <paramref name="place"/>'s file written in its place.</summary>
     public async Task<IReadOnlyList<InstallAction>> BackUpThenWriteAsync(PlaceFile place, string full, OriginalFile original, Prior? before, CancellationToken cancellationToken) =>
@@ -46,44 +59,8 @@ internal sealed partial class BackupDecisions(InstallPaths paths, PriorInstall p
         return actions;
     }
 
-    /// <summary>The previous install's entries outside <paramref name="named"/>, each released as <see cref="ReleaseAsync"/> says.</summary>
-    public async Task<List<InstallAction>> ReleasedAsync(IReadOnlySet<string> named, CancellationToken cancellationToken)
-    {
-        List<InstallAction> released = [];
-        foreach ((string full, Prior before) in prior.Entries.Where(entry => !named.Contains(entry.Key)))
-        {
-            released.AddRange(await ReleaseAsync(full, before, disowned: false, cancellationToken));
-        }
-
-        return released;
-    }
-
-    /// <summary>
-    /// An entry of the previous install the new one does not name: our file, still ours, is held until commit;
-    /// the game's original comes back from a valid backup where nothing else is; a file the game replaced since
-    /// stays, its stale backup superseded. A <paramref name="disowned"/> entry (<see cref="LeaveEntry"/>) is taken for
-    /// such a file whatever its content.
-    /// </summary>
-    public async Task<IReadOnlyList<InstallAction>> ReleaseAsync(string full, Prior before, bool disowned, CancellationToken cancellationToken)
-    {
-        FileFacts? current = await FileFacts.OfAsync(full, cancellationToken);
-        bool ours = !disowned && prior.IsOurs(before, full, current);
-        bool restorable = await prior.IsBackupValidAsync(before, cancellationToken);
-        if (before.Entry.Original is not null && !restorable)
-        {
-            LogOriginalLost(logger, before.Entry.Path);
-        }
-
-        List<InstallAction> actions = ours ? [HoldFile.Ours(before.Entry)] : [];
-        if (restorable)
-        {
-            actions.Add(ours || current is null ? new RestoreOriginal(before.Entry.Path, before.Entry.Original!, null) : Supersede(full, before.Entry.Original!));
-        }
-
-        return actions;
-    }
-
-    private RestoreOriginal Supersede(string full, OriginalFile original)
+    /// <summary>The valid backup of an older original behind <paramref name="full"/> moved to the next free superseded name, said in the notes.</summary>
+    public RestoreOriginal Supersede(string full, OriginalFile original)
     {
         SupersededName name = _superseded.Pick(full, paths.Relative(full));
         _notes.Add(name.Note);

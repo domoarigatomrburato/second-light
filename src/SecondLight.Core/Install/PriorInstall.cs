@@ -78,30 +78,8 @@ internal sealed class PriorInstall
     /// <summary>The entry naming <paramref name="full"/>; null when none does.</summary>
     public Prior? At(string full) => _owned.EntryAt(full) is { } entry && _entries.TryGetValue(entry, out KeyValuePair<string, Prior> at) ? at.Value : null;
 
-    /// <summary>
-    /// The record an install's journal opens with: state <see cref="RecordState.Installing"/>, <paramref name="header"/>'s
-    /// parts, <paramref name="carried"/> as its first entries (its config edits, registrations and graphics preferences only as the
-    /// plan carries or journals them again), with the previous record whole.
-    /// </summary>
-    public InstallRecord Opening(PlanHeader header, string installFolder, IReadOnlyList<RecordEntry> carried) => header.Replay.Onto(new(
-        InstallRecords.Format,
-        header.ToolVersion,
-        RecordState.Installing,
-        installFolder,
-        new RecordedGame(header.Executables),
-        header.Components,
-        carried,
-        // Config edits, registrations and graphics preferences are the plan's to journal again; the rest are released at commit.
-        [],
-        [],
-        [],
-        [.. CreatedFolders.Select(_paths.Relative)],
-        header.Notes,
-        header.Warnings,
-        header.Skipped)
-    {
-        Previous = Record,
-    });
+    /// <summary>The folders the previous install created, relative to the new install's game folder.</summary>
+    public IReadOnlyList<string> CreatedRelative => [.. CreatedFolders.Select(_paths.Relative)];
 
     /// <summary>Whether the file at <paramref name="full"/>, whose content is <paramref name="current"/>, is ours by <paramref name="prior"/>: written by the previous install and unchanged since.</summary>
     public bool IsOurs(Prior? prior, string full, FileFacts? current) =>
@@ -141,6 +119,7 @@ internal sealed class PriorInstall
     }
 
     private string Rebased(string relative) => _paths.Relative(_folder!.Full(relative));
+
 }
 
 /// <summary>One entry of the previous install: as the new install's game folder names it, and as its own record does.</summary>

@@ -1,0 +1,38 @@
+reads: installing
+entry: written Binaries/Win64/dxgi.dll
+entry: written Binaries/Win64/reshade-shaders/x.fx
+entry: written Engine/Plugins/DLSS/Win64/nvngx_dlss.dll (dlss-update)
+entry: written Binaries/Win64/nvngx_dlssg.dll (dlss-update)
+replay: native
+replay bitness: bits64
+replay api: dx12
+replay kind: steam
+choice: frameGeneration = false
+choice: helperProcess = false
+choice: keepGameDlss = true
+choice: multiFrameGeneration = false
+choice: vrHeadset = false
+choice: swapRemixRuntime = false
+choice: useNvidiaCard = true
+run: recovery
+outcome: finished
+record: installed
+record entry: written Binaries/Win64/dxgi.dll
+record entry: written Binaries/Win64/reshade-shaders/x.fx
+folder: Binaries
+folder: Binaries/Win64
+folder: Binaries/Win64/reshade-shaders
+folder: Engine
+folder: Engine/Plugins
+folder: Engine/Plugins/DLSS
+folder: Engine/Plugins/DLSS/Win64
+file: Binaries/Win64/Game.exe 3dc91c081986327eefc5347de4e48baef74dc1c924c28c65c8d6c451e189ba67 modified 2000-01-01T00:00:00Z
+file: Binaries/Win64/dxgi.dll 4ce53f38149c123b46d3776b452a817acbb4c24e04cd01e3609ef701e9daf003 modified 2000-01-01T00:00:00Z
+file: Binaries/Win64/nvngx_dlssg.dll 60d125691e02daf096a40184d8d7672db29df35e8ba336445d0adbbc90578d06 read-only modified 2025-06-07T08:09:10Z
+file: Binaries/Win64/reshade-shaders/x.fx a7218d121bd76580b0b66cd058f7b7cc9abd708b14b04fa00151a30b33cc25e3 modified 2000-01-01T00:00:00Z
+file: Engine/Plugins/DLSS/Win64/nvngx_dlss.dll a7b459a78bee80c9957d63c3a55053e41c2db54c74568c8cba638d9b24ea561a modified 2025-06-07T08:09:10Z
+file: rtx.conf 2294b96fda71be828f0d5f64a66df6c04b750a21ac731fbd03d06563cd56fb0f modified 2000-01-01T00:00:00Z
+layer file: ReShade64.dll e24d9c1cff72f94bad5536d553af5453baf6fd324525d6af0baa3be4ab62cf38
+layer file: ReShade64.json 8fbb9faece6ae69e13e6c96b3d83a3c495ab8af6a63b5e06654f8df48ff6cdd2
+registry: Software\Khronos\Vulkan\ImplicitLayers | <layers>/ReShade64.json | dword 0
+registry: Software\Microsoft\DirectX\UserGpuPreferences | <game>/Binaries/Win64/Game.exe | string GpuPreference=2;

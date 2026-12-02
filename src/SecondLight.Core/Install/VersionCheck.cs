@@ -61,12 +61,13 @@ public sealed class VersionCheck(IInstallRecords records, ComponentRun run, ILog
         return new(game.InstallFolder, VersionCheckOutcome.Checked, await comparing, await files);
     }
 
-    // Whether a record is compared, and why not: none, unreadable, an open transaction, or installed with a route or settings
+    // Whether a record is compared, and why not: none (or one holding no DLSS 5 install: no route to compare), unreadable, an open transaction, or installed with a route or settings
     // that no longer read, so what installing again would take cannot be said.
     private static VersionCheckOutcome OutcomeOf(RecordedInstall? recorded) => recorded?.State switch
     {
         null => VersionCheckOutcome.NoRecord,
         InstallState.Unreadable => VersionCheckOutcome.Unreadable,
+        InstallState.Installed when !InstallReplay.HoldsDlss5(recorded) => VersionCheckOutcome.NoRecord,
         InstallState.Installed => InstallReplay.IsUnknown(recorded) ? VersionCheckOutcome.ReplayUnknown : VersionCheckOutcome.Checked,
         _ => VersionCheckOutcome.Interrupted,
     };

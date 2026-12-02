@@ -83,7 +83,7 @@ internal sealed class InstallTransaction
     // checked again after it), then the plan.
     private async Task<InstallOutcome> RunCheckedAsync(InstallPlan plan, RecordedInstall? recorded, string installFolder, IProgress<InstallProgress>? progress, CancellationToken cancellationToken)
     {
-        Failures failures = FailuresOf(new(plan.GameFolder, installFolder, plan.Header.Replay.Route, plan.Header.ToolVersion));
+        Failures failures = FailuresOf(new(plan.GameFolder, installFolder, plan.Header.Replay?.Route, plan.Header.ToolVersion));
         failures.ClearNote(cancellationToken);
         Recovery recovery = await Recovery(installFolder, failures, removal: true).RunAsync(recorded, CancellationToken.None);
         InstallOutcome outcome = await AfterRecoveryAsync(plan, recovery.Ran ? await _records.FindAsync(installFolder, cancellationToken) : recorded, recovery, failures, progress, cancellationToken);

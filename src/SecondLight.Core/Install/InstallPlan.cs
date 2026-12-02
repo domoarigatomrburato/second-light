@@ -18,6 +18,12 @@ namespace SecondLight.Core.Install;
 internal sealed record InstallPlan(string GameFolder, string InstallFolder, PlanHeader Header, IReadOnlyList<PlanGroup> Groups)
 {
     /// <summary>
+    /// The layer the plan is (install.md, "Layers"): its entries are this layer's, and it keeps every entry of the other layer
+    /// without naming it. A DLSS update plan also keeps every other part of the record, the DLSS 5 install's, as it is.
+    /// </summary>
+    public RecordLayer Layer { get; init; }
+
+    /// <summary>
     /// Whether a step is still a pattern, or places a file whose bytes are not gathered yet (<see cref="PendingSource"/>):
     /// such a plan is a preview's, and the transaction refuses to run it.
     /// </summary>
@@ -27,15 +33,18 @@ internal sealed record InstallPlan(string GameFolder, string InstallFolder, Plan
 /// <summary>What the record says about an install as a whole.</summary>
 /// <param name="ToolVersion">The build installing.</param>
 /// <param name="Executables">The executable file names in the install folder.</param>
-/// <param name="Replay">The route, the person's settings the install read and the game's facts: every choice needed to repeat it.</param>
-/// <param name="Components">Each component's id and the version installed.</param>
+/// <param name="Replay">
+/// The route, the person's settings the install read and the game's facts: every choice needed to repeat it. Null for a plan
+/// that leaves no DLSS 5 install: a DLSS update's (which keeps the record's, unread), or the taking back of the DLSS 5 install.
+/// </param>
+/// <param name="Components">Each component's id and the version installed; a DLSS update plan has none of its own.</param>
 /// <param name="Notes">What the install says, for the report.</param>
 /// <param name="Warnings">The warnings it gives.</param>
 /// <param name="Skipped">What it skips.</param>
 internal sealed record PlanHeader(
     string ToolVersion,
     IReadOnlyList<string> Executables,
-    InstallReplay Replay,
+    InstallReplay? Replay,
     IReadOnlyDictionary<string, string> Components,
     IReadOnlyList<string> Notes,
     IReadOnlyList<string> Warnings,

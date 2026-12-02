@@ -43,16 +43,18 @@ internal sealed partial class TransactionApply(InstallDisk disk, string installF
         IReadOnlyList<string> vanished = await VanishedAsync(resolved, cancellationToken);
         Next(Texts.Text("InstallStepCommit"));
         cancellationToken.ThrowIfCancellationRequested();
-        IReadOnlyList<string> warnings = vanished.Count == 0 ? record.Warnings : [.. record.Warnings, Quarantined(vanished)];
-        // The originals put back are the game's again: nothing of them stays on the record.
-        record = Committed(record, resolved.Paths) with
-        {
-            Warnings = warnings,
-            Entries = [.. record.Entries.Where(entry => entry.State != EntryState.Restored)],
-        };
+        return await CommitAsync(resolved, record, vanished, cancellationToken);
+    }
+
+    // Committed, saved, and its tail finished.
+    private async Task<InstallCommitted> CommitAsync(ResolvedInstall resolved, InstallRecord record, IReadOnlyList<string> vanished, CancellationToken cancellationToken)
+    {
+        string[] quarantined = vanished.Count == 0 ? [] : [Quarantined(vanished)];
+        record = resolved.Committed(Committed(record, resolved.Paths), quarantined);
         await SaveAsync(record, cancellationToken);
-        await FinishCommitAsync(record, resolved.Paths);
-        return new InstallCommitted(record.Notes, warnings) { FilesWritten = record.Entries.Count(entry => entry.State == EntryState.Written) };
+        List<GraphicsPreferenceEdit> restored = [];
+        await FinishCommitAsync(record, resolved.Paths, restored);
+        return resolved.Outcome(record, quarantined, restored);
     }
 
     // The previous install's config edits, as the record's game folder names them, merged or released at the commit.
@@ -133,13 +135,13 @@ internal sealed partial class TransactionApply(InstallDisk disk, string installF
     private static string Quarantined(IReadOnlyList<string> vanished) =>
         Texts.Format("InstallQuarantined", vanished.Count, string.Join(", ", vanished.Take(NamedVanished)) + (vanished.Count > NamedVanished ? "..." : ""));
 
-    // Committed: what the previous install relied on outside the folder is released, the held files go, and the record
-    // is saved without them. Nothing here fails the install: what is left, the next transaction on the folder finishes first.
-    private async Task FinishCommitAsync(InstallRecord record, InstallPaths paths)
+    // Committed: what the previous install relied on outside the folder is released (each graphics preference put back told to
+    // restored), the held files go, and the record is saved without them, or deleted when nothing is left on it. Nothing here fails the install: what is left, the next transaction on the folder finishes first.
+    private async Task FinishCommitAsync(InstallRecord record, InstallPaths paths, List<GraphicsPreferenceEdit> restored)
     {
         try
         {
-            _ = await HeldFiles.FinishCommitAsync(record, paths, disk, installFolder, outside, logger);
+            _ = await HeldFiles.FinishCommitAsync(record, paths, disk, installFolder, outside, logger, restored);
         }
         catch (Exception failure) when (failure is not OperationCanceledException)
         {
