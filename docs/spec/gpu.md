@@ -154,7 +154,7 @@ downloaded, and its contents are checked against the card before it is used.
 | sm 120 or newer | `310.9.16-nvidia`, then `310.8.0` (NVIDIA's own, FP8) | "full speed ... a game still needs the add-on to ask for neural rendering - swapping DLSS DLLs alone does nothing" |
 | sm 89 | `310.8.0-RTX40`, then `310.9.16` (community, sm_89 kernels) | "works; expect a moderate frame-time cost" |
 | sm 86 | `310.8.SF-v2`, then `310.8.SF` (community FP16) | "heavy: roughly half your fps at full model resolution. Lower the work area / model resolution" |
-| sm 75 (RTX 20) | `310.8.SF-v2`, then `310.8.SF` (community FP16) | "very heavy on RTX 20: measured on an RTX 2070 Super, a D3D11 game at 1080p fell from 170 fps to 12 with neural rendering, and to 34 with the feeder's DLAA alone. Expect many games to be unplayable; lower the work area / model resolution" |
+| sm 75 (RTX 20) | `310.8.SF-v2`, then `310.8.SF` (community FP16) | "very heavy on RTX 20: measured on an RTX 2070 Super at 1080p, neural rendering took a D3D11 game from 170 fps to 12 and Control (D3D12, its own DLSS) from 56 to 11. The feeder's DLAA alone took the first to 34; hooking a game's own DLSS costs about 2 ms. Expect most games to be unplayable at full resolution; lower the work area / model resolution, or the game's own DLSS render resolution" |
 | any other sm | none preferred: the mirror's order | "This card is below RTX 20; DLSS 5 will not run on it." |
 | unknown card | none preferred | no sentence |
 
@@ -164,8 +164,13 @@ downloaded, and its contents are checked against the card before it is used.
   that card before choosing anything. A refused card shows its refusal
   instead. The sm 75 sentence comes from the first real install (Battle
   Chasers: Nightwar, RTX 2070 Super laptop, driver 621.40, 2026-12-02,
-  PresentMon captures); the reference said "roughly half" for sm 75 too,
-  measured on no RTX 20 card.
+  PresentMon captures) and the second (Control Ultimate Edition, route
+  native, same laptop and day: 56 fps without the tool, about 52 with the
+  install and neural rendering off, 11.2 with it on); the reference said
+  "roughly half" for sm 75 too, measured on no RTX 20 card. The last lever,
+  the game's own DLSS below output resolution so the add-on upscales from
+  it, is the add-on's own advice in its log ("NR upscaling is not
+  applicable ... select a DLSS Balanced/Performance preset"), not measured.
 - **The order** (`gpu.py:466`): the preferred labels first, in the order
   above, then every other build in the mirror's order (newest first). The
   preference is by label because a patched build can also list sm_120, and an

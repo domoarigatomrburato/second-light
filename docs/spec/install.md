@@ -641,7 +641,11 @@ Then, in this order:
 
 Uninstall is idempotent and resumable. The final message is "Removed N
 items." with a line per item ("removed: X", "restored: X (the game's own
-file)").
+file)", and "restored: Windows graphics setting for X" for each graphics
+preference it put back, X the program's file name; a preference left alone
+because it is the person's now has no line). New, from the second real
+install (Control, 2026-12-02): the uninstall took the preference back
+without a word, though the install's `outside` line had said it would.
 
 ### Uninstall without a record
 
@@ -813,6 +817,8 @@ the other card, where NGX does not exist. The tool sets the program's
   empty, as step 4 says). If other tokens changed since (Windows
   toggled Auto HDR), only our token is removed. If our token is changed or
   gone, it is the person's now and is left alone (`gpupref.py:277-307`).
+  An uninstall says each value it put back, as an item ("Uninstall from
+  the record"); a rollback and an update's release say nothing.
 - **Never stops an install.** A failure (a locked key) becomes a warning with
   the by-hand path "Settings > System > Display > Graphics", and the earlier
   records stay on the record (`installer.py:3376-3429`). Turning the option
