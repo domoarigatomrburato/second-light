@@ -1,0 +1,14 @@
+exit: 130
+--- out
+game    : Game
+left    : dxgi.dll
+left    : ReShade.ini
+left    : nvngx_dlssnr.dll
+left    : nvngx_dlss.dll
+left    : A/nvngx_dlss.dll
+left    : dlss5-bridge.addon64
+left    : renodx-dlss5.addon64
+left    : dlss5-bridge.cfg
+left    : nvngx_dlssg.dll
+--- err
+error: Nothing was changed. The uninstall was cancelled.

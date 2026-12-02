@@ -55,10 +55,10 @@ internal sealed class BackupDecisions(InstallPaths paths, PriorInstall prior)
     }
 
     /// <summary>The valid backup of an older original behind <paramref name="full"/> moved to the next free superseded name, and the note saying so, also kept in the notes.</summary>
-    public (RestoreOriginal Action, string Note) Supersede(string full, OriginalFile original)
+    public (RestoreOriginal Action, SupersededName Name) Supersede(string full, OriginalFile original)
     {
         SupersededName name = _superseded.Pick(full, paths.Relative(full));
         _notes.Add(name.Note);
-        return (new(paths.Relative(full), original, name.Number), name.Note);
+        return (new(paths.Relative(full), original, name.Number), name);
     }
 }

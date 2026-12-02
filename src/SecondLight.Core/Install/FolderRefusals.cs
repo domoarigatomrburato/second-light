@@ -32,11 +32,12 @@ internal static class FolderRefusals
 
     /// <summary>
     /// Why the install cannot go ahead while a program from <paramref name="gameFolder"/> or <paramref name="installFolder"/>
-    /// runs: its files are open. Asked before anything is gathered and again just before the transaction.
+    /// runs: its files are open, in <paramref name="textId"/>'s words naming the program. Asked before anything is gathered and
+    /// again just before the transaction.
     /// </summary>
-    public static InstallBlocker? GameRunning(IProcesses processes, string gameFolder, string installFolder) =>
+    public static InstallBlocker? GameRunning(IProcesses processes, string gameFolder, string installFolder, string textId = "RefusalGameRunning") =>
         RunningGames.Of(processes, gameFolder, installFolder) is { ImagePath: { } image }
-            ? new(BlockerKind.GameRunning, Texts.Format("RefusalGameRunning", Path.GetFileName(image)))
+            ? new(BlockerKind.GameRunning, Texts.Format(textId, Path.GetFileName(image)))
             : null;
 
     /// <summary>The refusal of a file the install must read first and cannot, saying what <paramref name="failure"/> said.</summary>

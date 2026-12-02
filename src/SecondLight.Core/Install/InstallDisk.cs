@@ -175,15 +175,35 @@ internal sealed class InstallDisk(InstallRecords records, IWriteSteps steps, Tim
 
             await change();
         }
-        catch (Exception full) when (IoErrors.IsDiskFull(full) && ExceptionChain.Find<DiskFullException>(full) is null)
+        catch (Exception failure) when (ChangeFailures.Named(failure, step.Path) is { } named)
         {
-            throw new DiskFullException(step.Path, null, full);
-        }
-        catch (Exception held) when (HeldFileRetry.IsHeld(held))
-        {
-            throw new FileHeldException(step.Path, held);
+            throw named;
         }
     }
+}
+
+/// <summary>A change's failure as the install reads it, naming the file: a full drive, a file held, or a change Windows refused.</summary>
+internal static class ChangeFailures
+{
+    /// <summary><paramref name="failure"/> of the change to <paramref name="path"/> wrapped to name it; null to let it go as it is.</summary>
+    public static Exception? Named(Exception failure, string path) => failure switch
+    {
+        _ when IoErrors.IsDiskFull(failure) && ExceptionChain.Find<DiskFullException>(failure) is null => new DiskFullException(path, null, failure),
+        _ when HeldFileRetry.IsHeld(failure) => new FileHeldException(path, failure),
+        IOException refused when IsWindowsRefusal(refused) => new ChangeRefusedException(path, refused),
+        _ => null,
+    };
+
+    // Windows' own refusal, not one of the install's failures that already say what they are, nor a file gone meanwhile.
+    private static bool IsWindowsRefusal(IOException failure) =>
+        failure.GetType().Assembly != typeof(ChangeFailures).Assembly && failure is not (FileNotFoundException or DirectoryNotFoundException);
+}
+
+/// <summary>A change Windows refused for another reason than a held file or a full drive: the failure names the file, Windows' message unchanged.</summary>
+internal sealed class ChangeRefusedException(string path, IOException innerException) : IOException(innerException.Message, innerException)
+{
+    /// <summary>The file.</summary>
+    public string FilePath { get; } = path;
 }
 
 /// <summary>A file another program held through every try: the install fails as locked, naming it.</summary>

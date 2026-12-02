@@ -22,8 +22,17 @@ internal sealed class CliBed : IDisposable
 
     private CliBed(ServiceBed bed) => Bed = bed;
 
+    // The service each run builds when the test names none; null for the bed's own.
+    private Func<IProgress<JobWaiting>, GameService>? _service;
+
+    // Whether disposing this disposes the service bed: not when another bed owns it.
+    private bool _ownsBed = true;
+
     /// <summary>A bed whose game folder holds no executable.</summary>
     public static CliBed WithoutExecutable(TestContext context) => new(ServiceBed.WithoutExecutable(context));
+
+    /// <summary>The command line over <paramref name="bed"/>, which its owner disposes, each run's service built by <paramref name="service"/>.</summary>
+    public static CliBed Over(ServiceBed bed, Func<GameService> service) => new(bed) { _service = _ => service(), _ownsBed = false };
 
     public ServiceBed Bed { get; }
 
@@ -31,7 +40,7 @@ internal sealed class CliBed : IDisposable
     public string Root => Bed.Root;
 
     /// <summary>The run's host over the bed, its service built by <paramref name="service"/> (the bed's by default).</summary>
-    public CliHost Host(Func<IProgress<JobWaiting>, GameService>? service = null) => new(Bed.Host.DataFolder, service ?? (waiting => Bed.Service(waiting)));
+    public CliHost Host(Func<IProgress<JobWaiting>, GameService>? service = null) => new(Bed.Host.DataFolder, service ?? _service ?? (waiting => Bed.Service(waiting)));
 
     /// <summary>The run's host over the bed on a machine with no network.</summary>
     public CliHost Offline() => Host(waiting => Bed.ServiceThrough(new Unplugged(), waiting));
@@ -61,10 +70,16 @@ internal sealed class CliBed : IDisposable
         return new(code, Plain(Bed, output.ToString()), Plain(Bed, error.ToString()));
     }
 
-    public void Dispose() => Bed.Dispose();
+    public void Dispose()
+    {
+        if (_ownsBed)
+        {
+            Bed.Dispose();
+        }
+    }
 
-    /// <summary><paramref name="text"/> with <paramref name="bed"/>'s folders named for what they are and \n line ends, as the transcripts hold it.</summary>
-    public static string Plain(ServiceBed bed, string text) => text
+    // text with bed's folders named for what they are and \n line ends, as the transcripts hold it.
+    private static string Plain(ServiceBed bed, string text) => text
         .Replace(bed.Root + Path.DirectorySeparatorChar, "<game>/", StringComparison.Ordinal)
         .Replace(bed.Root, "<game>", StringComparison.Ordinal)
         .Replace(bed.Host.DataFolder + Path.DirectorySeparatorChar, "<data>/", StringComparison.Ordinal)

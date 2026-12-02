@@ -16,48 +16,49 @@ namespace SecondLight.Core.DlssUpdates;
 /// <param name="files">Fetches a build into the download cache, checked.</param>
 internal sealed class UpdateFiles(NvidiaRuntimes runtimes, ComponentFiles files)
 {
-    /// <summary>Each family's file in the cache, or why one could not be had: nothing is written then.</summary>
+    /// <summary>Each family's file in the cache, fetched side by side, or why one could not be had (the first in family order): nothing is written then.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<(IReadOnlyDictionary<RuntimeFamily, string> Files, DlssRefusal? Failed)> GatherAsync(IEnumerable<RuntimeFamily> families, CancellationToken cancellationToken)
     {
         IReadOnlyList<BuildEntry> entries = await runtimes.GetAsync(cancellationToken);
-        Dictionary<RuntimeFamily, string> gathered = [];
-        foreach (RuntimeFamily family in families.Distinct())
-        {
-            if (entries.FirstOrDefault(build => RuntimeFamilies.Of(build.Family) == family) is not { } entry)
-            {
-                return (gathered, new(DlssRefusalKind.Offline, Texts.Text("DlssUpdateOffline")));
-            }
-
-            (string? path, DlssRefusal? failed) = await FetchAsync(entry, RuntimeFamilies.FileNameOf(family), cancellationToken);
-            if (failed is not null)
-            {
-                return (gathered, failed);
-            }
-
-            gathered[family] = path!;
-        }
-
-        return (gathered, null);
+        RuntimeFamily[] asked = [.. families.Distinct().Order()];
+        (string? Path, DlssRefusal? Failed)[] fetched = await Task.WhenAll(asked.Select(family => FetchAsync(entries, family, cancellationToken)));
+        return fetched.FirstOrDefault(file => file.Failed is not null).Failed is { } failed
+            ? (new Dictionary<RuntimeFamily, string>(), failed)
+            : (asked.Zip(fetched).ToDictionary(pair => pair.First, pair => pair.Second.Path!), null);
     }
 
-    private async Task<(string? Path, DlssRefusal? Failed)> FetchAsync(BuildEntry entry, string name, CancellationToken cancellationToken)
+    // The family's file at the pinned tag, through the cache; a family the list lacks is as if offline.
+    private async Task<(string? Path, DlssRefusal? Failed)> FetchAsync(IReadOnlyList<BuildEntry> entries, RuntimeFamily family, CancellationToken cancellationToken)
     {
+        if (entries.FirstOrDefault(build => RuntimeFamilies.Of(build.Family) == family) is not { } entry)
+        {
+            return (null, new(DlssRefusalKind.Offline, Texts.Text("DlssUpdateOffline")));
+        }
+
         try
         {
             return (await files.FetchBuildAsync(entry, entry.FileName, null, null, cancellationToken), null);
         }
-        catch (NetException failure) when (failure.Kind == NetErrorKind.VerificationFailed)
-        {
-            return (null, new(DlssRefusalKind.Offline, Texts.Format("DlssUpdateNotSigned", name)));
-        }
         catch (Exception failure) when (failure is NetException or ComponentException or ArchiveException or IOException or UnauthorizedAccessException)
         {
-            return (null, new(DlssRefusalKind.Offline, Texts.Format("DlssUpdateDownloadFailed", name, FirstLine(failure.Message))));
+            return (null, Failed(RuntimeFamilies.FileNameOf(family), failure));
         }
     }
 
-    private static string FirstLine(string message) => message.ReplaceLineEndings("\n").Split('\n')[0].TrimEnd('.', ' ');
+    // A fetch that failed: NVIDIA's signature missing or not NVIDIA's, else the download failure with its cause's first line,
+    // a network failure in the words a person reads for it.
+    private static DlssRefusal Failed(string name, Exception failure) => failure switch
+    {
+        NetException { Detail: VerificationFailedDetail { Problem: VerificationProblem.NotSigned or VerificationProblem.WrongSigner or VerificationProblem.SignatureInvalid } } =>
+            new(DlssRefusalKind.Offline, Texts.Format("DlssUpdateNotSigned", name)),
+        NetException net => DownloadFailed(name, NetExplanations.Explain(net)),
+        _ => DownloadFailed(name, failure.Message),
+    };
+
+    // The download failure, the cause's first line.
+    private static DlssRefusal DownloadFailed(string name, string cause) =>
+        new(DlssRefusalKind.Offline, Texts.Format("DlssUpdateDownloadFailed", name, cause.ReplaceLineEndings("\n").Split('\n')[0].TrimEnd('.', ' ')));
 
     /// <summary>
     /// Step 7: each of <paramref name="replaced"/> still there with the version step 2 read; another writer may have been at it

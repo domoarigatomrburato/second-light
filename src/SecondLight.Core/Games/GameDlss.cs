@@ -1,8 +1,14 @@
+using Microsoft.Extensions.Logging;
+using SecondLight.Core.Components.Mirror;
 using SecondLight.Core.DlssUpdates;
 using SecondLight.Core.Install;
 using SecondLight.Core.Library;
+using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Games;
+
+/// <summary>Takes the service's job lock for <paramref name="job"/> on <paramref name="game"/>; disposing the answer releases it.</summary>
+internal delegate Task<IDisposable> JobLockTaker(string job, GameEntry game, CancellationToken cancellationToken);
 
 /// <summary>
 /// The games service's DLSS update of one game (dlss-updates.md): reading its runtimes writes nothing, takes no lock and asks
@@ -11,17 +17,20 @@ namespace SecondLight.Core.Games;
 /// </summary>
 public sealed class GameDlss
 {
-    private const string UpdateJob = "DLSS update";
-    private const string RestoreJob = "DLSS restore";
+    private readonly ServiceHost _host;
+    private readonly JobSources _sources;
+    private readonly FolderJobs _folders;
+    private readonly InstallRecords _records;
+    private readonly JobLockTaker _take;
 
-    private readonly DlssJobs _jobs;
-    private readonly Func<string, GameEntry, CancellationToken, Task<IDisposable>> _take;
-
-    /// <param name="jobs">The reads and jobs.</param>
+    /// <param name="parts">The service's process-wide pieces the reads and jobs are built over.</param>
     /// <param name="take">Takes the service's job lock for a job on a game.</param>
-    internal GameDlss(DlssJobs jobs, Func<string, GameEntry, CancellationToken, Task<IDisposable>> take)
+    internal GameDlss(JobParts parts, JobLockTaker take)
     {
-        _jobs = jobs;
+        _host = parts.Host;
+        _sources = parts.Sources;
+        _folders = parts.Folders;
+        _records = parts.Records;
         _take = take;
     }
 
@@ -34,13 +43,15 @@ public sealed class GameDlss
     public Task<GameRuntimeStates> ReadRuntimesAsync(GameEntry game, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(game);
-        return Task.Run(() => _jobs.ReadRuntimesAsync(game, cancellationToken), cancellationToken);
+        return Task.Run(
+            async () => await RuntimeStateReader.ReadAsync(game.Folder, game.RecordFolder, await _records.FindAsync(game.RecordFolder, cancellationToken), _host.Loggers.CreateLogger<GameService>(), cancellationToken),
+            cancellationToken);
     }
 
     /// <summary>NVIDIA's newest DLSS runtimes, by the versions stamped in its files at its newest tag. Asks the network; takes no lock.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<NewestRuntimes> NewestRuntimesAsync(CancellationToken cancellationToken) =>
-        Task.Run(() => _jobs.NewestRuntimesAsync(cancellationToken), cancellationToken);
+        Task.Run(() => _sources.Nvidia(cancellationToken).Stamps.GetAsync(cancellationToken), cancellationToken);
 
     /// <summary>
     /// Updates <paramref name="request"/>'s game's DLSS runtimes to NVIDIA's newest as one job, under the job lock: one transaction
@@ -54,13 +65,17 @@ public sealed class GameDlss
     public Task<DlssUpdateOutcome> UpdateAsync(DlssUpdateRequest request, IProgress<InstallProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return Task.Run(
-            async () =>
-            {
-                using IDisposable held = await _take(UpdateJob, request.Game, cancellationToken);
-                return await _jobs.UpdateDlssAsync(request, progress, cancellationToken);
-            },
-            cancellationToken);
+        ArgumentNullException.ThrowIfNull(request.Game, nameof(request));
+        ArgumentNullException.ThrowIfNull(request.Families, nameof(request));
+        DlssUpdateRequest named = request with { Families = Named(request.Families) };
+        return LockedAsync(GameService.Jobs.DlssUpdate, request.Game, () => RunUpdateAsync(named, progress, cancellationToken), cancellationToken);
+    }
+
+    // The update in a new run of NVIDIA's stamps and list.
+    private Task<DlssUpdateOutcome> RunUpdateAsync(DlssUpdateRequest request, IProgress<InstallProgress>? progress, CancellationToken cancellationToken)
+    {
+        (NvidiaStamps stamps, NvidiaRuntimes runtimes) = _sources.Nvidia(cancellationToken);
+        return new DlssUpdate(_folders.Dlss(), stamps, runtimes, _sources.Files()).RunAsync(request, progress, cancellationToken);
     }
 
     /// <summary>
@@ -73,12 +88,20 @@ public sealed class GameDlss
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(families);
-        return Task.Run(
+        IReadOnlyCollection<RuntimeFamily> named = Named(families);
+        return LockedAsync(GameService.Jobs.DlssRestore, game, () => new DlssRestore(_folders.Dlss()).RunAsync(game, named, cancellationToken), cancellationToken);
+    }
+
+    // Every family when none is named.
+    private static IReadOnlyCollection<RuntimeFamily> Named(IReadOnlyCollection<RuntimeFamily> families) => families.Count == 0 ? RuntimeFamilies.All : families;
+
+    // run on the thread pool, under the job lock for job on game.
+    private Task<T> LockedAsync<T>(string job, GameEntry game, Func<Task<T>> run, CancellationToken cancellationToken) =>
+        Task.Run(
             async () =>
             {
-                using IDisposable held = await _take(RestoreJob, game, cancellationToken);
-                return await _jobs.RestoreDlssAsync(game, families, cancellationToken);
+                using IDisposable held = await _take(job, game, cancellationToken);
+                return await run();
             },
             cancellationToken);
-    }
 }

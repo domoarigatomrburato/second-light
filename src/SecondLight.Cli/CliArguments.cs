@@ -97,31 +97,37 @@ internal sealed class CliArguments
     private readonly Option<bool> _feedHelper = new("--feed-helper") { Arity = ArgumentArity.Zero, Description = "run DLSS in the feeder's 64-bit helper process" };
     private readonly Option<OwnFrameGeneration?> _ownFrameGeneration = new("--own-fg") { Description = "frame-generation files you downloaded, by a stored set's name: " + string.Join(", ", CliValues.OwnSets), Arity = ArgumentArity.ZeroOrOne, HelpName = "name", CustomParser = CliValues.OwnSet };
     private readonly DlssArguments _dlss = new();
+    private readonly Option[] _installOnly;
     private readonly Option<bool> _version = new("--version") { Arity = ArgumentArity.Zero, Description = "the tool's version" };
 
     public CliArguments()
     {
         _ = _route.AcceptOnlyFromAmong([.. CliValues.Routes]);
+        _installOnly = [_route, _dxvk, _noDxvk, _remixSwap, _vr, _noGpuPreference, _optiBuild, _feedHelper, _ownFrameGeneration];
         _root =
         [
             with("Second Light for NVIDIA RTX: installs, checks or removes DLSS 5 neural rendering in one game folder."),
-            _folder, _check, _remove, _route, _dxvk, _noDxvk, _remixSwap, _vr, _noGpuPreference, _optiBuild, _feedHelper, _ownFrameGeneration,
+            _folder, _check, _remove, .. _installOnly,
+            _dlss.Update, _dlss.Restore, _dlss.Family, _dlss.AntiCheatAnyway,
             _version,
         ];
 
-        CliRules.WithoutParserVersion(_root);
+        // The usage text is the parser's own help; --version is the tool's own, answered alone as --help is.
+        _ = _root.Options.Remove(_root.Options.OfType<VersionOption>().Single());
+
+        AddRules();
+    }
+
+    // The folder never an option, and the usage errors of options that exclude each other or do not apply together.
+    private void AddRules()
+    {
         _folder.Validators.Add(CliValues.NotAnOption);
         CliRules.Exclusive(_root, _dxvk, _noDxvk);
-        _dlss.AddTo(_root, _version, [_check, _remove], [_route, _dxvk, _noDxvk, _remixSwap, _vr, _noGpuPreference, _optiBuild, _feedHelper, _ownFrameGeneration]);
+        _dlss.AddRules(_root, [_check, _remove], _installOnly);
     }
 
     /// <summary>The usage text, as <c>--help</c> prints it.</summary>
-    public string Usage()
-    {
-        using StringWriter text = new();
-        _ = _root.Parse(["--help"]).Invoke(new() { Output = text });
-        return text.ToString();
-    }
+    public string Usage() => CliRules.Usage(_root);
 
     /// <summary>The arguments parsed.</summary>
     public CliParse Parse(IReadOnlyList<string> arguments)

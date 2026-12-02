@@ -107,9 +107,10 @@ internal static class TakeBacks
 
     /// <summary>The record's entries as <c>path layer</c>, joined by <c>|</c>.</summary>
     public static async Task<string> LayersAsync(this TransactionBed bed, CancellationToken cancellationToken) =>
-        string.Join("|", (await bed.RecordAsync(cancellationToken)).Entries.Select(entry => $"{entry.Path} {CaseText(entry.Layer)}"));
+        string.Join("|", (await bed.RecordAsync(cancellationToken)).Entries.Select(Layered));
 
-    private static string CaseText(RecordLayer layer) => layer == RecordLayer.Dlss5 ? "dlss5" : "update";
+    /// <summary>An entry as <c>path layer</c>, the layer <c>dlss5</c> or <c>update</c>.</summary>
+    public static string Layered(RecordEntry entry) => $"{entry.Path} {(entry.Layer == RecordLayer.Dlss5 ? "dlss5" : "update")}";
 }
 
 /// <summary>A file another program holds only at the commit's tail.</summary>

@@ -6,6 +6,9 @@ public enum DlssRefusalKind
     /// <summary>The game is not 64-bit: NVIDIA publishes these runtimes for 64-bit Windows only.</summary>
     NotX64,
 
+    /// <summary>The game has no executable, or its architecture could not be read: it is not known to be 64-bit.</summary>
+    ArchitectureUnknown,
+
     /// <summary>A program from the game or install folder is running.</summary>
     Running,
 

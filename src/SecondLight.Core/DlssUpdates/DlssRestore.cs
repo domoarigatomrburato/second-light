@@ -6,82 +6,84 @@ using SecondLight.Core.Resources;
 namespace SecondLight.Core.DlssUpdates;
 
 /// <summary>
-/// Restore original for one game (dlss-updates.md, "Restore original"): the running guard, then install's taking back of the DLSS
-/// update layer for the entries of the families asked, driven by the record and the backups. Each entry is reported in the
-/// restore table's words, from the disk as it was before and the versions read from the files.
+/// Restore original for one game (dlss-updates.md, "Restore original"): install's taking back of the DLSS update layer for the
+/// entries of the families asked, driven by the record and the backups, its own running and record refusals first. Each entry is
+/// reported in the restore table's words, from what the take-back did with it and the versions read from the files.
 /// </summary>
 /// <param name="parts">Install's pieces over the process's seams.</param>
 internal sealed class DlssRestore(DlssJobParts parts)
 {
-    /// <summary>Puts back the game's own runtimes of <paramref name="families"/> (every family when empty).</summary>
+    /// <summary>Puts back the game's own runtimes of <paramref name="families"/>, each named (none is not every one here).</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled; during the transaction, after its rollback.</exception>
     public async Task<DlssRestoreOutcome> RunAsync(GameEntry game, IReadOnlyCollection<RuntimeFamily> families, CancellationToken cancellationToken)
     {
         string gameFolder = RecordPaths.Folder(game.Folder);
-        string installFolder = Path.GetFullPath(game.RecordFolder);
-        (IReadOnlyList<RestoreRow> taken, DlssRefusal? refusal) = await RowsAsync(gameFolder, installFolder, families, cancellationToken);
-        if (refusal is not null)
+        (RecordedInstall? recorded, DlssRefusal? stopped) = await parts.FinishedRecordAsync(gameFolder, game.RecordFolder, "DlssRestoreRunning", cancellationToken);
+        if (stopped is not null)
         {
-            return new() { Refusal = refusal };
+            return new() { Refusal = stopped };
         }
 
-        return await TakeBackAsync(gameFolder, installFolder, taken, cancellationToken);
+        // Read from the record the take-back will take back from: one an earlier run left open finished first.
+        IReadOnlyList<RestoreRow> rows = await RestoreRow.ReadAsync(gameFolder, recorded, families, cancellationToken);
+        return await TakeBackAsync(gameFolder, game.RecordFolder, rows, cancellationToken);
     }
 
-    // Install's taking back of the DLSS update's entries asked, then each reported as the disk is after it.
-    private async Task<DlssRestoreOutcome> TakeBackAsync(string gameFolder, string installFolder, IReadOnlyList<RestoreRow> taken, CancellationToken cancellationToken)
+    // Install's taking back of the rows' entries, then each reported; its running and record refusals come first, so a game
+    // running is refused before there is found to be nothing to take back.
+    private async Task<DlssRestoreOutcome> TakeBackAsync(string gameFolder, string installFolder, IReadOnlyList<RestoreRow> rows, CancellationToken cancellationToken)
     {
-        RefusedChange refused = new();
-        UninstallOutcome outcome = await parts.TakeBack(refused).RunAsync(gameFolder, installFolder, parts.ToolVersion, RecordLayer.DlssUpdate, [.. taken.Select(row => row.Entry.Path)], cancellationToken);
-        return outcome is UninstallFinished
-            ? new() { Restored = await ReportAsync(taken, cancellationToken) }
-            : new() { Refusal = Stopped(outcome, refused, gameFolder, installFolder) };
-    }
-
-    private static async Task<IReadOnlyList<RestoredRuntime>> ReportAsync(IReadOnlyList<RestoreRow> taken, CancellationToken cancellationToken)
-    {
-        List<RestoredRuntime> restored = [];
-        foreach (RestoreRow row in taken)
+        UninstallOutcome outcome = await parts.TakeBack.RunAsync(gameFolder, installFolder, parts.ToolVersion, RecordLayer.DlssUpdate, [.. rows.Select(row => row.Entry.Path)], cancellationToken);
+        return outcome switch
         {
-            restored.Add(await row.ReportAsync(cancellationToken));
+            UninstallFinished when rows.Count == 0 => new() { Refusal = new(DlssRefusalKind.Nothing, Texts.Text("DlssRestoreNone")) },
+            UninstallFinished finished => new() { Restored = await ReportAsync(rows, finished.Released, cancellationToken) },
+            _ => new() { Refusal = Stopped(outcome, gameFolder) },
+        };
+    }
+
+    private static async Task<IReadOnlyList<RestoredRuntime>> ReportAsync(IReadOnlyList<RestoreRow> rows, IReadOnlyList<Undone> released, CancellationToken cancellationToken)
+    {
+        Dictionary<string, Undone> done = [with(StringComparer.OrdinalIgnoreCase)];
+        foreach (Undone undone in released)
+        {
+            done[RecordPaths.Key(undone.Entry.Path)] = undone;
+        }
+
+        List<RestoredRuntime> restored = [];
+        foreach (RestoreRow row in rows)
+        {
+            restored.Add(await row.ReportAsync(done.GetValueOrDefault(RecordPaths.Key(row.Entry.Path)), cancellationToken));
         }
 
         return restored;
     }
 
-    // The entries to take back, as the disk is now; or the running guard's refusal, the record's, or nothing to take back.
-    private async Task<(IReadOnlyList<RestoreRow> Rows, DlssRefusal? Refusal)> RowsAsync(string gameFolder, string installFolder, IReadOnlyCollection<RuntimeFamily> families, CancellationToken cancellationToken)
-    {
-        if (parts.Running(gameFolder, installFolder, "DlssRestoreRunning") is { } running)
-        {
-            return ([], running);
-        }
-
-        RecordedInstall? recorded = await parts.Records.FindAsync(installFolder, cancellationToken);
-        if (InstallChecks.RecordRefusal(new(gameFolder), recorded) is { } refusedRecord)
-        {
-            return ([], DlssJobParts.Refused(refusedRecord));
-        }
-
-        IReadOnlyList<RestoreRow> rows = await RestoreRow.ReadAsync(gameFolder, recorded, families, cancellationToken);
-        return (rows, rows.Count == 0 ? new(DlssRefusalKind.Nothing, Texts.Text("DlssRestoreNone")) : null);
-    }
-
     // Why a take-back that did not finish stopped, in the restore's words.
-    private DlssRefusal Stopped(UninstallOutcome outcome, RefusedChange refused, string gameFolder, string installFolder) => outcome switch
+    private static DlssRefusal Stopped(UninstallOutcome outcome, string gameFolder) => outcome switch
     {
-        UninstallRefused { Reason: UninstallRefusal.GameRunning } running => parts.Running(gameFolder, installFolder, "DlssRestoreRunning") ?? new(DlssRefusalKind.Running, running.Text),
+        UninstallRefused { Reason: UninstallRefusal.GameRunning, Program: { } program } => new(DlssRefusalKind.Running, Texts.Format("DlssRestoreRunning", Path.GetFileName(program))),
+        UninstallRefused { Reason: UninstallRefusal.GameRunning } running => new(DlssRefusalKind.Running, running.Text),
         UninstallRefused { Reason: UninstallRefusal.BackupChanged } changed => new(DlssRefusalKind.BackupChanged, changed.Text),
         UninstallRefused other => new(DlssRefusalKind.Record, other.Text),
-        UninstallFailed failed => DlssJobParts.Failure(new InstallFailed(failed.Note), refused, gameFolder, "DlssRestoreReplaceRefused"),
+        UninstallFailed failed => DlssJobParts.Failure(failed.Note, gameFolder, "DlssRestoreReplaceRefused"),
         _ => throw new InvalidOperationException($"a restore does not end as {outcome}"),
     };
 }
 
-/// <summary>One entry restore original takes back, as the disk was before: whether the file is ours, the game's original again or another, and the backup's state.</summary>
-internal sealed record RestoreRow(RecordEntry Entry, RuntimeFamily Family, string Full, FileFacts? File, string WasVersion, bool BackupExists, bool BackupValid)
+/// <summary>
+/// One entry restore original takes back, as the disk was before: what the take-back cannot tell afterwards (whether a file was
+/// there, and its version). An entry leading outside the game folder is never followed: dropped with the layer, as the take-back
+/// drops it.
+/// </summary>
+/// <param name="Entry">The entry, as recorded.</param>
+/// <param name="Family">Its runtime's family.</param>
+/// <param name="Full">Its full path; null for an entry leading outside the game folder.</param>
+/// <param name="Existed">Whether a file was at the path.</param>
+/// <param name="WasVersion">The version of the file there; empty when none, or unreadable.</param>
+internal sealed record RestoreRow(RecordEntry Entry, RuntimeFamily Family, string? Full, bool Existed, string WasVersion)
 {
-    /// <summary>The DLSS update's entries of <paramref name="families"/> (every family when empty) as the disk is now.</summary>
+    /// <summary>The DLSS update's entries keeping an original, of <paramref name="families"/>, as the disk is now.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<IReadOnlyList<RestoreRow>> ReadAsync(string gameFolder, RecordedInstall? recorded, IReadOnlyCollection<RuntimeFamily> families, CancellationToken cancellationToken)
     {
@@ -89,57 +91,39 @@ internal sealed record RestoreRow(RecordEntry Entry, RuntimeFamily Family, strin
         List<RestoreRow> rows = [];
         foreach (RecordEntry entry in recorded?.Record?.Placed.Where(entry => entry.Layer == RecordLayer.DlssUpdate && entry.Original is not null) ?? [])
         {
-            if (RuntimeFamilies.Of(Path.GetFileName(entry.Path)) is { } family && (families.Count == 0 || families.Contains(family)))
+            if (RuntimeFamilies.Of(Path.GetFileName(entry.Path)) is { } family && families.Contains(family))
             {
-                rows.Add(await ReadAsync(paths, entry, family, cancellationToken));
+                string full = paths.Full(entry.Path);
+                rows.Add(paths.Contains(full)
+                    ? new(entry, family, full, File.Exists(full), await RuntimeVersions.ReadX64Async(full, cancellationToken) ?? "")
+                    : new(entry, family, null, false, ""));
             }
         }
 
         return rows;
     }
 
-    private static async Task<RestoreRow> ReadAsync(InstallPaths paths, RecordEntry entry, RuntimeFamily family, CancellationToken cancellationToken)
-    {
-        string full = paths.Full(entry.Path);
-        string backup = RecordPaths.BackupOf(full, entry.Original!.Backup);
-        bool backupExists = System.IO.File.Exists(backup);
-        return new(
-            entry,
-            family,
-            full,
-            await FileFacts.OfAsync(full, cancellationToken),
-            await RuntimeVersions.ReadX64Async(full, cancellationToken) ?? "",
-            backupExists,
-            backupExists && await entry.Original.Facts.IsAtAsync(backup, cancellationToken));
-    }
-
-    private bool Ours => Entry.Written?.Matches(File) == true;
-
-    private bool OriginalAgain => Entry.Original!.Facts.Matches(File);
-
-    // The restore table's row for this entry, read after the commit: the versions are the files' as they now are.
-    public async Task<RestoredRuntime> ReportAsync(CancellationToken cancellationToken)
+    /// <summary>The restore table's row for this entry from <paramref name="done"/>, what the take-back did with it; the versions are the files' as they now are.</summary>
+    public async Task<RestoredRuntime> ReportAsync(Undone? done, CancellationToken cancellationToken)
     {
         string path = Entry.Path;
-        string now = UpdateFiles.Shown(await RuntimeVersions.ReadX64Async(Full, cancellationToken) ?? "");
-        (string report, bool restored) = (BackupValid, BackupExists) switch
+        if (Full is null || done is null)
         {
-            (true, _) when File is null => (Texts.Format("DlssRestoredMissing", now), true),
-            (true, _) when Ours => (Texts.Format("DlssRestoredFrom", UpdateFiles.Shown(WasVersion), now), true),
-            (true, _) when OriginalAgain => (Texts.Format("DlssRestoredAlreadyBack", now), false),
-            (true, _) => (Texts.Format("DlssRestoredChanged", path, now, await SupersededAsync(cancellationToken)), false),
-            (false, true) => (Texts.Format("DlssRestoredBackupLeft", path, Path.GetFileName(RecordPaths.BackupOf(Full, Entry.Original!.Backup))), false),
-            _ when File is null => (Texts.Format("DlssBothGone", path), false),
-            _ when Ours => (Texts.Format("DlssRestoredBackupGone", path), false),
-            _ when OriginalAgain => (Texts.Format("DlssRestoredAlreadyBack", now), false),
+            return new(Family, path, Texts.Format("UninstallLineOutside", path), false);
+        }
+
+        string now = UpdateFiles.Shown(await RuntimeVersions.ReadX64Async(Full, cancellationToken) ?? "");
+        (string report, bool restored) = done.Result switch
+        {
+            UndoResult.Restored when Existed => (Texts.Format("DlssRestoredFrom", UpdateFiles.Shown(WasVersion), now), true),
+            UndoResult.Restored => (Texts.Format("DlssRestoredMissing", now), true),
+            UndoResult.AlreadyOriginal => (Texts.Format("DlssRestoredAlreadyBack", now), false),
+            UndoResult.Superseded => (Texts.Format("DlssRestoredChanged", path, now, Path.GetFileName(done.Superseded!.Full)), false),
+            UndoResult.BackupLeft => (Texts.Format("DlssRestoredBackupLeft", path, Path.GetFileName(RecordPaths.BackupOf(Full, Entry.Original!.Backup))), false),
+            UndoResult.OriginalGone when Existed => (Texts.Format("DlssRestoredBackupGone", path), false),
+            UndoResult.OriginalGone => (Texts.Format("DlssBothGone", path), false),
             _ => (Texts.Format("DlssRestoredAnotherStays", path, now), false),
         };
         return new(Family, path, report, restored);
     }
-
-    // The name the earlier original was superseded to.
-    private async Task<string> SupersededAsync(CancellationToken cancellationToken) =>
-        await SupersededNames.HoldingAsync(Full, Entry.Path, name => OwnedFiles.IsOriginalAsync(Entry, name, cancellationToken)) is { } superseded
-            ? Path.GetFileName(superseded.Full)
-            : Path.GetFileName(InstallPaths.SupersededOf(Full, 1));
 }

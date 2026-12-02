@@ -1,6 +1,7 @@
 using SecondLight.Core.Games;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
+using SecondLight.Core.Library;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Cli;
@@ -50,12 +51,15 @@ internal static class GameRun
         return preview.Blockers.Count == 0 ? CliRunner.Done : CliRunner.Failed;
     }
 
+    /// <summary>The refusal of a job that needs the game's executable, in a folder that holds none.</summary>
+    public static void NoExecutable(CliOutput output, GameEntry game) => output.Fail($"no executable found in {game.Folder}");
+
     // Whether the run stops before printing the game: an install with no executable, or a route the game is not offered.
     private static bool Refused(GameView view, CliRequest request, CliOutput output)
     {
         if (view.Entry.Executable is null && request.Action == CliAction.Install)
         {
-            output.Fail($"no executable found in {view.Entry.Folder}");
+            NoExecutable(output, view.Entry);
             return true;
         }
 

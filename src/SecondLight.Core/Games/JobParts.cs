@@ -13,9 +13,6 @@ namespace SecondLight.Core.Games;
 /// </summary>
 internal sealed class JobParts : IDisposable
 {
-    private readonly ServiceHost _host;
-    private readonly JobSources _sources;
-    private readonly FolderJobs _folders;
     private readonly InstallRequests _requests;
 
     /// <param name="host">The process's seams.</param>
@@ -23,11 +20,11 @@ internal sealed class JobParts : IDisposable
     /// <param name="store">The per-game state, the one the service reads with.</param>
     public JobParts(ServiceHost host, NetOptions net, GameStateStore store)
     {
-        _host = host;
+        Host = host;
         Records = new(host.Loggers.CreateLogger<InstallRecords>(), host.Time);
-        _sources = new(host, net);
+        Sources = new(host, net);
         _requests = new(host, Records, store);
-        _folders = new(host, Records, store, new SharedPlaces(host.User, host.Machine, SharedPlaces.LayerFolderOf(host.Folders)));
+        Folders = new(host, Records, store, new SharedPlaces(host.User, host.Machine, SharedPlaces.LayerFolderOf(host.Folders)));
     }
 
     /// <summary>Reads and saves the folders' records.</summary>
@@ -45,31 +42,37 @@ internal sealed class JobParts : IDisposable
 
     /// <summary>The uninstall of <paramref name="game"/>, from the record in its install folder.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled: the record lists what is left.</exception>
-    public Task<UninstallOutcome> UninstallAsync(GameEntry game, IProgress<string>? lines, CancellationToken cancellationToken) => _folders.UninstallAsync(game, lines, cancellationToken);
+    public Task<UninstallOutcome> UninstallAsync(GameEntry game, IProgress<string>? lines, CancellationToken cancellationToken) => Folders.UninstallAsync(game, lines, cancellationToken);
 
     /// <summary>The recovery of a transaction an earlier run left open in <paramref name="game"/>'s install folder.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled before the record was read.</exception>
-    public Task<InstallOutcome?> RecoverAsync(GameEntry game, CancellationToken cancellationToken) => _folders.RecoverAsync(game, cancellationToken);
+    public Task<InstallOutcome?> RecoverAsync(GameEntry game, CancellationToken cancellationToken) => Folders.RecoverAsync(game, cancellationToken);
 
-    /// <summary>The DLSS update's and restore's jobs, over the same sources, records and places.</summary>
-    public DlssJobs Dlss() => new(_host, _sources, _folders, Records);
+    /// <summary>The process's seams.</summary>
+    public ServiceHost Host { get; }
+
+    /// <summary>The network client and the download cache.</summary>
+    public JobSources Sources { get; }
+
+    /// <summary>The records, state and shared places the jobs that write go through.</summary>
+    public FolderJobs Folders { get; }
 
     /// <summary>The layer files' clean-up.</summary>
-    public Task CleanUpLayerFilesAsync() => _folders.Transaction().CleanUpLayerFilesAsync();
+    public Task CleanUpLayerFilesAsync() => Folders.Transaction().CleanUpLayerFilesAsync();
 
     /// <summary>"Check versions" over the games of <paramref name="games"/> that have facts, in a new run.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<IReadOnlyList<GameVersions>> CheckVersionsAsync(IReadOnlyList<GameView> games, CancellationToken cancellationToken) =>
-        _sources.CheckVersionsAsync(Records, games, cancellationToken);
+        Sources.CheckVersionsAsync(Records, games, cancellationToken);
 
-    public void Dispose() => _sources.Dispose();
+    public void Dispose() => Sources.Dispose();
 
     // The install's phases for one job, under its token.
     private RouteInstaller Installer(CancellationToken cancellationToken) => new(new RoutePhases(
         Records,
-        _folders.Refusals(),
-        _folders.Transaction(),
-        _sources.Gather(cancellationToken),
-        _sources.Cache,
-        _host.SystemFolder));
+        Folders.Refusals(),
+        Folders.Transaction(),
+        Sources.Gather(cancellationToken),
+        Sources.Cache,
+        Host.SystemFolder));
 }

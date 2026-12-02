@@ -20,7 +20,7 @@ internal sealed partial class Failures(GameStateStore store, IFreeSpace space, T
     public FailureSubject Subject => subject;
 
     /// <summary>The result card's opening sentence: what <paramref name="operation"/> left of the folder.</summary>
-    public static string Opening(FailureOperation operation, FailureOutcome outcome) => Texts.Text((operation, outcome) switch
+    private static string Opening(FailureOperation operation, FailureOutcome outcome) => Texts.Text((operation, outcome) switch
     {
         (FailureOperation.Uninstall, FailureOutcome.NothingWritten) => "UninstallOpeningNothingChanged",
         (FailureOperation.Uninstall, _) => "UninstallOpeningStopped",
@@ -56,19 +56,22 @@ internal sealed partial class Failures(GameStateStore store, IFreeSpace space, T
     }
 
     /// <summary>
-    /// Keeps the note for a layer's taking back <paramref name="failure"/> stopped, as an uninstall's, and gives the result: the
-    /// cause in Windows' words, never an install's advice.
+    /// Keeps the note for <paramref name="layer"/>'s taking back <paramref name="failure"/> stopped, as an uninstall's, and gives the
+    /// result: it opens with "Nothing was changed" unless its rollback stopped part way, then gives the cause in Windows' words,
+    /// never an install's advice, and a cancellation as restore original's (the DLSS update's layer) or the uninstall's.
     /// </summary>
-    public InstallFailed TakeBackFailed(Exception failure, FailureOutcome outcome)
+    public InstallFailed TakeBackFailed(Exception failure, FailureOutcome outcome, RecordLayer layer)
     {
         NoteCause cause = NoteCauses.Describe(failure, subject.GameFolder, space);
         cause = cause with
         {
-            Text = cause.Kind == FailureKind.Cancelled
-                ? Texts.Text("UninstallCancelled")
-                : Texts.Format("UninstallError", ExceptionChain.Of(failure).Last().Message),
+            Text = cause.Kind != FailureKind.Cancelled ? Texts.Format("UninstallError", ExceptionChain.Of(failure).Last().Message)
+                : layer == RecordLayer.DlssUpdate ? Texts.Text("DlssRestoreCancelled")
+                : Texts.Text("UninstallCancelled"),
         };
-        return Keep(FailureOperation.Uninstall, cause, outcome, failure);
+
+        string opening = outcome == FailureOutcome.RollbackIncomplete ? Opening(FailureOperation.Uninstall, outcome) : Texts.Text("TakeBackOpeningNothingChanged");
+        return Keep(FailureOperation.Uninstall, cause, outcome, failure, opening);
     }
 
     /// <summary>Keeps the note for a rollback that stopped at <paramref name="stop"/> and gives the result the person sees.</summary>
@@ -77,7 +80,7 @@ internal sealed partial class Failures(GameStateStore store, IFreeSpace space, T
             ? Failed(operation, error, outcome)
             : Keep(operation, new(FailureKind.Unexpected, new FailureCause(Path: stop.Path), Texts.Format("InstallNotPutBack", Path.GetFileName(stop.Path))), outcome, null);
 
-    private InstallFailed Keep(FailureOperation operation, NoteCause cause, FailureOutcome outcome, Exception? failure)
+    private InstallFailed Keep(FailureOperation operation, NoteCause cause, FailureOutcome outcome, Exception? failure, string? opening = null)
     {
         Log(operation, failure, cause.Kind, outcome);
         FailureNote note = new(
@@ -85,7 +88,7 @@ internal sealed partial class Failures(GameStateStore store, IFreeSpace space, T
             operation,
             cause.Kind,
             cause.Detail,
-            Opening(operation, outcome) + "\n\n" + cause.Text,
+            (opening ?? Opening(operation, outcome)) + FailureNote.ParagraphBreak + cause.Text,
             outcome,
             subject.Route,
             subject.ToolVersion,
@@ -132,6 +135,8 @@ internal static class NoteCauses
             _ when ExceptionChain.Find<ExplainedException>(failure) is { } explained => new(explained.Kind, explained.Cause, explained.Text),
             _ when ExceptionChain.Find<FileHeldException>(failure) is { } held =>
                 new(FailureKind.Locked, new FailureCause(Path: held.FilePath), Texts.Format("InstallWriteRefused", Innermost(held).Message)),
+            _ when ExceptionChain.Find<ChangeRefusedException>(failure) is { } refused =>
+                new(FailureKind.Unexpected, new FailureCause(Path: refused.FilePath, Reason: refused.Message), Texts.Format("InstallUnexpected", failure.Message)),
             _ when ExceptionChain.Find<NotVerifiedException>(failure) is { } unverified =>
                 new(FailureKind.Verification, null, Texts.Format("InstallNotVerified", Path.GetFileName(unverified.FilePath))),
             _ => new(FailureKind.Unexpected, null, Texts.Format("InstallUnexpected", failure.Message)),

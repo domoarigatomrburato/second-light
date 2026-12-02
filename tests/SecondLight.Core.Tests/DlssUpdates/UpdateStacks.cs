@@ -1,6 +1,5 @@
 using SecondLight.Core.Games;
 using SecondLight.Core.Install;
-using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.Install.Plans;
 
@@ -26,14 +25,5 @@ internal static class UpdateStacks
     {
         UninstallOutcome outcome = await bed.NewService().UninstallAsync(await bed.GameAsync(), null, cancellationToken);
         Assert.IsInstanceOfType<UninstallFinished>(outcome, outcome.ToString());
-    }
-
-    /// <summary>The record as a crash left it: open, the install it wrote not committed.</summary>
-    public static async Task ReopenAsync(UpdateBed bed, CancellationToken cancellationToken)
-    {
-        string folder = Path.GetFullPath((await bed.GameAsync()).RecordFolder);
-        InstallRecords records = UpdateJobs.Records();
-        InstallRecord record = (await records.FindAsync(folder, cancellationToken))!.Record!;
-        await records.SaveAsync(folder, record with { State = RecordState.Installing }, cancellationToken);
     }
 }

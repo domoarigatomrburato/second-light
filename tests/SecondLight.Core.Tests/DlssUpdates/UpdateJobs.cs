@@ -5,34 +5,42 @@ using SecondLight.Core.Library;
 using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
 using SecondLight.Core.Storage;
+using SecondLight.Core.Tests.Install;
+using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.DlssUpdates;
 
 /// <summary>The reads and jobs a test runs on an update bed, each through a new service, and what it reads of the folder.</summary>
 internal static class UpdateJobs
 {
+    /// <summary>A bed whose game holds <paramref name="files"/>, its runtimes updated, which the test expects to commit.</summary>
+    public static async Task<UpdateBed> UpdatedBedAsync(TestContext context, params TreeFile[] files)
+    {
+        UpdateBed bed = new(context, files);
+        _ = await bed.UpdatedAsync();
+        return bed;
+    }
+
     /// <summary>The game as read now.</summary>
     public static async Task<GameEntry> GameAsync(this UpdateBed bed) => (await bed.NewService().ReadFolderAsync(bed.Root, bed.Context.CancellationToken)).Entry;
 
     /// <summary>The game's runtimes with their states, as read now.</summary>
     public static async Task<GameRuntimeStates> ReadAsync(this UpdateBed bed) => await bed.NewService().Dlss.ReadRuntimesAsync(await bed.GameAsync(), bed.Context.CancellationToken);
 
-    /// <summary>Updates the families asked (every one when none), as the person allows.</summary>
-    public static async Task<DlssUpdateOutcome> UpdateAsync(this UpdateBed bed, bool allowAntiCheat = false, params RuntimeFamily[] families) =>
-        await bed.NewService().Dlss.UpdateAsync(new(await bed.GameAsync(), families, allowAntiCheat), null, bed.Context.CancellationToken);
+    /// <summary>NVIDIA's newest, as a new service reads it.</summary>
+    public static async Task<RuntimeStamps?> NewestAsync(this UpdateBed bed) => (await bed.NewService().Dlss.NewestRuntimesAsync(bed.Context.CancellationToken)).Newest;
 
-    /// <summary>Updates every family, telling <paramref name="progress"/> each step of the transaction.</summary>
-    public static async Task<DlssUpdateOutcome> UpdateAsync(this UpdateBed bed, IProgress<InstallProgress> progress, CancellationToken cancellationToken) =>
-        await bed.NewService().Dlss.UpdateAsync(new(await bed.GameAsync(), [], false), progress, cancellationToken);
-
-    /// <summary>Updates every family through a service with this folder access or these drives.</summary>
-    public static async Task<DlssUpdateOutcome> UpdateWithAsync(this UpdateBed bed, IFolderAccess? access = null, IFreeSpace? space = null) =>
-        await bed.NewService(access, space).Dlss.UpdateAsync(new(await bed.GameAsync(), [], false), null, bed.Context.CancellationToken);
+    /// <summary>Updates the game as <paramref name="run"/> asks: every family, no anti-cheat allowed, the bed's seams, by default.</summary>
+    public static async Task<DlssUpdateOutcome> UpdateAsync(this UpdateBed bed, UpdateRun? run = null)
+    {
+        run ??= new();
+        return await bed.NewService(run.Access, run.Space).Dlss.UpdateAsync(new(await bed.GameAsync(), run.Families, run.AllowAntiCheat), run.Progress, run.Cancellation ?? bed.Context.CancellationToken);
+    }
 
     /// <summary>Updates the families asked (every one when none), which the test expects to commit.</summary>
     public static async Task<DlssUpdateOutcome> UpdatedAsync(this UpdateBed bed, params RuntimeFamily[] families)
     {
-        DlssUpdateOutcome outcome = await bed.UpdateAsync(families: families);
+        DlssUpdateOutcome outcome = await bed.UpdateAsync(new() { Families = families });
         Assert.IsNull(outcome.Refusal, outcome.Refusal?.Text);
         return outcome;
     }
@@ -41,18 +49,36 @@ internal static class UpdateJobs
     public static async Task<DlssRestoreOutcome> RestoreAsync(this UpdateBed bed, params RuntimeFamily[] families) =>
         await bed.NewService().Dlss.RestoreAsync(await bed.GameAsync(), families, bed.Context.CancellationToken);
 
+    /// <summary><paramref name="job"/> run while nothing may be created, renamed or deleted in the folder at <paramref name="relative"/>.</summary>
+    public static async Task<T> DeniedAsync<T>(this UpdateBed bed, string relative, Func<UpdateBed, Task<T>> job)
+    {
+        using IDisposable denied = Access.DenyChanges(bed.PathOf(relative));
+        return await job(bed);
+    }
+}
+
+/// <summary>What a test reads of an update bed's folder and record, and of the jobs' outcomes.</summary>
+internal static class UpdateReads
+{
     /// <summary>The version stamped in the game's file at <paramref name="path"/>; null when it is gone.</summary>
     public static Task<string?> VersionAsync(this UpdateBed bed, string path) => RuntimeVersions.ReadX64Async(bed.PathOf(path), bed.Context.CancellationToken);
 
     /// <summary>The records of the bed's folders, as the service reads and saves them.</summary>
     public static InstallRecords Records() => new(NullLogger<InstallRecords>.Instance, TimeProvider.System);
 
+    /// <summary>The game's record saved again as <paramref name="edit"/> makes it, as another build or a crash could leave it.</summary>
+    public static async Task EditRecordAsync(this UpdateBed bed, Func<InstallRecord, InstallRecord> edit)
+    {
+        string folder = (await bed.GameAsync()).RecordFolder;
+        InstallRecord record = (await Records().FindAsync(folder, bed.Context.CancellationToken))!.Record!;
+        await Records().SaveAsync(folder, edit(record), bed.Context.CancellationToken);
+    }
+
     /// <summary>The record's entries as <c>path layer</c>, joined by <c>|</c>; empty with no record.</summary>
     public static async Task<string> LayersAsync(this UpdateBed bed)
     {
-        GameEntry game = await bed.GameAsync();
-        RecordedInstall? recorded = await Records().FindAsync(Path.GetFullPath(game.RecordFolder), bed.Context.CancellationToken);
-        return string.Join("|", (recorded?.Record?.Entries ?? []).Select(entry => $"{entry.Path} {(entry.Layer == RecordLayer.Dlss5 ? "dlss5" : "update")}"));
+        RecordedInstall? recorded = await Records().FindAsync((await bed.GameAsync()).RecordFolder, bed.Context.CancellationToken);
+        return string.Join("|", (recorded?.Record?.Entries ?? []).Select(TakeBacks.Layered));
     }
 
     /// <summary>Each file replaced, as <c>family path old -> new</c>, with whether this run backed up the game's own.</summary>
@@ -64,4 +90,26 @@ internal static class UpdateJobs
 
     /// <summary>Each entry restored, as <c>family path: report</c>.</summary>
     public static string Restored(this DlssRestoreOutcome outcome) => string.Join("|", outcome.Restored.Select(file => $"{file.Family} {file.Path}: {file.Report}"));
+}
+
+/// <summary>How a test runs an update.</summary>
+internal sealed record UpdateRun
+{
+    /// <summary>Whether the person chose "update anyway" for a game that ships an anti-cheat.</summary>
+    public bool AllowAntiCheat { get; init; }
+
+    /// <summary>The families asked; every one when empty.</summary>
+    public IReadOnlyCollection<RuntimeFamily> Families { get; init; } = [];
+
+    /// <summary>The folder access; the bed's when null.</summary>
+    public IFolderAccess? Access { get; init; }
+
+    /// <summary>The drives; the bed's when null.</summary>
+    public IFreeSpace? Space { get; init; }
+
+    /// <summary>Where the transaction reports its steps.</summary>
+    public IProgress<InstallProgress>? Progress { get; init; }
+
+    /// <summary>The run's token; the test's when null.</summary>
+    public CancellationToken? Cancellation { get; init; }
 }

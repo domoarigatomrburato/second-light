@@ -17,12 +17,12 @@ internal static class CliValues
     public static IEnumerable<string> OwnSets => Enum.GetValues<OwnFrameGeneration>().Select(set => set.StoreFolder());
 
     /// <summary>The runtime families' names as <c>--family</c> takes them, in the order of <see cref="RuntimeFamily"/>.</summary>
-    public static IEnumerable<string> Families => Enum.GetValues<RuntimeFamily>().Select(FamilyName);
+    public static IEnumerable<string> Families => RuntimeFamilies.All.Select(FamilyName);
 
     /// <summary>The families <c>--family</c> names, or its error.</summary>
     public static RuntimeFamily[] Family(ArgumentResult result)
     {
-        RuntimeFamily?[] families = [.. result.Tokens.Select(token => RuntimeFamilies.Of($"{FilePrefix}{token.Value}.dll"))];
+        RuntimeFamily?[] families = [.. result.Tokens.Select(token => RuntimeFamilies.All.Select(family => (RuntimeFamily?)family).FirstOrDefault(family => string.Equals(FamilyName(family!.Value), token.Value, StringComparison.OrdinalIgnoreCase)))];
         if (families.Any(family => family is null))
         {
             result.AddError("--family takes one of: " + string.Join(", ", Families));
@@ -32,10 +32,13 @@ internal static class CliValues
         return [.. families.OfType<RuntimeFamily>()];
     }
 
-    private const string FilePrefix = "nvngx_";
-
-    // A family's name: its runtime's file name, without its prefix and extension.
-    private static string FamilyName(RuntimeFamily family) => Path.GetFileNameWithoutExtension(RuntimeFamilies.FileNameOf(family))[FilePrefix.Length..];
+    // A family's name on the command line.
+    private static string FamilyName(RuntimeFamily family) => family switch
+    {
+        RuntimeFamily.SuperResolution => "dlss",
+        RuntimeFamily.FrameGeneration => "dlssg",
+        _ => "dlssd",
+    };
 
     /// <summary>The route <c>--route</c> names; a value that is no route's id the option's own list refuses.</summary>
     public static RouteId? Route(ArgumentResult result) => RouteIds.TryParse(result.Tokens.Single().Value, out RouteId route) ? route : null;

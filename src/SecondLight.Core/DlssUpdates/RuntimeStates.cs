@@ -67,60 +67,52 @@ internal static class RuntimeStateReader
     public static async Task<GameRuntimeStates> ReadAsync(string gameFolder, string installFolder, RecordedInstall? recorded, ILogger logger, CancellationToken cancellationToken)
     {
         string game = RecordPaths.Folder(gameFolder);
-        RecordedRuntimes entries = new(game, recorded, logger);
+        RecordedRuntimes entries = new(recorded, logger);
         GameRuntimeFiles found = await GameRuntimeFilesReader.ReadAsync(game, installFolder, entries.UpdatePaths, cancellationToken);
         List<GameRuntime> files = [];
         foreach (RuntimeFile file in found.Files)
         {
-            files.AddIfAny(await entries.StateOfAsync(file, cancellationToken));
+            if (await entries.StateOfAsync(file, cancellationToken) is { } state)
+            {
+                files.Add(state);
+            }
         }
 
         files.AddRange(await entries.MissingAsync(found.Files, cancellationToken));
         return new([.. files.OrderBy(file => file.Family).ThenBy(file => file.Path, StringComparer.OrdinalIgnoreCase)], found.SearchStoppedEarly);
-    }
-
-    private static void AddIfAny(this List<GameRuntime> files, GameRuntime? file)
-    {
-        if (file is not null)
-        {
-            files.Add(file);
-        }
     }
 }
 
 /// <summary>The record's side of a game's runtimes: the entries standing for files inside the game folder, by path.</summary>
 internal sealed partial class RecordedRuntimes
 {
-    private readonly string _game;
-    private readonly RecordEntry[] _entries;
+    private readonly OwnedFiles _owned;
+    private readonly (string Full, RecordEntry Entry)[] _updates;
 
-    /// <param name="game">The game folder, full.</param>
     /// <param name="recorded">The folder's record.</param>
     /// <param name="logger">Where a DLSS update entry naming no runtime is said.</param>
-    public RecordedRuntimes(string game, RecordedInstall? recorded, ILogger logger)
+    public RecordedRuntimes(RecordedInstall? recorded, ILogger logger)
     {
-        _game = game;
-        _entries = [.. recorded?.Record?.Placed.Where(entry => RecordPaths.IsInside(entry.Path)) ?? []];
-        foreach (RecordEntry entry in Updates.Where(entry => RuntimeFamilies.Of(Path.GetFileName(entry.Path)) is null))
+        _owned = new(recorded);
+        _updates = [.. _owned.Entries.Where(at => at.Entry.Layer == RecordLayer.DlssUpdate && RecordPaths.IsInside(at.Entry.Path))];
+        foreach ((_, RecordEntry entry) in _updates.Where(at => RuntimeFamilies.Of(Path.GetFileName(at.Entry.Path)) is null))
         {
             LogNotARuntime(logger, entry.Path);
         }
     }
 
     /// <summary>The paths of the DLSS update's entries, as recorded.</summary>
-    public IReadOnlyList<string> UpdatePaths => [.. Updates.Select(entry => entry.Path)];
-
-    private IEnumerable<RecordEntry> Updates => _entries.Where(entry => entry.Layer == RecordLayer.DlssUpdate);
+    public IReadOnlyList<string> UpdatePaths => [.. _updates.Select(at => at.Entry.Path)];
 
     /// <summary>The file found with its state; null for a DLSS 5 install's runtime placed where the game had none.</summary>
     public async Task<GameRuntime?> StateOfAsync(RuntimeFile file, CancellationToken cancellationToken)
     {
         string path = RecordPaths.Key(file.Path);
-        RecordEntry? entry = At(path);
+        RecordEntry? entry = _owned.EntryAt(file.FullPath);
         return entry switch
         {
             null => new(file.Family, path, file.FullPath, file.Version, RuntimeState.Original, null),
-            { Layer: RecordLayer.DlssUpdate } => new(file.Family, path, file.FullPath, file.Version, RuntimeState.Updated, await OwnVersionAsync(file.FullPath, entry, cancellationToken)),
+            { Layer: RecordLayer.DlssUpdate } => new(file.Family, path, file.FullPath, file.Version, RuntimeState.Updated, await OwnVersionAsync(entry, cancellationToken)),
             { Original: not null } => new(file.Family, path, file.FullPath, file.Version, RuntimeState.Install, null),
             _ => null,
         };
@@ -131,36 +123,24 @@ internal sealed partial class RecordedRuntimes
     {
         HashSet<string> listed = [with(StringComparer.OrdinalIgnoreCase), .. found.Select(file => RecordPaths.Key(file.Path))];
         List<GameRuntime> missing = [];
-        foreach (RecordEntry entry in Updates.Where(entry => !listed.Contains(RecordPaths.Key(entry.Path))))
+        foreach ((string full, RecordEntry entry) in _updates.Where(at => !listed.Contains(RecordPaths.Key(at.Entry.Path))))
         {
-            if (await MissingAsync(entry, cancellationToken) is { } file)
+            if (IsMissing(full, entry) is { } family)
             {
-                missing.Add(file);
+                missing.Add(new(family, RecordPaths.Key(entry.Path), full, "", RuntimeState.Missing, await OwnVersionAsync(entry, cancellationToken)));
             }
         }
 
         return missing;
     }
 
-    private RecordEntry? At(string path) =>
-        _entries.FirstOrDefault(entry => string.Equals(RecordPaths.Key(entry.Path), path, StringComparison.OrdinalIgnoreCase));
-
-    private async Task<GameRuntime?> MissingAsync(RecordEntry entry, CancellationToken cancellationToken)
-    {
-        if (RuntimeFamilies.Of(Path.GetFileName(entry.Path)) is not { } family || entry.Original is not { } original)
-        {
-            return null;
-        }
-
-        string full = RecordPaths.Full(_game, entry.Path);
-        return !File.Exists(full) && File.Exists(RecordPaths.BackupOf(full, original.Backup))
-            ? new(family, RecordPaths.Key(entry.Path), full, "", RuntimeState.Missing, await OwnVersionAsync(full, entry, cancellationToken))
-            : null;
-    }
+    // The runtime's family when the entry's file is gone and its backup is there; null otherwise.
+    private RuntimeFamily? IsMissing(string full, RecordEntry entry) =>
+        RuntimeFamilies.Of(Path.GetFileName(entry.Path)) is { } family && _owned.BackupOf(entry) is { } backup && !File.Exists(full) && File.Exists(backup) ? family : null;
 
     // The game's own version, read from its backup; empty when unreadable.
-    private static async Task<string> OwnVersionAsync(string full, RecordEntry entry, CancellationToken cancellationToken) =>
-        entry.Original is { } original ? await RuntimeVersions.ReadX64Async(RecordPaths.BackupOf(full, original.Backup), cancellationToken) ?? "" : "";
+    private async Task<string> OwnVersionAsync(RecordEntry entry, CancellationToken cancellationToken) =>
+        _owned.BackupOf(entry) is { } backup ? await RuntimeVersions.ReadX64Async(backup, cancellationToken) ?? "" : "";
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The DLSS update entry {Path} names no runtime: it is not listed (the uninstall still handles it)")]
     private static partial void LogNotARuntime(ILogger logger, string path);

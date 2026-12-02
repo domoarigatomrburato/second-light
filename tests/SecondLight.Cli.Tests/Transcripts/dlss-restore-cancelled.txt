@@ -1,0 +1,5 @@
+exit: 130
+--- out
+game    : Game
+--- err
+error: Nothing was changed. The restore was cancelled.

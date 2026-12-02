@@ -1,6 +1,5 @@
 using SecondLight.Core.DlssUpdates;
 using SecondLight.Core.Games;
-using SecondLight.Core.Install;
 using SecondLight.Core.Library;
 
 namespace SecondLight.Cli;
@@ -24,24 +23,21 @@ internal static class DlssReports
         }
     }
 
-    /// <summary>Updates the game's runtimes of the families asked, then prints what it did.</summary>
+    /// <summary>Updates the game's runtimes of the families asked, then prints what it did; a folder with no executable is refused first, as an install is.</summary>
     /// <returns>The exit code.</returns>
     /// <exception cref="OperationCanceledException">The token was cancelled; during the transaction, after its rollback, said.</exception>
     public static async Task<int> UpdateAsync(GameService service, GameEntry game, CliRequest request, CliOutput output, CancellationToken cancellationToken)
     {
-        output.Line("game", game.Name);
-        DlssUpdateOutcome outcome;
-        try
+        if (game.Executable is null)
         {
-            outcome = await service.Dlss.UpdateAsync(new(game, request.Families, request.AntiCheatAnyway), null, cancellationToken);
-        }
-        catch (InstallCancelledException cancelled)
-        {
-            JobReports.Failed(output, cancelled.Failed);
-            throw;
+            GameRun.NoExecutable(output, game);
+            return CliRunner.Failed;
         }
 
-        return Updated(output, outcome, request.Families);
+        output.Line("game", game.Name);
+        IReadOnlyList<RuntimeFamily> families = request.Families.Count == 0 ? RuntimeFamilies.All : request.Families;
+        DlssUpdateOutcome outcome = await service.Dlss.UpdateAsync(new(game, families, request.AntiCheatAnyway), null, cancellationToken);
+        return Updated(output, outcome, families);
     }
 
     // The update's lines, then how it ended.
@@ -75,17 +71,7 @@ internal static class DlssReports
     public static async Task<int> RestoreAsync(GameService service, GameEntry game, CliRequest request, CliOutput output, CancellationToken cancellationToken)
     {
         output.Line("game", game.Name);
-        DlssRestoreOutcome outcome;
-        try
-        {
-            outcome = await service.Dlss.RestoreAsync(game, request.Families, cancellationToken);
-        }
-        catch (InstallCancelledException cancelled)
-        {
-            JobReports.Failed(output, cancelled.Failed);
-            throw;
-        }
-
+        DlssRestoreOutcome outcome = await service.Dlss.RestoreAsync(game, request.Families, cancellationToken);
         foreach (RestoredRuntime file in outcome.Restored)
         {
             output.Line("restored", Joined(file.Family, file.Path, file.Report));
@@ -97,7 +83,7 @@ internal static class DlssReports
     // NVIDIA's newest of each family asked, once NVIDIA has answered.
     private static void Newest(CliOutput output, RuntimeStamps? newest, IReadOnlyList<RuntimeFamily> families)
     {
-        foreach (RuntimeFamily family in Enum.GetValues<RuntimeFamily>().Where(family => families.Count == 0 || families.Contains(family)))
+        foreach (RuntimeFamily family in families)
         {
             if (newest?.VersionOf(family) is { } version)
             {

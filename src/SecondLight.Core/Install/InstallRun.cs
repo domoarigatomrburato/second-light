@@ -52,6 +52,6 @@ internal sealed class InstallRun(Func<InstallDisk> newDisk, IOutsideWork outside
                 : FailureOutcome.NothingWritten;
         }
 
-        return plan.TakesBack ? failures.TakeBackFailed(failure, outcome) : failures.Failed(FailureOperation.Install, failure, outcome);
+        return plan.TakesBack ? failures.TakeBackFailed(failure, outcome, plan.Layer) : failures.Failed(FailureOperation.Install, failure, outcome);
     }
 }

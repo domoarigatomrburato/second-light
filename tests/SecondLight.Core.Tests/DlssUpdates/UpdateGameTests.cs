@@ -1,6 +1,5 @@
 using SecondLight.Core.DlssUpdates;
 using SecondLight.Core.Executables;
-using SecondLight.Core.Records;
 using SecondLight.Core.Tests.TestBeds;
 using static SecondLight.Core.Tests.DlssUpdates.UpdateBed;
 
@@ -30,8 +29,8 @@ public sealed class UpdateGameTests(TestContext testContext)
 
         Assert.AreEqual($"SuperResolution {AlphaDlss} 3.7.20 -> 310.4.0 backed up|FrameGeneration {AlphaDlssg} 3.5.0 -> 310.5.2 backed up", outcome.Replaced());
         Assert.AreEqual(NewDlss, await bed.VersionAsync(AlphaDlss));
-        Assert.AreEqual("3.7.20", await bed.VersionAsync(AlphaDlss + RecordNames.BackupSuffix));
-        Assert.AreEqual("3.5.0", await bed.VersionAsync(AlphaDlssg + RecordNames.BackupSuffix));
+        Assert.AreEqual("3.7.20", await bed.VersionAsync(Install.LayerDisk.Backup(AlphaDlss)));
+        Assert.AreEqual("3.5.0", await bed.VersionAsync(Install.LayerDisk.Backup(AlphaDlssg)));
         Assert.AreEqual($"{AlphaDlss} update|{AlphaDlssg} update", await bed.LayersAsync());
         Assert.AreEqual("v310.9.1", outcome.Newest?.Tag);
     }
@@ -39,7 +38,7 @@ public sealed class UpdateGameTests(TestContext testContext)
     [TestMethod]
     public async Task Bravo_Current_has_nothing_to_do_and_says_each_files_reason()
     {
-        using UpdateBed bed = new(testContext, At("nvngx_dlss.dll", "310.9.1"));
+        using UpdateBed bed = new(testContext, At(Dlss, "310.9.1"));
         TreeSnapshot before = bed.Folder();
 
         DlssUpdateOutcome outcome = await bed.UpdateAsync();
@@ -52,29 +51,29 @@ public sealed class UpdateGameTests(TestContext testContext)
     [TestMethod]
     public async Task Charlie_Online_is_refused_for_its_anti_cheat_then_updated_when_allowed()
     {
-        using UpdateBed bed = new(testContext, At("nvngx_dlss.dll", "3.7.20"), TreeFile.Text("EasyAntiCheat/EasyAntiCheat_x64.dll", "eac"));
+        using UpdateBed bed = new(testContext, At(Dlss, "3.7.20"), TreeFile.Text("EasyAntiCheat/EasyAntiCheat_x64.dll", "eac"));
         TreeSnapshot before = bed.Folder();
 
         DlssUpdateOutcome refused = await bed.UpdateAsync();
         before.AssertSame(bed.Folder());
-        DlssUpdateOutcome allowed = await bed.UpdateAsync(allowAntiCheat: true);
+        DlssUpdateOutcome allowed = await bed.UpdateAsync(new() { AllowAntiCheat = true });
 
         Assert.AreEqual(DlssRefusalKind.AntiCheat, refused.Refusal?.Kind);
         StringAssert.StartsWith(refused.Refusal!.Text, "Easy Anti-Cheat is installed with this game.", StringComparison.Ordinal);
         Assert.IsNull(allowed.Refusal, allowed.Refusal?.Text);
-        Assert.AreEqual(NewDlss, await bed.VersionAsync("nvngx_dlss.dll"));
+        Assert.AreEqual(NewDlss, await bed.VersionAsync(Dlss));
     }
 
     [TestMethod]
     public async Task A_folder_the_anti_cheat_scan_cannot_read_counts_as_an_anti_cheat()
     {
-        using UpdateBed bed = new(testContext, At("nvngx_dlss.dll", "3.7.20"), TreeFile.Text("Locked/readme.txt", "locked away"));
+        using UpdateBed bed = new(testContext, At(Dlss, "3.7.20"), TreeFile.Text("Locked/readme.txt", "locked away"));
         Access.Deny(bed.PathOf("Locked"));
 
         DlssUpdateOutcome outcome = await bed.UpdateAsync();
 
         Assert.AreEqual(DlssRefusalKind.AntiCheat, outcome.Refusal?.Kind);
-        Assert.AreEqual("3.7.20", await bed.VersionAsync("nvngx_dlss.dll"));
+        Assert.AreEqual("3.7.20", await bed.VersionAsync(Dlss));
     }
 
     [TestMethod]
@@ -94,12 +93,34 @@ public sealed class UpdateGameTests(TestContext testContext)
     [TestMethod]
     public async Task Echo_32_bit_is_never_offered()
     {
-        using UpdateBed bed = new(testContext, Game32, At("nvngx_dlss.dll", "3.7.20"));
+        using UpdateBed bed = new(testContext, Game32, At(Dlss, "3.7.20"));
 
         DlssUpdateOutcome outcome = await bed.UpdateAsync();
 
         Assert.AreEqual(Bitness.Bits32, (await bed.GameAsync()).Bitness);
         Assert.AreEqual(new DlssRefusal(DlssRefusalKind.NotX64, "Only 64-bit games are offered: NVIDIA publishes these runtimes for 64-bit Windows."), outcome.Refusal);
+    }
+
+    [TestMethod]
+    public async Task A_game_with_no_executable_is_refused_as_such()
+    {
+        using UpdateBed bed = new(testContext, At(Dlss, "3.7.20"));
+        File.Delete(bed.PathOf("Game.exe"));
+
+        DlssUpdateOutcome outcome = await bed.UpdateAsync();
+
+        Assert.AreEqual(new DlssRefusal(DlssRefusalKind.ArchitectureUnknown, "No game executable found."), outcome.Refusal);
+    }
+
+    [TestMethod]
+    public async Task A_game_whose_architecture_cannot_be_read_is_refused_as_such()
+    {
+        using UpdateBed bed = new(testContext, TreeFile.Text("Game.exe", "not a program"), At(Dlss, "3.7.20"));
+
+        DlssUpdateOutcome outcome = await bed.UpdateAsync();
+
+        Assert.IsNull((await bed.GameAsync()).Bitness);
+        Assert.AreEqual(new DlssRefusal(DlssRefusalKind.ArchitectureUnknown, "Could not read the architecture."), outcome.Refusal);
     }
 
     [TestMethod]
@@ -116,7 +137,7 @@ public sealed class UpdateGameTests(TestContext testContext)
     [TestMethod]
     public async Task Hotel_Installed_skips_the_file_the_DLSS_5_install_swapped_and_updates_the_rest()
     {
-        using UpdateBed bed = new(testContext, At("nvngx_dlss.dll", "3.7.20"), At("nvngx_dlssg.dll", "3.5.0"));
+        using UpdateBed bed = new(testContext, At(Dlss, "3.7.20"), At("nvngx_dlssg.dll", "3.5.0"));
         await UpdateStacks.InstallBridgeAsync(bed, keepGameDlss: false, testContext.CancellationToken);
 
         DlssUpdateOutcome outcome = await bed.UpdatedAsync();
@@ -131,18 +152,17 @@ public sealed class UpdateGameTests(TestContext testContext)
         using UpdateBed bed = new(testContext, At("A/nvngx_dlss.dll", "3.7.20"), At("B/nvngx_dlssg.dll", "3.5.0"));
         TreeSnapshot before = bed.Folder();
 
-        DlssUpdateOutcome outcome = await DeniedAsync(bed, "B");
+        DlssUpdateOutcome outcome = await bed.DeniedAsync("B", denied => denied.UpdateAsync());
 
-        Assert.IsTrue(outcome.Refusal is { Kind: DlssRefusalKind.ReadOnly or DlssRefusalKind.Held }, $"{outcome.Refusal} {outcome.Skipped()}");
-        StringAssert.Contains(outcome.Refusal.Text, "Nothing was changed", StringComparison.Ordinal);
-        Assert.IsEmpty(outcome.Replaced);
+        AssertRolledBack(outcome);
         before.AssertSame(bed.Folder());
     }
 
-    // An update while nothing may be created, renamed or deleted in the folder at relative.
-    private static async Task<DlssUpdateOutcome> DeniedAsync(UpdateBed bed, string relative)
+    // A refused change: the game rolled back whole and the refusal says so.
+    private static void AssertRolledBack(DlssUpdateOutcome outcome)
     {
-        using IDisposable denied = Access.DenyChanges(bed.PathOf(relative));
-        return await bed.UpdateAsync();
+        Assert.IsTrue(outcome.Refusal is { Kind: DlssRefusalKind.ReadOnly or DlssRefusalKind.Held }, $"{outcome.Refusal} {outcome.Skipped()}");
+        StringAssert.Contains(outcome.Refusal.Text, "Nothing was changed", StringComparison.Ordinal);
+        Assert.IsEmpty(outcome.Replaced);
     }
 }

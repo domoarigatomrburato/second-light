@@ -1,4 +1,4 @@
-using SecondLight.Core.Archives;
+using Microsoft.Extensions.Logging;
 using SecondLight.Core.Install;
 using SecondLight.Core.Library;
 using SecondLight.Core.Records;
@@ -25,25 +25,12 @@ internal static class UpdatePlans
     /// <summary>The plan over <paramref name="gathered"/>, each family's file in the cache, and the lines of the entries it drops.</summary>
     /// <exception cref="IOException">A gathered file cannot be read.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public static async Task<(InstallPlan Plan, IReadOnlyList<string> Dropped)> PlanAsync(UpdateTarget target, IReadOnlyDictionary<RuntimeFamily, string> gathered, string toolVersion, CancellationToken cancellationToken)
+    public static async Task<(InstallPlan Plan, IReadOnlyList<string> Dropped)> PlanAsync(UpdateTarget target, IReadOnlyDictionary<RuntimeFamily, string> gathered, string toolVersion, ILogger logger, CancellationToken cancellationToken)
     {
-        List<PlanStep> steps = [.. await PlacedAsync(target.Replaced, gathered, cancellationToken)];
-        List<string> dropped = [];
-        steps.AddRange(Kept(target, dropped));
+        IReadOnlyDictionary<RuntimeFamily, FileFacts> facts = await FactsAsync(gathered, cancellationToken);
+        (IReadOnlyList<KeepEntry> kept, IReadOnlyList<string> dropped) = KeptEntries.Of(target, logger);
+        PlanStep[] steps = [.. Placed(target, gathered, facts), .. kept];
         return (Plan(target, steps, toolVersion), dropped);
-    }
-
-    // NVIDIA's file placed over each runtime replaced.
-    private static async Task<IReadOnlyList<PlaceFile>> PlacedAsync(IReadOnlyList<GameRuntime> replaced, IReadOnlyDictionary<RuntimeFamily, string> gathered, CancellationToken cancellationToken)
-    {
-        List<PlaceFile> placed = [];
-        foreach (GameRuntime file in replaced)
-        {
-            string source = gathered[file.Family];
-            placed.Add(new(file.Path, EntryClass.Component, (await FileFacts.OfAsync(source, cancellationToken))!, new CachedSource(source)));
-        }
-
-        return placed;
     }
 
     // A DLSS update plan: no replay, no components; the game's executable added to those the record lists.
@@ -60,46 +47,56 @@ internal static class UpdatePlans
         };
     }
 
-    // Every other DLSS update entry kept, but one whose file and backup are both gone, whose line goes to dropped.
-    private static IEnumerable<KeepEntry> Kept(UpdateTarget target, List<string> dropped)
+    // NVIDIA's file of its family placed over each runtime replaced.
+    private static IEnumerable<PlanStep> Placed(UpdateTarget target, IReadOnlyDictionary<RuntimeFamily, string> gathered, IReadOnlyDictionary<RuntimeFamily, FileFacts> facts) =>
+        target.Replaced.Select(file => new PlaceFile(file.Path, EntryClass.Component, facts[file.Family], new CachedSource(gathered[file.Family])));
+
+    // NVIDIA's file of each family, hashed once whatever the copies it replaces.
+    private static async Task<IReadOnlyDictionary<RuntimeFamily, FileFacts>> FactsAsync(IReadOnlyDictionary<RuntimeFamily, string> gathered, CancellationToken cancellationToken)
     {
-        InstallPaths paths = new(target.GameFolder);
-        foreach (RecordEntry entry in Others(target, paths))
+        Dictionary<RuntimeFamily, FileFacts> facts = [];
+        foreach ((RuntimeFamily family, string source) in gathered)
         {
-            if (BothGone(paths, entry))
+            facts[family] = (await FileFacts.OfAsync(source, cancellationToken))!;
+        }
+
+        return facts;
+    }
+}
+
+/// <summary>The DLSS update's other entries in the update's plan.</summary>
+internal static class KeptEntries
+{
+    /// <summary>Every other DLSS update entry inside the game folder kept, but one whose file and backup are both gone, dropped with its line.</summary>
+    public static (IReadOnlyList<KeepEntry> Kept, IReadOnlyList<string> Dropped) Of(UpdateTarget target, ILogger logger)
+    {
+        HashSet<string> replaced = Replaced(target);
+        List<KeepEntry> kept = [];
+        List<string> dropped = [];
+        foreach ((string full, Prior prior) in PriorInstall.Of(target.Recorded, new(target.GameFolder), logger).Own(RecordLayer.DlssUpdate))
+        {
+            RecordEntry entry = prior.Entry;
+            if (replaced.Contains(RecordPaths.Key(entry.Path)))
+            {
+                continue;
+            }
+
+            if (BothGone(full, entry))
             {
                 dropped.Add(Texts.Format("DlssBothGone", entry.Path));
             }
             else
             {
-                yield return new KeepEntry(entry.Path);
+                kept.Add(new(entry.Path));
             }
         }
+
+        return (kept, dropped);
     }
 
-    // The DLSS update's entries inside the game folder that the update does not replace, by their recorded paths.
-    private static IEnumerable<RecordEntry> Others(UpdateTarget target, InstallPaths paths)
-    {
-        HashSet<string> replaced = [with(StringComparer.OrdinalIgnoreCase), .. target.Replaced.Select(file => RecordPaths.Key(file.Path))];
-        return [.. (target.Recorded?.Record?.Placed ?? []).Where(entry => entry.Layer == RecordLayer.DlssUpdate && !replaced.Contains(RecordPaths.Key(entry.Path)) && IsInside(paths, entry.Path))];
-    }
-
-    private static bool IsInside(InstallPaths paths, string path)
-    {
-        try
-        {
-            return paths.Contains(paths.Full(path));
-        }
-        catch (UnsafePathException)
-        {
-            return false;
-        }
-    }
+    private static HashSet<string> Replaced(UpdateTarget target) => [with(StringComparer.OrdinalIgnoreCase), .. target.Replaced.Select(file => RecordPaths.Key(file.Path))];
 
     // An entry whose file and backup are both gone: nothing of the game's is left to keep.
-    private static bool BothGone(InstallPaths paths, RecordEntry entry)
-    {
-        string full = paths.Full(entry.Path);
-        return !File.Exists(full) && (entry.Original is null || !File.Exists(RecordPaths.BackupOf(full, entry.Original.Backup)));
-    }
+    private static bool BothGone(string full, RecordEntry entry) =>
+        !File.Exists(full) && (entry.Original is not { } original || !File.Exists(RecordPaths.BackupOf(full, original.Backup)));
 }

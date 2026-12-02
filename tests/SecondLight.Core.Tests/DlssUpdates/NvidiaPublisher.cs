@@ -1,6 +1,5 @@
 using System.Net;
 using SecondLight.Core.Components.Catalog;
-using SecondLight.Core.Graphics;
 using SecondLight.Core.Tests.Components.Mirror;
 using SecondLight.Core.Tests.Games;
 using SecondLight.Core.Tests.Install.Plans;
@@ -34,19 +33,26 @@ internal sealed class NvidiaPublisher
     public Action<string>? Fetching { get; set; }
 
     /// <summary>The requests NVIDIA's runtimes at <see cref="UpdateBed.Tag"/> received.</summary>
-    public int RawRequests => KnownFiles.NgxRuntimes.Sum(file => Server.RequestsTo(GatherFiles.NvidiaRaw(file, UpdateBed.Tag)));
+    public int RawRequests => Server.RawRequests(UpdateBed.Tag);
 
     /// <summary>NVIDIA's three runtimes at <paramref name="tag"/>, stamped with these versions; the redirect names it.</summary>
     public NvidiaPublisher Published(string tag, string dlss, string dlssg, string dlssd)
     {
         CurrentTag = tag;
-        return Serve(KnownFiles.Dlss, UpdateBed.Runtime(dlss), tag).Serve(KnownFiles.FrameGeneration, UpdateBed.Runtime(dlssg), tag).Serve(KnownFiles.RayReconstruction, UpdateBed.Runtime(dlssd), tag);
+        NvidiaServing.Runtimes(tag, dlss + ".0", dlssg + ".0", dlssd + ".0", (url, bytes) => ServeAt(url, bytes, null));
+        return this;
     }
 
     /// <summary>NVIDIA's <paramref name="file"/> at <paramref name="tag"/> served as <paramref name="bytes"/> from now on, declared <paramref name="declared"/> bytes long.</summary>
     public NvidiaPublisher Serve(string file, byte[] bytes, string tag = UpdateBed.Tag, long? declared = null)
     {
-        string url = GatherFiles.NvidiaRaw(file, tag);
+        ServeAt(GatherFiles.NvidiaRaw(file, tag), bytes, declared);
+        return this;
+    }
+
+    // The file at url served as bytes from now on, declared that long.
+    private void ServeAt(string url, byte[] bytes, long? declared)
+    {
         if (!_files.ContainsKey(url))
         {
             _ = Server.On(url, _ =>
@@ -58,7 +64,6 @@ internal sealed class NvidiaPublisher
         }
 
         _files[url] = (bytes, declared);
-        return this;
     }
 
     /// <summary>A handler sending NVIDIA's requests here and the rest to <paramref name="components"/>' server; neither is disposed with it.</summary>

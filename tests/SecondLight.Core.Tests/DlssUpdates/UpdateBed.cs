@@ -1,6 +1,5 @@
-using SecondLight.Core.Components.Mirror;
 using SecondLight.Core.Games;
-using SecondLight.Core.Net;
+using SecondLight.Core.Graphics;
 using SecondLight.Core.Platform;
 using SecondLight.Core.Storage;
 using SecondLight.Core.Tests.Executables;
@@ -27,6 +26,9 @@ internal sealed class UpdateBed : IDisposable
 
     public const string NewDlssd = "310.3.0";
 
+    /// <summary>Super resolution's runtime, as a game ships it.</summary>
+    public const string Dlss = KnownFiles.Dlss;
+
     /// <param name="context">The test's.</param>
     /// <param name="files">What the game folder holds; <c>Game.exe</c> importing Direct3D 12 when they name none.</param>
     public UpdateBed(TestContext context, params IEnumerable<TreeFile> files)
@@ -43,8 +45,8 @@ internal sealed class UpdateBed : IDisposable
     /// <summary>NVIDIA's servers: the tag redirect and the raw runtimes.</summary>
     public NvidiaPublisher Nvidia { get; }
 
-    /// <summary>The signature check, NVIDIA's on every file unless the test turns it.</summary>
-    public SwitchedSigner Signatures { get; } = new();
+    /// <summary>The signature check, NVIDIA's on every file unless the test answers otherwise.</summary>
+    public FakeSigner Signatures { get; } = new();
 
     /// <summary>The game folder.</summary>
     public string Root => Service.Root;
@@ -53,7 +55,7 @@ internal sealed class UpdateBed : IDisposable
     public static byte[] Dll(string version) => new TestPe(TestPe.Amd64).WithVersion(new VersionBlock(version + ".0")).ToBytes();
 
     /// <summary>NVIDIA's published runtime stamped <paramref name="version"/>: just large enough to be one.</summary>
-    public static byte[] Runtime(string version, ushort machine = TestPe.Amd64) => new TestPe(machine) { Size = NvidiaFiles.MinRawSize }.WithVersion(new VersionBlock(version + ".0")).ToBytes();
+    public static byte[] Runtime(string version, ushort machine = TestPe.Amd64) => NvidiaServing.Runtime(version + ".0", machine);
 
     /// <summary>A file of the game: a runtime stamped <paramref name="version"/> at <paramref name="path"/>.</summary>
     public static TreeFile At(string path, string version) => TreeFile.Bytes(path, Dll(version));
@@ -69,7 +71,10 @@ internal sealed class UpdateBed : IDisposable
     /// ones given. Its clock fires a held file's short retry waits at once, so a refused change does not wait on the bed's still clock.
     /// </summary>
     public GameService NewService(IFolderAccess? access = null, IFreeSpace? space = null) =>
-        Service.ServiceOver(Service.Host with { Time = new RetriesAtOnce(Service.Host.Time), Http = Nvidia.Apart(Service), Signatures = Signatures, Access = access ?? Service.Host.Access, Space = space ?? Service.Host.Space }, null);
+        Service.ServiceOver(Service.Host with { Time = new RetriesAtOnce(Service.Host.Time, () => Waiting?.Invoke()), Http = Nvidia.Apart(Service), Signatures = Signatures, Access = access ?? Service.Host.Access, Space = space ?? Service.Host.Space }, null);
+
+    /// <summary>Called as a job starts to wait for a held file: the tests' point to press Ctrl+C inside a transaction.</summary>
+    public Action? Waiting { get; set; }
 
     /// <summary>The game folder as it is now.</summary>
     public TreeSnapshot Folder() => Service.Folder();
@@ -86,7 +91,7 @@ internal sealed class UpdateBed : IDisposable
     /// The bed's still clock, but for the short waits between the tries of a change another program holds, which fire at once:
     /// the network's timeouts never fire, and a refused change gives up without waiting.
     /// </summary>
-    private sealed class RetriesAtOnce(TimeProvider still) : TimeProvider
+    private sealed class RetriesAtOnce(TimeProvider still, Action waiting) : TimeProvider
     {
         private static readonly TimeSpan _retryWait = TimeSpan.FromSeconds(1);
         private readonly RecordingTimers _atOnce = new();
@@ -95,17 +100,15 @@ internal sealed class UpdateBed : IDisposable
 
         public override long GetTimestamp() => still.GetTimestamp();
 
-        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
-            dueTime > TimeSpan.Zero && dueTime <= _retryWait ? _atOnce.CreateTimer(callback, state, dueTime, period) : still.CreateTimer(callback, state, dueTime, period);
-    }
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            if (dueTime > TimeSpan.Zero && dueTime <= _retryWait)
+            {
+                waiting();
+                return _atOnce.CreateTimer(callback, state, dueTime, period);
+            }
 
-    /// <summary>NVIDIA's signature on every file unless the test refuses them all.</summary>
-    internal sealed class SwitchedSigner : ISignatureVerifier
-    {
-        /// <summary>Whether every file is refused as unsigned.</summary>
-        public bool Unsigned { get; set; }
-
-        public Task<SignatureCheck> CheckAsync(string path, CancellationToken cancellationToken) =>
-            Task.FromResult(Unsigned ? FakeSigner.Unsigned : FakeSigner.SignedBy(FakeSigner.Nvidia));
+            return still.CreateTimer(callback, state, dueTime, period);
+        }
     }
 }

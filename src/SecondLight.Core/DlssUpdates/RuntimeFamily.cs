@@ -21,6 +21,9 @@ public static class RuntimeFamilies
 {
     private static readonly RuntimeFamily[] _all = Enum.GetValues<RuntimeFamily>();
 
+    /// <summary>The three families, in their order.</summary>
+    public static IReadOnlyList<RuntimeFamily> All => _all;
+
     /// <summary>The family's file name.</summary>
     public static string FileNameOf(RuntimeFamily family) => family switch
     {

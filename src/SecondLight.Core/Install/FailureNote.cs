@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using SecondLight.Core.Net;
 using SecondLight.Core.Platform;
 using SecondLight.Core.Routes;
@@ -28,7 +29,24 @@ public sealed record FailureNote(
     FailureOutcome Outcome,
     RouteId? Route,
     string ToolVersion,
-    string? Exception);
+    string? Exception)
+{
+    /// <summary>What separates the note's opening sentence from its cause paragraph in <see cref="Text"/>.</summary>
+    internal const string ParagraphBreak = "\n\n";
+
+    /// <summary>The note's text on one line, its paragraphs joined by a space, as a console or a single-line refusal shows it.</summary>
+    [JsonIgnore]
+    public string OneLine => Text.Replace(ParagraphBreak, " ", StringComparison.Ordinal);
+
+    /// <summary>The opening sentence (what became of the folder); the whole text when it has no cause after it.</summary>
+    internal string Opening => OpeningEnd is { } end ? Text[..end] : Text;
+
+    /// <summary>The cause, after the opening sentence; the whole note on one line when it has no opening.</summary>
+    internal string CauseParagraph => OpeningEnd is { } end ? Text[(end + ParagraphBreak.Length)..] : OneLine;
+
+    // Where the opening sentence ends: the first paragraph break, as the note joins them.
+    private int? OpeningEnd => Text.IndexOf(ParagraphBreak, StringComparison.Ordinal) is var at and >= 0 ? at : null;
+}
 
 /// <summary>The operation a failure note is about.</summary>
 public enum FailureOperation
@@ -67,8 +85,9 @@ public enum FailureOutcome
 /// <param name="Network">The network failure's kind (<c>blocked</c>, <c>dns</c>, <c>refused</c>, <c>timeout</c>, <c>cut</c> ...).</param>
 /// <param name="Host">The host the network failure was at.</param>
 /// <param name="Drives">The drives involved in a full-drive failure, with their free space.</param>
-/// <param name="Path">The locked file.</param>
-public sealed record FailureCause(NetErrorKind? Network = null, string? Host = null, IReadOnlyList<DrivePlace>? Drives = null, string? Path = null);
+/// <param name="Path">The locked file, or the file whose change Windows refused.</param>
+/// <param name="Reason">Windows' reason for a refused change; null otherwise.</param>
+public sealed record FailureCause(NetErrorKind? Network = null, string? Host = null, IReadOnlyList<DrivePlace>? Drives = null, string? Path = null, string? Reason = null);
 
 /// <summary>Reads, keeps and clears a game's failure note in the per-game state store, under one key.</summary>
 public static class FailureNotes

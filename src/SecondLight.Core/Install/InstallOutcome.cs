@@ -34,7 +34,7 @@ public sealed record InstallCommitted(IReadOnlyList<string> Notes, IReadOnlyList
 public sealed record InstallFailed(FailureNote Note) : InstallOutcome
 {
     /// <summary>The result card's opening sentence: what became of the folder.</summary>
-    public string Opening => Failures.Opening(Note.Operation, Note.Outcome);
+    public string Opening => Note.Opening;
 }
 
 /// <summary>The install was refused before anything was written.</summary>

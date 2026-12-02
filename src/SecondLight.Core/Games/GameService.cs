@@ -36,7 +36,7 @@ public sealed class GameService : IDisposable
         _parts = new(host, net, store);
         _reads = new(host, _parts.Records, store);
         _lock = new(lockName, Path.Join(host.DataFolder, JobLock.NoteName), openLock);
-        Dlss = new(_parts.Dlss(), TakeAsync);
+        Dlss = new(_parts, TakeAsync);
     }
 
     /// <summary>Told once when a job finds the job lock held, before it waits: what the holder, in this process or another, is doing.</summary>
@@ -171,12 +171,14 @@ public sealed class GameService : IDisposable
 
     public void Dispose() => _parts.Dispose();
 
-    internal Task<IDisposable> TakeAsync(string job, GameEntry game, CancellationToken cancellationToken) =>
+    private Task<IDisposable> TakeAsync(string job, GameEntry game, CancellationToken cancellationToken) =>
         _lock.TakeAsync($"{job} on {game.Name}", Waiting, cancellationToken);
 
     /// <summary>The jobs as the lock's note names them.</summary>
-    private static class Jobs
+    internal static class Jobs
     {
+        public const string DlssUpdate = "DLSS update";
+        public const string DlssRestore = "DLSS restore";
         public const string Install = "install";
         public const string Uninstall = "uninstall";
         public const string Recovery = "recovery";

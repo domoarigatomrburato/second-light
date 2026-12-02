@@ -22,7 +22,8 @@ internal sealed class TakeBackReport(ILogger logger, IProgress<string>? lines)
             report.Say(Texts.Format("UninstallLineOutside", path));
         }
 
-        return committed.Tail is { } tail ? SayTail(report, committed.Released, tail) : report.Finished(outsideKept: false);
+        UninstallFinished finished = committed.Tail is { } tail ? SayTail(report, committed.Released, tail) : report.Finished(outsideKept: false);
+        return finished with { Released = committed.Released };
     }
 
     // The entries released, but those whose held file another program kept, which are said and left; then the tail's own lines.

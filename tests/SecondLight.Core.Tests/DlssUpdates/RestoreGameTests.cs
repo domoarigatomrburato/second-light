@@ -9,12 +9,11 @@ namespace SecondLight.Core.Tests.DlssUpdates;
 [TestClass]
 public sealed class RestoreGameTests(TestContext testContext)
 {
-    private const string Dlss = "nvngx_dlss.dll";
 
     [TestMethod]
     public async Task The_file_as_written_with_its_backup_gets_the_games_own_back_and_the_backup_deleted()
     {
-        using UpdateBed bed = await UpdatedBedAsync();
+        using UpdateBed bed = await UpdateJobs.UpdatedBedAsync(testContext, At(Dlss, "3.7.20"));
 
         DlssRestoreOutcome outcome = await bed.RestoreAsync();
 
@@ -28,7 +27,7 @@ public sealed class RestoreGameTests(TestContext testContext)
     [TestMethod]
     public async Task A_file_gone_with_its_backup_gets_the_games_own_back()
     {
-        using UpdateBed bed = await UpdatedBedAsync();
+        using UpdateBed bed = await UpdateJobs.UpdatedBedAsync(testContext, At(Dlss, "3.7.20"));
         File.Delete(bed.PathOf(Dlss));
 
         DlssRestoreOutcome outcome = await bed.RestoreAsync();
@@ -40,7 +39,7 @@ public sealed class RestoreGameTests(TestContext testContext)
     [TestMethod]
     public async Task The_games_original_again_stays_and_its_redundant_backup_is_deleted()
     {
-        using UpdateBed bed = await UpdatedBedAsync();
+        using UpdateBed bed = await UpdateJobs.UpdatedBedAsync(testContext, At(Dlss, "3.7.20"));
         await File.WriteAllBytesAsync(bed.PathOf(Dlss), Dll("3.7.20"), testContext.CancellationToken);
 
         DlssRestoreOutcome outcome = await bed.RestoreAsync();
@@ -53,34 +52,34 @@ public sealed class RestoreGameTests(TestContext testContext)
     [TestMethod]
     public async Task Another_file_stays_and_the_backup_is_superseded()
     {
-        using UpdateBed bed = await UpdatedBedAsync();
+        using UpdateBed bed = await UpdateJobs.UpdatedBedAsync(testContext, At(Dlss, "3.7.20"));
         await File.WriteAllBytesAsync(bed.PathOf(Dlss), Dll("3.8.10"), testContext.CancellationToken);
 
         DlssRestoreOutcome outcome = await bed.RestoreAsync();
 
         Assert.AreEqual("SuperResolution nvngx_dlss.dll: nvngx_dlss.dll: changed to 3.8.10 since the update - left as it is; the earlier original is kept as nvngx_dlss.dll.second-light-superseded", outcome.Restored());
         Assert.AreEqual("3.8.10", await bed.VersionAsync(Dlss));
-        Assert.AreEqual("3.7.20", await bed.VersionAsync(Dlss + ".second-light-superseded"));
+        Assert.AreEqual("3.7.20", await bed.VersionAsync(Dlss + RecordNames.SupersededSuffix));
     }
 
     [TestMethod]
     public async Task The_games_original_again_with_a_changed_backup_leaves_both_and_drops_the_entry()
     {
-        using UpdateBed bed = await UpdatedBedAsync();
+        using UpdateBed bed = await UpdateJobs.UpdatedBedAsync(testContext, At(Dlss, "3.7.20"));
         await File.WriteAllBytesAsync(bed.PathOf(Dlss), Dll("3.7.20"), testContext.CancellationToken);
         await File.WriteAllBytesAsync(Backup(bed), Dll("1.0.0"), testContext.CancellationToken);
 
         DlssRestoreOutcome outcome = await bed.RestoreAsync();
 
         Assert.AreEqual($"SuperResolution nvngx_dlss.dll: nvngx_dlss.dll is the game's own again; nvngx_dlss.dll{RecordNames.BackupSuffix} is not the file that was recorded and is left as it is", outcome.Restored());
-        Assert.AreEqual("1.0.0", await bed.VersionAsync(Dlss + RecordNames.BackupSuffix));
+        Assert.AreEqual("1.0.0", await bed.VersionAsync(Install.LayerDisk.Backup(Dlss)));
         Assert.AreEqual("", await bed.LayersAsync());
     }
 
     [TestMethod]
     public async Task The_file_as_written_with_a_changed_backup_refuses_the_whole_restore()
     {
-        using UpdateBed bed = await UpdatedBedAsync();
+        using UpdateBed bed = await UpdateJobs.UpdatedBedAsync(testContext, At(Dlss, "3.7.20"));
         await File.WriteAllBytesAsync(Backup(bed), Dll("1.0.0"), testContext.CancellationToken);
         TreeSnapshot before = bed.Folder();
 
@@ -94,7 +93,7 @@ public sealed class RestoreGameTests(TestContext testContext)
     [TestMethod]
     public async Task The_file_as_written_with_its_backup_gone_is_removed_and_the_entry_dropped()
     {
-        using UpdateBed bed = await UpdatedBedAsync();
+        using UpdateBed bed = await UpdateJobs.UpdatedBedAsync(testContext, At(Dlss, "3.7.20"));
         File.Delete(Backup(bed));
 
         DlssRestoreOutcome outcome = await bed.RestoreAsync();
@@ -107,7 +106,7 @@ public sealed class RestoreGameTests(TestContext testContext)
     [TestMethod]
     public async Task Another_file_with_its_backup_gone_stays()
     {
-        using UpdateBed bed = await UpdatedBedAsync();
+        using UpdateBed bed = await UpdateJobs.UpdatedBedAsync(testContext, At(Dlss, "3.7.20"));
         File.Delete(Backup(bed));
         await File.WriteAllBytesAsync(bed.PathOf(Dlss), Dll("3.8.10"), testContext.CancellationToken);
 
@@ -120,7 +119,7 @@ public sealed class RestoreGameTests(TestContext testContext)
     [TestMethod]
     public async Task Both_gone_drops_the_entry()
     {
-        using UpdateBed bed = await UpdatedBedAsync();
+        using UpdateBed bed = await UpdateJobs.UpdatedBedAsync(testContext, At(Dlss, "3.7.20"));
         File.Delete(Backup(bed));
         File.Delete(bed.PathOf(Dlss));
 
@@ -146,7 +145,7 @@ public sealed class RestoreGameTests(TestContext testContext)
     [TestMethod]
     public async Task No_entry_for_the_families_asked_does_nothing()
     {
-        using UpdateBed bed = await UpdatedBedAsync();
+        using UpdateBed bed = await UpdateJobs.UpdatedBedAsync(testContext, At(Dlss, "3.7.20"));
         TreeSnapshot before = bed.Folder();
 
         DlssRestoreOutcome outcome = await bed.RestoreAsync(RuntimeFamily.FrameGeneration);
@@ -158,7 +157,7 @@ public sealed class RestoreGameTests(TestContext testContext)
     [TestMethod]
     public async Task A_running_game_is_refused()
     {
-        using UpdateBed bed = await UpdatedBedAsync();
+        using UpdateBed bed = await UpdateJobs.UpdatedBedAsync(testContext, At(Dlss, "3.7.20"));
         _ = bed.Service.Fakes.Processes.Run(bed.PathOf("Game.exe"));
         TreeSnapshot before = bed.Folder();
 
@@ -175,26 +174,12 @@ public sealed class RestoreGameTests(TestContext testContext)
         _ = await bed.UpdatedAsync();
         TreeSnapshot before = bed.Folder();
 
-        DlssRestoreOutcome outcome = await DeniedAsync(bed, "B");
+        DlssRestoreOutcome outcome = await bed.DeniedAsync("B", denied => denied.RestoreAsync());
 
         StringAssert.Contains(outcome.Refusal?.Text, "Nothing was changed", StringComparison.Ordinal);
         Assert.IsEmpty(outcome.Restored);
         before.AssertSame(bed.Folder(), RecordNames.InstallRecord);
     }
 
-    private async Task<UpdateBed> UpdatedBedAsync()
-    {
-        UpdateBed bed = new(testContext, At(Dlss, "3.7.20"));
-        _ = await bed.UpdatedAsync();
-        return bed;
-    }
-
-    // A restore while nothing may be created, renamed or deleted in the folder at relative.
-    private static async Task<DlssRestoreOutcome> DeniedAsync(UpdateBed bed, string relative)
-    {
-        using IDisposable denied = Access.DenyChanges(bed.PathOf(relative));
-        return await bed.RestoreAsync();
-    }
-
-    private static string Backup(UpdateBed bed) => bed.PathOf(Dlss + RecordNames.BackupSuffix);
+    private static string Backup(UpdateBed bed) => bed.PathOf(Install.LayerDisk.Backup(Dlss));
 }

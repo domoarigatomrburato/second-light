@@ -7,18 +7,18 @@ public sealed class DlssUsageTests(TestContext testContext)
     private CancellationToken Ct => testContext.CancellationToken;
 
     [TestMethod]
-    [DataRow("--dlss-update", "--route", "native", "error: --route applies to an install, not to --dlss-update")]
-    [DataRow("--dlss-restore", "--no-gpu-pref", "", "error: --no-gpu-pref applies to an install, not to --dlss-restore")]
-    [DataRow("--dlss-update", "--dlss-restore", "", "error: --dlss-update and --dlss-restore cannot be used together")]
-    [DataRow("--check", "--dlss-update", "", "error: --check and --dlss-update cannot be used together")]
-    [DataRow("--dlss-restore", "--remove", "", "error: --remove and --dlss-restore cannot be used together")]
-    [DataRow("--dlss-update", "--family", "dlss2", "error: --family takes one of: dlss, dlssg, dlssd")]
-    public async Task A_usage_error_exits_2_and_touches_nothing(string action, string option, string value, string error)
+    [DataRow("error: --route applies to an install, not to --dlss-update", "--dlss-update", "--route", "native")]
+    [DataRow("error: --no-gpu-pref applies to an install, not to --dlss-restore", "--dlss-restore", "--no-gpu-pref")]
+    [DataRow("error: --dlss-update and --dlss-restore cannot be used together", "--dlss-update", "--dlss-restore")]
+    [DataRow("error: --check and --dlss-update cannot be used together", "--check", "--dlss-update")]
+    [DataRow("error: --remove and --dlss-restore cannot be used together", "--dlss-restore", "--remove")]
+    [DataRow("error: --family takes one of: dlss, dlssg, dlssd", "--dlss-update", "--family", "dlss2")]
+    public async Task A_usage_error_exits_2_and_touches_nothing(string error, params string[] arguments)
     {
         using CliBed bed = new(testContext);
         Core.Tests.TestBeds.TreeSnapshot before = bed.Bed.Folder();
 
-        CliResult result = await bed.RunAsync(Ct, [bed.Root, action, option, .. value.Length > 0 ? [value] : Array.Empty<string>()]);
+        CliResult result = await bed.RunAsync(Ct, [bed.Root, .. arguments]);
 
         Assert.AreEqual(2, result.Code);
         Assert.AreEqual(error + "\n", result.Error);
@@ -26,13 +26,13 @@ public sealed class DlssUsageTests(TestContext testContext)
     }
 
     [TestMethod]
-    [DataRow("--family", "dlss", "note: --family applies to --dlss-update and --dlss-restore only; ignored here")]
-    [DataRow("--anticheat-anyway", "", "note: --anticheat-anyway applies to --dlss-update only; ignored here")]
-    public async Task A_DLSS_option_with_check_is_a_note_and_ignored(string option, string value, string note)
+    [DataRow("note: --family applies to --dlss-update and --dlss-restore only; ignored here", "--family", "dlss")]
+    [DataRow("note: --anticheat-anyway applies to --dlss-update only; ignored here", "--anticheat-anyway")]
+    public async Task A_DLSS_option_with_check_is_a_note_and_ignored(string note, params string[] arguments)
     {
         using CliBed bed = new(testContext);
 
-        CliResult result = await bed.RunAsync(Ct, [bed.Root, "--check", option, .. value.Length > 0 ? [value] : Array.Empty<string>()]);
+        CliResult result = await bed.RunAsync(Ct, [bed.Root, "--check", .. arguments]);
 
         Assert.AreEqual((await bed.RunAsync(Ct, bed.Root, "--check")).Out, result.Out);
         StringAssert.StartsWith(result.Error, note + "\n", StringComparison.Ordinal);
@@ -47,6 +47,18 @@ public sealed class DlssUsageTests(TestContext testContext)
 
         Assert.AreEqual(0, result.Code);
         Assert.AreEqual("note: --anticheat-anyway applies to --dlss-update only; ignored here\n", result.Error);
+    }
+
+    [TestMethod]
+    public async Task An_update_of_a_folder_with_no_executable_is_refused_as_an_install_is()
+    {
+        using var bed = CliBed.WithoutExecutable(testContext);
+
+        CliResult result = await bed.RunAsync(Ct, bed.Root, "--dlss-update");
+
+        Assert.AreEqual(1, result.Code);
+        Assert.AreEqual("error: no executable found in <game>\n", result.Error);
+        Assert.AreEqual("", result.Out);
     }
 
     [TestMethod]

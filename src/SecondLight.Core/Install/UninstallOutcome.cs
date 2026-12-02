@@ -25,6 +25,9 @@ public sealed record UninstallFinished(int Removed, IReadOnlyList<string> Lines,
     /// <summary>Whether the record stays, still naming changes outside the folder's files that are not undone yet.</summary>
     public bool OutsideKept { get; init; }
 
+    /// <summary>What became of each entry a layer's taking back released; empty for the uninstall.</summary>
+    internal IReadOnlyList<Undone> Released { get; init; } = [];
+
     /// <summary>Whether nothing of the install is left.</summary>
     public bool Complete => Left == 0 && !OutsideKept;
 
@@ -45,6 +48,9 @@ public sealed record UninstallRefused(UninstallRefusal Reason) : UninstallOutcom
 {
     /// <summary>Why the folder's record cannot be read, when that is the reason.</summary>
     public RecordProblem? Problem { get; init; }
+
+    /// <summary>For <see cref="UninstallRefusal.GameRunning"/>, the running program's full path, when the refusal knows it.</summary>
+    internal string? Program { get; init; }
 
     /// <summary>For <see cref="UninstallRefusal.BackupChanged"/>, the file whose backup is not the one recorded, relative to the game folder.</summary>
     public string? Path { get; init; }

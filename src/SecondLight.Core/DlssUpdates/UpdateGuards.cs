@@ -28,15 +28,20 @@ internal sealed class UpdateGuards(DlssJobParts parts)
         return (recorded, refusal ?? Access(request.Game, installFolder));
     }
 
-    // 64-bit, nothing running, no anti-cheat unless allowed.
+    // A known architecture, 64-bit, nothing running, no anti-cheat unless allowed.
     private DlssRefusal? Guard(DlssUpdateRequest request, string gameFolder, string installFolder, CancellationToken cancellationToken)
     {
+        if (request.Game.Bitness is null)
+        {
+            return new(DlssRefusalKind.ArchitectureUnknown, Texts.Text(request.Game.Executable is null ? "GameUnsupportedNoExecutable" : "GameUnsupportedNoBitness"));
+        }
+
         if (request.Game.Bitness != Bitness.Bits64)
         {
             return new(DlssRefusalKind.NotX64, Texts.Text("DlssUpdateNot64"));
         }
 
-        return parts.Running(gameFolder, installFolder, "DlssUpdateRunning")
+        return (parts.Refusals.GameRunning(gameFolder, installFolder, "DlssUpdateRunning") is { } running ? new DlssRefusal(DlssRefusalKind.Running, running.Text) : null)
             ?? (request.AllowAntiCheat ? null : AntiCheat(AntiCheatScan.Run(installFolder, gameFolder, cancellationToken)));
     }
 
@@ -51,15 +56,10 @@ internal sealed class UpdateGuards(DlssJobParts parts)
     // The record, an open one recovered first; a damaged, newer or foreign one, or a removal left part way, refused in install's words.
     private async Task<(RecordedInstall? Recorded, DlssRefusal? Refusal)> RecordAsync(string gameFolder, string installFolder, CancellationToken cancellationToken)
     {
-        RecordedInstall? recorded = await parts.Records.FindAsync(installFolder, cancellationToken);
-        if (recorded?.State is InstallState.Installing or InstallState.Removing)
+        (RecordedInstall? recorded, DlssRefusal? stopped) = await parts.FinishedRecordAsync(gameFolder, installFolder, runningTextId: null, cancellationToken);
+        if (stopped is not null)
         {
-            if (Unrecovered(await parts.Transaction(new()).RecoverAsync(gameFolder, installFolder, parts.ToolVersion, cancellationToken)) is { } stopped)
-            {
-                return (recorded, stopped);
-            }
-
-            recorded = await parts.Records.FindAsync(installFolder, cancellationToken);
+            return (recorded, stopped);
         }
 
         DlssRefusal? refusal = InstallChecks.RecordRefusal(new(gameFolder), recorded) is { } refusedRecord ? DlssJobParts.Refused(refusedRecord)
@@ -68,14 +68,7 @@ internal sealed class UpdateGuards(DlssJobParts parts)
         return (recorded, refusal);
     }
 
-    private static DlssRefusal? Unrecovered(InstallOutcome? recovery) => recovery switch
-    {
-        InstallFailed failed => new(DlssRefusalKind.Record, failed.Note.Text.Replace("\n\n", " ", StringComparison.Ordinal)),
-        InstallRefused refused => DlssJobParts.Refused(refused),
-        _ => null,
-    };
-
     // The install folder writable, in install's words for Xbox and Game Pass folders.
     private DlssRefusal? Access(GameEntry game, string installFolder) =>
-        FolderRefusals.Access(parts.Access, game, installFolder) is { } denied ? new(DlssRefusalKind.ReadOnly, denied.Text) : null;
+        parts.Refusals.Access(game, installFolder) is { } denied ? new(DlssRefusalKind.ReadOnly, denied.Text) : null;
 }

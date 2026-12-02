@@ -7,8 +7,6 @@ namespace SecondLight.Core.Tests.DlssUpdates;
 [TestClass]
 public sealed class UpdateStackTests(TestContext testContext)
 {
-    private const string Dlss = "nvngx_dlss.dll";
-
     [TestMethod]
     public async Task An_install_that_keeps_the_games_DLSS_leaves_the_entry_the_updates()
     {

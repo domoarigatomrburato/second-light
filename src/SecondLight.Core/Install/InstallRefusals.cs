@@ -33,10 +33,36 @@ internal sealed class InstallRefusals(IFolderAccess access, IProcesses processes
         InstallPaths paths = new(request.Plan.GameFolder);
         var prior = PriorInstall.Of(planRefusal is null ? recorded : null, paths, logger);
         Task<IReadOnlyList<string>> warnings = InstallWarnings.ForAsync(request, prior, cancellationToken);
-        List<InstallBlocker> blockers = await BeforeResolutionAsync(request, prior, planRefusal, cancellationToken);
-        ResolvedInstall? resolved = planRefusal is null ? await ResolvedAsync(request.Plan, paths, prior, blockers, cancellationToken) : null;
+        List<InstallBlocker> blockers = await RouteBlockersAsync(request, prior, cancellationToken);
+        ResolvedInstall? resolved = await FolderAndPlanAsync(blockers, Planned(request, prior, planRefusal), "RefusalGameRunning", cancellationToken);
         return new(blockers, [.. Unfinished(recorded), .. await warnings]) { Resolved = resolved };
     }
+
+    /// <summary>
+    /// The checks every plan meets whatever its route, each blocker added to <paramref name="blockers"/>: the folder missing or
+    /// not writable, a program from it running (in <paramref name="runningTextId"/>'s words), the plan's refusal by the record;
+    /// then the plan made concrete and what it meets: a file it must read and cannot, files held, too little room.
+    /// </summary>
+    /// <returns>The plan made concrete; null when the record refused it or a file could not be read.</returns>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    internal async Task<ResolvedInstall?> FolderAndPlanAsync(List<InstallBlocker> blockers, PlanChecked planned, string runningTextId, CancellationToken cancellationToken)
+    {
+        blockers.AddRange(FolderBlockers(planned.Game, planned.GameFolder, planned.InstallFolder, runningTextId));
+        if (planned.Refusal is { } refused)
+        {
+            blockers.Add(new(refused.ByRecord ? BlockerKind.Record : BlockerKind.Plan, refused.Text));
+            return null;
+        }
+
+        return await ResolvedAsync(planned.Plan, new(planned.Plan.GameFolder), planned.Prior, blockers, cancellationToken);
+    }
+
+    // The game, the route, the settings and the card.
+    private static async Task<List<InstallBlocker>> RouteBlockersAsync(RefusalRequest request, PriorInstall prior, CancellationToken cancellationToken) =>
+        [.. await RouteRefusals.CheckAsync(request, prior, cancellationToken)];
+
+    private static PlanChecked Planned(RefusalRequest request, PriorInstall prior, InstallRefused? planRefusal) =>
+        new(request.Game, request.GameFolder, request.InstallFolder, request.Plan, prior, planRefusal);
 
     // An open record: the transaction recovers it before this install, which the preview does not simulate.
     private static IEnumerable<string> Unfinished(RecordedInstall? recorded) => recorded?.State switch
@@ -62,24 +88,15 @@ internal sealed class InstallRefusals(IFolderAccess access, IProcesses processes
     /// Why the install cannot go ahead while the game runs; null when nothing from its folders runs. Part of
     /// <see cref="CheckAsync"/>, and asked again just before the transaction, since gathering can take minutes.
     /// </summary>
-    public InstallBlocker? GameRunning(string gameFolder, string installFolder) =>
-        FolderRefusals.GameRunning(processes, gameFolder, installFolder);
+    public InstallBlocker? GameRunning(string gameFolder, string installFolder, string textId = "RefusalGameRunning") =>
+        FolderRefusals.GameRunning(processes, gameFolder, installFolder, textId);
 
-    // The game, the route, the settings and the card; then the folder, the running game, the record and the paths.
-    private async Task<List<InstallBlocker>> BeforeResolutionAsync(RefusalRequest request, PriorInstall prior, InstallRefused? planRefusal, CancellationToken cancellationToken)
-    {
-        List<InstallBlocker> blockers = [.. await RouteRefusals.CheckAsync(request, prior, cancellationToken)];
-        blockers.AddRange(FolderBlockers(request.Game, request.GameFolder, request.InstallFolder));
-        blockers.AddIfAny(planRefusal is null ? null : PlanBlocker(planRefusal));
-        return blockers;
-    }
+    /// <summary>Why <paramref name="installFolder"/> cannot be written: missing, or not writable, worded for a store folder; null when it can.</summary>
+    internal InstallBlocker? Access(GameEntry game, string installFolder) => FolderRefusals.Access(access, game, installFolder);
 
-    // The folder missing or not writable, then a program from it running.
-    private IEnumerable<InstallBlocker> FolderBlockers(GameEntry game, string gameFolder, string installFolder) =>
-        new[] { FolderRefusals.Access(access, game, installFolder), GameRunning(gameFolder, installFolder) }.OfType<InstallBlocker>();
-
-    private static InstallBlocker PlanBlocker(InstallRefused refused) =>
-        new(refused.ByRecord ? BlockerKind.Record : BlockerKind.Plan, refused.Text);
+    // The folder missing or not writable, then a program from it running, in runningTextId's words.
+    private IEnumerable<InstallBlocker> FolderBlockers(GameEntry game, string gameFolder, string installFolder, string runningTextId = "RefusalGameRunning") =>
+        new[] { Access(game, installFolder), GameRunning(gameFolder, installFolder, runningTextId) }.OfType<InstallBlocker>();
 
     // The plan made concrete, and what it meets: a file it must read and cannot, files held, too little room. An
     // unwritable folder answers every lock check as held, so its own refusal says it, once.
@@ -118,6 +135,9 @@ internal static class BlockerLists
         }
     }
 }
+
+/// <summary>A plan the route-independent checks meet: the game and its folders, the plan, the previous install, and the record's refusal of the plan.</summary>
+internal sealed record PlanChecked(GameEntry Game, string GameFolder, string InstallFolder, InstallPlan Plan, PriorInstall Prior, InstallRefused? Refusal);
 
 /// <summary>
 /// The check after the gather, beside phase 1 at the same seam; <see cref="RouteInstaller"/> puts it in its place among the

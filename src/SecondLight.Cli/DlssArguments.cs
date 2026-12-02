@@ -29,17 +29,11 @@ internal sealed class DlssArguments
     public IReadOnlyList<RuntimeFamily> Families(ParseResult result) => result.GetValue(Family) is { Length: > 0 } families ? [.. families.Distinct()] : [];
 
     /// <summary>
-    /// Adds the options to <paramref name="root"/> before <paramref name="before"/>, the two actions exclusive with each other and
-    /// with <paramref name="actions"/>, and a usage error for each of <paramref name="installOptions"/> given with either.
+    /// The two actions exclusive with each other and with <paramref name="actions"/>, and a usage error for each of
+    /// <paramref name="installOptions"/> given with either, as rules of <paramref name="root"/>.
     /// </summary>
-    public void AddTo(RootCommand root, Option before, Option<bool>[] actions, Option[] installOptions)
+    public void AddRules(RootCommand root, Option<bool>[] actions, Option[] installOptions)
     {
-        int at = root.Options.IndexOf(before);
-        foreach (Option option in new Option[] { Update, Restore, Family, AntiCheatAnyway }.Reverse())
-        {
-            root.Options.Insert(at, option);
-        }
-
         CliRules.Exclusive(root, [.. actions, Update, Restore]);
         root.Validators.Add(result => InstallOnly(result, installOptions));
     }

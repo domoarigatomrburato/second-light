@@ -58,9 +58,9 @@ internal sealed class LayerTakeBack(InstallRecords records, GameStateStore store
             return refused;
         }
 
-        if (RunningGames.Of(processes, gameFolder, installFolder) is not null)
+        if (RunningGames.Of(processes, gameFolder, installFolder) is { } running)
         {
-            return new UninstallRefused(UninstallRefusal.GameRunning);
+            return new UninstallRefused(UninstallRefusal.GameRunning) { Program = running.ImagePath };
         }
 
         if (IsUninstall(layer, recorded))

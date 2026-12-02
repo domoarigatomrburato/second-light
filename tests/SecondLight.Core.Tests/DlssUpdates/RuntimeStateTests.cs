@@ -1,5 +1,4 @@
 using SecondLight.Core.DlssUpdates;
-using SecondLight.Core.Records;
 using SecondLight.Core.Tests.TestBeds;
 using static SecondLight.Core.Tests.DlssUpdates.UpdateBed;
 
@@ -12,35 +11,35 @@ public sealed class RuntimeStateTests(TestContext testContext)
     [TestMethod]
     public async Task A_file_no_entry_names_is_the_games_own_and_behind_NVIDIAs_newest()
     {
-        using UpdateBed bed = new(testContext, At("nvngx_dlss.dll", "3.7.20"), At("nvngx_dlssd.dll", "310.9.1"));
-        NewestRuntimes newest = await bed.NewService().Dlss.NewestRuntimesAsync(testContext.CancellationToken);
+        using UpdateBed bed = new(testContext, At(Dlss, "3.7.20"), At("nvngx_dlssd.dll", "310.9.1"));
+        RuntimeStamps? newest = await bed.NewestAsync();
 
         GameRuntimeStates states = await bed.ReadAsync();
 
-        Assert.AreEqual("SuperResolution nvngx_dlss.dll 3.7.20 Original own: none behind|RayReconstruction nvngx_dlssd.dll 310.9.1 Original own: none current", Text(states, newest.Newest));
+        Assert.AreEqual("SuperResolution nvngx_dlss.dll 3.7.20 Original own: none behind|RayReconstruction nvngx_dlssd.dll 310.9.1 Original own: none current", Text(states, newest));
     }
 
     [TestMethod]
     public async Task A_file_the_update_replaced_reads_updated_with_the_games_own_version_from_its_backup()
     {
-        using UpdateBed bed = new(testContext, At("nvngx_dlss.dll", "3.7.20"));
+        using UpdateBed bed = new(testContext, At(Dlss, "3.7.20"));
         _ = await bed.UpdatedAsync();
 
         GameRuntimeStates states = await bed.ReadAsync();
 
-        Assert.AreEqual("SuperResolution nvngx_dlss.dll 310.4.0 Updated own: 3.7.20 current", Text(states, await NewestAsync(bed)));
+        Assert.AreEqual("SuperResolution nvngx_dlss.dll 310.4.0 Updated own: 3.7.20 current", Text(states, await bed.NewestAsync()));
     }
 
     [TestMethod]
     public async Task A_file_the_DLSS_5_install_swapped_reads_install_and_is_never_behind()
     {
-        using UpdateBed bed = new(testContext, At("nvngx_dlss.dll", "3.7.20"));
+        using UpdateBed bed = new(testContext, At(Dlss, "3.7.20"));
         await UpdateStacks.InstallBridgeAsync(bed, keepGameDlss: false, testContext.CancellationToken);
 
         GameRuntimeStates states = await bed.ReadAsync();
 
         Assert.AreEqual(RuntimeState.Install, states.Files.Single().State);
-        Assert.IsFalse(states.Files.Single().IsBehind(await NewestAsync(bed)));
+        Assert.IsFalse(states.Files.Single().IsBehind(await bed.NewestAsync()));
     }
 
     [TestMethod]
@@ -52,7 +51,7 @@ public sealed class RuntimeStateTests(TestContext testContext)
 
         GameRuntimeStates states = await bed.ReadAsync();
 
-        Assert.AreEqual("SuperResolution Plugins/nvngx_dlss.dll  Missing own: 3.7.20 current", Text(states, await NewestAsync(bed)));
+        Assert.AreEqual("SuperResolution Plugins/nvngx_dlss.dll  Missing own: 3.7.20 current", Text(states, await bed.NewestAsync()));
     }
 
     [TestMethod]
@@ -70,9 +69,9 @@ public sealed class RuntimeStateTests(TestContext testContext)
     [TestMethod]
     public async Task A_read_writes_nothing()
     {
-        using UpdateBed bed = new(testContext, At("nvngx_dlss.dll", "3.7.20"), At("nvngx_dlssg.dll", "3.5.0"));
+        using UpdateBed bed = new(testContext, At(Dlss, "3.7.20"), At("nvngx_dlssg.dll", "3.5.0"));
         _ = await bed.UpdatedAsync(RuntimeFamily.SuperResolution);
-        File.Delete(bed.PathOf("nvngx_dlss.dll"));
+        File.Delete(bed.PathOf(Dlss));
         TreeSnapshot before = bed.Folder();
 
         _ = await bed.ReadAsync();
@@ -83,24 +82,14 @@ public sealed class RuntimeStateTests(TestContext testContext)
     [TestMethod]
     public async Task An_update_entry_naming_no_runtime_is_not_listed()
     {
-        using UpdateBed bed = new(testContext, At("nvngx_dlss.dll", "3.7.20"), TreeFile.Text("other.dll", "not a runtime"));
+        using UpdateBed bed = new(testContext, At(Dlss, "3.7.20"), TreeFile.Text("other.dll", "not a runtime"));
         _ = await bed.UpdatedAsync();
-        await RenamedEntryAsync(bed, "nvngx_dlss.dll", "other.dll");
+        await bed.EditRecordAsync(record => record with { Entries = [.. record.Entries.Select(entry => entry.Path == Dlss ? entry with { Path = "other.dll" } : entry)] });
 
         GameRuntimeStates states = await bed.ReadAsync();
 
         Assert.IsEmpty(states.Files.Where(file => file.Path == "other.dll"));
         Assert.AreEqual("nvngx_dlss.dll Original", string.Join("|", states.Files.Select(file => $"{file.Path} {file.State}")));
-    }
-
-    private async Task<RuntimeStamps?> NewestAsync(UpdateBed bed) => (await bed.NewService().Dlss.NewestRuntimesAsync(testContext.CancellationToken)).Newest;
-
-    // The record's entry at from moved to path, as a record another build wrote could name it.
-    private async Task RenamedEntryAsync(UpdateBed bed, string from, string path)
-    {
-        string folder = bed.Root;
-        InstallRecord record = (await UpdateJobs.Records().FindAsync(folder, testContext.CancellationToken))!.Record!;
-        await UpdateJobs.Records().SaveAsync(folder, record with { Entries = [.. record.Entries.Select(entry => entry.Path == from ? entry with { Path = path } : entry)] }, testContext.CancellationToken);
     }
 
     private static string Text(GameRuntimeStates states, RuntimeStamps? newest) =>

@@ -1440,6 +1440,9 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="UninstallOpeningNothingChanged" xml:space="preserve">
     <value>The uninstall stopped before it changed anything.</value>
   </data>
+  <data name="TakeBackOpeningNothingChanged" xml:space="preserve">
+    <value>Nothing was changed.</value>
+  </data>
   <data name="UninstallRefusedBackupChanged" xml:space="preserve">
     <value>The backup of {0} is not the file that was recorded, so nothing was changed. Verify the game's files in its launcher, then try again.</value>
   </data>
@@ -1633,6 +1636,9 @@ Almost always this means the game (or its launcher) is running and holding the f
   </data>
   <data name="DlssRestoreNone" xml:space="preserve">
     <value>No runtime of this game was updated here, so there is no original to put back.</value>
+  </data>
+  <data name="DlssRestoreCancelled" xml:space="preserve">
+    <value>The restore was cancelled.</value>
   </data>
   <!-- {0} is the version there before, {1} the game's own put back. -->
   <data name="DlssRestoredFrom" xml:space="preserve">

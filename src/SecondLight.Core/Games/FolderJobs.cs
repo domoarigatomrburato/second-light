@@ -34,7 +34,7 @@ internal sealed class FolderJobs(ServiceHost host, InstallRecords records, GameS
 
     /// <summary>The DLSS update's and restore's pieces, over the same records, state and shared places.</summary>
     public DlssJobParts Dlss() =>
-        new(records, store, host.Space, host.Processes, host.Access, host.Time, host.Loggers.CreateLogger<DlssUpdate>(), host.ToolVersion) { Shared = places };
+        new(records, Refusals(), Transaction(), new LayerTakeBack(records, store, host.Space, host.Processes, host.Time, host.Loggers.CreateLogger<DlssRestore>()) { Shared = places }, host.Loggers.CreateLogger<DlssUpdate>(), host.ToolVersion);
 
     /// <summary>The install's checks against the machine, over the same shared places.</summary>
     public InstallRefusals Refusals() =>

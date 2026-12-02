@@ -47,17 +47,24 @@ internal sealed class FakeSigner : ISignatureVerifier
 
     public void Answer(params SignatureCheck[] answers)
     {
-        _answers.Clear();
-        foreach (SignatureCheck answer in answers)
+        lock (_answers)
         {
-            _answers.Enqueue(answer);
+            _answers.Clear();
+            foreach (SignatureCheck answer in answers)
+            {
+                _answers.Enqueue(answer);
+            }
         }
     }
 
+    // Locked: a caller may check files side by side.
     public Task<SignatureCheck> CheckAsync(string path, CancellationToken cancellationToken)
     {
-        Checked.Add(path);
-        return Task.FromResult(_answers.Count > 1 ? _answers.Dequeue() : _answers.Peek());
+        lock (_answers)
+        {
+            Checked.Add(path);
+            return Task.FromResult(_answers.Count > 1 ? _answers.Dequeue() : _answers.Peek());
+        }
     }
 }
 

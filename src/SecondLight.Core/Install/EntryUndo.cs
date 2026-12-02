@@ -137,7 +137,7 @@ internal sealed class EntryUndo(InstallDisk disk, InstallPaths paths, OwnedFiles
             {
                 // The store put the original back: the backup is redundant.
                 await disk.DeleteEntryAsync(backup);
-                return new(entry, UndoResult.Restored);
+                return new(entry, UndoResult.AlreadyOriginal);
             }
 
             if (!ours)
@@ -145,7 +145,7 @@ internal sealed class EntryUndo(InstallDisk disk, InstallPaths paths, OwnedFiles
                 // The game shipped a newer file: it stays, and the old original is set aside.
                 SupersededName superseded = _superseded.Pick(full, entry.Path);
                 await disk.MoveAsync(backup, superseded.Full, CancellationToken.None);
-                return new(entry, UndoResult.Superseded) { Note = superseded.Note };
+                return new(entry, UndoResult.Superseded) { Superseded = superseded };
             }
         }
 
@@ -159,7 +159,7 @@ internal sealed class EntryUndo(InstallDisk disk, InstallPaths paths, OwnedFiles
         if (entry.Original!.Facts.Matches(current))
         {
             // Never moved, or already put back: the original is where it was.
-            return new(entry, UndoResult.Restored);
+            return new(entry, UndoResult.AlreadyOriginal);
         }
 
         if (File.Exists(backup))
@@ -181,7 +181,7 @@ internal sealed class EntryUndo(InstallDisk disk, InstallPaths paths, OwnedFiles
 
         // The game's newer file in place and the old original under a superseded name: set aside before.
         return await SupersededNames.HoldingAsync(full, entry.Path, name => OwnedFiles.IsOriginalAsync(entry, name, CancellationToken.None)) is { } superseded
-            ? new(entry, UndoResult.Superseded) { Note = superseded.Note }
+            ? new(entry, UndoResult.Superseded) { Superseded = superseded }
             : new(entry, UndoResult.RestoreFailed);
     }
 
@@ -307,8 +307,11 @@ internal sealed class EntryWalk(InstallRecord record)
 /// <param name="Error">The error Windows gave when another program held a file; null otherwise.</param>
 internal sealed record Undone(RecordEntry Entry, UndoResult Result, FileHeldException? Error = null)
 {
+    /// <summary>For <see cref="UndoResult.Superseded"/>, the name the old original went to; null otherwise.</summary>
+    public SupersededName? Superseded { get; init; }
+
     /// <summary>For <see cref="UndoResult.Superseded"/>, the report's line naming where the old original went; null otherwise.</summary>
-    public string? Note { get; init; }
+    public string? Note => Superseded?.Note;
 
     /// <summary>Whether nothing of the entry is left to do, whatever became of its file.</summary>
     public bool IsSettled => Result is not (UndoResult.Stuck or UndoResult.RestoreFailed);
@@ -323,7 +326,7 @@ internal sealed record Undone(RecordEntry Entry, UndoResult Result, FileHeldExce
         : Entry with { State = Result == UndoResult.Stuck ? EntryState.Stuck : EntryState.RestoreFailed };
 
     /// <summary>Whether it ended in one of the plain ways a rollback does not log: taken out, put back, or already gone.</summary>
-    public bool IsPlain => Result is UndoResult.Done or UndoResult.Restored or UndoResult.AlreadyGone;
+    public bool IsPlain => Result is UndoResult.Done or UndoResult.Restored or UndoResult.AlreadyOriginal or UndoResult.AlreadyGone;
 }
 
 /// <summary>What became of an entry undone.</summary>
@@ -332,8 +335,11 @@ internal enum UndoResult
     /// <summary>Taken back out: nothing of it is left to do.</summary>
     Done,
 
-    /// <summary>The game's original is at the path again: put back from its backup, or already there.</summary>
+    /// <summary>The game's original is at the path again, put back from its backup.</summary>
     Restored,
+
+    /// <summary>The game's original was at the path already (never moved, or a launcher put it back): nothing to put back.</summary>
+    AlreadyOriginal,
 
     /// <summary>Nothing was at the path any more (antivirus took our file, say): there was nothing to take out.</summary>
     AlreadyGone,

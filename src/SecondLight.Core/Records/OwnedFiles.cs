@@ -97,8 +97,8 @@ internal sealed class OwnedFiles
         return entry.Original is { } original && await original.Facts.IsAtAsync(path, cancellationToken);
     }
 
-    // The backup's name is derived from the entry's path, never read from the record.
-    private string? BackupOf(RecordEntry entry) =>
+    /// <summary>The full path of <paramref name="entry"/>'s backup, derived from its path, never read from the record; null without an original or a record.</summary>
+    internal string? BackupOf(RecordEntry entry) =>
         _gameFolder is not null && entry.Original is { } original ? RecordPaths.BackupOf(RecordPaths.Full(_gameFolder, entry.Path), original.Backup) : null;
 
     // An entry moved aside holds nothing of ours under its path.

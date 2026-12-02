@@ -5,11 +5,13 @@ namespace SecondLight.Cli;
 /// <summary>The rules between options the parser checks.</summary>
 internal static class CliRules
 {
-    /// <summary>
-    /// Takes the parser's own <c>--version</c> out of <paramref name="root"/>: the usage text is the parser's own help, and
-    /// <c>--version</c> is the tool's own, answered alone as <c>--help</c> is.
-    /// </summary>
-    public static void WithoutParserVersion(RootCommand root) => _ = root.Options.Remove(root.Options.OfType<VersionOption>().Single());
+    /// <summary>The usage text of <paramref name="root"/>, as <c>--help</c> prints it.</summary>
+    public static string Usage(RootCommand root)
+    {
+        using StringWriter text = new();
+        _ = root.Parse(["--help"]).Invoke(new() { Output = text });
+        return text.ToString();
+    }
 
     /// <summary>A usage error for each two of <paramref name="options"/> given together.</summary>
     public static void Exclusive(RootCommand root, params IReadOnlyList<Option<bool>> options)

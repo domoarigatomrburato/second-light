@@ -75,7 +75,7 @@ internal sealed partial class UninstallReport(ILogger logger, IProgress<string>?
         return done.Result switch
         {
             UndoResult.Done => (Texts.Format("UninstallLineRemoved", path), true),
-            UndoResult.Restored => (Texts.Format("UninstallLineRestored", path), true),
+            UndoResult.Restored or UndoResult.AlreadyOriginal => (Texts.Format("UninstallLineRestored", path), true),
             UndoResult.OriginalGone => (Texts.Format("UninstallLineOriginalGone", path), true),
             UndoResult.LeftChanged => (Texts.Format("UninstallLineChanged", path), false),
             UndoResult.Superseded => (done.Note, false),

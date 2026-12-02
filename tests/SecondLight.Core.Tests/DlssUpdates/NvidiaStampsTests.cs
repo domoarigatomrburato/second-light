@@ -291,8 +291,11 @@ public sealed class NvidiaStampsTests(TestContext testContext)
         public StampsBed Usual() => Tag("v310.9.1").Serve("v310.9.1", "310.4.0.0", "310.5.2.0", "310.3.0.0");
 
         /// <summary>The three runtimes at <paramref name="tag"/>, stamped with these versions.</summary>
-        public StampsBed Serve(string tag, string dlss, string dlssg, string dlssd) =>
-            Serve(tag, KnownFiles.Dlss, StampsFixtures.Dll(dlss)).Serve(tag, KnownFiles.FrameGeneration, StampsFixtures.Dll(dlssg)).Serve(tag, KnownFiles.RayReconstruction, StampsFixtures.Dll(dlssd));
+        public StampsBed Serve(string tag, string dlss, string dlssg, string dlssd)
+        {
+            NvidiaServing.Runtimes(tag, dlss, dlssg, dlssd, (url, bytes) => _ = Server.AnswerBytes(url, bytes));
+            return this;
+        }
 
         /// <summary>NVIDIA's <paramref name="file"/> at <paramref name="tag"/> served as <paramref name="bytes"/>.</summary>
         public StampsBed Serve(string tag, string file, byte[] bytes)
@@ -301,7 +304,7 @@ public sealed class NvidiaStampsTests(TestContext testContext)
             return this;
         }
 
-        public int RawRequests(string tag) => KnownFiles.NgxRuntimes.Sum(file => Server.RequestsTo(GatherFiles.NvidiaRaw(file, tag)));
+        public int RawRequests(string tag) => Server.RawRequests(tag);
 
         /// <summary>One check, in a run of its own.</summary>
         public Task<NewestRuntimes> Check()
@@ -321,8 +324,7 @@ public sealed class NvidiaStampsTests(TestContext testContext)
     private static class StampsFixtures
     {
         /// <summary>A 64-bit runtime just large enough to be one, stamped <paramref name="version"/>.</summary>
-        public static byte[] Dll(string version) =>
-            new TestPe(TestPe.Amd64) { Size = NvidiaFiles.MinRawSize }.WithVersion(new VersionBlock(version)).ToBytes();
+        public static byte[] Dll(string version) => NvidiaServing.Runtime(version);
 
         public static string Text(RuntimeStamps? stamps) =>
             stamps is null ? "none" : $"{stamps.Tag} {stamps.Label}: " + string.Join(", ", stamps.Versions.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key} {pair.Value}"));

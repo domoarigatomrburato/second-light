@@ -69,11 +69,11 @@ internal sealed partial class PriorReleases(InstallPaths paths, PriorInstall pri
 
         if (original.Facts.Matches(current))
         {
-            return ([HoldFile.Untrusted(paths.Relative(RecordPaths.BackupOf(full, original.Backup)))], new(entry, UndoResult.Restored));
+            return ([HoldFile.Untrusted(paths.Relative(RecordPaths.BackupOf(full, original.Backup)))], new(entry, UndoResult.AlreadyOriginal));
         }
 
-        (RestoreOriginal superseded, string note) = Backups.Supersede(full, original);
-        return ([superseded], new(entry, UndoResult.Superseded) { Note = note });
+        (RestoreOriginal superseded, SupersededName name) = Backups.Supersede(full, original);
+        return ([superseded], new(entry, UndoResult.Superseded) { Superseded = name });
     }
 
     // A take-back stops before the journal at a backup there but changed, beside a file not the game's original again.
@@ -100,7 +100,7 @@ internal sealed partial class PriorReleases(InstallPaths paths, PriorInstall pri
 
         if (original.Facts.Matches(current))
         {
-            return File.Exists(RecordPaths.BackupOf(full, original.Backup)) ? UndoResult.BackupLeft : UndoResult.Restored;
+            return File.Exists(RecordPaths.BackupOf(full, original.Backup)) ? UndoResult.BackupLeft : UndoResult.AlreadyOriginal;
         }
 
         return ours || current is null ? UndoResult.OriginalGone : UndoResult.LeftChanged;
