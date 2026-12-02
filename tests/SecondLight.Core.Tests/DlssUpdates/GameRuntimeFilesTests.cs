@@ -138,6 +138,14 @@ public sealed class GameRuntimeFilesTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task A_file_by_a_runtimes_name_that_is_no_program_is_not_listed()
+    {
+        using var tree = GameTree.Of(Runtime("nvngx_dlss.dll", "310.2.1.0"), TreeFile.Text("nvngx_dlssg.dll", "not a program"));
+
+        Assert.AreEqual("SuperResolution nvngx_dlss.dll 310.2.1", Lines(await Read(tree, "")));
+    }
+
+    [TestMethod]
     public async Task The_families_are_listed_in_their_order_and_names_match_in_any_case()
     {
         using var tree = GameTree.Of(Runtime("NVNGX_DLSSD.DLL", "1.0.0.0"), Runtime("Nvngx_Dlssg.dll", "2.0.0.0"), Runtime("a/nvngx_dlss.dll", "3.0.0.1"));

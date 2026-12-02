@@ -1,3 +1,4 @@
+using SecondLight.Core.Components.Mirror;
 using SecondLight.Core.DlssUpdates;
 using SecondLight.Core.Tests.Executables;
 using SecondLight.Core.Tests.TestBeds;
@@ -55,4 +56,11 @@ public sealed class RuntimeVersionTests(TestContext testContext)
     [DataRow(null)]
     [DataRow("")]
     public void No_newest_for_the_family_is_never_behind(string? newest) => Assert.IsFalse(RuntimeVersions.IsBehind("3.7.20", newest));
+
+    [TestMethod]
+    public void Only_the_three_runtimes_build_families_are_runtime_families()
+    {
+        Assert.AreEqual(RuntimeFamily.FrameGeneration, RuntimeFamilies.Of(BuildFamily.Dlssg));
+        Assert.IsNull(RuntimeFamilies.Of(BuildFamily.Dlssnr), "neural rendering is not one of the runtimes the update keeps current");
+    }
 }

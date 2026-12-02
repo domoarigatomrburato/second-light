@@ -145,6 +145,34 @@ public sealed class NvidiaStampsTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task A_file_with_no_version_leaves_its_family_without_a_newest_and_says_why()
+    {
+        using StampsBed bed = new(testContext);
+        _ = bed.Tag("v310.9.1").Serve("v310.9.1", KnownFiles.Dlss, StampsFixtures.Dll("310.4.0.0")).Serve("v310.9.1", KnownFiles.RayReconstruction, StampsFixtures.Dll("310.3.0.0"))
+            .Serve("v310.9.1", KnownFiles.FrameGeneration, new TestPe(TestPe.Amd64) { Size = NvidiaFiles.MinRawSize }.ToBytes());
+
+        NewestRuntimes newest = await bed.Check();
+
+        Assert.AreEqual("v310.9.1 310.9.1 (NVIDIA SDK): SuperResolution 310.4.0, RayReconstruction 310.3.0", StampsFixtures.Text(newest.Newest));
+        StringAssert.Contains(bed.Log.LatestRecord.Message, "nvngx_dlssg.dll at v310.9.1 carries no readable version", StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task Stamps_the_cache_cannot_keep_are_still_the_answer_and_the_failure_is_said()
+    {
+        using StampsBed bed = new(testContext);
+        _ = bed.Usual();
+        string notAFolder = Path.Join(bed.Net.CacheRoot, "not-a-folder");
+        await File.WriteAllTextAsync(notAFolder, "a file where the stamps' folder would be", testContext.CancellationToken);
+        bed.StampsFile = Path.Join(notAFolder, "nvidia-runtime-stamps.json");
+
+        NewestRuntimes newest = await bed.Check();
+
+        Assert.AreEqual(Usual, StampsFixtures.Text(newest.Newest));
+        StringAssert.Contains(bed.Log.LatestRecord.Message, "could not be kept", StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public async Task A_file_the_cache_cannot_keep_leaves_its_family_without_a_newest_and_the_others_their_stamps()
     {
         using StampsBed bed = new(testContext);
@@ -250,7 +278,7 @@ public sealed class NvidiaStampsTests(TestContext testContext)
 
         public FakeLogger<NvidiaStamps> Log { get; } = new();
 
-        public string StampsFile { get; }
+        public string StampsFile { get; set; }
 
         /// <summary>NVIDIA's latest-release redirect names <paramref name="tag"/>.</summary>
         public StampsBed Tag(string tag)
