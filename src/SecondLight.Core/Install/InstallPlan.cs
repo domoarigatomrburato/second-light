@@ -24,6 +24,18 @@ internal sealed record InstallPlan(string GameFolder, string InstallFolder, Plan
     public RecordLayer Layer { get; init; }
 
     /// <summary>
+    /// Whether the plan installs no DLSS 5 install of its own: it has no replay, as a DLSS update's (which keeps the record's as it
+    /// is) and a layer's taking back (whose DLSS 5 install, when it is that layer, is released) have none.
+    /// </summary>
+    public bool LeavesDlss5 => Header.Replay is null;
+
+    /// <summary>
+    /// Whether the plan takes a layer back (install.md, "Layers"): a backup to put back that is not the file recorded, beside a
+    /// file that is not the game's original again, refuses it before the journal (<see cref="BackupChangedException"/>).
+    /// </summary>
+    public bool TakesBack { get; init; }
+
+    /// <summary>
     /// Whether a step is still a pattern, or places a file whose bytes are not gathered yet (<see cref="PendingSource"/>):
     /// such a plan is a preview's, and the transaction refuses to run it.
     /// </summary>

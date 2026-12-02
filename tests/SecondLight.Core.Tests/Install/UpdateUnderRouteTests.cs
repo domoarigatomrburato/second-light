@@ -33,17 +33,10 @@ public sealed class UpdateUnderRouteTests(TestContext testContext)
     [TestMethod]
     public async Task A_route_install_over_the_update_alone_that_fails_rolls_back_to_the_update()
     {
-        using TransactionBed alone = New();
-        _ = await alone.CommitAsync(alone.UpdateBoth(), Ct);
-        using TransactionBed bed = New();
-        _ = await bed.CommitAsync(bed.UpdateBoth(), Ct);
+        using TransactionBed alone = await InstalledAsync(route: false, Ct);
+        using TransactionBed bed = await InstalledAsync(route: false, Ct);
 
-        InstallFailed failed = await SharedSwitches.FailAtCommitAsync(bed, async cancellationToken =>
-        {
-            TransactionBed twin = New();
-            _ = await twin.CommitAsync(twin.UpdateBoth(), cancellationToken);
-            return twin;
-        }, twin => twin.Route(), Ct);
+        InstallFailed failed = await SharedSwitches.FailAtCommitAsync(bed, cancellationToken => InstalledAsync(route: false, cancellationToken), twin => twin.Route(), Ct);
 
         Assert.AreEqual(FailureOutcome.RolledBack, failed.Note.Outcome);
         await bed.AssertSameAsync(alone, "the route install rolled back", Ct);

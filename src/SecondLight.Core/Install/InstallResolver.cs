@@ -48,7 +48,7 @@ internal sealed partial class InstallResolver(ILogger logger)
         private readonly InstallPlan _plan = plan;
         private readonly InstallPaths _paths = paths;
         private readonly PriorInstall _prior = prior;
-        private readonly FileSteps _files = new(paths, prior, logger, plan.Layer);
+        private readonly FileSteps _files = new(paths, prior, new PriorReleases(paths, prior, plan, logger), plan.Layer);
         private readonly ConfigSteps _configs = new(paths, prior);
         private readonly SharedSteps? _shared = shared;
         private readonly HashSet<string> _named = [with(StringComparer.OrdinalIgnoreCase)];
@@ -62,10 +62,10 @@ internal sealed partial class InstallResolver(ILogger logger)
                 foreach (PlanStep step in group.Steps)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    actions.AddRange(ResolvedGroup.Layered(await StepAsync(step, cancellationToken), _plan.Layer));
+                    actions.AddRange(await StepAsync(step, cancellationToken));
                 }
 
-                groups.Add(new(group.Name, actions));
+                groups.Add(new(group.Name, ResolvedGroup.Layered(actions, _plan.Layer)));
             }
 
             await ReleaseFirstAsync(groups, cancellationToken);

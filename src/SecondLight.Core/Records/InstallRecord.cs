@@ -335,6 +335,30 @@ public sealed record SharedRelease(IReadOnlyList<LayerRegistration> Registration
 {
     /// <summary>The config edits the replaced install made and the new one does not, put back by their records.</summary>
     public IReadOnlyList<ConfigEdit> ConfigEdits { get; init; } = [];
+
+    /// <summary>
+    /// What the DLSS 5 install taken back left beside its entries, removed once it is released (install.md, "Layers"); null, and
+    /// absent from the file, for any other commit.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public InstallLeftovers? Leftovers { get; init; }
+}
+
+/// <summary>
+/// What an install leaves that its entries do not name, which its removal tidies: the helper folder once empty, the logs its
+/// components write while the game runs, the atomic write's leftover temporary files, and the folders it created.
+/// </summary>
+/// <param name="Paths">Its entries' paths, relative to the game folder: the helper folder and the temporary files are looked for beside them.</param>
+/// <param name="Components">Its components' ids: DXVK's logs are its own only when DXVK was.</param>
+/// <param name="CreatedFolders">The folders it created, relative to the game folder, each removed when empty.</param>
+public sealed record InstallLeftovers(IReadOnlyList<string> Paths, IReadOnlyList<string> Components, IReadOnlyList<string> CreatedFolders)
+{
+    /// <summary>What <paramref name="record"/> leaves beside <paramref name="entries"/>, its own entries or some of them.</summary>
+    public static InstallLeftovers Of(InstallRecord record, IEnumerable<RecordEntry> entries)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        return new([.. entries.Select(entry => entry.Path)], [.. record.Components.Keys], record.CreatedFolders);
+    }
 }
 
 /// <summary>One value written under the Windows graphics preference key.</summary>

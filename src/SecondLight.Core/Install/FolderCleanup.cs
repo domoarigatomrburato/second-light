@@ -7,13 +7,25 @@ namespace SecondLight.Core.Install;
 /// <summary>What a rollback and an uninstall tidy after a record's entries: leftover temporary files, and the folders it created.</summary>
 internal static class FolderCleanup
 {
-    /// <summary>Removes the atomic write's leftover temporary files in the folders <paramref name="record"/> touched.</summary>
-    /// <exception cref="IOException">A file could not be removed.</exception>
-    public static async Task TemporaryFilesAsync(InstallRecord record, InstallPaths paths, string installFolder, InstallDisk disk)
+    /// <summary>
+    /// Tidies after <paramref name="record"/>'s entries: the temporary files in the folders it touched, then the folders it
+    /// created, but for those of <paramref name="kept"/>.
+    /// </summary>
+    /// <exception cref="IOException">A file or a folder could not be removed.</exception>
+    public static async Task AfterEntriesAsync(InstallRecord record, InstallPaths paths, string installFolder, InstallDisk disk, IReadOnlySet<string> kept)
     {
-        IEnumerable<string> folders = record.Entries
-            .Select(entry => Path.GetDirectoryName(paths.Full(entry.Path))!)
-            .Concat(record.CreatedFolders.Select(paths.Full))
+        var leftovers = InstallLeftovers.Of(record, record.Entries);
+        await TemporaryFilesAsync(leftovers, paths, installFolder, disk);
+        await CreatedFoldersAsync(leftovers, paths, disk, kept);
+    }
+
+    /// <summary>Removes the atomic write's leftover temporary files in the folders <paramref name="leftovers"/> names.</summary>
+    /// <exception cref="IOException">A file could not be removed.</exception>
+    public static async Task TemporaryFilesAsync(InstallLeftovers leftovers, InstallPaths paths, string installFolder, InstallDisk disk)
+    {
+        IEnumerable<string> folders = leftovers.Paths
+            .Select(path => Path.GetDirectoryName(paths.Full(path))!)
+            .Concat(leftovers.CreatedFolders.Select(paths.Full))
             .Append(Path.GetFullPath(installFolder))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Where(paths.Contains);
@@ -33,11 +45,11 @@ internal static class FolderCleanup
         }
     }
 
-    /// <summary>Removes the folders <paramref name="record"/> created, deepest first, each only when empty, but for those of <paramref name="kept"/>.</summary>
+    /// <summary>Removes the folders <paramref name="leftovers"/> names as created, deepest first, each only when empty, but for those of <paramref name="kept"/>.</summary>
     /// <exception cref="IOException">A folder could not be removed.</exception>
-    public static async Task CreatedFoldersAsync(InstallRecord record, InstallPaths paths, InstallDisk disk, IReadOnlySet<string> kept)
+    public static async Task CreatedFoldersAsync(InstallLeftovers leftovers, InstallPaths paths, InstallDisk disk, IReadOnlySet<string> kept)
     {
-        IEnumerable<string> created = record.CreatedFolders
+        IEnumerable<string> created = leftovers.CreatedFolders
             .Select(paths.Full)
             .Where(folder => !kept.Contains(folder) && paths.Contains(folder))
             .OrderByDescending(folder => folder.Length);

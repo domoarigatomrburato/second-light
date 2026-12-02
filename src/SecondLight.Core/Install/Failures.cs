@@ -33,6 +33,9 @@ internal sealed partial class Failures(GameStateStore store, IFreeSpace space, T
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public void ClearNote(CancellationToken cancellationToken) => FailureNotes.Clear(store, subject.Game, cancellationToken);
 
+    /// <summary>Drops the folder's per-game state (verdicts, measurements, plans and note): nothing of its DLSS 5 install is left.</summary>
+    public void DropState() => store.Drop(subject.Game, CancellationToken.None);
+
     /// <summary>Keeps the note for <paramref name="failure"/> and gives the result the person sees.</summary>
     public InstallFailed Failed(FailureOperation operation, Exception failure, FailureOutcome outcome) =>
         Keep(operation, NoteCauses.Describe(failure, subject.GameFolder, space), outcome, failure);
@@ -50,6 +53,22 @@ internal sealed partial class Failures(GameStateStore store, IFreeSpace space, T
 
         FailureOutcome outcome = changed ? FailureOutcome.RollbackIncomplete : FailureOutcome.NothingWritten;
         return Keep(FailureOperation.Uninstall, cause, outcome, failure).Note;
+    }
+
+    /// <summary>
+    /// Keeps the note for a layer's taking back <paramref name="failure"/> stopped, as an uninstall's, and gives the result: the
+    /// cause in Windows' words, never an install's advice.
+    /// </summary>
+    public InstallFailed TakeBackFailed(Exception failure, FailureOutcome outcome)
+    {
+        NoteCause cause = NoteCauses.Describe(failure, subject.GameFolder, space);
+        cause = cause with
+        {
+            Text = cause.Kind == FailureKind.Cancelled
+                ? Texts.Text("UninstallCancelled")
+                : Texts.Format("UninstallError", ExceptionChain.Of(failure).Last().Message),
+        };
+        return Keep(FailureOperation.Uninstall, cause, outcome, failure);
     }
 
     /// <summary>Keeps the note for a rollback that stopped at <paramref name="stop"/> and gives the result the person sees.</summary>

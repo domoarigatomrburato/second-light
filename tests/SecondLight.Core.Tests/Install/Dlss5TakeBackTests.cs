@@ -11,6 +11,8 @@ namespace SecondLight.Core.Tests.Install;
 [TestClass]
 public sealed class Dlss5TakeBackTests(TestContext testContext)
 {
+    private const string Log = "Binaries/Win64/ReShade.log";
+
     private CancellationToken Ct => testContext.CancellationToken;
 
     [TestMethod]
@@ -18,12 +20,16 @@ public sealed class Dlss5TakeBackTests(TestContext testContext)
     {
         using TransactionBed alone = New();
         _ = await alone.CommitAsync(alone.Route(), Ct);
+        alone.Plant(Log);
         UninstallFinished uninstalled = await alone.UninstallFinishedAsync(Ct);
-        using TransactionBed bed = await BothAsync();
+        using TransactionBed bed = await InstalledAsync(route: true, Ct);
+        bed.Plant(Log);
+        bed.SetAttempts();
 
         UninstallFinished finished = await bed.TookBackAsync(RecordLayer.Dlss5, Ct);
 
-        Assert.AreEqual($"removed: {RouteDxgi}|removed: {RouteShader}|restored: Windows graphics setting for Game.exe", string.Join("|", finished.Lines));
+        Assert.AreEqual($"removed: {RouteDxgi}|removed: {RouteShader}|removed: {Log}|restored: Windows graphics setting for Game.exe", string.Join("|", finished.Lines));
+        Assert.AreEqual(0, bed.Attempts(), "the per-game state is dropped");
         Assert.AreEqual(Sorted(uninstalled), Sorted(finished), "the same lines; the release goes in the record's order, the uninstall in reverse");
         Assert.AreEqual(uninstalled.Message, finished.Message);
         Assert.IsTrue(finished.Complete, finished.Message);
@@ -32,7 +38,7 @@ public sealed class Dlss5TakeBackTests(TestContext testContext)
     [TestMethod]
     public async Task A_running_game_refuses_it_as_the_uninstall_does()
     {
-        using TransactionBed bed = await BothAsync();
+        using TransactionBed bed = await InstalledAsync(route: true, Ct);
         _ = bed.Processes.Run(bed.Tree.PathOf(Program));
 
         UninstallOutcome outcome = await bed.TakeBackAsync(RecordLayer.Dlss5, Ct);
@@ -44,7 +50,7 @@ public sealed class Dlss5TakeBackTests(TestContext testContext)
     [TestMethod]
     public async Task An_open_record_is_recovered_first()
     {
-        using TransactionBed bed = await BothAsync();
+        using TransactionBed bed = await InstalledAsync(route: true, Ct);
         InstallRecord installed = await bed.RecordAsync(Ct);
         await bed.Records().SaveAsync(bed.Tree.PathOf(bed.InstallFolder), installed with { State = RecordState.Installing, Previous = installed }, Ct);
 
@@ -70,12 +76,4 @@ public sealed class Dlss5TakeBackTests(TestContext testContext)
     // The lines said, sorted and joined by |.
     private static string Sorted(UninstallFinished finished) => string.Join("|", finished.Lines.Order(StringComparer.Ordinal));
 
-    // The route install, then the update of both runtimes.
-    private async Task<TransactionBed> BothAsync()
-    {
-        TransactionBed bed = New();
-        _ = await bed.CommitAsync(bed.Route(), Ct);
-        _ = await bed.CommitAsync(bed.UpdateBoth(), Ct);
-        return bed;
-    }
 }

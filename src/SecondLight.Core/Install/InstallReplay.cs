@@ -49,7 +49,18 @@ internal sealed record InstallReplay(RouteId Route, RouteSettings Choices, Bitne
     /// the DLSS update alone wrote (install.md, "A record with no DLSS 5 install").
     /// </summary>
     public static bool HoldsDlss5(RecordedInstall? recorded) =>
-        recorded is { State: InstallState.Installed, Record: { } record } && !Read(record).None;
+        recorded is { State: InstallState.Installed, Record: { } record } && HoldsDlss5(record);
+
+    /// <summary>Whether <paramref name="record"/> holds a DLSS 5 install: its replay is present, known or unknown.</summary>
+    public static bool HoldsDlss5(InstallRecord record) => !Read(record).None;
+
+    /// <summary>
+    /// Whether <paramref name="record"/> holds any part of a DLSS 5 install, finished or still to release: a replay value, a change
+    /// outside its files (its own or one it still releases), a release still to finish, or a folder it created. A record the DLSS
+    /// update alone wrote holds none.
+    /// </summary>
+    public static bool HoldsDlss5Parts(InstallRecord record) =>
+        HoldsDlss5(record) || OutsideChanges.Carries(record) || record.Releasing is not null || record.CreatedFolders.Count > 0;
 
     /// <summary>
     /// Why the install an install would go over has its replay unknown: the folder's installed record, or the earlier install an
@@ -89,7 +100,7 @@ internal sealed record InstallReplay(RouteId Route, RouteSettings Choices, Bitne
     {
         if (record is { Route: null, Choices: null, Game: { Bitness: null, Api: null, Kind: null } })
         {
-            return new(null, null) { None = true };
+            return new(null, null);
         }
 
         List<string> why = [];
@@ -132,8 +143,8 @@ internal sealed record InstallReplay(RouteId Route, RouteSettings Choices, Bitne
 /// <param name="Unknown">Why it is unknown; null when it is known or none.</param>
 internal sealed record ReplayRead(InstallReplay? Known, string? Unknown)
 {
-    /// <summary>Whether the record holds no replay at all: no DLSS 5 install, the DLSS update alone wrote it.</summary>
-    public bool None { get; init; }
+    /// <summary>Whether the record holds no replay at all: none of its five values, as the DLSS update alone writes it.</summary>
+    public bool None => Known is null && Unknown is null;
 }
 
 /// <summary>The log line of an installed record whose replay does not read (a class of its own: the logging generator fails with CS8785 on a partial record).</summary>

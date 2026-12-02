@@ -49,16 +49,14 @@ public sealed record UninstallRefused(UninstallRefusal Reason) : UninstallOutcom
     /// <summary>For <see cref="UninstallRefusal.BackupChanged"/>, the file whose backup is not the one recorded, relative to the game folder.</summary>
     public string? Path { get; init; }
 
-    /// <summary>For <see cref="UninstallRefusal.TransactionRefused"/>, the refusal of the transaction that takes the layer back.</summary>
-    public InstallRefused? Transaction { get; init; }
-
     /// <summary>The refusal in words, ending with what to do.</summary>
     public string Text => Reason switch
     {
         UninstallRefusal.GameRunning => Resources.Texts.Text("UninstallRefusedGameRunning"),
         UninstallRefusal.RecordUnreadable => Resources.Texts.Text("UninstallRefusedRecordUnreadable"),
         UninstallRefusal.BackupChanged => Resources.Texts.Format("UninstallRefusedBackupChanged", Path),
-        UninstallRefusal.TransactionRefused => Transaction?.Text ?? "",
+        UninstallRefusal.RemovalUnfinished => Resources.Texts.Text("UninstallRefusedRemovalUnfinished"),
+        UninstallRefusal.PlanConflict => Resources.Texts.Text("UninstallRefusedPlanConflict"),
         _ => Resources.Texts.Text("UninstallRefusedRecordElsewhere"),
     };
 }
@@ -85,6 +83,9 @@ public enum UninstallRefusal
     /// </summary>
     BackupChanged,
 
-    /// <summary>The transaction that takes a layer back was refused before writing: <see cref="UninstallRefused.Transaction"/> says why.</summary>
-    TransactionRefused,
+    /// <summary>Taking a layer back met a removal left part way that it does not finish: the uninstall finishes it.</summary>
+    RemovalUnfinished,
+
+    /// <summary>Taking a layer back would touch a place outside the game folder, or one path twice, or lacks the registry it needs: a fault of the tool, reported with the log.</summary>
+    PlanConflict,
 }

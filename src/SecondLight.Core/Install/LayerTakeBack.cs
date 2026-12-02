@@ -42,9 +42,10 @@ internal sealed class LayerTakeBack(InstallRecords records, GameStateStore store
     /// <summary>
     /// Takes <paramref name="layer"/> back from the record in <paramref name="installFolder"/>: all of its entries, or only those
     /// at <paramref name="paths"/> (relative to the game folder) when given; taking back the DLSS 5 install takes every part of it,
-    /// removes its runtime artifacts and drops the per-game state, as the uninstall does. Refused, changing nothing, while a
-    /// program from the game or install folder runs, when the record cannot be read or names another game folder, and when a
-    /// backup to put back is not the file recorded beside a file that is not the game's original again.
+    /// removes its runtime artifacts and drops the per-game state at the commit, as the uninstall does. An open install is
+    /// recovered first. Refused, changing nothing, while a program from the game or install folder runs, when the record cannot be
+    /// read or names another game folder, and when a backup to put back is not the file recorded beside a file that is not the
+    /// game's original again.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled: the transaction was rolled back.</exception>
     public async Task<UninstallOutcome> RunAsync(string gameFolder, string installFolder, string toolVersion, RecordLayer layer, IReadOnlyCollection<string>? paths, CancellationToken cancellationToken)
@@ -52,9 +53,9 @@ internal sealed class LayerTakeBack(InstallRecords records, GameStateStore store
         ArgumentException.ThrowIfNullOrWhiteSpace(gameFolder);
         installFolder = Path.GetFullPath(installFolder);
         RecordedInstall? recorded = await records.FindAsync(installFolder, cancellationToken);
-        if (layer == RecordLayer.Dlss5 && !TakenBack.HoldsUpdate(recorded))
+        if (Uninstaller.RecordRefusal(gameFolder, recorded) is { } refused)
         {
-            return await Uninstaller().RunAsync(gameFolder, installFolder, toolVersion, cancellationToken);
+            return refused;
         }
 
         if (RunningGames.Of(processes, gameFolder, installFolder) is not null)
@@ -62,109 +63,134 @@ internal sealed class LayerTakeBack(InstallRecords records, GameStateStore store
             return new UninstallRefused(UninstallRefusal.GameRunning);
         }
 
-        bool recovered = false;
-        if (recorded is { State: not InstallState.Installed, Record: not null })
+        if (IsUninstall(layer, recorded))
         {
-            if (await Transaction().RecoverAsync(gameFolder, installFolder, toolVersion, cancellationToken) is { } stopped)
-            {
-                return Refused(stopped) with { Recovered = true };
-            }
-
-            recovered = true;
-            recorded = await records.FindAsync(installFolder, cancellationToken);
+            return await NewUninstaller().RunAsync(gameFolder, installFolder, toolVersion, recorded, cancellationToken);
         }
 
-        UninstallOutcome outcome = await TakeBackAsync(gameFolder, installFolder, toolVersion, new(recorded, layer, paths), cancellationToken);
-        return outcome with { Recovered = recovered || outcome.Recovered };
+        return recorded is { State: InstallState.Installing, Record: not null }
+            ? await RecoveredAsync(gameFolder, installFolder, toolVersion, recorded, layer, paths, cancellationToken)
+            : await TakeBackAsync(gameFolder, installFolder, toolVersion, new(recorded, layer, paths), cancellationToken);
     }
 
-    // The record checked, then the transaction; nothing of the layer to take back changes nothing.
-    private async Task<UninstallOutcome> TakeBackAsync(string gameFolder, string installFolder, string toolVersion, TakenBack takenBack, CancellationToken cancellationToken)
+    // An open install recovered first, then the record read again and taken back.
+    private async Task<UninstallOutcome> RecoveredAsync(string gameFolder, string installFolder, string toolVersion, RecordedInstall recorded, RecordLayer layer, IReadOnlyCollection<string>? paths, CancellationToken cancellationToken)
     {
-        if (await takenBack.StopAsync(gameFolder, cancellationToken) is { } stop)
+        if (await Transaction().RecoverAsync(gameFolder, installFolder, toolVersion, recorded) is { } stopped)
+        {
+            return TakeBackReport.Stopped(stopped) with { Recovered = true };
+        }
+
+        TakenBack takenBack = new(await records.FindAsync(installFolder, cancellationToken), layer, paths);
+        return await TakeBackAsync(gameFolder, installFolder, toolVersion, takenBack, cancellationToken) with { Recovered = true };
+    }
+
+    // Removing the DLSS 5 install with no DLSS update entry, or over a removal left part way, is the uninstall from the record as
+    // read, its own recovery first, as without the update.
+    private static bool IsUninstall(RecordLayer layer, RecordedInstall? recorded) =>
+        layer == RecordLayer.Dlss5 && (recorded is { State: InstallState.Removing } || !TakenBack.HoldsUpdate(recorded));
+
+    // Removing the DLSS 5 install with no DLSS update entry left is the uninstall; otherwise the transaction over the record as read.
+    private async Task<UninstallOutcome> TakeBackAsync(string gameFolder, string installFolder, string toolVersion, TakenBack takenBack, CancellationToken cancellationToken) =>
+        IsUninstall(takenBack.Layer, takenBack.Recorded)
+            ? await NewUninstaller().RunAsync(gameFolder, installFolder, toolVersion, takenBack.Recorded, cancellationToken)
+            : await TransactionAsync(takenBack, installFolder, toolVersion, cancellationToken);
+
+    // The record checked, then the transaction over it as read; nothing of the layer to take back changes nothing.
+    private async Task<UninstallOutcome> TransactionAsync(TakenBack takenBack, string installFolder, string toolVersion, CancellationToken cancellationToken)
+    {
+        if (takenBack.Stop() is { } stop)
         {
             return stop;
         }
 
-        InstallOutcome outcome = await Transaction().RunAsync(takenBack.Plan(installFolder, toolVersion), null, cancellationToken);
-        return outcome is InstallCommitted committed
-            ? await new TakeBackReport(logger, Lines).SayAsync(committed, Leftovers(takenBack, installFolder))
-            : Refused(outcome);
+        try
+        {
+            InstallOutcome outcome = await Transaction().RunAsync(takenBack.Plan(installFolder, toolVersion), takenBack.Recorded, null, cancellationToken);
+            return outcome is InstallCommitted committed ? new TakeBackReport(logger, Lines).Say(committed, takenBack.Outside) : TakeBackReport.Stopped(outcome);
+        }
+        catch (BackupChangedException changed)
+        {
+            return new UninstallRefused(UninstallRefusal.BackupChanged) { Path = changed.EntryPath };
+        }
     }
 
-    // What the DLSS 5 install leaves beside its entries, removed once it is taken back; none for the DLSS update.
-    private Dlss5Leftovers? Leftovers(TakenBack takenBack, string installFolder) =>
-        takenBack.Layer == RecordLayer.Dlss5 ? Dlss5Leftovers.Of(takenBack.Recorded!, installFolder, RecordRemoval.NewDisk(records, steps, time, seam), store) : null;
-
-    private static UninstallOutcome Refused(InstallOutcome outcome) => TakeBackReport.Stopped(outcome);
-
-    private Uninstaller Uninstaller() => new(records, store, space, processes, time, logger, steps, seam) { Shared = Shared, Lines = Lines };
+    private Uninstaller NewUninstaller() => new(records, store, space, processes, time, logger, steps, seam) { Shared = Shared, Lines = Lines };
 
     private InstallTransaction Transaction() => new(records, store, space, processes, time, logger, steps, seam) { Shared = Shared };
 }
 
 /// <summary>What a take-back takes back of the record as read: the layer's entries, all or those at the paths asked.</summary>
-/// <param name="Recorded">The folder's record.</param>
-/// <param name="Layer">The layer taken back.</param>
-/// <param name="Paths">The paths asked, relative to the game folder; null for all of the layer.</param>
-internal sealed record TakenBack(RecordedInstall? Recorded, RecordLayer Layer, IReadOnlyCollection<string>? Paths)
+internal sealed class TakenBack
 {
-    /// <summary>Whether <paramref name="recorded"/> is an installed record, or an open one, holding entries of the DLSS update.</summary>
-    public static bool HoldsUpdate(RecordedInstall? recorded) =>
-        recorded is { State: InstallState.Installed or InstallState.Installing, Record: { } record }
-        && (record.Entries.Any(IsUpdate) || (record.Previous?.Entries.Any(IsUpdate) ?? false));
+    private readonly List<RecordEntry> _taken = [];
+    private readonly List<RecordEntry> _kept = [];
+    private readonly List<string> _outside = [];
 
-    private InstallRecord Record => Recorded!.Record!;
-
-    /// <summary>
-    /// What ends the take-back before anything is written: a record not installed, unreadable or naming a game folder outside
-    /// <paramref name="gameFolder"/> refuses it; nothing of the layer to take back, or no record, finishes it as it is; a backup
-    /// to put back that is not the file recorded, beside a file that is not the game's original again, refuses it. Null when it
-    /// goes ahead.
-    /// </summary>
-    /// <exception cref="IOException">A file could not be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">A file could not be opened.</exception>
-    public async Task<UninstallOutcome?> StopAsync(string gameFolder, CancellationToken cancellationToken)
+    /// <param name="recorded">The folder's record, past its refusals: readable or damaged, installed or removing.</param>
+    /// <param name="layer">The layer taken back.</param>
+    /// <param name="paths">The paths asked, relative to the game folder; null for all of the layer.</param>
+    public TakenBack(RecordedInstall? recorded, RecordLayer layer, IReadOnlyCollection<string>? paths)
     {
-        if (InstallChecks.RecordRefusal(new(gameFolder), Recorded) is { } refused)
+        Recorded = recorded;
+        Layer = layer;
+        HashSet<string>? asked = paths is null ? null : new(paths.Select(RecordPaths.Key), StringComparer.OrdinalIgnoreCase);
+        InstallPaths? folder = recorded?.GameFolder is { } gameFolder ? new(gameFolder) : null;
+        foreach (RecordEntry entry in recorded?.Record?.Placed.Where(entry => entry.Layer == layer) ?? [])
         {
-            return TakeBackReport.Stopped(refused);
+            Sort(entry, folder, asked);
         }
-
-        if (Recorded is null || (Recorded.State == InstallState.Installed && !Any))
-        {
-            return new UninstallFinished(0, [], 0);
-        }
-
-        if (Recorded.State != InstallState.Installed)
-        {
-            return TakeBackReport.Stopped(new InstallRefused(InstallRefusal.RemovalUnfinished));
-        }
-
-        return await new OwnedFiles(Recorded).ChangedBackupAsync(Taken, cancellationToken) is { } changed ? new UninstallRefused(UninstallRefusal.BackupChanged) { Path = changed } : null;
     }
 
-    /// <summary>Whether anything of the layer is taken back: an entry, or for the DLSS 5 install any part of it.</summary>
-    public bool Any => Taken.Any() || (Layer == RecordLayer.Dlss5 && (!InstallReplay.Read(Record).None || OutsideChanges.Carries(Record) || Record.CreatedFolders.Count > 0));
+    /// <summary>The folder's record.</summary>
+    public RecordedInstall? Recorded { get; }
 
-    /// <summary>The layer's placed entries taken back.</summary>
-    public IEnumerable<RecordEntry> Taken => Record.Placed.Where(entry => entry.Layer == Layer && Asked(entry));
+    // An entry leading outside the game folder is never followed: dropped with the layer, as the uninstall drops it.
+    private void Sort(RecordEntry entry, InstallPaths? folder, HashSet<string>? asked)
+    {
+        if (folder is not null && !folder.Contains(folder.Full(entry.Path)))
+        {
+            _outside.Add(entry.Path);
+        }
+        else
+        {
+            (asked is null || asked.Contains(RecordPaths.Key(entry.Path)) ? _taken : _kept).Add(entry);
+        }
+    }
 
-    /// <summary>The layer's placed entries not taken back, which the plan keeps.</summary>
-    public IEnumerable<RecordEntry> Kept => Record.Placed.Where(entry => entry.Layer == Layer && !Asked(entry));
+    /// <summary>The layer taken back.</summary>
+    public RecordLayer Layer { get; }
+
+    /// <summary>The layer's entries leading outside the game folder, as recorded: never followed, dropped with the layer.</summary>
+    public IReadOnlyList<string> Outside => _outside;
+
+    /// <summary>Whether the record <paramref name="recorded"/>, or the install an open one was made over, holds entries of the DLSS update.</summary>
+    public static bool HoldsUpdate(RecordedInstall? recorded) =>
+        recorded?.Record is { } record && (HasUpdate(record) || (record.Previous is { } previous && HasUpdate(previous)));
+
+    /// <summary>
+    /// What ends the take-back before anything is written: a damaged record, or one a removal left part way, refuses it; nothing
+    /// of the layer to take back, or no record, finishes it as it is. Null when it goes ahead.
+    /// </summary>
+    public UninstallOutcome? Stop() => Recorded switch
+    {
+        null => new UninstallFinished(0, [], 0),
+        { Record: null } => new UninstallRefused(UninstallRefusal.RecordUnreadable) { Problem = Recorded.Problem },
+        { State: not InstallState.Installed } => new UninstallRefused(UninstallRefusal.RemovalUnfinished),
+        { Record: { } record } when _taken.Count == 0 && Outside.Count == 0 && (Layer != RecordLayer.Dlss5 || !InstallReplay.HoldsDlss5Parts(record)) => new UninstallFinished(0, [], 0),
+        _ => null,
+    };
+
+    private static bool HasUpdate(InstallRecord record) => record.Entries.Any(entry => entry.Layer == RecordLayer.DlssUpdate);
 
     /// <summary>The plan taking the layer back: the layer's own entries not taken back kept, nothing else named; no DLSS 5 install of its own.</summary>
     public InstallPlan Plan(string installFolder, string toolVersion) => new(
         Recorded!.GameFolder!,
         installFolder,
-        new PlanHeader(toolVersion, Record.Game.Executables, null, new Dictionary<string, string>(), [], [], []),
-        [new PlanGroup(Resources.Texts.Text("InstallStepSetAside"), [.. Kept.Select(entry => new KeepEntry(entry.Path))])])
+        new PlanHeader(toolVersion, Recorded.Record!.Game.Executables, null, new Dictionary<string, string>(), [], [], []),
+        [new PlanGroup(Resources.Texts.Text("InstallStepSetAside"), [.. _kept.Select(entry => new KeepEntry(entry.Path))])])
     {
         Layer = Layer,
+        TakesBack = true,
     };
-
-    private static bool IsUpdate(RecordEntry entry) => entry.Layer == RecordLayer.DlssUpdate;
-
-    private bool Asked(RecordEntry entry) =>
-        Paths is null || Paths.Any(path => string.Equals(RecordPaths.Key(path), RecordPaths.Key(entry.Path), StringComparison.OrdinalIgnoreCase));
 }

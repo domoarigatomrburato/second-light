@@ -208,3 +208,13 @@ internal sealed class NotVerifiedException(string path) : IOException($"{path}: 
     /// <summary>The file.</summary>
     public string FilePath { get; } = path;
 }
+
+/// <summary>
+/// A layer's taking back met a backup to put back that is not the file recorded, beside a file that is not the game's original
+/// again: refused before the journal, nothing written (dlss-updates.md, "Restore original").
+/// </summary>
+internal sealed class BackupChangedException(string path) : IOException($"{path}: its backup is not the file that was recorded")
+{
+    /// <summary>The entry's path, relative to the game folder.</summary>
+    public string EntryPath { get; } = path;
+}

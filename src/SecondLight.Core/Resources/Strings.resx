@@ -1443,6 +1443,15 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="UninstallRefusedBackupChanged" xml:space="preserve">
     <value>The backup of {0} is not the file that was recorded, so nothing was changed. Verify the game's files in its launcher, then try again.</value>
   </data>
+  <data name="UninstallRefusedRemovalUnfinished" xml:space="preserve">
+    <value>An uninstall left part way in this folder is not finished, so nothing was changed. Close the game and its launcher, then uninstall.</value>
+  </data>
+  <data name="UninstallRefusedPlanConflict" xml:space="preserve">
+    <value>This removal would change something outside the game folder, or one file twice, so it was stopped before anything was changed. Please report it with the log.</value>
+  </data>
+  <data name="UninstallCancelled" xml:space="preserve">
+    <value>The uninstall was cancelled.</value>
+  </data>
   <data name="UninstallRefusedGameRunning" xml:space="preserve">
     <value>A program from the game's folder is running, so nothing was removed: Windows does not let anything remove files a running program has open. Close the game and its launcher, then uninstall again.</value>
   </data>

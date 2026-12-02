@@ -1,8 +1,6 @@
 using Microsoft.Extensions.Logging;
-using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
-using SecondLight.Core.State;
 
 namespace SecondLight.Core.Install;
 
@@ -12,31 +10,47 @@ namespace SecondLight.Core.Install;
 internal sealed class TakeBackReport(ILogger logger, IProgress<string>? lines)
 {
     /// <summary>
-    /// The report of <paramref name="committed"/>: a line per entry released and per graphics preference put back; then, for the
-    /// DLSS 5 install taken back (<paramref name="dlss5"/>), its runtime artifacts and created folders removed, and the per-game
-    /// state dropped.
+    /// The report of <paramref name="committed"/>, as the uninstall says it: a line per entry <paramref name="outside"/> the game
+    /// folder dropped, per entry released (one whose held file another program kept is said and left instead), per log of the
+    /// DLSS 5 install taken back removed and per graphics preference put back; the changes outside the files not released kept.
     /// </summary>
-    /// <exception cref="IOException">A runtime artifact or a folder could not be removed other than by a held file.</exception>
-    public async Task<UninstallFinished> SayAsync(InstallCommitted committed, Dlss5Leftovers? dlss5)
+    public UninstallFinished Say(InstallCommitted committed, IEnumerable<string> outside)
     {
         UninstallReport report = new(logger, lines);
-        foreach (Undone done in committed.Released)
+        foreach (string path in outside)
         {
-            (string? line, bool counts) = UninstallReport.LineOf(done);
-            report.Say(line, counts);
+            report.Say(Texts.Format("UninstallLineOutside", path));
         }
 
-        foreach (GraphicsPreferenceEdit edit in committed.PreferencesRestored)
+        return committed.Tail is { } tail ? SayTail(report, committed.Released, tail) : report.Finished(outsideKept: false);
+    }
+
+    // The entries released, but those whose held file another program kept, which are said and left; then the tail's own lines.
+    private static UninstallFinished SayTail(UninstallReport report, IReadOnlyList<Undone> released, CommitTail tail)
+    {
+        HashSet<string> held = [with(StringComparer.OrdinalIgnoreCase), .. tail.HeldLeft.Select(RecordPaths.Key)];
+        foreach (Undone done in released.Where(done => !held.Contains(RecordPaths.Key(done.Entry.Path))))
         {
-            report.Say(Texts.Format("UninstallLinePreference", Path.GetFileName(edit.Program)), counts: true);
+            report.Say(done);
         }
 
-        if (dlss5 is not null)
+        foreach (string path in tail.HeldLeft)
         {
-            await dlss5.RemoveAsync(report);
+            report.Say(Texts.Format("UninstallLineStuck", path));
+            report.Leave(path);
         }
 
-        return report.Finished(outsideKept: false);
+        foreach (string removed in tail.Removed)
+        {
+            report.SayRemoved(removed);
+        }
+
+        foreach (GraphicsPreferenceEdit edit in tail.Restored)
+        {
+            report.SayPreference(edit);
+        }
+
+        return report.Finished(tail.OutsideKept);
     }
 
     /// <summary>A take-back that did not commit, as an uninstall's outcome.</summary>
@@ -45,31 +59,8 @@ internal sealed class TakeBackReport(ILogger logger, IProgress<string>? lines)
         InstallFailed failed => new UninstallFailed(failed.Note),
         InstallRefused { Reason: InstallRefusal.RecordUnreadable } refused => new UninstallRefused(UninstallRefusal.RecordUnreadable) { Problem = refused.Problem },
         InstallRefused { Reason: InstallRefusal.RecordOutsideGameFolder } => new UninstallRefused(UninstallRefusal.RecordOutsideGameFolder),
-        InstallRefused refused => new UninstallRefused(UninstallRefusal.TransactionRefused) { Transaction = refused },
+        InstallRefused { Reason: InstallRefusal.RemovalUnfinished } => new UninstallRefused(UninstallRefusal.RemovalUnfinished),
+        InstallRefused => new UninstallRefused(UninstallRefusal.PlanConflict),
         _ => throw new InvalidOperationException($"a take-back does not end as {outcome}"),
     };
-}
-
-/// <summary>What the DLSS 5 install leaves that its taking back removes after the commit, as the uninstall does.</summary>
-/// <param name="Before">The record before the take-back.</param>
-/// <param name="Paths">Its game folder.</param>
-/// <param name="InstallFolder">The install folder, full.</param>
-/// <param name="Disk">Makes the changes.</param>
-/// <param name="Store">The per-game state, dropped.</param>
-internal sealed record Dlss5Leftovers(InstallRecord Before, InstallPaths Paths, string InstallFolder, InstallDisk Disk, GameStateStore Store)
-{
-    /// <summary>What the install <paramref name="recorded"/> holds leaves, removed through <paramref name="disk"/>.</summary>
-    public static Dlss5Leftovers Of(RecordedInstall recorded, string installFolder, InstallDisk disk, GameStateStore store) =>
-        new(recorded.Record!, new InstallPaths(recorded.GameFolder!), installFolder, disk, store);
-
-    /// <summary>The helper folder, the runtime logs and the created folders removed, then the per-game state dropped.</summary>
-    /// <exception cref="IOException">A runtime artifact or a folder could not be removed other than by a held file.</exception>
-    public async Task RemoveAsync(UninstallReport report)
-    {
-        RuntimeLeftovers leftovers = new(Before, Paths, InstallFolder, Disk, report);
-        await leftovers.HelperFolderAsync();
-        await leftovers.LogsAsync();
-        await FolderCleanup.CreatedFoldersAsync(Before, Paths, Disk, new HashSet<string>());
-        Store.Drop(GameIdentity.Of(InstallFolder), CancellationToken.None);
-    }
 }

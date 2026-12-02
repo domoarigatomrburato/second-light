@@ -76,27 +76,31 @@ public sealed class Uninstaller
         ArgumentException.ThrowIfNullOrWhiteSpace(gameFolder);
         ArgumentException.ThrowIfNullOrWhiteSpace(installFolder);
         installFolder = Path.GetFullPath(installFolder);
-        RecordedInstall? recorded = await _records.FindAsync(installFolder, cancellationToken);
-        return RefusalOf(gameFolder, installFolder, recorded) is { } refused
-            ? refused
-            : await new Run(this, gameFolder, installFolder, toolVersion, recorded).RunAsync(cancellationToken);
+        return await RunAsync(gameFolder, installFolder, toolVersion, await _records.FindAsync(installFolder, cancellationToken), cancellationToken);
     }
 
-    // A newer record, or one unreadable now, is never guessed at; nor is a record naming another game folder; and
-    // nothing is touched while the game runs. A damaged record is no refusal: it falls back to known names.
-    private UninstallRefused? RefusalOf(string gameFolder, string installFolder, RecordedInstall? recorded)
+    /// <summary>Uninstalls what <paramref name="recorded"/>, the record of the full <paramref name="installFolder"/> as just read, names, as <see cref="RunAsync(string, string, string, CancellationToken)"/> does.</summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled: the record lists what is left.</exception>
+    internal async Task<UninstallOutcome> RunAsync(string gameFolder, string installFolder, string toolVersion, RecordedInstall? recorded, CancellationToken cancellationToken) =>
+        (RecordRefusal(gameFolder, recorded) ?? (RunningGames.Of(_processes, gameFolder, installFolder) is not null ? new UninstallRefused(UninstallRefusal.GameRunning) : null)) is { } refused
+            ? refused
+            : await new Run(this, gameFolder, installFolder, toolVersion, recorded).RunAsync(cancellationToken);
+
+    /// <summary>
+    /// Why the record <paramref name="recorded"/> refuses its removal from <paramref name="gameFolder"/>: newer than this build, or
+    /// unreadable now, it is never guessed at; nor is a record naming another game folder. A damaged record is no refusal: the
+    /// uninstall falls back to known names. Null when none.
+    /// </summary>
+    internal static UninstallRefused? RecordRefusal(string gameFolder, RecordedInstall? recorded)
     {
         if (recorded is { Record: null, Problem: RecordProblem.Newer or RecordProblem.Inaccessible })
         {
             return new(UninstallRefusal.RecordUnreadable) { Problem = recorded.Problem };
         }
 
-        if (recorded?.Record is not null && InstallChecks.RecordRefusal(new(gameFolder), recorded) is not null)
-        {
-            return new(UninstallRefusal.RecordOutsideGameFolder);
-        }
-
-        return RunningGames.Of(_processes, gameFolder, installFolder) is not null ? new(UninstallRefusal.GameRunning) : null;
+        return recorded?.Record is not null && InstallChecks.RecordRefusal(new(gameFolder), recorded) is not null
+            ? new(UninstallRefusal.RecordOutsideGameFolder)
+            : null;
     }
 
     /// <summary>One uninstall of one folder, past its refusals, on one disk.</summary>
@@ -117,7 +121,7 @@ public sealed class Uninstaller
                 if (outcome is UninstallFinished { Complete: true })
                 {
                     // Nothing of the install is left: its verdicts, measurements, plans and note go with it.
-                    owner._store.Drop(GameIdentity.Of(installFolder), CancellationToken.None);
+                    _failures.DropState();
                 }
 
                 return outcome;

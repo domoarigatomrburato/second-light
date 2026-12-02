@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Install;
@@ -8,10 +9,13 @@ namespace SecondLight.Core.Install;
 /// </summary>
 /// <param name="paths">The game folder.</param>
 /// <param name="prior">The previous install.</param>
-/// <param name="backups">The backup decisions.</param>
-/// <param name="layer">The plan's layer.</param>
-internal sealed class PriorReleases(InstallPaths paths, PriorInstall prior, BackupDecisions backups, RecordLayer layer)
+/// <param name="plan">The plan: its layer, and whether it takes the layer back.</param>
+/// <param name="logger">Where originals that cannot come back are logged.</param>
+internal sealed partial class PriorReleases(InstallPaths paths, PriorInstall prior, InstallPlan plan, ILogger logger)
 {
+    /// <summary>The backup decisions of the whole resolution, which releases and placed files share.</summary>
+    public BackupDecisions Backups { get; } = new(paths, prior);
+
     private readonly List<Undone> _released = [];
 
     /// <summary>What became of each previous entry released.</summary>
@@ -21,7 +25,7 @@ internal sealed class PriorReleases(InstallPaths paths, PriorInstall prior, Back
     public async Task<List<InstallAction>> ReleasedAsync(IReadOnlySet<string> named, CancellationToken cancellationToken)
     {
         List<InstallAction> released = [];
-        foreach ((string full, Prior before) in prior.Entries.Where(entry => entry.Value.Entry.Layer == layer && !named.Contains(entry.Key)))
+        foreach ((string full, Prior before) in prior.Own(plan.Layer).Where(entry => !named.Contains(entry.Key)))
         {
             released.AddRange(await ReleaseAsync(full, before, disowned: false, cancellationToken));
         }
@@ -35,14 +39,16 @@ internal sealed class PriorReleases(InstallPaths paths, PriorInstall prior, Back
     /// superseded; the game's original again stays, its redundant backup held until commit. A <paramref name="disowned"/> entry
     /// (<see cref="LeaveEntry"/>) is taken for a file not ours whatever its content.
     /// </summary>
+    /// <exception cref="BackupChangedException">The plan takes the layer back, and a backup is not the file recorded beside a file that is not the game's original again.</exception>
     public async Task<IReadOnlyList<InstallAction>> ReleaseAsync(string full, Prior before, bool disowned, CancellationToken cancellationToken)
     {
         FileFacts? current = await FileFacts.OfAsync(full, cancellationToken);
         bool ours = !disowned && prior.IsOurs(before, full, current);
         bool restorable = await prior.IsBackupValidAsync(before, cancellationToken);
-        if (before.Entry.Original is not null && !restorable)
+        if (before.Entry.Original is { } lost && !restorable)
         {
-            backups.OriginalLost(before.Entry.Path);
+            Refuse(full, before.Entry, lost, current);
+            LogOriginalLost(logger, before.Entry.Path);
         }
 
         (IReadOnlyList<InstallAction> actions, Undone done) = restorable ? Restoring(full, before.Entry, ours, current) : Unrestorable(full, before.Entry, ours, current);
@@ -66,8 +72,17 @@ internal sealed class PriorReleases(InstallPaths paths, PriorInstall prior, Back
             return ([HoldFile.Untrusted(paths.Relative(RecordPaths.BackupOf(full, original.Backup)))], new(entry, UndoResult.Restored));
         }
 
-        RestoreOriginal superseded = backups.Supersede(full, original);
-        return ([superseded], new(entry, UndoResult.Superseded) { Note = backups.Notes[^1] });
+        (RestoreOriginal superseded, string note) = Backups.Supersede(full, original);
+        return ([superseded], new(entry, UndoResult.Superseded) { Note = note });
+    }
+
+    // A take-back stops before the journal at a backup there but changed, beside a file not the game's original again.
+    private void Refuse(string full, RecordEntry entry, OriginalFile original, FileFacts? current)
+    {
+        if (plan.TakesBack && File.Exists(RecordPaths.BackupOf(full, original.Backup)) && !original.Facts.Matches(current))
+        {
+            throw new BackupChangedException(entry.Path);
+        }
     }
 
     // No valid backup, or no original: ours goes, anything else stays.
@@ -90,4 +105,7 @@ internal sealed class PriorReleases(InstallPaths paths, PriorInstall prior, Back
 
         return ours || current is null ? UndoResult.OriginalGone : UndoResult.LeftChanged;
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The game's original behind {Path} cannot be put back: its backup is missing or changed")]
+    private static partial void LogOriginalLost(ILogger logger, string path);
 }

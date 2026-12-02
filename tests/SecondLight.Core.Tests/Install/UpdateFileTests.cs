@@ -41,7 +41,7 @@ public sealed class UpdateFileTests(TestContext testContext)
     {
         using TransactionBed bed = New();
         _ = await bed.CommitAsync(bed.UpdateBoth(), Ct);
-        bed.Put(Dlss, GameDlss);
+        bed.Write(Dlss, GameDlss);
 
         _ = await bed.CommitAsync(bed.Update(PlanBeds.Place(Dlss, NewerDlss)), Ct);
 
@@ -55,7 +55,7 @@ public sealed class UpdateFileTests(TestContext testContext)
     {
         using TransactionBed bed = New();
         _ = await bed.CommitAsync(bed.UpdateBoth(), Ct);
-        bed.Put(Dlss, PatchedDlss);
+        bed.Write(Dlss, PatchedDlss);
 
         _ = await bed.CommitAsync(bed.Update(PlanBeds.Place(Dlss, NewerDlss)), Ct);
 
@@ -69,7 +69,7 @@ public sealed class UpdateFileTests(TestContext testContext)
     public async Task A_file_under_the_backup_name_the_record_does_not_list_is_not_trusted()
     {
         using TransactionBed bed = New();
-        bed.Put(LayerDisk.Backup(Dlss), PatchedDlss);
+        bed.Write(LayerDisk.Backup(Dlss), PatchedDlss);
 
         _ = await bed.CommitAsync(bed.UpdateBoth(), Ct);
 
@@ -87,6 +87,18 @@ public sealed class UpdateFileTests(TestContext testContext)
         InstallRefused refused = await bed.InstallAsAsync<InstallRefused>(bed.UpdateBoth(), Ct);
 
         Assert.AreEqual(InstallRefusal.PlanConflict, refused.Reason);
+        before.AssertSame(bed.Snapshot());
+    }
+
+    [TestMethod]
+    public async Task An_update_whose_file_s_folder_is_missing_is_a_plan_conflict_refused_before_any_write()
+    {
+        using TransactionBed bed = New();
+        TreeSnapshot before = bed.Snapshot();
+
+        InstallRefused refused = await bed.InstallAsAsync<InstallRefused>(bed.Update(PlanBeds.Place("Engine/Plugins/Streamline/Win64/nvngx_dlss.dll", NvidiaDlss)), Ct);
+
+        Assert.AreEqual(InstallRefusal.PlanConflict, refused.Reason, "the update only replaces files that exist: the folders are the DLSS 5 install's to create");
         before.AssertSame(bed.Snapshot());
     }
 }

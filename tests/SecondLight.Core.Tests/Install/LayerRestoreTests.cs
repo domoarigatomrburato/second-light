@@ -34,7 +34,7 @@ public sealed class LayerRestoreTests(TestContext testContext)
     [TestMethod]
     public async Task The_file_as_written_with_its_backup_gets_the_games_own_back()
     {
-        using TransactionBed bed = await UpdatedAsync();
+        using TransactionBed bed = await InstalledAsync(route: false, Ct);
 
         UninstallFinished finished = await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct, Dlss);
 
@@ -46,8 +46,8 @@ public sealed class LayerRestoreTests(TestContext testContext)
     [TestMethod]
     public async Task The_file_gone_with_its_backup_gets_the_games_own_back()
     {
-        using TransactionBed bed = await UpdatedAsync();
-        bed.Put(Dlss, null);
+        using TransactionBed bed = await InstalledAsync(route: false, Ct);
+        bed.Delete(Dlss);
 
         _ = await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct, Dlss);
 
@@ -58,8 +58,8 @@ public sealed class LayerRestoreTests(TestContext testContext)
     [TestMethod]
     public async Task The_games_original_again_stays_and_its_redundant_backup_is_deleted()
     {
-        using TransactionBed bed = await UpdatedAsync();
-        bed.Put(Dlss, GameDlss);
+        using TransactionBed bed = await InstalledAsync(route: false, Ct);
+        bed.Write(Dlss, GameDlss);
 
         _ = await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct, Dlss);
 
@@ -71,8 +71,8 @@ public sealed class LayerRestoreTests(TestContext testContext)
     [TestMethod]
     public async Task Another_file_stays_and_the_backup_is_superseded()
     {
-        using TransactionBed bed = await UpdatedAsync();
-        bed.Put(Dlss, PatchedDlss);
+        using TransactionBed bed = await InstalledAsync(route: false, Ct);
+        bed.Write(Dlss, PatchedDlss);
 
         _ = await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct, Dlss);
 
@@ -85,9 +85,9 @@ public sealed class LayerRestoreTests(TestContext testContext)
     [TestMethod]
     public async Task The_games_original_again_beside_a_changed_backup_stays_the_backup_left_as_it_is()
     {
-        using TransactionBed bed = await UpdatedAsync();
-        bed.Put(Dlss, GameDlss);
-        bed.Put(LayerDisk.Backup(Dlss), PatchedDlss);
+        using TransactionBed bed = await InstalledAsync(route: false, Ct);
+        bed.Write(Dlss, GameDlss);
+        bed.Write(LayerDisk.Backup(Dlss), PatchedDlss);
 
         UninstallFinished finished = await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct, Dlss);
 
@@ -101,13 +101,13 @@ public sealed class LayerRestoreTests(TestContext testContext)
     [DataRow(true, DisplayName = "another file")]
     public async Task A_changed_backup_beside_a_file_not_the_games_own_refuses_the_whole_restore_before_any_write(bool another)
     {
-        using TransactionBed bed = await UpdatedAsync();
+        using TransactionBed bed = await InstalledAsync(route: false, Ct);
         if (another)
         {
-            bed.Put(Dlss, PatchedDlss);
+            bed.Write(Dlss, PatchedDlss);
         }
 
-        bed.Put(LayerDisk.Backup(Dlss), NewerDlss);
+        bed.Write(LayerDisk.Backup(Dlss), NewerDlss);
         TreeSnapshot before = bed.Snapshot();
 
         UninstallOutcome outcome = await bed.TakeBackAsync(RecordLayer.DlssUpdate, Ct);
@@ -120,8 +120,8 @@ public sealed class LayerRestoreTests(TestContext testContext)
     [TestMethod]
     public async Task The_file_as_written_with_its_backup_gone_is_removed_and_its_entry_dropped()
     {
-        using TransactionBed bed = await UpdatedAsync();
-        bed.Put(LayerDisk.Backup(Dlss), null);
+        using TransactionBed bed = await InstalledAsync(route: false, Ct);
+        bed.Delete(LayerDisk.Backup(Dlss));
 
         UninstallFinished finished = await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct, Dlss);
 
@@ -135,9 +135,17 @@ public sealed class LayerRestoreTests(TestContext testContext)
     [DataRow(false, DisplayName = "the file gone too")]
     public async Task With_the_backup_gone_a_file_not_ours_stays_and_the_entry_is_dropped(bool another)
     {
-        using TransactionBed bed = await UpdatedAsync();
-        bed.Put(Dlss, another ? PatchedDlss : null);
-        bed.Put(LayerDisk.Backup(Dlss), null);
+        using TransactionBed bed = await InstalledAsync(route: false, Ct);
+        if (another)
+        {
+            bed.Write(Dlss, PatchedDlss);
+        }
+        else
+        {
+            bed.Delete(Dlss);
+        }
+
+        bed.Delete(LayerDisk.Backup(Dlss));
 
         _ = await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct, Dlss);
 
@@ -149,7 +157,7 @@ public sealed class LayerRestoreTests(TestContext testContext)
     [TestMethod]
     public async Task No_entry_of_the_update_for_the_paths_asked_changes_nothing()
     {
-        using TransactionBed bed = await UpdatedAsync();
+        using TransactionBed bed = await InstalledAsync(route: false, Ct);
         TreeSnapshot before = bed.Snapshot();
 
         UninstallFinished finished = await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct, Program);
@@ -161,7 +169,7 @@ public sealed class LayerRestoreTests(TestContext testContext)
     [TestMethod]
     public async Task A_running_game_refuses_the_restore()
     {
-        using TransactionBed bed = await UpdatedAsync();
+        using TransactionBed bed = await InstalledAsync(route: false, Ct);
         _ = bed.Processes.Run(bed.Tree.PathOf(Program));
 
         UninstallOutcome outcome = await bed.TakeBackAsync(RecordLayer.DlssUpdate, Ct);
@@ -170,11 +178,4 @@ public sealed class LayerRestoreTests(TestContext testContext)
         Assert.IsTrue(bed.Holds(Dlss, NvidiaDlss));
     }
 
-    // A bed with both runtimes updated.
-    private async Task<TransactionBed> UpdatedAsync()
-    {
-        TransactionBed bed = New();
-        _ = await bed.CommitAsync(bed.UpdateBoth(), Ct);
-        return bed;
-    }
 }

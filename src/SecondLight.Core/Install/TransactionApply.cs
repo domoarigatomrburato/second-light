@@ -12,7 +12,8 @@ namespace SecondLight.Core.Install;
 /// <param name="installFolder">Where the record is.</param>
 /// <param name="logger">Where vanished files and the commit's tail are logged.</param>
 /// <param name="outside">Releases at commit what the previous install relied on outside the game folder and this one does not.</param>
-internal sealed partial class TransactionApply(InstallDisk disk, string installFolder, ILogger logger, IOutsideChanges outside)
+/// <param name="failures">Drops the per-game state at the commit of the DLSS 5 install taken back.</param>
+internal sealed partial class TransactionApply(InstallDisk disk, string installFolder, ILogger logger, IOutsideChanges outside, Failures failures)
 {
     private const int LoggedVanished = 8;
     private const int NamedVanished = 4;
@@ -52,9 +53,9 @@ internal sealed partial class TransactionApply(InstallDisk disk, string installF
         string[] quarantined = vanished.Count == 0 ? [] : [Quarantined(vanished)];
         record = resolved.Committed(Committed(record, resolved.Paths), quarantined);
         await SaveAsync(record, cancellationToken);
-        List<GraphicsPreferenceEdit> restored = [];
-        await FinishCommitAsync(record, resolved.Paths, restored);
-        return resolved.Outcome(record, quarantined, restored);
+        CommitTail tail = new(resolved.Paths, disk, installFolder, outside, failures, logger);
+        await FinishCommitAsync(record, tail);
+        return resolved.Outcome(record, quarantined, tail);
     }
 
     // The previous install's config edits, as the record's game folder names them, merged or released at the commit.
@@ -135,13 +136,12 @@ internal sealed partial class TransactionApply(InstallDisk disk, string installF
     private static string Quarantined(IReadOnlyList<string> vanished) =>
         Texts.Format("InstallQuarantined", vanished.Count, string.Join(", ", vanished.Take(NamedVanished)) + (vanished.Count > NamedVanished ? "..." : ""));
 
-    // Committed: what the previous install relied on outside the folder is released (each graphics preference put back told to
-    // restored), the held files go, and the record is saved without them, or deleted when nothing is left on it. Nothing here fails the install: what is left, the next transaction on the folder finishes first.
-    private async Task FinishCommitAsync(InstallRecord record, InstallPaths paths, List<GraphicsPreferenceEdit> restored)
+    // Committed: its tail finished. Nothing here fails the install: what is left, the next transaction on the folder finishes first.
+    private async Task FinishCommitAsync(InstallRecord record, CommitTail tail)
     {
         try
         {
-            _ = await HeldFiles.FinishCommitAsync(record, paths, disk, installFolder, outside, logger, restored);
+            _ = await tail.FinishAsync(record);
         }
         catch (Exception failure) when (failure is not OperationCanceledException)
         {

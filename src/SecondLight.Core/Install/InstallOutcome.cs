@@ -25,8 +25,8 @@ public sealed record InstallCommitted(IReadOnlyList<string> Notes, IReadOnlyList
     /// <summary>What became of each previous entry of its layer the install no longer names, as the uninstall says it.</summary>
     internal IReadOnlyList<Undone> Released { get; init; } = [];
 
-    /// <summary>The graphics preferences of the replaced install put back at commit.</summary>
-    internal IReadOnlyList<GraphicsPreferenceEdit> PreferencesRestored { get; init; } = [];
+    /// <summary>What the commit's tail did and left: the graphics preferences put back, the logs removed, the held files and changes outside the files kept.</summary>
+    internal CommitTail? Tail { get; init; }
 }
 
 /// <summary>The install stopped; what it had done was taken back out as far as it could be.</summary>

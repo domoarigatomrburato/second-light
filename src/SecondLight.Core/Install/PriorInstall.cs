@@ -15,6 +15,7 @@ internal sealed class PriorInstall
     private readonly InstallPaths _paths;
     // Each placed entry inside the game folder by the entry OwnedFiles answers for its path: its full path, and itself rebased.
     private readonly Dictionary<RecordEntry, KeyValuePair<string, Prior>> _entries = [with(ReferenceEqualityComparer.Instance)];
+    private readonly List<RecordEntry> _outside = [];
 
     private PriorInstall(InstallRecord? record, string? folder, InstallPaths paths, ILogger logger)
     {
@@ -49,6 +50,15 @@ internal sealed class PriorInstall
 
     /// <summary>Every placed entry inside the game folder, by full path; of two naming one path, the first (<see cref="OwnedFiles.Entries"/>).</summary>
     public IEnumerable<KeyValuePair<string, Prior>> Entries => _entries.Values;
+
+    /// <summary>Every placed entry leading outside the game folder, as recorded: never followed.</summary>
+    public IReadOnlyList<RecordEntry> Outside => _outside;
+
+    /// <summary>The placed entries of <paramref name="layer"/>, as <see cref="Entries"/> lists them.</summary>
+    public IEnumerable<KeyValuePair<string, Prior>> Own(RecordLayer layer) => Entries.Where(entry => entry.Value.Entry.Layer == layer);
+
+    /// <summary>The placed entries of the layer other than <paramref name="layer"/>, as <see cref="Entries"/> lists them.</summary>
+    public IEnumerable<KeyValuePair<string, Prior>> Other(RecordLayer layer) => Entries.Where(entry => entry.Value.Entry.Layer != layer);
 
     /// <summary>The paths, relative to the game folder, the record lists, or only those it keeps moved aside.</summary>
     public IReadOnlySet<string> Keys(bool movedAsideOnly) =>
@@ -102,7 +112,7 @@ internal sealed class PriorInstall
     /// <summary><paramref name="edit"/>, relative to the new install's game folder, as the previous install's game folder names it.</summary>
     public ConfigEdit Back(ConfigEdit edit) => _folder is null ? edit : edit.Moved(_folder.Relative(_paths.Full(edit.File)));
 
-    // Once: each entry rebased to the new install's game folder, spelled as recorded; one outside it is logged and left out.
+    // Once: each entry rebased to the new install's game folder, spelled as recorded; one outside it is logged and set apart.
     private void Index(InstallPaths paths, ILogger logger)
     {
         foreach ((string full, RecordEntry entry) in _owned.Entries)
@@ -114,12 +124,12 @@ internal sealed class PriorInstall
             else
             {
                 InstallResolver.LogOutside(logger, entry.Path);
+                _outside.Add(entry);
             }
         }
     }
 
     private string Rebased(string relative) => _paths.Relative(_folder!.Full(relative));
-
 }
 
 /// <summary>One entry of the previous install: as the new install's game folder names it, and as its own record does.</summary>

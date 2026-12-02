@@ -2,6 +2,8 @@ using System.Text.Json;
 using SecondLight.Core.Executables;
 using SecondLight.Core.Install;
 using SecondLight.Core.Records;
+using SecondLight.Core.Storage;
+using SecondLight.Core.Tests.Records;
 using SecondLight.Core.Tests.TestBeds;
 using static SecondLight.Core.Tests.Install.SharedBeds;
 
@@ -43,6 +45,19 @@ internal static class UpdateLayerBed
     /// <summary>A bed holding the game, its install folder <c>Binaries/Win64</c>, with the shared places.</summary>
     public static TransactionBed New() => new TransactionBed(GameFiles) { InstallFolder = "Binaries/Win64" }.WithSharedPlaces();
 
+    /// <summary>A new bed with the route install R when <paramref name="route"/>, then the update of both runtimes.</summary>
+    public static async Task<TransactionBed> InstalledAsync(bool route, CancellationToken cancellationToken)
+    {
+        TransactionBed bed = New();
+        if (route)
+        {
+            _ = await bed.CommitAsync(bed.Route(), cancellationToken);
+        }
+
+        _ = await bed.CommitAsync(bed.UpdateBoth(), cancellationToken);
+        return bed;
+    }
+
     /// <summary>A DLSS update plan placing <paramref name="steps"/>: no replay, no components.</summary>
     public static InstallPlan Update(this TransactionBed bed, params PlanStep[] steps) => new(
         bed.Tree.Root,
@@ -70,7 +85,6 @@ internal static class UpdateLayerBed
             Preference(Program),
             .. more,
         ]);
-
 }
 
 /// <summary>The taking back of a layer on a bed, as tests run it.</summary>
@@ -96,6 +110,21 @@ internal static class TakeBacks
         string.Join("|", (await bed.RecordAsync(cancellationToken)).Entries.Select(entry => $"{entry.Path} {CaseText(entry.Layer)}"));
 
     private static string CaseText(RecordLayer layer) => layer == RecordLayer.Dlss5 ? "dlss5" : "update";
+}
+
+/// <summary>A file another program holds only at the commit's tail.</summary>
+internal static class CommitHolds
+{
+    /// <summary>Has another program open the held file of the entry at <paramref name="relative"/> as the commit's tail comes to delete it.</summary>
+    public static void HoldAtCommit(this TransactionBed bed, string relative)
+    {
+        string held = Path.GetFullPath(InstallPaths.HeldOf(bed.Tree.PathOf(relative)));
+        HeldPaths holds = new();
+        bed.Seam = holds.Seam;
+        bed.Steps = new StepHook(
+            (_, step) => step.Kind == WriteKind.Delete && string.Equals(Path.GetFullPath(step.Path), held, StringComparison.OrdinalIgnoreCase),
+            () => holds.Hold(held));
+    }
 }
 
 /// <summary>Two beds compared as the layers' commutation compares them.</summary>
@@ -125,12 +154,9 @@ internal static class LayerComparison
             ? Tokened(bed, JsonSerializer.Serialize(record with { ToolVersion = "" }, RecordJsonContext.Default.InstallRecord))
             : "none";
 
+    // The bed's folders as tokens, in a record's JSON or in plain text.
     private static string Tokened(TransactionBed bed, string text) =>
-        text.Replace(JsonEncodedText.Encode(bed.DataRoot).ToString(), "<data>", StringComparison.Ordinal)
-            .Replace(JsonEncodedText.Encode(bed.Tree.Root).ToString(), "<game>", StringComparison.Ordinal)
-            .Replace(bed.DataRoot, "<data>", StringComparison.Ordinal)
-            .Replace(bed.Tree.Root, "<game>", StringComparison.Ordinal);
-
+        new TokenMap(new Dictionary<string, string> { ["<data>"] = bed.DataRoot, ["<game>"] = bed.Tree.Root }).Tokened(text, json: text.StartsWith('{', StringComparison.Ordinal));
 }
 
 /// <summary>The files beside a runtime, as tests set and read them.</summary>
@@ -138,22 +164,6 @@ internal static class LayerDisk
 {
     /// <summary>The backup of the game's own file at <paramref name="path"/>.</summary>
     public static string Backup(string path) => path + RecordNames.BackupSuffix;
-
-    /// <summary>Writes <paramref name="content"/> at <paramref name="path"/>, as a launcher or another tool may; null deletes it.</summary>
-    public static void Put(this TransactionBed bed, string path, byte[]? content)
-    {
-        string full = bed.Tree.PathOf(path);
-        if (File.Exists(full))
-        {
-            File.SetAttributes(full, FileAttributes.Normal);
-            File.Delete(full);
-        }
-
-        if (content is not null)
-        {
-            File.WriteAllBytes(full, content);
-        }
-    }
 
     /// <summary>The superseded copies of the file at <paramref name="path"/>, by name, joined by <c>|</c>.</summary>
     public static string Superseded(this TransactionBed bed, string path)

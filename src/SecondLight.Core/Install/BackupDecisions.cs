@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Install;
@@ -9,17 +8,13 @@ namespace SecondLight.Core.Install;
 /// </summary>
 /// <param name="paths">The game folder.</param>
 /// <param name="prior">The previous install.</param>
-/// <param name="logger">Where originals that cannot come back are logged.</param>
-internal sealed partial class BackupDecisions(InstallPaths paths, PriorInstall prior, ILogger logger)
+internal sealed class BackupDecisions(InstallPaths paths, PriorInstall prior)
 {
     private readonly SupersededNames _superseded = new();
     private readonly List<string> _notes = [];
 
     /// <summary>What the report says about backups: each one superseded.</summary>
     public IReadOnlyList<string> Notes => _notes;
-
-    /// <summary>Where an original that cannot come back is logged.</summary>
-    public void OriginalLost(string path) => LogOriginalLost(logger, path);
 
     /// <summary>
     /// Whether the file at a path <paramref name="before"/> names, whose content is <paramref name="current"/>, is the game's original
@@ -47,7 +42,7 @@ internal sealed partial class BackupDecisions(InstallPaths paths, PriorInstall p
         if (await prior.IsBackupValidAsync(before, cancellationToken))
         {
             superseded = before!.Entry.Original!.Backup;
-            actions.Add(Supersede(full, before.Entry.Original));
+            actions.Add(Supersede(full, before.Entry.Original).Action);
         }
 
         string backup = RecordPaths.BackupOf(full, kind);
@@ -59,14 +54,11 @@ internal sealed partial class BackupDecisions(InstallPaths paths, PriorInstall p
         return actions;
     }
 
-    /// <summary>The valid backup of an older original behind <paramref name="full"/> moved to the next free superseded name, said in the notes.</summary>
-    public RestoreOriginal Supersede(string full, OriginalFile original)
+    /// <summary>The valid backup of an older original behind <paramref name="full"/> moved to the next free superseded name, and the note saying so, also kept in the notes.</summary>
+    public (RestoreOriginal Action, string Note) Supersede(string full, OriginalFile original)
     {
         SupersededName name = _superseded.Pick(full, paths.Relative(full));
         _notes.Add(name.Note);
-        return new(paths.Relative(full), original, name.Number);
+        return (new(paths.Relative(full), original, name.Number), name.Note);
     }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The game's original behind {Path} cannot be put back: its backup is missing or changed")]
-    private static partial void LogOriginalLost(ILogger logger, string path);
 }

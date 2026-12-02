@@ -94,7 +94,7 @@ internal sealed partial class TransactionRecovery(Func<InstallDisk> newDisk, str
         try
         {
             InstallDisk disk = newDisk();
-            FileHeldException? kept = await HeldFiles.FinishCommitAsync(done, paths, disk, installFolder, outside.For(disk, installFolder), logger);
+            FileHeldException? kept = await new CommitTail(paths, disk, installFolder, outside.For(disk, installFolder), failures, logger).FinishAsync(done);
             return kept is null ? null : failures.Failed(FailureOperation.Install, kept, FailureOutcome.NothingWritten);
         }
         catch (Exception stopped) when (stopped is not OperationCanceledException)

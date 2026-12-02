@@ -34,8 +34,7 @@ internal sealed partial class InstallRollback(InstallDisk disk, IOutsideChanges 
         Undoing undoing = new(record, installFolder, paths, logger);
         EntryWalk walk = new(record);
         await UndoEntriesAsync(record, walk, paths, undoing);
-        await FolderCleanup.TemporaryFilesAsync(record, paths, installFolder, disk);
-        await FolderCleanup.CreatedFoldersAsync(record, paths, disk, undoing.PriorFolders);
+        await FolderCleanup.AfterEntriesAsync(record, paths, installFolder, disk, undoing.PriorFolders);
         await disk.SaveRecordAsync(installFolder, undoing.Stop is null ? await PreviousBackAsync(record, previous, paths, undoing) : walk.Current, CancellationToken.None);
         return undoing.Stop;
     }

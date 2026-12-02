@@ -102,18 +102,9 @@ internal sealed class RecordRemoval(InstallDisk disk, IOutsideChanges outside, I
                 .WalkAsync(_walk, static (at, _) => new(at, RestoresOriginal: true), AfterPathAsync, KeepsOutside ? null : Outside, logger, cancellationToken);
 
         // The runtime logs and the helper folder are an uninstall's only: a rollback's game never ran with the install.
-        public async Task LeftoversAsync()
-        {
-            if (!record.RollingBack)
-            {
-                RuntimeLeftovers leftovers = new(record, paths, installFolder, disk, _report);
-                await leftovers.HelperFolderAsync();
-                await leftovers.LogsAsync();
-            }
-
-            await FolderCleanup.TemporaryFilesAsync(record, paths, installFolder, disk);
-            await FolderCleanup.CreatedFoldersAsync(record, paths, disk, new HashSet<string>());
-        }
+        public Task LeftoversAsync() =>
+            new RuntimeLeftovers(InstallLeftovers.Of(record, record.Entries), record.Game.Executables, paths, installFolder, disk, logger, _report.SayRemoved)
+                .RemoveAsync(runtime: !record.RollingBack);
 
         // The record goes only when nothing is left; otherwise it keeps what is, written only when it changed since saved.
         public async Task FinishAsync(InstallRecord left)
@@ -140,8 +131,7 @@ internal sealed class RecordRemoval(InstallDisk disk, IOutsideChanges outside, I
         }
 
         /// <summary>Says a graphics preference put back, as an item: the install's <c>outside</c> line promised it.</summary>
-        public void PreferenceRestored(GraphicsPreferenceEdit edit) =>
-            _report.Say(Texts.Format("UninstallLinePreference", Path.GetFileName(edit.Program)), counts: true);
+        public void PreferenceRestored(GraphicsPreferenceEdit edit) => _report.SayPreference(edit);
 
         // A path reaching outside the game folder is never followed: it leaves the record, which is saved by the next path or at the end.
         private void Outside(string path)
@@ -176,8 +166,7 @@ internal sealed class RecordRemoval(InstallDisk disk, IOutsideChanges outside, I
                 return;
             }
 
-            (string? line, bool counts) = UninstallReport.LineOf(done);
-            _report.Say(line, counts);
+            _report.Say(done);
         }
     }
 }

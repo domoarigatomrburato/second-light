@@ -122,25 +122,10 @@ internal sealed record ReplaceOurs(string Path, EntryClass Class, FileFacts Fact
     /// over: the DLSS update's build, by its version or its file name when it carries none; null for the plan's own layer.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public static async Task<string?> TakesOverAsync(RecordEntry previous, RecordLayer layer, string full, CancellationToken cancellationToken)
-    {
-        if (previous.Layer == layer || previous.Layer != RecordLayer.DlssUpdate)
-        {
-            return null;
-        }
-
-        string version;
-        try
-        {
-            version = await Executables.Executable.FileVersionAsync(full, cancellationToken);
-        }
-        catch (IOException)
-        {
-            version = "";
-        }
-
-        return version.Length > 0 ? version : System.IO.Path.GetFileName(full);
-    }
+    public static async Task<string?> TakesOverAsync(RecordEntry previous, RecordLayer layer, string full, CancellationToken cancellationToken) =>
+        previous.Layer == RecordLayer.DlssUpdate && layer == RecordLayer.Dlss5
+            ? await Plans.SurveyedFile.VersionAsync(full, cancellationToken) ?? System.IO.Path.GetFileName(full)
+            : null;
 
     public override string? PreviewNote => TakesOver is { } build ? Texts.Format("PreviewTakesOver", System.IO.Path.GetFileName(Path), build) : null;
 

@@ -15,7 +15,7 @@ internal static class JournalOpening
     public static ResolvedInstall Resolved(InstallPlan plan, InstallPaths paths, PriorInstall prior, ResolvedSteps steps, IReadOnlyList<ResolvedGroup> groups)
     {
         string installFolder = Path.GetFullPath(plan.InstallFolder);
-        InstallRecord opening = Of(plan, prior, paths.Relative(installFolder), steps.Files.Carried, steps.Configs, steps.Files.BackupNotes, steps.Shared);
+        InstallRecord opening = Of(plan, prior, paths.Relative(installFolder), steps);
         bool route = plan.Layer == RecordLayer.Dlss5;
         return new(paths, installFolder, opening, steps.Configs.Rewritten(groups))
         {
@@ -26,29 +26,27 @@ internal static class JournalOpening
         };
     }
 
-    /// <summary>
-    /// The opening record of <paramref name="plan"/> over <paramref name="prior"/>, with <paramref name="carried"/> as its first
-    /// entries. A route plan's holds its header's parts (its config edits only as <paramref name="configs"/> carries them, its
-    /// notes with <paramref name="backupNotes"/>, and what <paramref name="shared"/> said) and the previous install's created
-    /// folders; one with no replay (the DLSS 5 install taken back) holds none of them. A DLSS update plan's keeps every part of
-    /// the previous record but its entries as it is, the replay unread.
-    /// </summary>
-    public static InstallRecord Of(InstallPlan plan, PriorInstall prior, string installFolder, IReadOnlyList<RecordEntry> carried, ConfigSteps configs, IReadOnlyList<string> backupNotes, SharedSteps? shared)
+    // The opening record of the plan over the prior install, with the entries the file steps carry first. A route plan's holds its
+    // header's parts (its config edits only as the config steps carry them, its notes with the backups', and what the shared
+    // steps said) and the previous install's created folders; one with no replay (the DLSS 5 install taken back) holds none of
+    // them. A DLSS update plan's keeps every part of the previous record but its entries as it is, the replay unread.
+    private static InstallRecord Of(InstallPlan plan, PriorInstall prior, string installFolder, ResolvedSteps steps)
     {
+        IReadOnlyList<RecordEntry> carried = steps.Files.Carried;
         if (plan.Layer == RecordLayer.DlssUpdate)
         {
             return prior.Record is { } record ? Updated(record, prior, plan.Header, installFolder, carried) : Fresh(plan.Header, installFolder, carried, []) with { Notes = [], Warnings = [], Skipped = [] };
         }
 
         PlanHeader header = plan.Header;
-        InstallRecord opening = Fresh(header, installFolder, carried, header.Replay is null ? [] : prior.CreatedRelative) with { Previous = prior.Record };
-        if (header.Replay is not { } replay)
+        InstallRecord opening = Fresh(header, installFolder, carried, plan.LeavesDlss5 ? [] : prior.CreatedRelative) with { Previous = prior.Record };
+        if (plan.LeavesDlss5)
         {
             return opening;
         }
 
-        opening = configs.Carrying(replay.Onto(opening)) with { Notes = [.. header.Notes, .. backupNotes] };
-        return shared?.Annotated(opening) ?? opening;
+        opening = steps.Configs.Carrying(header.Replay!.Onto(opening)) with { Notes = [.. header.Notes, .. steps.Files.BackupNotes] };
+        return steps.Shared?.Annotated(opening) ?? opening;
     }
 
     // Config edits, registrations and graphics preferences are a route plan's to journal again; the rest are released at commit.
@@ -72,7 +70,7 @@ internal static class JournalOpening
     // DLSS 5 install, the update's build and its game's executable added to those listed.
     private static InstallRecord Updated(InstallRecord record, PriorInstall prior, PlanHeader header, string installFolder, IReadOnlyList<RecordEntry> carried)
     {
-        bool dlss5 = !InstallReplay.Read(record).None;
+        bool dlss5 = InstallReplay.HoldsDlss5(record);
         return record with
         {
             FormatVersion = InstallRecords.Format,

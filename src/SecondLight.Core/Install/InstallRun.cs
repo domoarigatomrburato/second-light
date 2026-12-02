@@ -23,24 +23,24 @@ internal sealed class InstallRun(Func<InstallDisk> newDisk, IOutsideWork outside
         }
         catch (OperationCanceledException cancelled)
         {
-            throw new InstallCancelledException(await FailAfterAsync(cancelled, apply), cancelled);
+            throw new InstallCancelledException(await FailAfterAsync(cancelled, apply, plan), cancelled);
         }
-        catch (Exception failure) when (failure is not OperationCanceledException)
+        catch (Exception failure) when (failure is not (OperationCanceledException or BackupChangedException))
         {
-            return await FailAfterAsync(failure, apply);
+            return await FailAfterAsync(failure, apply, plan);
         }
     }
 
     private TransactionApply NewApply()
     {
         InstallDisk disk = newDisk();
-        return new(disk, failures.Subject.InstallFolder, logger, outside.For(disk, failures.Subject.InstallFolder));
+        return new(disk, failures.Subject.InstallFolder, logger, outside.For(disk, failures.Subject.InstallFolder), failures);
     }
 
     private InstallResolver Resolver() => new(logger) { Shared = places };
 
-    // The install failed: what its journal names is rolled back, and the reason kept.
-    private async Task<InstallFailed> FailAfterAsync(Exception failure, TransactionApply apply)
+    // The install failed: what its journal names is rolled back, and the reason kept; a layer's taking back's as an uninstall's.
+    private async Task<InstallFailed> FailAfterAsync(Exception failure, TransactionApply apply, InstallPlan plan)
     {
         FailureOutcome outcome = FailureOutcome.NothingWritten;
         if (apply.Saved is { } journal)
@@ -52,6 +52,6 @@ internal sealed class InstallRun(Func<InstallDisk> newDisk, IOutsideWork outside
                 : FailureOutcome.NothingWritten;
         }
 
-        return failures.Failed(FailureOperation.Install, failure, outcome);
+        return plan.TakesBack ? failures.TakeBackFailed(failure, outcome) : failures.Failed(FailureOperation.Install, failure, outcome);
     }
 }

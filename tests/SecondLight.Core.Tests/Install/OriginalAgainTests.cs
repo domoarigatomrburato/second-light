@@ -55,7 +55,7 @@ public sealed class OriginalAgainTests(TestContext testContext)
     {
         TransactionBed bed = New();
         _ = await bed.CommitAsync(bed.Route(PlanBeds.Place(Dlss, RouteDlss)), Ct);
-        bed.Put(Dlss, GameDlss);
+        bed.Write(Dlss, GameDlss);
         return bed;
     }
 }

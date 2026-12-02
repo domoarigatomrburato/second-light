@@ -26,12 +26,10 @@ public sealed class RefusalTextTests
         Assert.IsTrue(texts.All(text => text.Length > 0));
     }
 
-    // A refusal as the uninstall gives it: a changed backup names its file, and a take-back's transaction refusal is the one a
-    // take-back over a removal it cannot finish gives.
+    // A refusal as the uninstall gives it: a changed backup names its file.
     private static UninstallRefused Refused(UninstallRefusal reason) => reason switch
     {
         UninstallRefusal.BackupChanged => new(reason) { Path = "nvngx_dlss.dll" },
-        UninstallRefusal.TransactionRefused => (UninstallRefused)TakeBackReport.Stopped(new InstallRefused(InstallRefusal.RemovalUnfinished)),
         _ => new(reason),
     };
 }

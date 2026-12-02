@@ -1,21 +1,25 @@
+using Microsoft.Extensions.Logging;
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
-using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Install;
 
 /// <summary>
-/// What an install leaves that its record cannot name, taken out by uninstall after the entries: the helper
-/// folder once empty, and the logs the components write while the game runs, by exact name only.
+/// The one removal of what an install leaves that its record cannot name (<see cref="InstallLeftovers"/>), taken out after its
+/// entries by the uninstall, and by the commit of the DLSS 5 install taken back: the helper folder once empty and the logs the
+/// components write while the game runs, by exact name only; then the atomic write's leftover temporary files and the folders it
+/// created. Idempotent: a crash part way is finished by running it again.
 /// </summary>
-/// <param name="record">The record being removed.</param>
+/// <param name="leftovers">What the install leaves.</param>
+/// <param name="executables">The game's executables: DXVK names its logs after them.</param>
 /// <param name="paths">Its game folder.</param>
 /// <param name="installFolder">The install folder, full: where the helper folder and the logs are.</param>
 /// <param name="disk">Makes the changes.</param>
-/// <param name="report">Says each log removed; one another program holds is only logged.</param>
-internal sealed class RuntimeLeftovers(InstallRecord record, InstallPaths paths, string installFolder, InstallDisk disk, UninstallReport report)
+/// <param name="logger">Where a log another program holds, and left, is logged.</param>
+/// <param name="removed">Told each log removed, relative to the game folder.</param>
+internal sealed partial class RuntimeLeftovers(InstallLeftovers leftovers, IReadOnlyList<string> executables, InstallPaths paths, string installFolder, InstallDisk disk, ILogger logger, Action<string>? removed)
 {
     /// <summary>OptiScaler's own log folder, in the install folder: only its files are taken out of it.</summary>
     private const string OptiScalerLogs = "Logs";
@@ -32,48 +36,61 @@ internal sealed class RuntimeLeftovers(InstallRecord record, InstallPaths paths,
     /// <summary>DXVK names its logs after the executable and the DLL: <c>&lt;stem&gt;_d3d11.log</c> and so on.</summary>
     private static readonly IReadOnlyList<string> _dxvkLogModules = [.. KnownFiles.DxvkProxies.Select(Path.GetFileNameWithoutExtension).OfType<string>()];
 
-    /// <summary>Removes the helper folder when the record named entries inside it and it is now empty.</summary>
-    /// <exception cref="IOException">The folder could not be removed.</exception>
-    public async Task HelperFolderAsync()
+    /// <summary>
+    /// Removes what the install leaves: with its <paramref name="runtime"/> files (not a rollback's, whose game never ran with the
+    /// install), the helper folder and the logs; then the temporary files and the folders it created.
+    /// </summary>
+    /// <exception cref="IOException">A file or a folder could not be removed other than by a held log.</exception>
+    public async Task RemoveAsync(bool runtime)
+    {
+        if (runtime)
+        {
+            await HelperFolderAsync();
+            await LogsAsync();
+        }
+
+        await FolderCleanup.TemporaryFilesAsync(leftovers, paths, installFolder, disk);
+        await FolderCleanup.CreatedFoldersAsync(leftovers, paths, disk, new HashSet<string>());
+    }
+
+    // The helper folder, when the install had entries inside it and it is now empty.
+    private async Task HelperFolderAsync()
     {
         string helper = Path.Join(installFolder, RecordNames.HelperFolder);
-        bool recorded = record.Entries.Any(entry => PathParts.IsAtOrBelow(helper, paths.Full(entry.Path)));
+        bool recorded = leftovers.Paths.Any(path => PathParts.IsAtOrBelow(helper, paths.Full(path)));
         if (recorded)
         {
             await FolderCleanup.IfEmptyAsync(helper, disk);
         }
     }
 
-    /// <summary>
-    /// Removes the components' logs by exact name (DXVK's only when DXVK was ours), and OptiScaler's files from
-    /// its log folder, the folder too when that empties it. A log another program holds is left.
-    /// </summary>
-    /// <exception cref="IOException">A log could not be removed other than by a held file.</exception>
-    public async Task LogsAsync()
+    // The components' logs by exact name (DXVK's only when DXVK was ours), and OptiScaler's files from its log folder, the folder
+    // too when that empties it. A log another program holds is left.
+    private async Task LogsAsync()
     {
-        List<string> removed = [];
-        IEnumerable<string> dxvk = record.Components.ContainsKey(ComponentIds.Dxvk)
-            ? record.Game.Executables.SelectMany(executable => _dxvkLogModules.Select(module => $"{Path.GetFileNameWithoutExtension(executable)}_{module}.log"))
+        List<string> gone = [];
+        IEnumerable<string> dxvk = leftovers.Components.Contains(ComponentIds.Dxvk, StringComparer.Ordinal)
+            ? executables.SelectMany(executable => _dxvkLogModules.Select(module => $"{Path.GetFileNameWithoutExtension(executable)}_{module}.log"))
             : [];
         foreach (string name in _runtimeLogs.Concat(dxvk))
         {
-            await LogFileAsync(Path.Join(installFolder, name), removed);
+            await LogFileAsync(Path.Join(installFolder, name), gone);
         }
 
         string logs = Path.Join(installFolder, OptiScalerLogs);
-        int before = removed.Count;
+        int before = gone.Count;
         foreach (string file in DrivePaths.Files(logs).Where(file => Path.GetFileName(file).StartsWith("OptiScaler", StringComparison.OrdinalIgnoreCase)))
         {
-            await LogFileAsync(file, removed);
+            await LogFileAsync(file, gone);
         }
 
-        if (removed.Count > before)
+        if (gone.Count > before)
         {
             await FolderCleanup.IfEmptyAsync(logs, disk);
         }
     }
 
-    private async Task LogFileAsync(string path, List<string> removed)
+    private async Task LogFileAsync(string path, List<string> gone)
     {
         if (!File.Exists(path))
         {
@@ -81,10 +98,20 @@ internal sealed class RuntimeLeftovers(InstallRecord record, InstallPaths paths,
         }
 
         string relative = paths.Relative(path);
-        if (await report.TryAsync(relative, () => disk.DeleteAsync(path, CancellationToken.None), isItem: false))
+        try
         {
-            removed.Add(relative);
-            report.Say(Texts.Format("UninstallLineRemoved", relative), counts: true);
+            await disk.DeleteAsync(path, CancellationToken.None);
         }
+        catch (FileHeldException)
+        {
+            LogHeld(logger, relative);
+            return;
+        }
+
+        gone.Add(relative);
+        removed?.Invoke(relative);
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Uninstall left {Path} in place: another program holds it")]
+    private static partial void LogHeld(ILogger logger, string path);
 }

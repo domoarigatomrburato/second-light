@@ -30,17 +30,29 @@ internal sealed partial class UninstallReport(ILogger logger, IProgress<string>?
         _removed += counts ? 1 : 0;
     }
 
+    /// <summary>Says what became of an entry, as <see cref="LineOf"/> words it.</summary>
+    public void Say(Undone done)
+    {
+        (string? line, bool counts) = LineOf(done);
+        Say(line, counts);
+    }
+
+    /// <summary>Says a graphics preference put back, as an item: the install's <c>outside</c> line promised it.</summary>
+    public void SayPreference(GraphicsPreferenceEdit edit) => Say(Texts.Format("UninstallLinePreference", Path.GetFileName(edit.Program)), counts: true);
+
+    /// <summary>Says a file the install left beside its entries removed (a log), as an item; <paramref name="relative"/> to the game folder.</summary>
+    public void SayRemoved(string relative) => Say(Texts.Format("UninstallLineRemoved", relative), counts: true);
+
     /// <summary>Counts the item at <paramref name="path"/> as left, once however often it is named.</summary>
     public void Leave(string path) => _left.Add(RecordPaths.Key(path));
 
     /// <summary>
     /// Makes <paramref name="change"/> to the item at <paramref name="path"/>. When another program holds its file,
-    /// the item is said and counted as left; a file that is no item (<paramref name="isItem"/> false: a log, say)
-    /// is only logged.
+    /// the item is said and counted as left.
     /// </summary>
     /// <returns>Whether the change went ahead.</returns>
     /// <exception cref="IOException">The change failed other than by a held file.</exception>
-    public async Task<bool> TryAsync(string path, Func<Task> change, bool isItem = true)
+    public async Task<bool> TryAsync(string path, Func<Task> change)
     {
         try
         {
@@ -49,22 +61,14 @@ internal sealed partial class UninstallReport(ILogger logger, IProgress<string>?
         }
         catch (FileHeldException)
         {
-            if (isItem)
-            {
-                Say(Texts.Format("UninstallLineStuck", path));
-                Leave(path);
-            }
-            else
-            {
-                LogHeld(logger, path);
-            }
-
+            Say(Texts.Format("UninstallLineStuck", path));
+            Leave(path);
             return false;
         }
     }
 
     /// <summary>The line an uninstall says of <paramref name="done"/>, and whether it counts as an item removed or put back; no line for an entry already gone.</summary>
-    public static (string? Line, bool Counts) LineOf(Undone done)
+    private static (string? Line, bool Counts) LineOf(Undone done)
     {
         ArgumentNullException.ThrowIfNull(done);
         string path = done.Entry.Path;
@@ -87,7 +91,4 @@ internal sealed partial class UninstallReport(ILogger logger, IProgress<string>?
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Uninstall: {Line}")]
     private static partial void LogLine(ILogger logger, string line);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Uninstall left {Path} in place: another program holds it")]
-    private static partial void LogHeld(ILogger logger, string path);
 }

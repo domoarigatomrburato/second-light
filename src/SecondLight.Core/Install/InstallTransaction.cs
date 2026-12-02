@@ -72,8 +72,14 @@ internal sealed class InstallTransaction
             throw new ArgumentException("a plan with patterns or pending files is the preview's: gather the real files first", nameof(plan));
         }
 
+        return await RunAsync(plan, await _records.FindAsync(Path.GetFullPath(plan.InstallFolder), cancellationToken), progress, cancellationToken);
+    }
+
+    /// <summary>Installs <paramref name="plan"/> over <paramref name="recorded"/>, its folder's record as just read, as <see cref="RunAsync(InstallPlan, IProgress{InstallProgress}?, CancellationToken)"/> does.</summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled: the install was rolled back and its note says so.</exception>
+    internal async Task<InstallOutcome> RunAsync(InstallPlan plan, RecordedInstall? recorded, IProgress<InstallProgress>? progress, CancellationToken cancellationToken)
+    {
         string installFolder = Path.GetFullPath(plan.InstallFolder);
-        RecordedInstall? recorded = await _records.FindAsync(installFolder, cancellationToken);
         return InstallChecks.Logged(InstallChecks.RefusalOf(plan, recorded, Shared), plan, recorded, _logger) is { } refused
             ? refused
             : await RunCheckedAsync(plan, recorded, installFolder, progress, cancellationToken);
@@ -109,13 +115,16 @@ internal sealed class InstallTransaction
     public async Task<InstallOutcome?> RecoverAsync(string gameFolder, string installFolder, string toolVersion, CancellationToken cancellationToken)
     {
         installFolder = Path.GetFullPath(installFolder);
-        RecordedInstall? recorded = await _records.FindAsync(installFolder, cancellationToken);
-        return InstallChecks.RecordRefusal(new(gameFolder), recorded) is { } refused
+        return await RecoverAsync(gameFolder, installFolder, toolVersion, await _records.FindAsync(installFolder, cancellationToken));
+    }
+
+    /// <summary>Finishes what <paramref name="recorded"/>, the record of the full <paramref name="installFolder"/> as just read, left open, as <see cref="RecoverAsync(string, string, string, CancellationToken)"/> does.</summary>
+    internal async Task<InstallOutcome?> RecoverAsync(string gameFolder, string installFolder, string toolVersion, RecordedInstall? recorded) =>
+        InstallChecks.RecordRefusal(new(gameFolder), recorded) is { } refused
             ? refused
             : (await Recovery(installFolder, FailuresOf(FailureSubject.Of(gameFolder, installFolder, recorded, toolVersion)), removal: false).RunAsync(recorded, CancellationToken.None)).Failed is { } failed
                 ? failed with { Recovered = true }
                 : null;
-    }
 
     /// <summary>
     /// Deletes the layer folder's files no registration needs any more, which an uninstall left because a running Vulkan or

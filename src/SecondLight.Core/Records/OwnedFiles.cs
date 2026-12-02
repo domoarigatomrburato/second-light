@@ -97,30 +97,6 @@ internal sealed class OwnedFiles
         return entry.Original is { } original && await original.Facts.IsAtAsync(path, cancellationToken);
     }
 
-    /// <summary>
-    /// The path of the first of <paramref name="entries"/> whose backup is there and is not the recorded original, beside a file
-    /// that is not the original either; null when there is none.
-    /// </summary>
-    /// <exception cref="IOException">A file cannot be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">A file cannot be opened.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public async Task<string?> ChangedBackupAsync(IEnumerable<RecordEntry> entries, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(entries);
-        foreach (RecordEntry entry in entries)
-        {
-            if (BackupOf(entry) is { } backup
-                && File.Exists(backup)
-                && !await IsBackupValidAsync(entry, cancellationToken)
-                && !await IsOriginalAsync(entry, RecordPaths.Full(_gameFolder!, entry.Path), cancellationToken))
-            {
-                return entry.Path;
-            }
-        }
-
-        return null;
-    }
-
     // The backup's name is derived from the entry's path, never read from the record.
     private string? BackupOf(RecordEntry entry) =>
         _gameFolder is not null && entry.Original is { } original ? RecordPaths.BackupOf(RecordPaths.Full(_gameFolder, entry.Path), original.Backup) : null;

@@ -66,7 +66,7 @@ internal static class InstallChecks
     /// that leaves no DLSS 5 install (a DLSS update's, which carries the replay unread; the DLSS 5 install taken back) is not.
     /// </summary>
     private static InstallRefused? ReplayRefusal(InstallPlan plan, RecordedInstall? recorded) =>
-        plan.Header.Replay is null || InstallReplay.UnknownBeneath(recorded) is null ? null : new(InstallRefusal.ReplayUnknown);
+        plan.LeavesDlss5 || InstallReplay.UnknownBeneath(recorded) is null ? null : new(InstallRefusal.ReplayUnknown);
 
     /// <summary>
     /// Why the plan cannot run with <paramref name="shared"/>: it registers a layer with no registry or layer folder, or sets
@@ -77,12 +77,16 @@ internal static class InstallChecks
         IEnumerable<PlanStep> steps = plan.Groups.SelectMany(group => group.Steps);
         bool unplaced = steps.Any(step => step switch
         {
-            RegisterLayer => shared?.LayerFolder is null || plan.Header.Replay is null,
+            RegisterLayer => shared?.LayerFolder is null,
             SetGraphicsPreference => shared is null,
             _ => false,
         });
         return unplaced ? new(InstallRefusal.SharedPlacesMissing) : null;
     }
+
+    // The DLSS update replaces files that exist: the folders it would create are a DLSS 5 install's, and so are its entries.
+    private static bool UpdateConflicts(PlanStep step, string full, PriorInstall prior) =>
+        prior.At(full) is { Entry.Layer: RecordLayer.Dlss5 } || (step is not RecordedEntryStep && !Directory.Exists(Path.GetDirectoryName(full)));
 
     private static bool IsInside(InstallPaths paths, PlanStep step)
     {
@@ -97,7 +101,7 @@ internal static class InstallChecks
     }
 
     // One path named twice, or kept when the previous install does not list it, or a DLSS update's naming a DLSS 5 install's
-    // entry, which it never takes over; one layer, or one program's graphics preference, named twice. The resolver logs the entries leading outside the game folder; this check only reads the
+    // entry, which it never takes over, or a file in a folder that is not there, which it never creates; one layer, or one program's graphics preference, named twice. The resolver logs the entries leading outside the game folder; this check only reads the
     // previous install.
     private static bool Conflicts(InstallPlan plan, InstallPaths paths, RecordedInstall? recorded)
     {
@@ -117,7 +121,7 @@ internal static class InstallChecks
             }
 
             string full = step.FullIn(paths);
-            if (!named.Add(full) || (step is RecordedEntryStep && prior.At(full) is null) || (plan.Layer == RecordLayer.DlssUpdate && prior.At(full) is { Entry.Layer: RecordLayer.Dlss5 }))
+            if (!named.Add(full) || (step is RecordedEntryStep && prior.At(full) is null) || (plan.Layer == RecordLayer.DlssUpdate && UpdateConflicts(step, full, prior)))
             {
                 return true;
             }
