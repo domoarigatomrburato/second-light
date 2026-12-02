@@ -80,7 +80,7 @@ Then, in `--check`:
 
 | Line | Content |
 | --- | --- |
-| `installed:` | `yes` or `no` |
+| `installed:` | `yes` or `no`; `yes, route unknown` when the record's replay no longer reads ([install](install.md), "Reading it": the uninstall is exact, an install over it is refused) |
 | `status   :` | `ready`, or the reason the game cannot be set up (no executable; architecture or API unreadable, with the instruction to set them by hand; 64-bit DirectX 8), or the refusal (the RTX 40 multi-frame-generation package on another card; no card any route runs on; an own-fg set that does not apply) |
 | `warning  :` | the launcher warning (the executable is a launcher), the frame-generation package's requirements, and the OptiScaler FSR frame-generation warning; never a driver warning, which the `driver  :` line has already said |
 | `renodx   :` | the local RenoDX add-on found, or `will download from the mirror` |
