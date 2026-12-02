@@ -43,6 +43,9 @@ public sealed record ComponentDownload(string FileName, Uri Url, Verification Ve
     /// <summary>A program with a zip appended to it (ReShade's setup), unpacked like an archive rather than placed.</summary>
     public bool AppendedArchive { get; init; }
 
+    /// <summary>The most bytes the download may take; <see langword="null"/> for the network's default limit.</summary>
+    public long? MaxBytes { get; init; }
+
     /// <summary>Whether the download is an archive, unpacked in the cache, rather than a file placed as it is.</summary>
     public bool IsArchive => AppendedArchive || Array.Exists(_archiveEndings, ending => FileName.EndsWith(ending, StringComparison.OrdinalIgnoreCase));
 }

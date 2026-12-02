@@ -1,0 +1,266 @@
+using Microsoft.Extensions.Logging.Testing;
+using SecondLight.Core.Components;
+using SecondLight.Core.Components.Catalog;
+using SecondLight.Core.Components.Fetch;
+using SecondLight.Core.Components.Mirror;
+using SecondLight.Core.DlssUpdates;
+using SecondLight.Core.Net;
+using SecondLight.Core.Tests.Components.Mirror;
+using SecondLight.Core.Tests.Executables;
+using SecondLight.Core.Tests.Net;
+using SecondLight.Core.Tests.TestBeds;
+
+namespace SecondLight.Core.Tests.DlssUpdates;
+
+/// <summary>NVIDIA's newest runtimes by the versions stamped in its published files, kept by tag.</summary>
+[TestClass]
+public sealed class NvidiaStampsTests(TestContext testContext)
+{
+    [TestMethod]
+    public async Task Each_family_has_the_version_stamped_in_NVIDIAs_file_at_the_tag()
+    {
+        using StampsBed bed = new(testContext);
+        _ = bed.Tag("v310.9.1").Serve("v310.9.1", "310.4.0.0", "310.5.2.0", "310.3.0.0");
+
+        NewestRuntimes newest = await bed.Check();
+
+        Assert.AreEqual("v310.9.1 310.9.1 (NVIDIA SDK): SuperResolution 310.4.0, FrameGeneration 310.5.2, RayReconstruction 310.3.0", StampsFixtures.Text(newest.Newest));
+        Assert.IsNull(newest.Earlier);
+    }
+
+    [TestMethod]
+    public async Task The_files_are_taken_at_the_tag_the_redirect_named()
+    {
+        using StampsBed bed = new(testContext);
+        _ = bed.Tag("v310.9.16").Serve("v310.9.16", "310.9.16.0", "310.9.16.0", "310.9.16.0");
+
+        NewestRuntimes newest = await bed.Check();
+
+        Assert.AreEqual("310.9.16 (NVIDIA SDK)", newest.Newest!.Label);
+        Assert.AreEqual("310.9.16", newest.Newest.VersionOf(RuntimeFamily.RayReconstruction));
+        Assert.AreEqual(1, bed.Server.RequestsTo(StampsFixtures.Raw("v310.9.16", "nvngx_dlssd.dll")));
+    }
+
+    [TestMethod]
+    public async Task A_later_check_of_the_same_tag_downloads_nothing()
+    {
+        using StampsBed bed = new(testContext);
+        _ = bed.Tag("v310.9.1").Serve("v310.9.1", "310.4.0.0", "310.5.2.0", "310.3.0.0");
+        _ = await bed.Check();
+        Directory.Delete(Path.Join(bed.Net.CacheRoot, "files"), recursive: true);
+
+        NewestRuntimes again = await bed.Check();
+
+        Assert.AreEqual("v310.9.1 310.9.1 (NVIDIA SDK): SuperResolution 310.4.0, FrameGeneration 310.5.2, RayReconstruction 310.3.0", StampsFixtures.Text(again.Newest));
+        Assert.AreEqual(3, bed.RawRequests("v310.9.1"), "each file was downloaded by the first check only");
+    }
+
+    [TestMethod]
+    public async Task A_failed_redirect_gives_no_newest_and_the_stamps_an_earlier_check_kept()
+    {
+        using StampsBed bed = new(testContext);
+        _ = bed.Tag("v310.9.1").Serve("v310.9.1", "310.4.0.0", "310.5.2.0", "310.3.0.0");
+        _ = bed.Server.Unreachable(MirrorBed.NvidiaLatest);
+        _ = await bed.Check();
+
+        NewestRuntimes offline = await bed.Check();
+
+        Assert.IsNull(offline.Newest);
+        Assert.AreEqual("v310.9.1 310.9.1 (NVIDIA SDK): SuperResolution 310.4.0, FrameGeneration 310.5.2, RayReconstruction 310.3.0", StampsFixtures.Text(offline.Earlier));
+    }
+
+    [TestMethod]
+    public async Task A_failed_redirect_with_nothing_kept_gives_nothing()
+    {
+        using StampsBed bed = new(testContext);
+        _ = bed.Server.Unreachable(MirrorBed.NvidiaLatest);
+
+        Assert.AreEqual(new NewestRuntimes(null, null), await bed.Check());
+        Assert.IsFalse(File.Exists(bed.StampsFile), "no answer is never kept as one");
+    }
+
+    [TestMethod]
+    [DataRow("{ damaged")]
+    [DataRow(/*lang=json,strict*/ """{"tag":"v310.9.1","versions":{"nvngx_dlss.dll":"not a version"}}""")]
+    [DataRow(/*lang=json,strict*/ """{"tag":"v310.9.1","versions":{"other.dll":"310.4.0"}}""")]
+    [DataRow(/*lang=json,strict*/ """{"tag":"v310.9.1"}""")]
+    public async Task A_damaged_kept_file_reads_as_empty_and_is_written_anew(string damaged)
+    {
+        using StampsBed bed = new(testContext);
+        _ = bed.Tag("v310.9.1").Serve("v310.9.1", "310.4.0.0", "310.5.2.0", "310.3.0.0");
+        _ = bed.Server.Unreachable(MirrorBed.NvidiaLatest);
+        TestFiles.Plant(bed.StampsFile, damaged);
+
+        NewestRuntimes newest = await bed.Check();
+        NewestRuntimes offline = await bed.Check();
+
+        Assert.AreEqual(3, bed.RawRequests("v310.9.1"));
+        Assert.AreEqual(StampsFixtures.Text(newest.Newest), StampsFixtures.Text(offline.Earlier));
+    }
+
+    [TestMethod]
+    public async Task A_damaged_kept_file_with_no_answer_from_NVIDIA_gives_nothing()
+    {
+        using StampsBed bed = new(testContext);
+        TestFiles.Plant(bed.StampsFile, "{ damaged");
+        _ = bed.Server.Unreachable(MirrorBed.NvidiaLatest);
+
+        Assert.AreEqual(new NewestRuntimes(null, null), await bed.Check());
+    }
+
+    [TestMethod]
+    public async Task A_file_without_NVIDIAs_signature_leaves_its_family_without_a_newest_and_says_why()
+    {
+        using StampsBed bed = new(testContext);
+        _ = bed.Tag("v310.9.1").Serve("v310.9.1", "310.4.0.0", "310.5.2.0", "310.3.0.0");
+        bed.Signatures.Unsigned.Add("nvngx_dlssd.dll");
+
+        NewestRuntimes newest = await bed.Check();
+
+        Assert.AreEqual("v310.9.1 310.9.1 (NVIDIA SDK): SuperResolution 310.4.0, FrameGeneration 310.5.2", StampsFixtures.Text(newest.Newest));
+        StringAssert.Contains(bed.Log.LatestRecord.Message, "nvngx_dlssd.dll at v310.9.1 was refused", StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task A_file_too_small_for_a_runtime_leaves_its_family_without_a_newest_and_says_why()
+    {
+        using StampsBed bed = new(testContext);
+        _ = bed.Tag("v310.9.1").Serve("v310.9.1", "nvngx_dlss.dll", StampsFixtures.Dll("310.4.0.0")).Serve("v310.9.1", "nvngx_dlssd.dll", StampsFixtures.Dll("310.3.0.0"))
+            .Serve("v310.9.1", "nvngx_dlssg.dll", new TestPe(TestPe.Amd64).WithVersion(new VersionBlock("310.5.2.0")).ToBytes());
+
+        NewestRuntimes newest = await bed.Check();
+
+        Assert.AreEqual("v310.9.1 310.9.1 (NVIDIA SDK): SuperResolution 310.4.0, RayReconstruction 310.3.0", StampsFixtures.Text(newest.Newest));
+        StringAssert.Contains(bed.Log.LatestRecord.Message, "nvngx_dlssg.dll at v310.9.1 was refused", StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task A_file_declared_past_256_MiB_leaves_its_family_without_a_newest_and_says_why()
+    {
+        using StampsBed bed = new(testContext);
+        _ = bed.Tag("v310.9.1").Serve("v310.9.1", "nvngx_dlssg.dll", StampsFixtures.Dll("310.5.2.0")).Serve("v310.9.1", "nvngx_dlssd.dll", StampsFixtures.Dll("310.3.0.0"))
+            .Serve("v310.9.1", "nvngx_dlss.dll", StampsFixtures.Dll("310.4.0.0"), declaredLength: (256L << 20) + 1);
+
+        NewestRuntimes newest = await bed.Check();
+
+        Assert.IsNull(newest.Newest!.VersionOf(RuntimeFamily.SuperResolution));
+        StringAssert.Contains(bed.Log.LatestRecord.Message, "nvngx_dlss.dll at v310.9.1 was refused", StringComparison.Ordinal);
+        StringAssert.Contains(bed.Log.LatestRecord.Message, "is over the limit of 268435456", StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task A_family_refused_once_is_downloaded_again_by_the_next_check_and_the_others_are_not()
+    {
+        using StampsBed bed = new(testContext);
+        _ = bed.Tag("v310.9.1").Serve("v310.9.1", "310.4.0.0", "310.5.2.0", "310.3.0.0");
+        bed.Signatures.Unsigned.Add("nvngx_dlssd.dll");
+        _ = await bed.Check();
+        bed.Signatures.Unsigned.Clear();
+
+        NewestRuntimes again = await bed.Check();
+
+        Assert.AreEqual("310.3.0", again.Newest!.VersionOf(RuntimeFamily.RayReconstruction));
+        Assert.AreEqual(1, bed.Server.RequestsTo(StampsFixtures.Raw("v310.9.1", "nvngx_dlss.dll")));
+    }
+
+    [TestMethod]
+    public async Task A_new_tag_is_downloaded_and_replaces_the_kept_stamps()
+    {
+        using StampsBed bed = new(testContext);
+        _ = bed.Tag("v310.9.1").Serve("v310.9.1", "310.4.0.0", "310.5.2.0", "310.3.0.0");
+        _ = bed.Tag("v310.9.16").Serve("v310.9.16", "310.9.16.0", "310.9.16.0", "310.9.16.0");
+        _ = bed.Server.Unreachable(MirrorBed.NvidiaLatest);
+        _ = await bed.Check();
+
+        NewestRuntimes newer = await bed.Check();
+        NewestRuntimes offline = await bed.Check();
+
+        Assert.AreEqual("310.9.16", newer.Newest!.VersionOf(RuntimeFamily.SuperResolution));
+        Assert.AreEqual("v310.9.16", offline.Earlier!.Tag);
+    }
+
+    /// <summary>NVIDIA's runtimes through a download cache whose signature check refuses the files named, each check in a new run.</summary>
+    private sealed class StampsBed : IDisposable
+    {
+        private readonly CancellationToken _cancellation;
+        private readonly RunLoggers _loggers = new();
+        private readonly DownloadCache _cache;
+
+        public StampsBed(TestContext context)
+        {
+            _cancellation = context.CancellationToken;
+            Net = new(context, TestBed.SingleAttempt);
+            _cache = new(Net.Client, Net.CacheRoot, Signatures, Net.Time, new FakeLogger<DownloadCache>());
+            StampsFile = Path.Join(Net.CacheRoot, "nvidia-runtime-stamps.json");
+        }
+
+        public TestBed Net { get; }
+
+        public FakeServer Server => Net.Server;
+
+        public NamedSigner Signatures { get; } = new();
+
+        public FakeLogger<NvidiaStamps> Log { get; } = new();
+
+        public string StampsFile { get; }
+
+        /// <summary>NVIDIA's latest-release redirect names <paramref name="tag"/>.</summary>
+        public StampsBed Tag(string tag)
+        {
+            Server.Redirect(MirrorBed.NvidiaLatest, $"https://github.com/{ComponentRepositories.Nvidia}/releases/tag/{tag}");
+            return this;
+        }
+
+        /// <summary>The three runtimes at <paramref name="tag"/>, stamped with these versions.</summary>
+        public StampsBed Serve(string tag, string dlss, string dlssg, string dlssd) =>
+            Serve(tag, "nvngx_dlss.dll", StampsFixtures.Dll(dlss)).Serve(tag, "nvngx_dlssg.dll", StampsFixtures.Dll(dlssg)).Serve(tag, "nvngx_dlssd.dll", StampsFixtures.Dll(dlssd));
+
+        /// <summary>NVIDIA's <paramref name="file"/> at <paramref name="tag"/> served as <paramref name="bytes"/>, declared <paramref name="declaredLength"/> long when given.</summary>
+        public StampsBed Serve(string tag, string file, byte[] bytes, long? declaredLength = null)
+        {
+            _ = Server.AnswerBytes(StampsFixtures.Raw(tag, file), bytes, declaredLength);
+            return this;
+        }
+
+        public int RawRequests(string tag) =>
+            StampsFixtures.Files.Sum(file => Server.RequestsTo(StampsFixtures.Raw(tag, file)));
+
+        /// <summary>One check, in a run of its own.</summary>
+        public Task<NewestRuntimes> Check()
+        {
+            ComponentRun run = new(Net.Client, _cache, Net.Time, _loggers, _cancellation);
+            return new NvidiaStamps(run.Nvidia, new ComponentFiles(_cache), StampsFile, Net.Time, Log).GetAsync(_cancellation);
+        }
+
+        public void Dispose()
+        {
+            _loggers.Dispose();
+            Net.Dispose();
+        }
+    }
+
+    /// <summary>NVIDIA's published files and how a test reads the stamps.</summary>
+    private static class StampsFixtures
+    {
+        public static readonly string[] Files = ["nvngx_dlss.dll", "nvngx_dlssg.dll", "nvngx_dlssd.dll"];
+
+        public static string Raw(string tag, string file) =>
+            GitHubSource.Parse(ComponentRepositories.Nvidia).Repository.RawFile(tag, NvidiaRuntimes.Folder + "/" + file).ToString();
+
+        /// <summary>A 64-bit runtime of 300,000 bytes stamped <paramref name="version"/>.</summary>
+        public static byte[] Dll(string version) =>
+            new TestPe(TestPe.Amd64) { Size = 300_000 }.WithVersion(new VersionBlock(version)).ToBytes();
+
+        public static string Text(RuntimeStamps? stamps) =>
+            stamps is null ? "none" : $"{stamps.Tag} {stamps.Label}: " + string.Join(", ", stamps.Versions.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key} {pair.Value}"));
+    }
+
+    /// <summary>NVIDIA's valid signature on every file except those whose path holds one of <see cref="Unsigned"/>.</summary>
+    private sealed class NamedSigner : ISignatureVerifier
+    {
+        public List<string> Unsigned { get; } = [];
+
+        public Task<SignatureCheck> CheckAsync(string path, CancellationToken cancellationToken) =>
+            Task.FromResult(Unsigned.Exists(name => path.Contains(name, StringComparison.Ordinal)) ? FakeSigner.Unsigned : FakeSigner.SignedBy(FakeSigner.Nvidia));
+    }
+}

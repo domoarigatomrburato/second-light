@@ -10,6 +10,9 @@ internal sealed record RuntimeHit(string Path, bool UnderUpscalerSkip)
     public string Name => System.IO.Path.GetFileName(Path);
 }
 
+/// <summary>The files a walk found, and whether its folder budget ended it with folders left unlisted, so more may exist.</summary>
+internal sealed record RuntimeSearch(List<RuntimeHit> Hits, bool StoppedEarly);
+
 /// <summary>
 /// The bounded walk of a game folder for runtime DLLs by name: breadth first, children in name
 /// order, links not followed, the asset-only folders skipped. Games keep DLSS deeper than beside the
@@ -58,7 +61,14 @@ internal static class RuntimeWalk
     /// The files under <paramref name="root"/> whose name <paramref name="matches"/>, within the same bounds, leaving
     /// out the files directly in <paramref name="listed"/>.
     /// </summary>
-    public static List<RuntimeHit> Find(string root, Func<string, bool> matches, IReadOnlyList<string> listed, SharedListings listings, CancellationToken cancellationToken)
+    public static List<RuntimeHit> Find(string root, Func<string, bool> matches, IReadOnlyList<string> listed, SharedListings listings, CancellationToken cancellationToken) =>
+        Search(root, matches, listed, listings, cancellationToken).Hits;
+
+    /// <summary>
+    /// The files <see cref="Find(string, Func{string, bool}, IReadOnlyList{string}, SharedListings, CancellationToken)"/> finds, and
+    /// whether the folder budget, not the tree, ended the walk.
+    /// </summary>
+    public static RuntimeSearch Search(string root, Func<string, bool> matches, IReadOnlyList<string> listed, SharedListings listings, CancellationToken cancellationToken)
     {
         FrozenSet<string> seen = KnownFiles.Set(listed.Select(Normal));
         List<RuntimeHit> hits = [];
@@ -83,8 +93,12 @@ internal static class RuntimeWalk
             }
         }
 
-        return hits;
+        return new(hits, pending.Count > 0);
     }
+
+    /// <summary>The files directly in <paramref name="folder"/> whose name <paramref name="matches"/>; none when it cannot be listed.</summary>
+    public static IEnumerable<string> FilesIn(string folder, Func<string, bool> matches, CancellationToken cancellationToken) =>
+        FolderListing.Files(folder, cancellationToken).Where(path => matches(Path.GetFileName(path)));
 
     /// <summary>One spelling of a folder, for comparing two paths to it.</summary>
     public static string Normal(string folder) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));

@@ -14,6 +14,7 @@ public sealed class NamespaceDirectionTests
     [
         ["the record's contract lies below install, the games service, the library, graphics, routes and components", (string[])["Records"], (string[])["Install", "Games", "Library", "Graphics", "Routes", "Components"]],
         ["the library, graphics and routes lie below install and the games service", (string[])["Library", "Graphics", "Routes"], (string[])["Install", "Games"]],
+        ["the DLSS update lies above routes, executables, components, the network, the platform and storage", (string[])["Routes", "Executables", "Components", "Net", "Platform", "Storage"], (string[])["DlssUpdates"]],
     ];
 
     [TestMethod]
