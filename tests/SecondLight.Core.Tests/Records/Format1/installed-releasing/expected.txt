@@ -13,4 +13,4 @@ choice: useNvidiaCard = true
 run: uninstall
 outcome: finished, removed 0, left 0, complete
 record: none
-file: Game.exe 3c05532b0279fb11707418df0dcad58a9e8a73985da9e9026f2d311c94a205a1
+file: Game.exe 3c05532b0279fb11707418df0dcad58a9e8a73985da9e9026f2d311c94a205a1 modified 2000-01-01T00:00:00Z

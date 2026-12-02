@@ -15,6 +15,11 @@
     <None Include="Records\Format1\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- A case folder renamed or deleted never runs from a stale output: the cases are copied afresh. -->
+  <Target Name="RemoveCopiedFormat1Cases" BeforeTargets="_CopyOutOfDateSourceItemsToOutputDirectory">
+    <RemoveDir Directories="$(OutDir)Records/Format1" />
+  </Target>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\SecondLight.Core\SecondLight.Core.csproj" />
   </ItemGroup>

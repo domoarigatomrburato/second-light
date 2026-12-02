@@ -20,6 +20,9 @@ namespace SecondLight.Core.Tests.Records;
 [TestClass]
 public sealed class WireNamesTests
 {
+    // The replay's parts, each a root of the enums the replay holds.
+    private static readonly Type[] _replayRoots = [typeof(RouteId), typeof(RouteSettings), typeof(Bitness), typeof(GraphicsApi), typeof(GameSource)];
+
     private static IEnumerable<WireName> Pinned =>
         File.ReadAllLines(Path.Join(Format1Case.Root, "wire-names.txt")).Where(line => line.Length > 0).Select(WireName.Parse);
 
@@ -48,13 +51,21 @@ public sealed class WireNamesTests
         Assert.IsEmpty(missing, "add a line to wire-names.txt for: " + string.Join(", ", missing));
     }
 
+    [TestMethod]
+    public void The_replay_roots_are_every_part_of_the_replay()
+    {
+        Type[] parts = [.. typeof(InstallReplay).GetConstructors().Single().GetParameters().Select(parameter => parameter.ParameterType)];
+
+        CollectionAssert.AreEqual(parts, _replayRoots, "a new part of the replay needs its enums pinned: add it to the roots");
+    }
+
     // Each enum a record holds, by name, with the context that writes it: the strict part's, then the replay's.
     private static Dictionary<string, (Type Type, JsonSerializerContext Context)> Reached()
     {
         (JsonSerializerContext Context, Type[] Roots)[] parts =
         [
             (RecordJsonContext.Default, [typeof(InstallRecord)]),
-            (InstallJsonContext.Default, [typeof(RouteId), typeof(RouteSettings), typeof(Bitness), typeof(GraphicsApi), typeof(GameSource)]),
+            (InstallJsonContext.Default, _replayRoots),
         ];
         Dictionary<string, (Type, JsonSerializerContext)> reached = [];
         foreach ((JsonSerializerContext context, Type[] roots) in parts)

@@ -30,4 +30,7 @@ coverage/
 *.addon64
 # The checked-in format-1 install records: game folders of small text files
 # under the names an install gives them, no binaries.
-!tests/SecondLight.Core.Tests/Records/Format1/**
+!tests/SecondLight.Core.Tests/Records/Format1/**/*.dll
+!tests/SecondLight.Core.Tests/Records/Format1/**/*.exe
+!tests/SecondLight.Core.Tests/Records/Format1/**/*.addon32
+!tests/SecondLight.Core.Tests/Records/Format1/**/*.addon64

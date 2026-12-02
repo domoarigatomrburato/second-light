@@ -32,13 +32,13 @@ record entry: written version.dll
 record entry: moved-aside d3dcompiler_47.dll
 folder: reshade-shaders
 folder: reshade-shaders/Shaders
-file: Game.exe 3c05532b0279fb11707418df0dcad58a9e8a73985da9e9026f2d311c94a205a1
-file: ReShade.ini 9de9c6df4c9959f5489c3d7f8e5f1b62e1dc631a627dd58f17854db5707e398a
-file: d3dcompiler_47.dll.dlss5-off a9b9462504aabe35018223052087e236cc1916dd8e251012d344deae2771d041
-file: dlss5-feed.addon64 f82817236ed28ae06296520dca20e7bbe817ca12811b524324fc7c5bd56da8ff
-file: dxgi.dll 8305e0219ca3b675f824e9fab82b4295c5d1b4c9ae7d9d89b6c7b1bfb911bb60
-file: dxgi.dll.second-light-backup 3d663ecaa440bff3b70f6cc49a806a5a495317c62d7e57c25ccd2463cd06f990
-file: nvngx_dlss.dll 7078895037219712178fd468428ef7300aeb2224a089d236c3bceb57df312b76
-file: reshade-shaders/Shaders/x.fx a7218d121bd76580b0b66cd058f7b7cc9abd708b14b04fa00151a30b33cc25e3
-file: version.dll 50609951b5aef23ba33c2ff9badb669192d64989356b104a80be9c6c79ff047e
-file: version.dll.second-light-backup 7951ba28dcd124514d08fa478842fb04c5984b2abac84e2d8b59bb3ef5802794
+file: Game.exe 3c05532b0279fb11707418df0dcad58a9e8a73985da9e9026f2d311c94a205a1 modified 2000-01-01T00:00:00Z
+file: ReShade.ini 9de9c6df4c9959f5489c3d7f8e5f1b62e1dc631a627dd58f17854db5707e398a modified 2000-01-01T00:00:00Z
+file: d3dcompiler_47.dll.dlss5-off a9b9462504aabe35018223052087e236cc1916dd8e251012d344deae2771d041 modified 2025-06-07T08:09:10Z
+file: dlss5-feed.addon64 f82817236ed28ae06296520dca20e7bbe817ca12811b524324fc7c5bd56da8ff modified 2000-01-01T00:00:00Z
+file: dxgi.dll 8305e0219ca3b675f824e9fab82b4295c5d1b4c9ae7d9d89b6c7b1bfb911bb60 modified 2000-01-01T00:00:00Z
+file: dxgi.dll.second-light-backup 3d663ecaa440bff3b70f6cc49a806a5a495317c62d7e57c25ccd2463cd06f990 read-only modified 2025-06-07T08:09:10Z
+file: nvngx_dlss.dll 7078895037219712178fd468428ef7300aeb2224a089d236c3bceb57df312b76 modified 2025-06-07T08:09:10Z
+file: reshade-shaders/Shaders/x.fx a7218d121bd76580b0b66cd058f7b7cc9abd708b14b04fa00151a30b33cc25e3 modified 2000-01-01T00:00:00Z
+file: version.dll 50609951b5aef23ba33c2ff9badb669192d64989356b104a80be9c6c79ff047e modified 2026-12-02T16:23:37Z
+file: version.dll.second-light-backup 7951ba28dcd124514d08fa478842fb04c5984b2abac84e2d8b59bb3ef5802794 modified 2025-06-07T08:09:10Z

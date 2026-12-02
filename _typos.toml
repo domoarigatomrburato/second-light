@@ -13,4 +13,4 @@ ue4prereqsetup = "ue4prereqsetup"
 PNGs = "PNGs"
 
 [files]
-extend-exclude = ["**/packages.lock.json"]
+extend-exclude = ["**/packages.lock.json", "tests/SecondLight.Core.Tests/Records/Format1/**"]

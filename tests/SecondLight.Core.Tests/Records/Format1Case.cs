@@ -58,27 +58,31 @@ internal sealed class Format1Case
     /// <summary>The case named <paramref name="name"/>.</summary>
     public static Format1Case Named(string name) => new(Path.Join(Root, name));
 
-    /// <summary>A bed holding the case's record and nothing else: what reading and saving it need.</summary>
+    /// <summary>A bed holding the case's record and its links, and nothing else: what reading and saving it need.</summary>
     public Format1Bed PlantRecord()
     {
         Format1Bed bed = new(InstallFolder);
         bed.PlantRecord(RecordText);
-        return bed;
-    }
-
-    /// <summary>A bed holding the case as it stands before the run: its files, links, layer folder, folder elsewhere, registry and record.</summary>
-    public Format1Bed Plant()
-    {
-        Format1Bed bed = PlantRecord();
-        CopyTree("files", bed.Transaction.Tree.Root);
-        CopyTree("layers", bed.LayerFolder);
-        CopyTree("elsewhere", bed.Elsewhere.Root);
         foreach (string line in Lines("links.txt"))
         {
             string[] parts = line.Split(" -> ");
             _ = Directory.CreateSymbolicLink(bed.Transaction.Tree.PathOf(parts[0]), bed.Tokens.Planted(parts[1]));
         }
 
+        return bed;
+    }
+
+    /// <summary>
+    /// A bed holding the case as it stands before the run: its record, links, game files, layer folder, folder elsewhere and
+    /// registry. A game file holding exactly the bytes of an original the record names carries that original's read-only bit
+    /// and modified time; every other one was last modified at <see cref="CaseTrees.Planted"/>.
+    /// </summary>
+    public Format1Bed Plant()
+    {
+        Format1Bed bed = PlantRecord();
+        CaseOriginals.Plant(Path.Join(Folder, "files"), RecordText, bed.Transaction.Tree);
+        CopyTree("layers", bed.LayerFolder);
+        CopyTree("elsewhere", bed.Elsewhere.Root);
         foreach (string line in Lines("registry.txt"))
         {
             (string key, string name, object value) = CaseText.RegistryValue(line);
@@ -100,6 +104,42 @@ internal sealed class Format1Case
         if (Directory.Exists(from))
         {
             TestFiles.CopyTree(from, to);
+        }
+    }
+}
+
+/// <summary>The game files of a case, planted with the facts the record keeps of the originals among them.</summary>
+internal static class CaseOriginals
+{
+    /// <summary>
+    /// Plants the game files of <paramref name="from"/> in <paramref name="tree"/>: one holding exactly the bytes of an original
+    /// <paramref name="recordText"/> names with its read-only bit and modified time, every other one modified at <see cref="CaseTrees.Planted"/>.
+    /// </summary>
+    public static void Plant(string from, string recordText, GameTree tree)
+    {
+        Dictionary<string, (bool ReadOnly, DateTimeOffset Modified)> originals = [];
+        Originals(JsonNode.Parse(recordText), originals);
+        foreach (string file in Directory.EnumerateFiles(from, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 }))
+        {
+            byte[] content = File.ReadAllBytes(file);
+            (bool readOnly, DateTimeOffset modified) = originals.GetValueOrDefault(CacheFixtures.DigestOf(content), (false, CaseTrees.Planted));
+            _ = tree.Plant(TreeFile.Bytes(Path.GetRelativePath(from, file), content) with { ReadOnly = readOnly, Modified = modified });
+        }
+    }
+
+    // Every original the record names, its own and its earlier install's, by its bytes' SHA-256: whether read-only, and when modified.
+    private static void Originals(JsonNode? node, Dictionary<string, (bool ReadOnly, DateTimeOffset Modified)> found)
+    {
+        if (node is JsonObject original && original["facts"]?["sha256"] is JsonValue sha && original["lastWriteTimeUtc"] is JsonValue time && original["attributes"] is JsonValue attributes)
+        {
+            found[sha.GetValue<string>()] = (
+                attributes.GetValue<string>().Split(", ").Contains("read-only"),
+                DateTimeOffset.Parse(time.GetValue<string>(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal));
+        }
+
+        foreach (JsonNode? child in node switch { JsonObject json => json.Select(pair => pair.Value), JsonArray array => array, _ => [] })
+        {
+            Originals(child, found);
         }
     }
 }
@@ -192,9 +232,13 @@ internal sealed class TokenMap(Dictionary<string, string> folders)
 /// replay unknown: route, choices         instead, when the replay does not read: which of route, choices, bitness, API, kind do not
 /// run: uninstall                         or "run: recovery", for an open install
 /// outcome: finished, removed 3, left 0, complete
+///                                        the outcome's kind and counts, and what marks it: complete, outside kept,
+///                                        without record, recovered, a refusal's reason and problem, a failure's kind and outcome
 /// record: none                           or "record: removing", with "record entry: stuck nvngx.dll" lines
 /// folder: reshade-shaders                each folder left in the game folder
-/// file: Game.exe 9f86...                 each file left in the game folder (but the record), with its SHA-256
+/// file: Game.exe 9f86... read-only modified 2025-06-07T08:09:10Z
+///                                        each file left in the game folder (but the record): its SHA-256, its read-only
+///                                        bit, and its modified time, or "modified by the run"
 /// link: Link                             each link left in the game folder
 /// layer file: ReShade64.json 9f86...     each file left in the layer folder
 /// elsewhere file: a.dll 9f86...          each file left in the folder elsewhere
@@ -299,6 +343,7 @@ internal static class CaseRuns
     /// <summary>Runs the uninstall, or the recovery when <paramref name="recovery"/>, on <paramref name="bed"/>, and writes what it gives and leaves.</summary>
     public static async Task<string> RunAsync(Format1Bed bed, bool recovery, CancellationToken cancellationToken)
     {
+        DateTime started = DateTime.UtcNow;
         string outcome = recovery
             ? Outcome(await bed.Transaction.RecoverAsync(cancellationToken))
             : Outcome(await bed.Transaction.UninstallAsync(cancellationToken));
@@ -306,7 +351,7 @@ internal static class CaseRuns
             CaseText.RunLine(recovery)
             + outcome
             + await RecordLeftAsync(bed, cancellationToken)
-            + CaseTrees.GameFolder(bed.Transaction.Tree.Root, bed.RecordPath)
+            + CaseTrees.GameFolder(bed.Transaction.Tree.Root, bed.RecordPath, started)
             + CaseText.Lines("layer file", CaseTrees.Files(bed.LayerFolder))
             + CaseText.Lines("elsewhere file", CaseTrees.Files(bed.Elsewhere.Root))
             + Registry(bed));
@@ -321,21 +366,24 @@ internal static class CaseRuns
     private static string Outcome(UninstallOutcome outcome) => outcome switch
     {
         UninstallFinished finished => "outcome: finished, removed " + finished.Removed + ", left " + finished.Left
-            + (finished.Complete ? ", complete" : "") + (finished.OutsideKept ? ", outside kept" : "") + (finished.Recovered ? ", recovered" : "") + "\n",
-        UninstallFailed failed => Failed(failed.Note),
-        UninstallRefused refused => "outcome: refused, " + refused.Reason + "\n",
+            + (finished.Complete ? ", complete" : "") + (finished.OutsideKept ? ", outside kept" : "") + (finished.WithoutRecord ? ", without record" : "")
+            + Recovered(finished.Recovered) + "\n",
+        UninstallFailed failed => Failed(failed.Note, failed.Recovered),
+        UninstallRefused refused => "outcome: refused, " + refused.Reason + (refused.Problem is { } problem ? ", " + problem : "") + Recovered(refused.Recovered) + "\n",
         _ => "outcome: " + outcome + "\n",
     };
 
     private static string Outcome(InstallOutcome? outcome) => outcome switch
     {
         null => "outcome: finished\n",
-        InstallFailed failed => Failed(failed.Note),
-        InstallRefused refused => "outcome: refused, " + refused.Reason + "\n",
+        InstallFailed failed => Failed(failed.Note, failed.Recovered),
+        InstallRefused refused => "outcome: refused, " + refused.Reason + (refused.Problem is { } problem ? ", " + problem : "") + Recovered(refused.Recovered) + "\n",
         _ => "outcome: " + outcome + "\n",
     };
 
-    private static string Failed(FailureNote note) => "outcome: failed, " + note.Kind + ", " + note.Outcome + "\n";
+    private static string Failed(FailureNote note, bool recovered) => "outcome: failed, " + note.Kind + ", " + note.Outcome + Recovered(recovered) + "\n";
+
+    private static string Recovered(bool recovered) => recovered ? ", recovered" : "";
 
     private static async Task<string> RecordLeftAsync(Format1Bed bed, CancellationToken cancellationToken) =>
         await bed.Transaction.FindAsync(cancellationToken) switch
@@ -350,11 +398,17 @@ internal static class CaseRuns
 /// <summary>The folders, files (with their SHA-256) and links a run leaves, by relative <c>/</c> separated path, a link never followed.</summary>
 internal static class CaseTrees
 {
-    /// <summary>The game folder's folders, files and links, but the record at <paramref name="record"/>, in <see cref="CaseText"/>'s form.</summary>
-    public static string GameFolder(string root, string record)
+    /// <summary>When a game file the record names no time for was last modified, as planted.</summary>
+    public static DateTimeOffset Planted { get; } = new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    /// <summary>
+    /// The game folder's folders, files and links, but the record at <paramref name="record"/>, in <see cref="CaseText"/>'s form;
+    /// each file with its read-only bit and its modified time, or "modified by the run" for one modified since <paramref name="started"/>.
+    /// </summary>
+    public static string GameFolder(string root, string record, DateTime started)
     {
         Found found = new([], [], []);
-        Walk(root, root, found, record);
+        Walk(root, root, found, record, file => Facts(file, started));
         return CaseText.Lines("folder", found.Folders.Order(StringComparer.Ordinal))
             + CaseText.Lines("file", found.Files.Order(StringComparer.Ordinal))
             + CaseText.Lines("link", found.Links.Order(StringComparer.Ordinal));
@@ -366,13 +420,17 @@ internal static class CaseTrees
         Found found = new([], [], []);
         if (Directory.Exists(root))
         {
-            Walk(root, root, found, skip: null);
+            Walk(root, root, found, skip: null, _ => "");
         }
 
         return found.Files.Order(StringComparer.Ordinal);
     }
 
-    private static void Walk(string root, string folder, Found found, string? skip)
+    private static string Facts(FileInfo file, DateTime started) =>
+        (file.Attributes.HasFlag(FileAttributes.ReadOnly) ? " read-only" : "")
+        + (file.LastWriteTimeUtc >= started.AddMinutes(-1) ? " modified by the run" : " modified " + file.LastWriteTimeUtc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture));
+
+    private static void Walk(string root, string folder, Found found, string? skip, Func<FileInfo, string> facts)
     {
         foreach (FileSystemInfo entry in new DirectoryInfo(folder).EnumerateFileSystemInfos("*", new EnumerationOptions { AttributesToSkip = 0 }))
         {
@@ -384,11 +442,11 @@ internal static class CaseTrees
             else if (entry is DirectoryInfo)
             {
                 found.Folders.Add(relative);
-                Walk(root, entry.FullName, found, skip);
+                Walk(root, entry.FullName, found, skip, facts);
             }
             else if (!string.Equals(entry.FullName, skip, StringComparison.Ordinal))
             {
-                found.Files.Add(relative + " " + CacheFixtures.DigestOf(File.ReadAllBytes(entry.FullName)));
+                found.Files.Add(relative + " " + CacheFixtures.DigestOf(File.ReadAllBytes(entry.FullName)) + facts((FileInfo)entry));
             }
         }
     }
