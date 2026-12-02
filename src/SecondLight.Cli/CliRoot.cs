@@ -17,7 +17,7 @@ internal static class CliRoot
 {
 #if WINDOWS
     /// <summary>The process's data folder and service over Windows' own seams.</summary>
-    public static CliHost? Host() => Host(new CliSeams(
+    public static CliHost? Host() => Of(Service(new CliSeams(
         Http,
         new WindowsGpuReader(new WindowsRegistry()),
         new AuthenticodeVerifier(),
@@ -25,21 +25,14 @@ internal static class CliRoot
         TimeProvider.System,
         new NoChoices(),
         WindowsKnownFolders.Read(),
-        Environment.SystemDirectory,
-        Shared));
+        Environment.SystemDirectory)));
 
-    /// <summary>
-    /// The run's host over <paramref name="seams"/> and Windows' own running programs, folder access, machine registry and free
-    /// space: the tool's data folder below the local app data folder, Unreal Engine 3's settings below Documents.
-    /// </summary>
-    internal static CliHost Host(CliSeams seams)
-    {
-        ServiceHost host = Service(seams, new WindowsProcesses(), new WindowsFolderAccess(), new WindowsRegistry(), new DriveFreeSpace());
-        return new(host.DataFolder, waiting => seams.Service(host, waiting));
-    }
+    /// <summary>The service's seams over <paramref name="seams"/>, with the parts <see cref="CliSeams"/> says the root always builds.</summary>
+    internal static ServiceHost Service(CliSeams seams) =>
+        Service(seams, new WindowsProcesses(), new WindowsFolderAccess(), new WindowsRegistry(), new DriveFreeSpace());
 
-    // The service the process runs, holding the job lock every copy of the tool shares.
-    private static GameService Shared(ServiceHost host, IProgress<JobWaiting> waiting) => new(host) { Waiting = waiting };
+    // The run's host over host: its data folder, and the service the process runs, holding the job lock every copy of the tool shares.
+    private static CliHost Of(ServiceHost host) => new(host.DataFolder, waiting => new GameService(host) { Waiting = waiting });
 
     // The service's seams: Windows' own as given, the rest as the caller gives them, and the tool's data folder and Unreal
     // Engine 3's settings below the known folders.

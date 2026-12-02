@@ -7,42 +7,27 @@ using SecondLight.Core.Tests.TestBeds;
 namespace SecondLight.Cli.Tests;
 
 /// <summary>
-/// The command line as <see cref="CliRoot"/> composes it, through Windows' own running programs, folder access, machine registry
-/// and free space: a default route installed into a synthetic game folder and removed, byte for byte, a check that writes
-/// nothing and Ctrl+C; and where the process's own composition keeps the tool's data. Windows only, inconclusive on any other host.
+/// The command line as <see cref="CliRoot"/> composes it (<see cref="CliBed.Windows"/>): a default route installed into a
+/// synthetic game folder and removed, byte for byte, a check that writes nothing and Ctrl+C; and where the process's own
+/// composition keeps the tool's data. Windows only: the project's Windows target runs on Windows alone.
 /// </summary>
 [TestClass]
 public sealed partial class WindowsRunTests(TestContext testContext)
 {
     private CancellationToken Ct => testContext.CancellationToken;
 
-    [TestInitialize]
-    public void OnWindowsOnly()
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            Assert.Inconclusive("Windows' own seams exist only on Windows.");
-        }
-    }
-
     [TestMethod]
-    public async Task The_default_route_of_a_direct3d_12_game_installs_and_removes_byte_for_byte()
+    [DataRow("d3d12.dll")]
+    [DataRow("d3d11.dll")]
+    public async Task The_default_route_installs_and_removes_byte_for_byte(string api)
     {
-        using CliBed bed = new(testContext);
+        using CliBed bed = new(testContext, TreeFile.Bytes("Game.exe", ServiceBed.Executable(api)));
 
         await InstallAndRemoveAsync(bed);
     }
 
     [TestMethod]
-    public async Task The_default_route_of_a_direct3d_11_game_installs_and_removes_byte_for_byte()
-    {
-        using CliBed bed = new(testContext, TreeFile.Bytes("Game.exe", ServiceBed.Executable("d3d11.dll")));
-
-        await InstallAndRemoveAsync(bed);
-    }
-
-    [TestMethod]
-    public async Task A_check_writes_nothing_in_the_game_folder_or_the_data_folder()
+    public async Task A_check_writes_nothing_in_the_game_folder_the_data_folder_or_the_registry()
     {
         using CliBed bed = new(testContext);
         TreeSnapshot game = bed.Bed.Folder();
@@ -54,6 +39,7 @@ public sealed partial class WindowsRunTests(TestContext testContext)
         Assert.Contains("status   : ready", result.Out);
         game.AssertSame(bed.Bed.Folder());
         data.AssertSame(TreeSnapshot.Of(bed.Bed.Host.DataFolder));
+        Assert.AreEqual("", bed.Bed.Fakes.User.Snapshot());
     }
 
     [TestMethod]

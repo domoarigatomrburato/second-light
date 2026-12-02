@@ -1,7 +1,10 @@
-<Project Sdk="MSTest.Sdk">
+<Project>
+
+  <!-- The SDK is imported by hand so the last property group comes after MSTest's own targets. -->
+  <Import Project="Sdk.props" Sdk="MSTest.Sdk" />
 
   <PropertyGroup>
-    <!-- The Windows target builds and covers CliRoot's Windows composition; its runs through Windows' own seams are inconclusive on any other host. -->
+    <!-- The Windows target builds and covers CliRoot's Windows composition and runs through Windows' own seams. -->
     <TargetFrameworks>net11.0;net11.0-windows</TargetFrameworks>
   </PropertyGroup>
 
@@ -14,5 +17,19 @@
     <!-- For its beds and fixtures (the service over fake seams, the components a gather fetches), not its tests: MSTest runs only this project's. -->
     <ProjectReference Include="..\SecondLight.Core.Tests\SecondLight.Core.Tests.csproj" />
   </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="MSTest.Sdk" />
+
+  <!--
+    Both targets build on every host, but each host runs one: the Windows target on Windows, the other elsewhere, so the
+    host-neutral tests run once per host, not twice. As in SecondLight.Windows.Tests, only this property changes, after
+    MSTest's targets have set it, so every host keeps the same package graph and lock file.
+  -->
+  <PropertyGroup Condition="('$(TargetFramework)' == 'net11.0' and $([MSBuild]::IsOSPlatform('Windows'))) or ('$(TargetFramework)' == 'net11.0-windows' and !$([MSBuild]::IsOSPlatform('Windows')))">
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
+    <GenerateTestingPlatformEntryPoint>true</GenerateTestingPlatformEntryPoint>
+    <GenerateSelfRegisteredExtensions>true</GenerateSelfRegisteredExtensions>
+    <GenerateTestingPlatformConfigurationFile>true</GenerateTestingPlatformConfigurationFile>
+  </PropertyGroup>
 
 </Project>
