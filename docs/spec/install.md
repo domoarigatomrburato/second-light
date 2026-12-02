@@ -613,7 +613,9 @@ Then, in this order:
    a recursive delete whether or not it held anything of ours
    (`installer.py:5708-5712`).
 3. Runtime artifacts written while the game ran, which the record cannot
-   know, are removed by exact known name: `ReShade.log`, `dlss5-feed.log`,
+   know, are removed by exact known name: `ReShade.log`, `ReShade.log1`
+   (ReShade renames the previous session's log so when it starts again: left
+   behind on Battle Chasers, 2026-12-02), `dlss5-feed.log`,
    `dlss5-feed-host.log`, `dlss5-bridge.log`, `OptiScaler.log`, `nvngx.log`,
    `nvngx_dlssnr.log`, `nvngx_dlss.log` (`installer.py:330-339`,
    `:5717-5725`), and DXVK's logs named after the executable, only when DXVK
