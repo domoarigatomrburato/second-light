@@ -115,11 +115,31 @@ query (as before).
   throws `InstallCancelledException` with the note and the command line
   says how it ended; a stopped install's opening is printed once; deleting
   the last value of a current-user key deletes the key it leaves empty.
-- **Open from it:** 13 fps in the menu with neural rendering on the 2070
-  Super while the outlook says "stable": no performance warning for RTX 20
-  (a "DLAA only" choice for such cards is worth deciding; measure the fps
-  with the neural-rendering add-on unticked first). The fps without the tool
-  is not measured yet.
+- **Measured since** (PresentMon 2.6.0 and `capture.cs` in
+  `second-light-lab/tools`): 170 fps without the tool, 34 with the feeder's
+  DLAA alone, 12 with neural rendering. The card line now says what DLSS 5
+  costs per card family (gpu.md). A "DLAA only" choice for RTX 20 would not
+  help: the feeder alone takes about 17 ms a frame.
+- **The second real install** (Control Ultimate Edition, D3D12 with its own
+  DLSS 310.2.1, route native; notes in
+  `second-light-lab/2026-12-02-control-install.md`): `--check`, install
+  refused while the game runs (the Battle Chasers "install passed with the
+  game open" was a false alarm: the game had exited 36 s before), install
+  and remove byte for byte (the game's `d3dcompiler_47.dll` moved aside and
+  put back), `UserGpuPreferences` created and removed whole, Ctrl+C early
+  and late (exit 130, the cancellation line). 56 fps without the tool,
+  about 52 installed with neural rendering off, 11 with it on. Fixed from
+  it: the uninstall says the graphics preference it puts back; the RTX 20
+  cost line quotes Control too. A CLI test that timed out under the gate's
+  load right after a build now runs behind a warm-up (`tests/SecondLight.Cli.Tests/WarmUp.cs`).
+- **Lab notes on the laptop:** ReShade also loads into a launcher beside the
+  game (Control's `Control.exe`), splitting its log into `ReShade.log` and
+  `ReShade.log1`; the laptop's GPU clocks drift down as it warms, by more
+  than a DLSS model costs, so A/B captures need a warm start and longer
+  runs. Control's own DLSS: `m_bDLSSLegacyModel` in its `renderer.ini`
+  picks preset F (CNN) or K (transformer), checked with NVIDIA's DLSS
+  indicator (left on: `ShowDlssIndicator` in HKLM's `NGXCore`).
+- **Next real install:** Wolfenstein II (Vulkan).
 - **Working rules from Ale (2026-12-02):** no pull requests; commit and push
   straight to `main` after the gate, and check the CI run on `main`.
 

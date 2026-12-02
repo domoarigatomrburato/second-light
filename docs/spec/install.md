@@ -143,6 +143,37 @@ refused until an uninstall completes.
 
 **Reading it.**
 
+- **Two parts, read to two standards.** A record is read for two jobs that
+  age differently: undoing the install, and repeating or comparing it.
+  - **What uninstall needs** is read strictly: the format version, the
+    state, rolling back, the install folder, the executables, the
+    components, every entry, config edit, registration, graphics preference
+    and created folder, the earlier install an open one replaces, and what
+    a commit still releases; also the tool version and the notes, warnings
+    and skipped (plain text). Any of it missing or of the wrong type makes
+    the record `Unreadable` (wrong shape), as below.
+  - **What only repeating the install needs**, the **replay**: the route,
+    the choices, and the game's bitness, API and kind. These name things a
+    later build may rename or drop (a route, a setting's value), so they
+    are read leniently: when any of them no longer reads, the record still
+    reads, its replay is unknown, and the reason is logged. Uninstall,
+    recovery and rollback work from the rest exactly as before. An install
+    over it (reinstall, update, route switch) is refused with "this folder
+    was set up with a route or settings this version no longer knows:
+    uninstall first, then install", the version check answers that it
+    cannot compare, and the library shows the game installed, route
+    unknown. A failure note made while the replay is unknown names no route.
+  - The replay keeps its keys in the file; only install's own code reads it
+    into types. The record's contract (the strict part, the reader, the
+    writer) knows the replay only as untyped values it keeps and writes
+    back unchanged, so the contract depends on no route, graphics or
+    library type and lies below them.
+- **Format 1 is frozen once the record's long-run work lands (M5 c):**
+  records of every shape the tool writes are checked in as files, and each
+  must read, and uninstall, the same way in every later build; every enum
+  value the file holds keeps its wire name forever (a member may be added,
+  never renamed or removed while format 1 is read). A change that cannot
+  keep that is a new format version.
 - A record whose format version is newer than the tool knows is refused for
   install and uninstall, with "this folder was set up by a newer version;
   update the tool". Editing a format the tool does not understand is how

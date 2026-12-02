@@ -226,7 +226,11 @@ specified.
         uninstall needs, lenient on the rest), format-1 records checked in as
         files that must read forever, each enum's wire names pinned; the
         record's contract in a namespace of its own below Library, Graphics
-        and Routes, and the allowed namespace directions under a test;
+        and Routes, and the allowed namespace directions under a test. In
+        two steps: c1 (the `Records` namespace, the replay kept untyped by
+        the contract and read by install, the lenient reading, the
+        direction test), then c2 (format 1 frozen: checked-in records of
+        every shape, enum wire names pinned);
   - [ ] d. the DLSS update as a layer of the record: dlss-updates.md
         rewritten on the one record (an entry's owner, a header without a
         route, how it stacks with a DLSS 5 install), checked first with a
