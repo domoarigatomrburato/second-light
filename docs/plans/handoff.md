@@ -1,7 +1,7 @@
 # Handoff: Second Light, M5 on the Windows laptop
 
 Written 2026-11-27 when M4 was planned, updated after each group of
-sub-tasks, last on 2026-12-02 with M5 c1 merged (the work moved from the
+sub-tasks, last on 2026-12-02 with M5 c merged (the work moved from the
 Mac mini to the Windows laptop on 2026-12-01 and back to the Mac on
 2026-12-02). Start the next session from this file.
 
@@ -12,9 +12,9 @@ Mac mini to the Windows laptop on 2026-12-01 and back to the Mac on
   tag `python-reference` (b84e39c).
 - The Python reference is tag `python-reference`; check it out read-only
   beside the repository as `second-light-reference` when a spec needs it.
-- M0–M4 ticked in `docs/plans/rewrite.md`; M5 a, b and c1 done. Gate
-  green on macOS and on the Windows runner: about 3500 tests, 98.07% line
-  coverage on Windows at b3 (98.24% on the Mac at c1), floor 98 in `coverage-floor.txt`.
+- M0–M4 ticked in `docs/plans/rewrite.md`; M5 a, b and c done. Gate
+  green on macOS and on the Windows runner: about 3580 tests, 98.06% line
+  coverage on Windows at c1 (98.24% on the Mac at c2), floor 98 in `coverage-floor.txt`.
 - **The tool is now Second Light** (renamed from Invidia Claritatis on
   2026-11-29; Decisions in `rewrite.md`); every name the tool gives is
   `second-light`, in the specs and in the code, and the projects and
@@ -170,10 +170,32 @@ to two standards"; brief `briefs/m5-c1.md`).
 - **Left from its review** (pre-existing): the version check says
   "nothing recorded to check" also for an Unreadable record and an open
   install; each wants its own text, worded in the spec first.
-- **Then c2** (rewrite.md, M5 c): format 1 frozen, records of every
-  shape the tool writes checked in as files that must read and uninstall
-  the same way forever, every enum's wire name pinned; write its brief
-  first (`m5-c1.md` is the model).
+
+**M5 c2 is on `main`: format 1 frozen** (brief `briefs/m5-c2.md`; an Opus
+implementer, `/simplify`, `/code-review` at `high`). 25 cases under
+`tests/SecondLight.Core.Tests/Records/Format1/`, one folder each: the
+record as written (`second-light.json`), the game folder before the run
+(`files/`, plus `layers/`, `elsewhere/`, `links.txt`, `registry.txt` where
+the case needs them) and `expected.txt`, behaviour only, no wording: what
+the record reads to (entries, the replay and every choice, or which parts
+are unknown), then the uninstall's or the rollback's outcome, the record
+left, every file (SHA-256, read-only, modified time), folder, link and
+registry value left. `Format1Tests` runs three rows per folder (reads,
+written back byte for byte, uninstalls the same); full paths outside the
+game folder are the tokens `<game>`, `<layers>`, `<elsewhere>`.
+`wire-names.txt` pins the 127 enum wire names a record holds (from
+`InstallRecord` and the replay's types), both ways: a new member fails
+until its line is added. `RecordFormatTests` still pins a fresh write
+through `InstallReplay.Onto` against the OptiScaler case. The cases were
+written once by a throwaway generator and are never regenerated; the
+folder is excluded from `typos` and is `-text` in `.gitattributes`.
+Brief overrides decided in review: wire names limited to what a record
+holds (not the failure note's enums), and `expected.txt` pins behaviour,
+not report wording. Install.md gained the uninstall row for a file and its
+backup both gone.
+
+- **Next:** tick M5 c in `rewrite.md` once the Windows run of c2 is
+  green; then M5 d (brief first).
 - **Then** M5 d (the DLSS update as a layer of the record) and the next
   real install, Wolfenstein II (Vulkan).
 
@@ -200,7 +222,7 @@ the long run (c), before the DLSS update itself, rewritten as a layer of the
 one install record (d; Decisions, "One install record per game folder").
 **Where M5 stands (2026-12-02):** a and b (b1 to b4) are done; c1 (the
 record's contract in `Records`, its replay read leniently) is on `main`
-(see "Back on the Mac mini" above); next c2.
+and so is c2 (format 1 frozen); next d.
 
 - **a:** the gate runs green on Windows in CI (`.github/workflows/gate.yml`).
   The probes (`LoadedDllTests`, `ReadOnlyTargetTests`, `HeldFileErrorTests`)
