@@ -240,7 +240,8 @@ specified.
         that keeps the other layer, the take-over of one path, taking back one
         layer) beside d2 (the walk for every runtime, the versions, NVIDIA's
         newest with each file's stamp), then d3 (update and restore original
-        for one game, its guards, the command line), then d4 (update all);
+        for one game, its guards, the command line), then d4 (keep its own,
+        stored in the settings, and update all);
   - [ ] e. one cross-cutting `/simplify` over M5.
 - [ ] **M6. Diagnosis.** Logs to a verdict and a next step, driven by the
       report corpus: only the verdicts the corpus exercises; the bug-report

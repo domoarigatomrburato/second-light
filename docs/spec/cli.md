@@ -22,6 +22,8 @@ second-light.exe                                 the usage text, exit 2
 second-light.exe "D:\Games\Game"                 install
 second-light.exe "D:\Games\Game" --check         read and report, write nothing
 second-light.exe "D:\Games\Game" --remove        uninstall
+second-light.exe "D:\Games\Game" --dlss-update   update the game's DLSS runtimes to NVIDIA's newest
+second-light.exe "D:\Games\Game" --dlss-restore  put the game's own DLSS runtimes back
 second-light.exe --help | -h | --version
 ```
 
@@ -35,6 +37,8 @@ second-light.exe --help | -h | --version
 | `--opti-build <key>` | `--route optiscaler` | another OptiScaler build than the default: `y4my4my4m` (multi-pass, multi-frame generation), `wilsjo2` (neural pass before the upscaler, 1-3 passes; installed with that placement on, which is off in the fork's default), `wilsjo2-mfg` (the same from the fork's RTX 40 multi-frame generation package; refused on a card known not to be RTX 40), `janblade` (a fork of wilsjo2's, same placement), `jlrouzies` (wilsjo2's, with the neural-rendering settings in `OptiScaler.ini` applied while the game runs). An unknown key: `error: --opti-build takes one of: <keys>`, exit 2. With another route: `note: --opti-build applies to --route optiscaler only; ignored here` on stderr |
 | `--feed-helper` | `--route feeder`, 64-bit | run DLSS in `host64\dlss5-feed-host64.exe` instead of the game's own process, for a game whose process cannot start it (feeder 1.18.0 and newer) |
 | `--own-fg <dll or name>` | `--route optiscaler`, DirectX 12 | frame-generation files the user downloaded: `dlssg_for_sm86` (its `version.dll` with `dlssg_sm86.ini` beside it, or one of its `alternatives\` proxies with the ini copied beside it) or DLSS Enabler (its `version.dll`). The first time, the path of the dll; the tool keeps a copy, after which its name is enough (`sm86 sm86-winmm sm86-dxgi sm86-d3d12 sm86-dbghelp enabler`, any case). Experimental, and out again on `--remove`. Not given a value: `error: --own-fg takes the path of the .dll you downloaded, or a name you used before`, exit 2; a name with no stored copy: `error: --own-fg: no copy of <set> is stored yet - give the path of the .dll you downloaded`, exit 2; an unrecognised file: `error: --own-fg: <reason>`, exit 2. On another route: `note    : --own-fg applies to --route optiscaler only; ignored here`; on another API: `note    : --own-fg applies to D3D12 games only (<api> here); ignored` |
+| `--family <name>` | `--dlss-update`, `--dlss-restore` | limit the run to one runtime family, `dlss`, `dlssg` or `dlssd` (super resolution, frame generation, ray reconstruction); given again, it adds another. Without it every family is taken. Another value: `error: --family takes one of: dlss, dlssg, dlssd`, exit 2; with another action: `note: --family applies to --dlss-update and --dlss-restore only; ignored here` on stderr |
+| `--anticheat-anyway` | `--dlss-update` | update a game that ships an anti-cheat (the window's "update anyway"); without it such a game is refused with the anti-cheat text ([dlss-updates](dlss-updates.md), "Online games and anti-cheat") and the line `hint    : --anticheat-anyway updates it anyway`. With another action: `note: --anticheat-anyway applies to --dlss-update only; ignored here` on stderr |
 | `--help`, `-h` | | the usage text, exit 0 |
 | `--version` | | the tool's version alone, exit 0 |
 
@@ -106,6 +110,35 @@ the in-game advice by route:
 
 `--remove` runs the same uninstall as the window and prints each action as it
 is done (`removed: ...`, `restored: ...`).
+
+### The DLSS update
+
+`--dlss-update` and `--dlss-restore` run the window's update and restore
+original for one game ([dlss-updates](dlss-updates.md), "Update, one game" and
+"Restore original"), under the job lock, and print:
+
+| Line | Content |
+| --- | --- |
+| `game    :` | the game's name |
+| `newest  :` | per family, `<label>  <version> (NVIDIA SDK <tag without the v>)`; update only, once NVIDIA has answered |
+| `updated :` | per replaced file: `<label>  <path relative to the game folder>  <old> -> <new>`, plus `(the game's own is kept beside it)` when this run backed it up |
+| `skipped :` | per file not replaced: `<label>  <path>  <reason>` (the per-file reasons of step 4) |
+| `restored:` | per entry taken back: `<label>  <path>  <the restore table's report>` |
+| `note    :` | a dropped entry's line (both gone, a superseded backup) |
+
+Then `Done - N runtimes updated.` or `Done - N runtimes restored.` A run with
+nothing to do (every file current, no file found, no `dlss-update` entry for
+the families asked) prints its reason as `nothing : <reason>` and exits 0;
+a refusal or a failure prints `error: <text>` (the spec's texts, "Nothing was
+changed" where they say it) and exits 1. `--route`, `--dxvk`, `--no-dxvk`,
+`--remix-swap`, `--vr`, `--no-gpu-pref`, `--opti-build`, `--feed-helper` and
+`--own-fg` do not apply: each given with either is a usage error,
+`error: <option> applies to an install, not to --dlss-update|--dlss-restore`,
+exit 2. The two actions exclude each other and `--check` and `--remove`.
+Ctrl+C rolls the game back whole (one standard-error line in Core's words)
+and exits 130. Changed from the reference: it had no command line for the
+update. Why: a scripted or remote check of a game's runtimes, and the update's
+output pasted into a bug report, need no window.
 
 **No prompts.** The command line never asks a question; everything that
 needs an answer is a flag (`--remix-swap`, `--vr`, `--route`), so a script
