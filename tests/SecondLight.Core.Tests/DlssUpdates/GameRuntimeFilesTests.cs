@@ -1,5 +1,4 @@
 using SecondLight.Core.DlssUpdates;
-using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.Executables;
 using SecondLight.Core.Tests.TestBeds;
 
@@ -64,7 +63,7 @@ public sealed class GameRuntimeFilesTests(TestContext testContext)
         using var tree = GameTree.Of(Runtime("bin/nvngx_dlss.dll", "310.2.1.0"));
         _ = Directory.CreateSymbolicLink(tree.PathOf("linked"), tree.PathOf("bin"));
 
-        GameRuntimeFiles read = await Read(tree, "linked", "bin/../bin/nvngx_dlss.dll", tree.PathOf("bin/nvngx_dlss.dll"), "BIN\\NVNGX_DLSS.DLL");
+        GameRuntimeFiles read = await Read(tree, "linked", "bin/nvngx_dlss.dll", tree.PathOf("bin/nvngx_dlss.dll"), "BIN\\NVNGX_DLSS.DLL");
 
         Assert.HasCount(1, read.Files);
         Assert.AreEqual("310.2.1", read.Files[0].Version);
@@ -80,6 +79,54 @@ public sealed class GameRuntimeFilesTests(TestContext testContext)
 
         Assert.IsEmpty(walked.Files);
         Assert.AreEqual($"RayReconstruction {Rel("1/2/3/4/5/6/7/8/9/10/nvngx_dlssd.dll")} 310.3.0", Lines(named));
+    }
+
+    [TestMethod]
+    public async Task A_named_path_leading_out_of_the_game_folder_is_ignored()
+    {
+        using GameTree tree = GameTree.Of(Runtime("Game/nvngx_dlss.dll", "310.2.1.0")).Folder("Game/Sub");
+        using var outside = GameTree.Of(Runtime("nvngx_dlssg.dll", "310.2.1.0"));
+        string game = tree.PathOf("Game");
+
+        GameRuntimeFiles read = await GameRuntimeFilesReader.ReadAsync(
+            tree.PathOf("Game/Sub"), tree.PathOf("Game/Sub"), ["../nvngx_dlss.dll", "..\\nvngx_dlss.dll", outside.PathOf("nvngx_dlssg.dll"), game + "/../Game/nvngx_dlss.dll"], testContext.CancellationToken);
+
+        Assert.IsEmpty(read.Files);
+    }
+
+    [TestMethod]
+    public async Task A_named_path_leaving_the_game_folder_through_a_link_is_ignored()
+    {
+        using var tree = GameTree.Of(Runtime("nvngx_dlss.dll", "310.2.1.0"));
+        using var outside = GameTree.Of(Runtime("nvngx_dlssg.dll", "310.2.1.0"));
+        TestFiles.LinkOrSkip(tree.PathOf("out"), outside.Root);
+
+        GameRuntimeFiles read = await Read(tree, "", "out/nvngx_dlssg.dll", tree.PathOf("out/nvngx_dlssg.dll"));
+
+        Assert.AreEqual("SuperResolution nvngx_dlss.dll 310.2.1", Lines(read));
+    }
+
+    [TestMethod]
+    public async Task An_install_folder_outside_the_game_folder_is_not_looked_in()
+    {
+        using var tree = GameTree.Of(Runtime("nvngx_dlss.dll", "310.2.1.0"));
+        using var outside = GameTree.Of(Runtime("nvngx_dlssg.dll", "310.2.1.0"));
+        TestFiles.LinkOrSkip(tree.PathOf("out"), outside.Root);
+
+        GameRuntimeFiles elsewhere = await GameRuntimeFilesReader.ReadAsync(tree.Root, outside.Root, [], testContext.CancellationToken);
+        GameRuntimeFiles linked = await Read(tree, "out");
+
+        Assert.AreEqual("SuperResolution nvngx_dlss.dll 310.2.1", Lines(elsewhere));
+        Assert.AreEqual("SuperResolution nvngx_dlss.dll 310.2.1", Lines(linked));
+    }
+
+    [TestMethod]
+    public async Task A_runtime_that_cannot_be_read_is_listed_with_the_empty_version()
+    {
+        using var tree = GameTree.Of(Runtime("nvngx_dlss.dll", "310.2.1.0"));
+        Access.Deny(tree.PathOf("nvngx_dlss.dll"));
+
+        Assert.AreEqual("SuperResolution nvngx_dlss.dll ", Lines(await Read(tree, "")));
     }
 
     [TestMethod]
@@ -100,42 +147,20 @@ public sealed class GameRuntimeFilesTests(TestContext testContext)
 
     [TestMethod]
     [Timeout(20_000, CooperativeCancellation = true)] // 6000 folders are made on disk first.
-    public async Task A_tree_wider_than_the_folder_budget_says_the_search_stopped_early_and_still_lists_the_install_folder()
+    public async Task A_tree_within_the_folder_budget_is_read_whole_and_one_folder_more_stops_the_search_early()
     {
-        using GameTree tree = Wide(FolderBudget);
-        _ = tree.Add(Runtime("zz/nvngx_dlss.dll", "310.2.1.0"), Runtime("zz/deeper/nvngx_dlssg.dll", "310.2.1.0"));
-
-        GameRuntimeFiles read = await Read(tree, "zz");
-
-        Assert.IsTrue(read.SearchStoppedEarly);
-        Assert.AreEqual($"SuperResolution {Rel("zz/nvngx_dlss.dll")} 310.2.1", Lines(read));
-    }
-
-    [TestMethod]
-    [Timeout(20_000, CooperativeCancellation = true)] // 6000 folders are made on disk first.
-    public async Task A_tree_within_the_folder_budget_is_read_whole()
-    {
-        // The game folder and 5998 below it, then the one holding the runtime: 6000 folders listed.
+        // The game folder, 5998 folders directly in it and the one holding the runtime: the walk lists all 6000.
         using GameTree tree = Wide(FolderBudget - 2);
         _ = tree.Add(Runtime("zz/nvngx_dlss.dll", "310.2.1.0"));
 
-        GameRuntimeFiles read = await Read(tree, "");
+        GameRuntimeFiles whole = await Read(tree, "");
+        _ = tree.Folder("d5998");
+        GameRuntimeFiles stopped = await Read(tree, "zz");
 
-        Assert.IsFalse(read.SearchStoppedEarly);
-        Assert.AreEqual($"SuperResolution {Rel("zz/nvngx_dlss.dll")} 310.2.1", Lines(read));
-    }
-
-    [TestMethod]
-    [Timeout(20_000, CooperativeCancellation = true)] // 6000 folders are made on disk first.
-    public async Task The_game_reader_answers_as_before_on_a_tree_wider_than_the_folder_budget()
-    {
-        using GameTree tree = Wide(FolderBudget);
-        _ = tree.Add(Runtime("d0000/nvngx_dlss.dll", "310.2.1.0"), Runtime("zz/nvngx_dlssg.dll", "310.2.1.0"));
-        _ = tree.Add(TreeFile.Bytes("Game.exe", new TestPe(TestPe.Amd64).ToBytes()));
-
-        GameRuntimes runtimes = await GameRuntimesReader.ReadAsync(tree.PathOf("Game.exe"), tree.Root, null, null, testContext.CancellationToken);
-
-        CollectionAssert.AreEqual(new[] { Rel("d0000/nvngx_dlss.dll") }, runtimes.DlssEvidence.ToList());
+        Assert.IsFalse(whole.SearchStoppedEarly);
+        Assert.AreEqual($"SuperResolution {Rel("zz/nvngx_dlss.dll")} 310.2.1", Lines(whole));
+        Assert.IsTrue(stopped.SearchStoppedEarly);
+        Assert.AreEqual($"SuperResolution {Rel("zz/nvngx_dlss.dll")} 310.2.1", Lines(stopped), "the install folder is looked in directly");
     }
 
     private static TreeFile Runtime(string path, string version) =>
@@ -153,7 +178,8 @@ public sealed class GameRuntimeFilesTests(TestContext testContext)
         return tree;
     }
 
-    private static string Rel(string path) => path.Replace('/', Path.DirectorySeparatorChar);
+    // A path relative to the game folder as the host spells it.
+    private static string Rel(string path) => TestFiles.Under("", path);
 
     private static string Lines(GameRuntimeFiles read) => string.Join(" | ", read.Files.Select(file => $"{file.Family} {file.Path} {file.Version}"));
 

@@ -70,9 +70,12 @@ public sealed partial class NvidiaRuntimes
         }
 
         // One SDK ships all three and NVIDIA numbers each runtime on its own, so the label names the SDK.
-        string label = tag.TrimStart('v', 'V') + " (NVIDIA SDK)";
+        string label = LabelOf(tag);
         return [.. _families.Select(family => Runtime(family, tag, label))];
     }
+
+    /// <summary>What a build of NVIDIA's runtimes at <paramref name="tag"/> is called: the SDK, not each file's own version (<c>310.9.1 (NVIDIA SDK)</c>).</summary>
+    internal static string LabelOf(string tag) => tag.TrimStart('v', 'V') + " (NVIDIA SDK)";
 
     // The family's DLL in the SDK's tree at the tag, checked by the signer of NVIDIA's own catalog row for it.
     private static BuildEntry Runtime(BuildFamily family, string tag, string label) =>

@@ -233,7 +233,7 @@ internal static class KnownNames
 
     private static List<string> Backups(string gameFolder, string installFolder, SharedListings listings, CancellationToken cancellationToken) =>
     [
-        .. RuntimeWalk.Find(gameFolder, IsBackupName, [], listings, cancellationToken)
+        .. RuntimeWalk.Search(gameFolder, IsBackupName, [], listings, cancellationToken).Hits
             .Select(hit => Path.GetFullPath(hit.Path))
             .Where(full => _runtimeBackups.Contains(Path.GetFileName(full)) || PathParts.IsAtOrBelow(installFolder, full))
             .Distinct(StringComparer.OrdinalIgnoreCase),

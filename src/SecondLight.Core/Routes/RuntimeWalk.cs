@@ -55,18 +55,11 @@ internal static class RuntimeWalk
     /// directly in <paramref name="listed"/> (already looked at), though their subfolders are walked.
     /// </summary>
     public static List<RuntimeHit> Find(string root, FrozenSet<string> names, IReadOnlyList<string> listed, SharedListings listings, CancellationToken cancellationToken) =>
-        Find(root, names.Contains, listed, listings, cancellationToken);
+        Search(root, names.Contains, listed, listings, cancellationToken).Hits;
 
     /// <summary>
     /// The files under <paramref name="root"/> whose name <paramref name="matches"/>, within the same bounds, leaving
-    /// out the files directly in <paramref name="listed"/>.
-    /// </summary>
-    public static List<RuntimeHit> Find(string root, Func<string, bool> matches, IReadOnlyList<string> listed, SharedListings listings, CancellationToken cancellationToken) =>
-        Search(root, matches, listed, listings, cancellationToken).Hits;
-
-    /// <summary>
-    /// The files <see cref="Find(string, Func{string, bool}, IReadOnlyList{string}, SharedListings, CancellationToken)"/> finds, and
-    /// whether the folder budget, not the tree, ended the walk.
+    /// out the files directly in <paramref name="listed"/>, and whether the folder budget, not the tree, ended the walk.
     /// </summary>
     public static RuntimeSearch Search(string root, Func<string, bool> matches, IReadOnlyList<string> listed, SharedListings listings, CancellationToken cancellationToken)
     {

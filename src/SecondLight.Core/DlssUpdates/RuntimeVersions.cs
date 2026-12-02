@@ -20,8 +20,8 @@ public static class RuntimeVersions
         && new ComponentVersion(version).CompareTo(new ComponentVersion(newest)) == VersionOrder.Older;
 
     /// <summary>
-    /// The version of the x64 image at <paramref name="path"/>, the empty version when it has none; <see langword="null"/> when
-    /// the file is not an x64 image or cannot be read.
+    /// The version of the x64 image at <paramref name="path"/>; the empty version when it has none or cannot be read (it is
+    /// listed, never offered an update); <see langword="null"/> when the file reads as another kind of image, or is gone.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     internal static async Task<string?> ReadX64Async(string path, CancellationToken cancellationToken)
@@ -31,9 +31,13 @@ public static class RuntimeVersions
             using PeImage image = await PeImage.OpenAsync(path, cancellationToken);
             return image.Bitness == Bitness.Bits64 ? await VersionResource.ReadAsync(image, cancellationToken) : null;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (PeException e) when (e.Reason != PeFailure.Unreadable)
         {
             return null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return File.Exists(path) ? "" : null;
         }
     }
 }

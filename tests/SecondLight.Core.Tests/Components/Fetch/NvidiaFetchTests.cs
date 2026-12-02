@@ -14,14 +14,16 @@ public sealed class NvidiaFetchTests(TestContext testContext)
     {
         using ComponentsBed bed = new(testContext);
         BuildEntry entry = await NvidiasDlss();
-        _ = bed.Server.AnswerBytes(entry.Url.AbsoluteUri, Runtime(), declaredLength: (256L << 20) + 1);
+        Serve(bed, entry, NvidiaFiles.MaxRawSize + 1);
 
         NetException failure = await Assert.ThrowsAsync<NetException>(() => bed.Files.FetchBuildAsync(entry, entry.FileName, null, null, bed.Cancellation));
 
         Assert.AreEqual(NetErrorKind.TooLarge, failure.Kind);
     }
 
-    private static byte[] Runtime() => new TestPe(TestPe.Amd64) { Size = 300_000 }.ToBytes();
+    // A runtime at the entry's address, declared declaredLength bytes long.
+    private static void Serve(ComponentsBed bed, BuildEntry entry, long declaredLength) =>
+        _ = bed.Server.AnswerBytes(entry.Url.AbsoluteUri, new TestPe(TestPe.Amd64) { Size = NvidiaFiles.MinRawSize }.ToBytes(), declaredLength);
 
     private async Task<BuildEntry> NvidiasDlss() => (await MirrorBed.Captured(testContext)).Pick(BuildFamily.Dlss, null).Entry;
 }

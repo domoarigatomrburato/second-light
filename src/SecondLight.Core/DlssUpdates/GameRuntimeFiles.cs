@@ -27,57 +27,59 @@ public static class GameRuntimeFilesReader
 
     /// <summary>The game's runtime files.</summary>
     /// <param name="gameFolder">The game's library folder, walked.</param>
-    /// <param name="installFolder">The folder the tool installs into, looked in directly.</param>
-    /// <param name="extraPaths">Files the caller knows of (the record's DLSS update entries), relative to the game folder or full; those that exist count.</param>
+    /// <param name="installFolder">The folder the tool installs into, looked in directly when it lies inside the game folder.</param>
+    /// <param name="extraPaths">
+    /// Files the caller knows of (the record's DLSS update entries), relative to the game folder with either slash, or full;
+    /// those that exist inside the game folder count, and a path leading out of it, by its spelling or through a link, is ignored.
+    /// </param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<GameRuntimeFiles> ReadAsync(string gameFolder, string installFolder, IReadOnlyList<string> extraPaths, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(extraPaths);
-        string game = Path.GetFullPath(gameFolder);
-        string install = Path.GetFullPath(installFolder, game);
-        string[] direct = [game, install];
-        RuntimeSearch search = await Task.Run(() => RuntimeWalk.Search(game, _isRuntime, direct, new SharedListings(), cancellationToken), cancellationToken);
-
-        IEnumerable<string> found = search.Hits.Select(hit => hit.Path)
-            .Concat(direct.SelectMany(folder => RuntimeWalk.FilesIn(folder, _isRuntime, cancellationToken)))
-            .Concat(Existing(game, extraPaths));
-        return new(await ListAsync(game, found, cancellationToken), search.StoppedEarly);
+        string game = RecordPaths.Folder(gameFolder);
+        (List<string> paths, bool stoppedEarly) = await Task.Run(() => Find(game, Path.GetFullPath(installFolder, game), extraPaths, cancellationToken), cancellationToken);
+        return new(await ReadAllAsync(game, paths, cancellationToken), stoppedEarly);
     }
 
-    // One entry per resolved path, x64 images only, nothing under the helper folder; by family, then path.
-    private static async Task<RuntimeFile[]> ListAsync(string game, IEnumerable<string> found, CancellationToken cancellationToken)
+    // The x64 images among the paths with their versions, by family, then path.
+    private static async Task<RuntimeFile[]> ReadAllAsync(string game, List<string> paths, CancellationToken cancellationToken)
     {
-        ResolvedPathSet seen = new();
         List<RuntimeFile> files = [];
-        foreach (string path in found)
+        foreach (string path in paths)
         {
-            string relative = Path.GetRelativePath(game, path);
-            if (UnderHelperFolder(relative) || !seen.Add(path))
+            if (RuntimeFamilies.Of(Path.GetFileName(path)) is { } family && await RuntimeVersions.ReadX64Async(path, cancellationToken) is { } version)
             {
-                continue;
-            }
-
-            if (await RuntimeVersions.ReadX64Async(path, cancellationToken) is { } version)
-            {
-                files.Add(new(RuntimeFamilies.Of(Path.GetFileName(path))!.Value, relative, path, version));
+                files.Add(new(family, Path.GetRelativePath(game, path), path, version));
             }
         }
 
         return [.. files.OrderBy(file => file.Family).ThenBy(file => file.Path, StringComparer.OrdinalIgnoreCase)];
     }
 
-    // The caller's paths that name a runtime and exist.
-    private static IEnumerable<string> Existing(string game, IReadOnlyList<string> extraPaths) =>
-        extraPaths.Select(path => Path.GetFullPath(HostSeparators(path), game))
-            .Where(path => _isRuntime(Path.GetFileName(path)) && File.Exists(path));
+    // Every candidate path, one per resolved path and none under the helper folder, and whether the walk's budget ended it.
+    private static (List<string> Paths, bool StoppedEarly) Find(string game, string install, IReadOnlyList<string> extraPaths, CancellationToken cancellationToken)
+    {
+        string resolvedGame = ResolvedPath.Of(game);
+        bool InGame(string path) => PathParts.IsAtOrBelow(resolvedGame, ResolvedPath.Of(path));
+        string[] direct = [.. new[] { game, install }.Where(InGame).DistinctBy(ResolvedPath.Of, StringComparer.OrdinalIgnoreCase)];
+        RuntimeSearch search = RuntimeWalk.Search(game, _isRuntime, direct, new SharedListings(), cancellationToken);
+        IEnumerable<string> found = search.Hits.Select(hit => hit.Path)
+            .Concat(direct.SelectMany(folder => RuntimeWalk.FilesIn(folder, _isRuntime, cancellationToken)))
+            .Concat(extraPaths.Select(path => Inside(game, path)).OfType<string>().Where(path => _isRuntime(Path.GetFileName(path)) && File.Exists(path) && InGame(path)));
 
-    // A record spells its paths with either slash.
-    private static string HostSeparators(string path) =>
-        path.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar);
+        ResolvedPathSet seen = new();
+        return ([.. found.Where(path => !UnderHelperFolder(game, path) && seen.Add(path))], search.StoppedEarly);
+    }
+
+    // A recorded path is untrusted: the full path of one inside the game folder, null for one leading out of it.
+    private static string? Inside(string game, string path)
+    {
+        string? relative = Path.IsPathFullyQualified(path) ? RecordPaths.KeyBelow(game, path) : path;
+        return relative is not null && RecordPaths.IsInside(relative) ? RecordPaths.Full(game, relative) : null;
+    }
 
     // The feeder's helper folder holds its own runtimes, never the game's.
-    private static bool UnderHelperFolder(string relative) =>
-        relative.Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar])
-            .Any(part => string.Equals(part, RecordNames.HelperFolder, StringComparison.OrdinalIgnoreCase));
+    private static bool UnderHelperFolder(string game, string path) =>
+        PathParts.RelativeParts(game, Path.GetFullPath(path))?.Contains(RecordNames.HelperFolder, StringComparer.OrdinalIgnoreCase) == true;
 }

@@ -74,7 +74,7 @@ public sealed class ComponentFiles(DownloadCache cache)
     // One download into the cache: a file as it is, an archive unpacked.
     private async Task HoldAsync(ComponentDownload download, List<UnpackedFile> held, List<string> folders, IProgress<DownloadProgress>? progress, CancellationToken cancellationToken)
     {
-        CachedFile file = await cache.DownloadAsync(download.Url, ComponentHosts.Allowlist, download.FileName, download.Verification, download.MaxBytes is { } most ? new FileRequest { MaxBytes = most } : null, progress, cancellationToken);
+        CachedFile file = await cache.DownloadAsync(download.Url, ComponentHosts.Allowlist, download.FileName, download.Verification, download.Request, progress, cancellationToken);
         if (!download.IsArchive)
         {
             held.Add(new(download.FileName, file.Path));

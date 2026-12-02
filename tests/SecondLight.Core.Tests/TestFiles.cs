@@ -20,6 +20,19 @@ internal static class TestFiles
 
     public static void Plant(string path, string text) => Plant(path, Encoding.UTF8.GetBytes(text));
 
+    /// <summary>A symbolic link at <paramref name="link"/> to the folder <paramref name="target"/>; the test is inconclusive where the host cannot make one.</summary>
+    public static void LinkOrSkip(string link, string target)
+    {
+        try
+        {
+            _ = Directory.CreateSymbolicLink(link, target);
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException or IOException)
+        {
+            Assert.Inconclusive($"cannot create a symbolic link here: {e.Message}");
+        }
+    }
+
     /// <summary>Puts a UTF-8 byte order mark in front of a file, as Notepad and some tools save one.</summary>
     public static void AddByteOrderMark(string path) => File.WriteAllBytes(path, [.. Encoding.UTF8.GetPreamble(), .. File.ReadAllBytes(path)]);
 

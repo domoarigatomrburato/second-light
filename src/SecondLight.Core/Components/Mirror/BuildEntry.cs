@@ -13,9 +13,6 @@ namespace SecondLight.Core.Components.Mirror;
 /// <param name="Download">How the download proves it is the publisher's file before it enters the cache.</param>
 public sealed record BuildEntry(BuildFamily Family, BuildPublisher Publisher, string Tag, string Label, Uri Url, string FileName, Verification Download)
 {
-    /// <summary>The most one of NVIDIA's raw runtimes may take: the largest published runtime with a wide margin.</summary>
-    internal const long MaxRawBytes = 256L << 20;
-
     /// <summary>Whether the download is the DLL itself, which also passes the raw-DLL checks, rather than an archive holding it.</summary>
     public bool IsRaw => Publisher == BuildPublisher.Nvidia;
 
@@ -37,12 +34,12 @@ public sealed record BuildEntry(BuildFamily Family, BuildPublisher Publisher, st
 
     /// <summary>
     /// The build as a component to fetch: its one download, holding <paramref name="file"/> (the download itself for NVIDIA's
-    /// raw DLL, limited to <see cref="MaxRawBytes"/>), recorded under the family's id with its label, and its catalog row, since a family's id has several.
+    /// raw DLL, limited to <see cref="NvidiaFiles.MaxRawSize"/>), recorded under the family's id with its label, and its catalog row, since a family's id has several.
     /// </summary>
     /// <param name="file">The file the download holds (<c>nvngx_dlssnr.dll</c>, <c>renodx-dlss5.addon64</c>).</param>
     /// <param name="source">Where the build list came from.</param>
     internal ComponentRelease ReleaseOf(string file, ReleaseSource? source) =>
-        new(MirrorFamilies.EntryOf(Family, Publisher), new(Label), [new(FileName, Url, Download) { MaxBytes = IsRaw ? MaxRawBytes : null }], [new(file)], source);
+        new(MirrorFamilies.EntryOf(Family, Publisher), new(Label), [new(FileName, Url, Download) { Request = IsRaw ? new() { MaxBytes = NvidiaFiles.MaxRawSize } : null }], [new(file)], source);
 }
 
 /// <summary>The entry chosen from a family.</summary>

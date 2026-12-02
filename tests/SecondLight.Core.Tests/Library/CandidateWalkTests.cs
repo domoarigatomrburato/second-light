@@ -137,7 +137,7 @@ public sealed class CandidateWalkTests(TestContext testContext) : LibraryTestBas
         _ = Directory.CreateDirectory(outside);
         File.WriteAllBytes(Path.Join(outside, "linked.exe"), []);
         _ = game.Exe("alpha.exe");
-        CreateLinkOrSkip(game.PathOf("link"), outside);
+        TestFiles.LinkOrSkip(game.PathOf("link"), outside);
 
         AssertOrder(await game.RankedAsync(Ct), "alpha.exe");
     }
@@ -187,18 +187,6 @@ public sealed class CandidateWalkTests(TestContext testContext) : LibraryTestBas
         for (int i = 0; i < count; i++)
         {
             _ = game.Folder($"d{i:D4}");
-        }
-    }
-
-    private static void CreateLinkOrSkip(string link, string target)
-    {
-        try
-        {
-            _ = Directory.CreateSymbolicLink(link, target);
-        }
-        catch (Exception e) when (e is UnauthorizedAccessException or IOException)
-        {
-            Assert.Inconclusive($"cannot create a symbolic link here: {e.Message}");
         }
     }
 }

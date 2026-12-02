@@ -73,8 +73,7 @@ public static class GameRuntimesReader
         : Upscaler.Xess;
 
     private static IEnumerable<RuntimeHit> Beside(string folder, CancellationToken cancellationToken) =>
-        FolderListing.Files(folder, cancellationToken)
-            .Where(path => _names.Contains(Path.GetFileName(path)))
+        RuntimeWalk.FilesIn(folder, _names.Contains, cancellationToken)
             .Select(path => new RuntimeHit(path, UnderUpscalerSkip: false));
 
     private static string[] Evidence(string game, IEnumerable<RuntimeHit> hits) =>

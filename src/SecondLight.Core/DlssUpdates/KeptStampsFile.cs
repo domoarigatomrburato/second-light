@@ -24,7 +24,7 @@ internal sealed partial class KeptStampsFile(string path, TimeProvider time, ILo
         }
 
         Dictionary<RuntimeFamily, string> versions = [];
-        foreach ((string name, string version) in kept.Versions)
+        foreach ((string name, string? version) in kept.Versions)
         {
             if (RuntimeFamilies.Of(name) is not { } family || !IsVersion(version))
             {
@@ -55,12 +55,12 @@ internal sealed partial class KeptStampsFile(string path, TimeProvider time, ILo
         }
     }
 
-    // Up to four numbers of at most five digits joined by dots, as the version reader writes them.
-    private static bool IsVersion(string text)
-    {
-        string[] parts = text.Split('.');
-        return parts.Length <= 4 && Array.TrueForAll(parts, part => part.Length is >= 1 and <= 5 && part.All(char.IsAsciiDigit));
-    }
+    // Two to four numbers of a fixed file info joined by dots, as the version reader writes them; Version alone would take signs and spaces.
+    private static bool IsVersion(string? text) =>
+        text is not null
+        && text.All(c => char.IsAsciiDigit(c) || c == '.')
+        && Version.TryParse(text, out Version? version)
+        && new[] { version.Major, version.Minor, version.Build, version.Revision }.Max() <= ushort.MaxValue;
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The stamps of NVIDIA's runtimes could not be kept in the cache ({Reason})")]
     private static partial void LogNotKept(ILogger logger, string reason);

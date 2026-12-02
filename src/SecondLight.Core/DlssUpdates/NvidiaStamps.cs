@@ -12,7 +12,7 @@ namespace SecondLight.Core.DlssUpdates;
 public sealed record RuntimeStamps(string Tag, IReadOnlyDictionary<RuntimeFamily, string> Versions)
 {
     /// <summary>What the build is called: the SDK, not each file's own version (<c>310.9.1 (NVIDIA SDK)</c>).</summary>
-    public string Label => Tag.TrimStart('v', 'V') + " (NVIDIA SDK)";
+    public string Label => NvidiaRuntimes.LabelOf(Tag);
 
     /// <summary>The family's stamped version; <see langword="null"/> when there is none.</summary>
     public string? VersionOf(RuntimeFamily family) => Versions.TryGetValue(family, out string? version) ? version : null;
@@ -21,8 +21,8 @@ public sealed record RuntimeStamps(string Tag, IReadOnlyDictionary<RuntimeFamily
 /// <summary>NVIDIA's newest runtimes as one check found them.</summary>
 /// <param name="Newest">The stamps at the tag NVIDIA named now; <see langword="null"/> when NVIDIA did not answer.</param>
 /// <param name="Earlier">
-/// When NVIDIA did not answer, the stamps an earlier check kept, with the tag they belong to ("offline: newest from an
-/// earlier check"); <see langword="null"/> otherwise, or when none was kept.
+/// When NVIDIA did not answer, or answered a tag none of whose files could be read, the stamps an earlier check kept, with the
+/// tag they belong to ("offline: newest from an earlier check"); <see langword="null"/> otherwise, or when none was kept.
 /// </param>
 public sealed record NewestRuntimes(RuntimeStamps? Newest, RuntimeStamps? Earlier);
 
@@ -69,35 +69,59 @@ public sealed partial class NvidiaStamps
 
         string tag = entries[0].Tag;
         Dictionary<RuntimeFamily, string> versions = kept?.Tag == tag ? new(kept.Versions) : [];
-        bool learned = false;
+        bool learned = await LearnAsync(entries, versions, cancellationToken);
+        RuntimeStamps newest = new(tag, versions);
+        if (learned && Covers(newest, kept))
+        {
+            await _kept.WriteAsync(newest, cancellationToken);
+        }
+
+        // A tag whose files all failed says nothing to compare with: the stamps an earlier check kept still do.
+        return new(newest, versions.Count == 0 ? kept : null);
+    }
+
+    // Whether the stamps may replace the kept ones: the same tag, or every family the kept ones had, so a new tag's
+    // partial set never takes away a family an earlier check knew.
+    private static bool Covers(RuntimeStamps stamps, RuntimeStamps? kept) =>
+        kept is null || kept.Tag == stamps.Tag || kept.Versions.Keys.All(stamps.Versions.ContainsKey);
+
+    // Adds the stamps of the families missing from versions, their files fetched together; whether any was learned.
+    private async Task<bool> LearnAsync(IReadOnlyList<BuildEntry> entries, Dictionary<RuntimeFamily, string> versions, CancellationToken cancellationToken)
+    {
+        List<Task<(RuntimeFamily Family, string? Version)>> missing = [];
         foreach (BuildEntry entry in entries)
         {
-            if (RuntimeFamilies.Of(entry.Family) is { } family && !versions.ContainsKey(family)
-                && await StampAsync(entry, cancellationToken) is { } version)
+            if (RuntimeFamilies.Of(entry.Family) is { } family && !versions.ContainsKey(family))
+            {
+                missing.Add(StampAsync(family, entry, cancellationToken));
+            }
+        }
+
+        bool learned = false;
+        foreach ((RuntimeFamily family, string? version) in await Task.WhenAll(missing))
+        {
+            if (version is not null)
             {
                 versions[family] = version;
                 learned = true;
             }
         }
 
-        RuntimeStamps newest = new(tag, versions);
-        if (learned)
-        {
-            await _kept.WriteAsync(newest, cancellationToken);
-        }
-
-        return new(newest, null);
+        return learned;
     }
 
-    // The version stamped in the entry's file, fetched past its checks; null, logged, when the file is refused or carries none.
-    private async Task<string?> StampAsync(BuildEntry entry, CancellationToken cancellationToken)
+    // The family's version stamped in the entry's file, fetched past its checks; null, logged, when the file is refused or carries none.
+    private async Task<(RuntimeFamily Family, string? Version)> StampAsync(RuntimeFamily family, BuildEntry entry, CancellationToken cancellationToken) =>
+        (family, await VersionAsync(entry, cancellationToken));
+
+    private async Task<string?> VersionAsync(BuildEntry entry, CancellationToken cancellationToken)
     {
         string path;
         try
         {
             path = await _files.FetchBuildAsync(entry, entry.FileName, null, null, cancellationToken);
         }
-        catch (Exception failure) when (failure is NetException or ComponentException)
+        catch (Exception failure) when (failure is NetException or ComponentException or IOException or UnauthorizedAccessException)
         {
             if (_logger.IsEnabled(LogLevel.Warning))
             {

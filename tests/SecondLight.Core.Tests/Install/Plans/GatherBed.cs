@@ -266,7 +266,7 @@ internal static class GatherFiles
     public static byte[] Zip(params (string Name, byte[] Data)[] members) =>
         FetchFixtures.Archive(ArchiveFormat.Zip, [.. members.Select(member => new TestMember(member.Name, member.Data))]);
 
-    public static string NvidiaRaw(string file) => GitHubSource.Parse(ComponentRepositories.Nvidia).Repository.RawFile("v310.9.16", NvidiaRuntimes.Folder + "/" + file).ToString();
+    public static string NvidiaRaw(string file, string tag = "v310.9.16") => GitHubSource.Parse(ComponentRepositories.Nvidia).Repository.RawFile(tag, NvidiaRuntimes.Folder + "/" + file).ToString();
 
     /// <summary>The same game on an RTX 3070.</summary>
     public static RouteFacts Rtx30Game => Rtx50Game with { Gpu = RouteFactsBeds.Card(0x10DE, "NVIDIA GeForce RTX 3070") };

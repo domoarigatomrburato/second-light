@@ -28,6 +28,9 @@ internal static class NvidiaFiles
     /// <summary>The smallest a real runtime is; anything smaller is a page or a stub.</summary>
     public const long MinRawSize = 200_000;
 
+    /// <summary>The most one runtime may take: the largest published runtime with a wide margin.</summary>
+    public const long MaxRawSize = 256L << 20;
+
     /// <summary>
     /// The raw-DLL checks: 200,000 bytes or more, <c>MZ</c>, a <c>PE\0\0</c> signature at the header's
     /// offset, machine <c>0x8664</c>. <see langword="null"/> when the file passes.

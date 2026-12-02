@@ -14,6 +14,9 @@ internal sealed class FakeServer(TimeProvider time) : HttpMessageHandler
     private readonly Dictionary<string, Queue<Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>>>> _routes = [];
     private readonly List<TrackedContent> _bodies = [];
 
+    // A client may send several requests at once (the DLSS update fetches NVIDIA's three runtimes together).
+    private readonly Lock _gate = new();
+
     public List<ReceivedRequest> Requests { get; } = [];
 
     public bool EveryBodyDisposed => _bodies.TrueForAll(body => body.Disposed);
@@ -95,19 +98,28 @@ internal sealed class FakeServer(TimeProvider time) : HttpMessageHandler
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         Uri url = request.RequestUri ?? throw new InvalidOperationException("a request without a URL");
-        Requests.Add(new(request.Method, url, request.Headers.UserAgent.ToString(), request.Headers.Range, time.GetUtcNow()));
-        if (!_routes.TryGetValue(url.AbsoluteUri, out Queue<Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>>>? queue))
+        Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> answer;
+        lock (_gate)
         {
-            throw new InvalidOperationException($"the fake server has no answer for {url}");
+            Requests.Add(new(request.Method, url, request.Headers.UserAgent.ToString(), request.Headers.Range, time.GetUtcNow()));
+            if (!_routes.TryGetValue(url.AbsoluteUri, out Queue<Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>>>? queue))
+            {
+                throw new InvalidOperationException($"the fake server has no answer for {url}");
+            }
+
+            answer = queue.Count > 1 ? queue.Dequeue() : queue.Peek();
         }
 
-        Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> answer = queue.Count > 1 ? queue.Dequeue() : queue.Peek();
         return answer(request, cancellationToken);
     }
 
     private HttpResponseMessage Track(HttpResponseMessage response, TrackedContent content)
     {
-        _bodies.Add(content);
+        lock (_gate)
+        {
+            _bodies.Add(content);
+        }
+
         response.Content = content;
         return response;
     }
