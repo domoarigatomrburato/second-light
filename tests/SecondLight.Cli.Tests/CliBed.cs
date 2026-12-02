@@ -36,6 +36,20 @@ internal sealed class CliBed : IDisposable
     /// <summary>The run's host over the bed on a machine with no network.</summary>
     public CliHost Offline() => Host(waiting => Bed.ServiceThrough(new Unplugged(), waiting));
 
+#if WINDOWS
+    /// <summary>
+    /// The run's host as <see cref="CliRoot"/> composes it, over Windows' own running programs, folder access, machine registry
+    /// and free space. The bed's stand in for the rest: the components it serves (tests are offline), its card (a runner has
+    /// none), its signature check (the fixtures are not signed by NVIDIA), its user registry (never the real one of the machine
+    /// running the test), its clock and choices, its throwaway local app data folder and System32, and its job lock.
+    /// </summary>
+    public CliHost Windows()
+    {
+        ServiceHost host = Bed.Host;
+        return CliRoot.Host(new CliSeams(() => host.Http, Bed.Fakes.Card, host.Signatures, Bed.Fakes.User, host.Time, host.Choices, host.Folders, host.SystemFolder, Bed.ServiceOver));
+    }
+#endif
+
     /// <summary>Runs <paramref name="arguments"/>, output not a terminal.</summary>
     public Task<CliResult> RunAsync(CancellationToken cancellationToken, params string[] arguments) => RunAsync(new CliRunOptions(), cancellationToken, arguments);
 

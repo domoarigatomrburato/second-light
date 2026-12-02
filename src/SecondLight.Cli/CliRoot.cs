@@ -1,7 +1,6 @@
 #if WINDOWS
 using Microsoft.Extensions.Logging.Abstractions;
 using SecondLight.Core.Games;
-using SecondLight.Core.Gpu;
 using SecondLight.Core.Library;
 using SecondLight.Core.Net;
 using SecondLight.Core.Platform;
@@ -18,54 +17,51 @@ internal static class CliRoot
 {
 #if WINDOWS
     /// <summary>The process's data folder and service over Windows' own seams.</summary>
-    public static CliHost? Host()
+    public static CliHost? Host() => Host(new CliSeams(
+        Http,
+        new WindowsGpuReader(new WindowsRegistry()),
+        new AuthenticodeVerifier(),
+        new WindowsUserRegistry(),
+        TimeProvider.System,
+        new NoChoices(),
+        WindowsKnownFolders.Read(),
+        Environment.SystemDirectory,
+        Shared));
+
+    /// <summary>
+    /// The run's host over <paramref name="seams"/> and Windows' own running programs, folder access, machine registry and free
+    /// space: the tool's data folder below the local app data folder, Unreal Engine 3's settings below Documents.
+    /// </summary>
+    internal static CliHost Host(CliSeams seams)
     {
-        WindowsRegistry machine = new();
-        ServiceHost host = Service(
-            Http(),
-            new WindowsGpuReader(machine),
-            new WindowsProcesses(),
-            new WindowsFolderAccess(),
-            machine,
-            new WindowsUserRegistry(),
-            new AuthenticodeVerifier(),
-            new DriveFreeSpace(),
-            WindowsKnownFolders.Read());
-        return Of(host);
+        ServiceHost host = Service(seams, new WindowsProcesses(), new WindowsFolderAccess(), new WindowsRegistry(), new DriveFreeSpace());
+        return new(host.DataFolder, waiting => seams.Service(host, waiting));
     }
 
-    // The run's host over host: its data folder, and a service told where to report a wait.
-    private static CliHost Of(ServiceHost host) => new(host.DataFolder, waiting => new GameService(host) { Waiting = waiting });
+    // The service the process runs, holding the job lock every copy of the tool shares.
+    private static GameService Shared(ServiceHost host, IProgress<JobWaiting> waiting) => new(host) { Waiting = waiting };
 
-    // The service's seams: Windows' own as given, and the tool's data folder and Unreal Engine 3's settings below the machine's known folders.
-    private static ServiceHost Service(
-        HttpMessageHandler http,
-        IGpuReader gpu,
-        IProcesses processes,
-        IFolderAccess access,
-        IRegistry machine,
-        IUserRegistry user,
-        ISignatureVerifier signatures,
-        IFreeSpace space,
-        HostFolders folders) => new()
-        {
-            Time = TimeProvider.System,
-            Http = http,
-            Loggers = NullLoggerFactory.Instance,
-            Gpu = gpu,
-            Processes = processes,
-            Access = access,
-            Machine = machine,
-            User = user,
-            Folders = folders,
-            Signatures = signatures,
-            Space = space,
-            Choices = new NoChoices(),
-            ApiSearch = new(Documents(folders)),
-            DataFolder = DataFolder(folders),
-            SystemFolder = Environment.SystemDirectory,
-            ToolVersion = CliRunner.Version,
-        };
+    // The service's seams: Windows' own as given, the rest as the caller gives them, and the tool's data folder and Unreal
+    // Engine 3's settings below the known folders.
+    private static ServiceHost Service(CliSeams seams, IProcesses processes, IFolderAccess access, IRegistry machine, IFreeSpace space) => new()
+    {
+        Time = seams.Time,
+        Http = seams.Http(),
+        Loggers = NullLoggerFactory.Instance,
+        Gpu = seams.Gpu,
+        Processes = processes,
+        Access = access,
+        Machine = machine,
+        User = seams.User,
+        Folders = seams.Folders,
+        Signatures = seams.Signatures,
+        Space = space,
+        Choices = seams.Choices,
+        ApiSearch = new(Documents(seams.Folders)),
+        DataFolder = DataFolder(seams.Folders),
+        SystemFolder = seams.SystemFolder,
+        ToolVersion = CliRunner.Version,
+    };
 
     // The one transport every request goes through.
     private static SocketsHttpHandler Http() => NetHandler.Create(new NetOptions(CliRunner.Version));

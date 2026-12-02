@@ -78,11 +78,13 @@ internal sealed class ServiceBed : IDisposable
     public static byte[] Executable(params string[] imports) => new TestPe().WithImports(imports).ToBytes();
 
     /// <summary>A new service over the bed, disposed with it; told of waits through <paramref name="waiting"/>.</summary>
-    public GameService Service(IProgress<JobWaiting>? waiting = null) => Kept(new(Host, TestBed.SingleAttempt, LockName, NamedMutex.Open) { Waiting = waiting });
+    public GameService Service(IProgress<JobWaiting>? waiting = null) => ServiceOver(Host, waiting);
 
     /// <summary>A new service over the bed, disposed with it, its requests sent through <paramref name="http"/> instead of the bed's server.</summary>
-    public GameService ServiceThrough(HttpMessageHandler http, IProgress<JobWaiting>? waiting = null) =>
-        Kept(new(Host with { Http = http }, TestBed.SingleAttempt, LockName, NamedMutex.Open) { Waiting = waiting });
+    public GameService ServiceThrough(HttpMessageHandler http, IProgress<JobWaiting>? waiting = null) => ServiceOver(Host with { Http = http }, waiting);
+
+    /// <summary>A new service over <paramref name="host"/>, a composition root's, holding the bed's job lock; disposed with the bed.</summary>
+    public GameService ServiceOver(ServiceHost host, IProgress<JobWaiting>? waiting) => Kept(new(host, TestBed.SingleAttempt, LockName, NamedMutex.Open) { Waiting = waiting });
 
     /// <summary>A new service over the bed, disposed with it, its job lock opened through <paramref name="openLock"/>.</summary>
     public GameService ServiceOpening(Func<string, Mutex> openLock) => Kept(new(Host, TestBed.SingleAttempt, LockName, openLock));
