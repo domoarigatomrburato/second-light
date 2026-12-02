@@ -1,7 +1,7 @@
 # Handoff: Second Light, M5 on the Windows laptop
 
 Written 2026-11-27 when M4 was planned, updated after each group of
-sub-tasks, last on 2026-12-02 with M5 d1 and d2 merged (the work moved from the
+sub-tasks, last on 2026-12-03 with M5 d3 merged (the work moved from the
 Mac mini to the Windows laptop on 2026-12-01 and back to the Mac on
 2026-12-02). Start the next session from this file.
 
@@ -13,8 +13,8 @@ Mac mini to the Windows laptop on 2026-12-01 and back to the Mac on
 - The Python reference is tag `python-reference`; check it out read-only
   beside the repository as `second-light-reference` when a spec needs it.
 - M0–M4 ticked in `docs/plans/rewrite.md`; M5 a, b and c done, d1 and d2
-  on `main`, d3 running. Gate green on macOS and on the Windows runner: 3756
-  tests, 98.11% line coverage on Windows at d1 (98.17% on the Mac), floor 98
+  and d3 on `main`, d4 running. Gate green on macOS and on the Windows runner:
+  3843 tests, 98.05% line coverage on Windows at d3 (98.21% on the Mac), floor 98
   in `coverage-floor.txt`; the Windows margin is thin, so read the CI's
   coverage after every push.
 - **The tool is now Second Light** (renamed from Invidia Claritatis on
@@ -217,12 +217,20 @@ spike (`briefs/m5-d-spike.md`) and a spec review. Then two waves side by side:
   goes through the old Uninstaller when no update entry exists; a take-back
   failure reports Windows' message; `ResolvedInstall.Outcome` keeps one layer
   branch (removing it broke `GraphicsPreferenceTests`).
-- **d3 running** (`briefs/m5-d3.md`, worktree `../second-light-d3`): the
-  states, update and restore original for one game through the games service,
-  the guards, and `--dlss-update`/`--dlss-restore` on the command line
-  (cli.md, "The DLSS update"). **Then** d4: keep its own (in the settings)
-  and update all; then M5 e, one `/simplify` over M5; then the next real
-  install, Wolfenstein II (Vulkan).
+- **d3 on `main`** (`briefs/m5-d3.md`): `GameService.Dlss` (`GameDlss`)
+  reads a game's runtimes with their states, updates one game (an install
+  transaction of the `dlss-update` layer, all or nothing) and restores its
+  originals (the take-back, reported from what it decided); the guards; and
+  `--dlss-update`/`--dlss-restore` with `--family` and `--anticheat-anyway`
+  on the command line (cli.md, "The DLSS update"). A change Windows refuses
+  now names its file in the failure note's cause (`ChangeRefusedException`);
+  a take-back rolled back whole says "Nothing was changed". Left as is: a
+  restore's full drive or held file keeps Windows' message
+  (`TakeBackWordingTests` forbids install's "install again").
+- **d4 running** (`briefs/m5-d4.md`, worktree `../second-light-d4`): the
+  settings store (`settings.json`, only `dlss_hold` typed), keep its own and
+  its guard, update all in Core, `--kept-anyway`. **Then** M5 e, one
+  `/simplify` over M5; then the next real install, Wolfenstein II (Vulkan).
 
 ## Where we worked before
 
@@ -247,7 +255,7 @@ the long run (c), before the DLSS update itself, rewritten as a layer of the
 one install record (d; Decisions, "One install record per game folder").
 **Where M5 stands (2026-12-02):** a and b (b1 to b4) are done; c1 (the
 record's contract in `Records`, its replay read leniently) is on `main`
-and so is c2 (format 1 frozen); d1 and d2 are on `main`, d3 runs.
+and so is c2 (format 1 frozen); d1, d2 and d3 are on `main`, d4 runs.
 
 - **a:** the gate runs green on Windows in CI (`.github/workflows/gate.yml`).
   The probes (`LoadedDllTests`, `ReadOnlyTargetTests`, `HeldFileErrorTests`)

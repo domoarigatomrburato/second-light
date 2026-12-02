@@ -39,6 +39,7 @@ second-light.exe --help | -h | --version
 | `--own-fg <dll or name>` | `--route optiscaler`, DirectX 12 | frame-generation files the user downloaded: `dlssg_for_sm86` (its `version.dll` with `dlssg_sm86.ini` beside it, or one of its `alternatives\` proxies with the ini copied beside it) or DLSS Enabler (its `version.dll`). The first time, the path of the dll; the tool keeps a copy, after which its name is enough (`sm86 sm86-winmm sm86-dxgi sm86-d3d12 sm86-dbghelp enabler`, any case). Experimental, and out again on `--remove`. Not given a value: `error: --own-fg takes the path of the .dll you downloaded, or a name you used before`, exit 2; a name with no stored copy: `error: --own-fg: no copy of <set> is stored yet - give the path of the .dll you downloaded`, exit 2; an unrecognised file: `error: --own-fg: <reason>`, exit 2. On another route: `note    : --own-fg applies to --route optiscaler only; ignored here`; on another API: `note    : --own-fg applies to D3D12 games only (<api> here); ignored` |
 | `--family <name>` | `--dlss-update`, `--dlss-restore` | limit the run to one runtime family, `dlss`, `dlssg` or `dlssd` (super resolution, frame generation, ray reconstruction); given again, it adds another. Without it every family is taken. Another value: `error: --family takes one of: dlss, dlssg, dlssd`, exit 2; with another action: `note: --family applies to --dlss-update and --dlss-restore only; ignored here` on stderr |
 | `--anticheat-anyway` | `--dlss-update` | update a game that ships an anti-cheat (the window's "update anyway"); without it such a game is refused with the anti-cheat text ([dlss-updates](dlss-updates.md), "Online games and anti-cheat") and the line `hint    : --anticheat-anyway updates it anyway`. With another action: `note: --anticheat-anyway applies to --dlss-update only; ignored here` on stderr |
+| `--kept-anyway` | `--dlss-update` | update a game marked "keep its own" (the window's "update anyway"); without it such a game is refused with the kept text ([dlss-updates](dlss-updates.md), "Online games and anti-cheat") and the line `hint    : --kept-anyway updates it anyway`. The anti-cheat refusal comes first when both apply. With another action: `note: --kept-anyway applies to --dlss-update only; ignored here` on stderr |
 | `--help`, `-h` | | the usage text, exit 0 |
 | `--version` | | the tool's version alone, exit 0 |
 
@@ -135,6 +136,8 @@ changed" where they say it) and exits 1. `--route`, `--dxvk`, `--no-dxvk`,
 `--own-fg` do not apply: each given with either is a usage error,
 `error: <option> applies to an install, not to --dlss-update|--dlss-restore`,
 exit 2. The two actions exclude each other and `--check` and `--remove`.
+The command line has no update all and no switch for "keep its own": it takes
+one game folder, and both belong to the library the window reads.
 Ctrl+C rolls the game back whole (one standard-error line in Core's words)
 and exits 130. Changed from the reference: it had no command line for the
 update. Why: a scripted or remote check of a game's runtimes, and the update's

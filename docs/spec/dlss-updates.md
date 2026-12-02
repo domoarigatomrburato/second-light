@@ -395,10 +395,15 @@ game's own files alone (README "Keeping a game's DLSS up to date").
   that skips the question cannot skip the guard (kind: anticheat).
 - **Keep its own.** A per-game switch ("keep its own" under the game's
   update; "allow updates" takes it back), stored by the game folder in the
-  user's settings. update all leaves such a game out; updating it by hand
+  user's settings (`settings.json`'s `dlss_hold`, the game folder normalised
+  and compared as [platform](platform.md)'s game identity; a folder written
+  by hand that does not normalise is ignored, never an error). update all
+  leaves such a game out; updating it by hand
   asks "`<game>` is kept as it is - update anyway?" ("You marked this game to
   keep its own DLSS files, so update all leaves it out. The game's own files
-  are kept beside the new ones either way."). Anti-cheat takes precedence
+  are kept beside the new ones either way."). As for an anti-cheat, the guard
+  refuses the update with "`<game>` is kept as it is: you marked it to keep
+  its own DLSS files." when the caller did not allow it (kind: kept). Anti-cheat takes precedence
   over this question when both apply. This switch exists because a game can
   be online with no file the tool can recognise (a Black Ops 7 update all
   went through before the marker `cod.exe` was known, #856).
