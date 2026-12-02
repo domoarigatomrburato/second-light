@@ -38,15 +38,14 @@ internal sealed class CliBed : IDisposable
 
 #if WINDOWS
     /// <summary>
-    /// The run's host as <see cref="CliRoot"/> composes it, over Windows' own running programs, folder access, machine registry
-    /// and free space. The bed's stand in for the rest: the components it serves (tests are offline), its card (a runner has
-    /// none), its signature check (the fixtures are not signed by NVIDIA), its user registry (never the real one of the machine
-    /// running the test), its clock and choices, its throwaway local app data folder and System32, and its job lock.
+    /// The run's host as <see cref="CliRoot"/> composes it, the bed's seams standing in where <see cref="CliSeams"/> lets a
+    /// caller's, and a service holding the bed's job lock.
     /// </summary>
     public CliHost Windows()
     {
-        ServiceHost host = Bed.Host;
-        return CliRoot.Host(new CliSeams(() => host.Http, Bed.Fakes.Card, host.Signatures, Bed.Fakes.User, host.Time, host.Choices, host.Folders, host.SystemFolder, Bed.ServiceOver));
+        ServiceHost fakes = Bed.Host;
+        ServiceHost host = CliRoot.Service(new CliSeams(() => fakes.Http, fakes.Gpu, fakes.Signatures, fakes.User, fakes.Time, fakes.Choices, fakes.Folders, fakes.SystemFolder));
+        return new(host.DataFolder, waiting => Bed.ServiceOver(host, waiting));
     }
 #endif
 
