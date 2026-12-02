@@ -1,0 +1,13 @@
+reads: installed
+entry: written Link/a.dll
+entry: written dxgi.dll
+replay: native
+run: uninstall
+outcome: finished, removed 1, left 0, complete
+message: Removed 1 items.
+line: removed: dxgi.dll
+line: ignored: Link/a.dll: outside the game folder
+record: none
+file: Game.exe 3c05532b0279fb11707418df0dcad58a9e8a73985da9e9026f2d311c94a205a1
+link: Link
+elsewhere file: a.dll 4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33

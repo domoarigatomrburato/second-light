@@ -1,0 +1,11 @@
+reads: installed
+entry: written some.addon64
+replay: remix
+run: uninstall
+outcome: finished, removed 1, left 0, complete
+message: Removed 1 items.
+line: removed: some.addon64
+record: none
+folder: .trex
+file: .trex/d3d9.dll e2085eea9ee053c9d391a86f03f36ab0baa16daf97d64a623eef4c3f2dbd4d21
+file: rtx.conf e517cf3e0ef65d2a86c4e455878fa01eea3117b2dfecbb7cee3e1bb2073fbfe1

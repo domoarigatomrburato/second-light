@@ -1,0 +1,1 @@
+registry: Software\Khronos\Vulkan\ImplicitLayers | <layers>/ReShade32.json | dword 0

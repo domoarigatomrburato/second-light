@@ -1,0 +1,10 @@
+reads: installed
+entry: written dxgi.dll
+entry: written nvngx_dlss.dll
+replay: optiscaler
+run: uninstall
+outcome: finished, removed 1, left 0, complete
+message: Removed 1 items.
+line: removed: nvngx_dlss.dll. The game's own nvngx_dlss.dll is gone: its backup was missing. Verifying the game's files in its store or launcher puts it back.
+record: none
+file: Game.exe 3c05532b0279fb11707418df0dcad58a9e8a73985da9e9026f2d311c94a205a1

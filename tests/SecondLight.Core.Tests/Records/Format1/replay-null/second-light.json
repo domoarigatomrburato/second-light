@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "toolVersion": "1.0.0-test",
+  "state": "installed",
+  "installFolder": "",
+  "game": {
+    "executables": [
+      "Game.exe"
+    ],
+    "bitness": null,
+    "api": null,
+    "kind": null
+  },
+  "route": null,
+  "choices": null,
+  "components": {
+    "component": "1.0"
+  },
+  "entries": [
+    {
+      "path": "dxgi.dll",
+      "class": "component",
+      "state": "written",
+      "written": {
+        "sha256": "ae0bec9e9d33c56354bd612c8a6010840324fc5b9786ce0a18b696b304b09397",
+        "size": 4
+      },
+      "original": null,
+      "superseded": null
+    }
+  ],
+  "configEdits": [],
+  "registrations": [],
+  "graphicsPreferences": [],
+  "createdFolders": [],
+  "notes": [
+    "installed optiscaler"
+  ],
+  "warnings": [],
+  "skipped": [],
+  "previous": null,
+  "releasing": null
+}

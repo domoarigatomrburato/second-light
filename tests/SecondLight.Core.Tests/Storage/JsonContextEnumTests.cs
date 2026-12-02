@@ -79,7 +79,7 @@ public sealed class JsonContextEnumTests
     public void Every_context_reaches_at_least_one_type(JsonSerializerContext context) =>
         Assert.IsNotEmpty(Reached(context));
 
-    private static List<Type> EnumsReachedBy(JsonSerializerContext context) =>
+    internal static List<Type> EnumsReachedBy(JsonSerializerContext context) =>
         [.. Reached(context).Where(type => type.IsEnum)];
 
     // Every type reachable from the context's JsonTypeInfo properties: their members, elements, keys and nullable underlying types.

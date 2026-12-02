@@ -1,0 +1,10 @@
+reads: installed
+replay: native
+run: uninstall
+outcome: finished, removed 0, left 0, complete
+message: Removed 0 items.
+record: none
+file: Game.exe 3c05532b0279fb11707418df0dcad58a9e8a73985da9e9026f2d311c94a205a1
+elsewhere file: ReShade/ReShade64.dll 587669994f69352627f0fbec86276d9951301f5c632b760f1f6b5e2b84fcf8f1
+elsewhere file: ReShade/ReShade64.json 70c52d66a3fa30eac9f3980a53f30a439c5b35a7a263d651710459f10ae4f11d
+registry: Software\Khronos\Vulkan\ImplicitLayers | <elsewhere>/ReShade/ReShade64.json | dword 0

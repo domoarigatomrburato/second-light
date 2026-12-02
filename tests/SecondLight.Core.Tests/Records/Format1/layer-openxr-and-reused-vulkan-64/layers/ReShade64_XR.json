@@ -1,0 +1,11 @@
+{
+  "file_format_version": "1.0.0",
+  "api_layer": {
+    "name": "XR_APILAYER_reshade",
+    "library_path": ".\\ReShade64.dll",
+    "api_version": "1.0",
+    "implementation_version": "1",
+    "description": "crosire\u0027s ReShade post-processing injector",
+    "disable_environment": "DISABLE_RESHADE"
+  }
+}

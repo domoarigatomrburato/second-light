@@ -1,3 +1,7 @@
 * text=auto eol=lf
 *.png binary
 *.ico binary
+# The format-1 cases' folders hold files byte for byte, CRLF included: their hashes are on record.
+tests/SecondLight.Core.Tests/Records/Format1/*/files/** -text
+tests/SecondLight.Core.Tests/Records/Format1/*/layers/** -text
+tests/SecondLight.Core.Tests/Records/Format1/*/elsewhere/** -text

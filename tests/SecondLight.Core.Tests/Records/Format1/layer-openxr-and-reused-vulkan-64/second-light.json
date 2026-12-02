@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "toolVersion": "1.0.0-test",
+  "state": "installed",
+  "installFolder": "",
+  "game": {
+    "executables": [
+      "Game.exe"
+    ],
+    "bitness": "bits64",
+    "api": "dx12",
+    "kind": "steam"
+  },
+  "route": "native",
+  "choices": {
+    "reShadeLoadsAs": null,
+    "optiScalerLoadsAs": null,
+    "optiScalerBuild": null,
+    "optiScalerPreset": null,
+    "optiScalerStyle": null,
+    "optiScalerPasses": null,
+    "modelResolution": null,
+    "frameGeneration": false,
+    "ownFrameGeneration": null,
+    "motionProvider": null,
+    "feederPreset": null,
+    "feederHdr": null,
+    "feederBuild": null,
+    "helperProcess": false,
+    "dxvk": null,
+    "renodxLabel": null,
+    "renodxFile": null,
+    "dlssnrLabel": null,
+    "dlssLabel": null,
+    "keepGameDlss": true,
+    "rayReconstructionLabel": null,
+    "multiFrameGeneration": false,
+    "overlayKey": null,
+    "ofaGrid": null,
+    "ofaPerf": null,
+    "vrHeadset": false,
+    "swapRemixRuntime": false,
+    "useNvidiaCard": true
+  },
+  "components": {
+    "component": "1.0"
+  },
+  "entries": [],
+  "configEdits": [],
+  "registrations": [
+    {
+      "layer": "vulkan-layer64",
+      "reused": true,
+      "manifest": "<elsewhere>/ReShade/ReShade64.json"
+    },
+    {
+      "layer": "open-xr",
+      "reused": false,
+      "manifest": "<layers>/ReShade64_XR.json"
+    }
+  ],
+  "graphicsPreferences": [],
+  "createdFolders": [],
+  "notes": [
+    "installed native",
+    "Reused the existing ReShade Vulkan layer (<elsewhere>/ReShade/ReShade64.json).",
+    "Registered ReShade as an OpenXR layer for this user, so the pass reaches the headset\u0027s image; it loads into EVERY OpenXR application, not just this game, until the last VR install is removed."
+  ],
+  "warnings": [
+    "VR through OpenXR has not been tried with a headset by the author; OpenXR games only. If the headset shows nothing new, or the game refuses to start, untick \u0027VR headset\u0027 and install again - and say what happened in a report."
+  ],
+  "skipped": [],
+  "previous": null,
+  "releasing": null
+}

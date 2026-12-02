@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "toolVersion": "1.0.0-test",
+  "state": "installed",
+  "installFolder": "",
+  "game": {
+    "executables": [
+      "Game.exe"
+    ],
+    "bitness": "bits64",
+    "api": "dx12",
+    "kind": "steam"
+  },
+  "route": "native",
+  "choices": {
+    "reShadeLoadsAs": null,
+    "optiScalerLoadsAs": null,
+    "optiScalerBuild": null,
+    "optiScalerPreset": null,
+    "optiScalerStyle": null,
+    "optiScalerPasses": null,
+    "modelResolution": null,
+    "frameGeneration": false,
+    "ownFrameGeneration": null,
+    "motionProvider": null,
+    "feederPreset": null,
+    "feederHdr": null,
+    "feederBuild": null,
+    "helperProcess": false,
+    "dxvk": null,
+    "renodxLabel": null,
+    "renodxFile": null,
+    "dlssnrLabel": null,
+    "dlssLabel": null,
+    "keepGameDlss": true,
+    "rayReconstructionLabel": null,
+    "multiFrameGeneration": false,
+    "overlayKey": null,
+    "ofaGrid": null,
+    "ofaPerf": null,
+    "vrHeadset": false,
+    "swapRemixRuntime": false,
+    "useNvidiaCard": true
+  },
+  "components": {
+    "component": "1.0"
+  },
+  "entries": [],
+  "configEdits": [],
+  "registrations": [
+    {
+      "layer": "vulkan-layer64",
+      "reused": false,
+      "manifest": "<layers>/ReShade64.json"
+    }
+  ],
+  "graphicsPreferences": [],
+  "createdFolders": [],
+  "notes": [
+    "installed native",
+    "Registered ReShade as a Vulkan layer for this user: it loads into EVERY Vulkan application, not just this game, until the last Vulkan install is removed. Programs started as administrator do not get it."
+  ],
+  "warnings": [],
+  "skipped": [],
+  "previous": null,
+  "releasing": {
+    "registrations": [
+      {
+        "layer": "open-xr",
+        "reused": false,
+        "manifest": "<layers>/ReShade64_XR.json"
+      }
+    ],
+    "graphicsPreferences": [],
+    "configEdits": []
+  }
+}

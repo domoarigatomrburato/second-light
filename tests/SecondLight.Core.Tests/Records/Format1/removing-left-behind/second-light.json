@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "toolVersion": "1.0.0-test",
+  "state": "removing",
+  "installFolder": "",
+  "game": {
+    "executables": [
+      "Game.exe"
+    ],
+    "bitness": "bits64",
+    "api": "dx12",
+    "kind": "steam"
+  },
+  "route": "native",
+  "choices": {
+    "reShadeLoadsAs": null,
+    "optiScalerLoadsAs": null,
+    "optiScalerBuild": null,
+    "optiScalerPreset": null,
+    "optiScalerStyle": null,
+    "optiScalerPasses": null,
+    "modelResolution": null,
+    "frameGeneration": false,
+    "ownFrameGeneration": null,
+    "motionProvider": null,
+    "feederPreset": null,
+    "feederHdr": null,
+    "feederBuild": null,
+    "helperProcess": false,
+    "dxvk": null,
+    "renodxLabel": null,
+    "renodxFile": null,
+    "dlssnrLabel": null,
+    "dlssLabel": null,
+    "keepGameDlss": true,
+    "rayReconstructionLabel": null,
+    "multiFrameGeneration": false,
+    "overlayKey": null,
+    "ofaGrid": null,
+    "ofaPerf": null,
+    "vrHeadset": false,
+    "swapRemixRuntime": false,
+    "useNvidiaCard": true
+  },
+  "components": {
+    "reshade": "6.4.1",
+    "dlss5-feed": "2.0.0"
+  },
+  "entries": [
+    {
+      "path": "dxgi.dll",
+      "class": "component",
+      "state": "restore-failed",
+      "written": {
+        "sha256": "8305e0219ca3b675f824e9fab82b4295c5d1b4c9ae7d9d89b6c7b1bfb911bb60",
+        "size": 8
+      },
+      "original": {
+        "facts": {
+          "sha256": "3d663ecaa440bff3b70f6cc49a806a5a495317c62d7e57c25ccd2463cd06f990",
+          "size": 15
+        },
+        "lastWriteTimeUtc": "2025-06-07T08:09:10Z",
+        "backup": "backup",
+        "attributes": "read-only"
+      },
+      "superseded": null
+    },
+    {
+      "path": "dlss5-feed.addon64",
+      "class": "component",
+      "state": "stuck",
+      "written": {
+        "sha256": "f82817236ed28ae06296520dca20e7bbe817ca12811b524324fc7c5bd56da8ff",
+        "size": 15
+      },
+      "original": null,
+      "superseded": null
+    }
+  ],
+  "configEdits": [],
+  "registrations": [],
+  "graphicsPreferences": [],
+  "createdFolders": [
+    "reshade-shaders",
+    "reshade-shaders/Shaders"
+  ],
+  "notes": [
+    "ReShade loads into this game only."
+  ],
+  "warnings": [
+    "The game\u0027s own d3dcompiler_47.dll is moved aside while the feeder is installed."
+  ],
+  "skipped": [
+    "VR: the OpenXR layer is 64-bit only - skipped"
+  ],
+  "previous": null,
+  "releasing": null
+}

@@ -1,0 +1,2 @@
+registry: Software\Microsoft\DirectX\UserGpuPreferences | <game>/Game.exe | string SwapEffectUpgradeEnable=1;GpuPreference=2;
+registry: Software\Microsoft\DirectX\UserGpuPreferences | <game>/Launcher.exe | string GpuPreference=2;

@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "toolVersion": "1.0.0-test",
+  "state": "installed",
+  "installFolder": "",
+  "game": {
+    "executables": [
+      "Game.exe"
+    ],
+    "bitness": "bits64",
+    "api": "dx12",
+    "kind": "steam"
+  },
+  "route": "remix",
+  "choices": {
+    "reShadeLoadsAs": null,
+    "optiScalerLoadsAs": null,
+    "optiScalerBuild": null,
+    "optiScalerPreset": null,
+    "optiScalerStyle": null,
+    "optiScalerPasses": null,
+    "modelResolution": null,
+    "frameGeneration": false,
+    "ownFrameGeneration": null,
+    "motionProvider": null,
+    "feederPreset": null,
+    "feederHdr": null,
+    "feederBuild": null,
+    "helperProcess": false,
+    "dxvk": null,
+    "renodxLabel": null,
+    "renodxFile": null,
+    "dlssnrLabel": null,
+    "dlssLabel": null,
+    "keepGameDlss": true,
+    "rayReconstructionLabel": null,
+    "multiFrameGeneration": false,
+    "overlayKey": null,
+    "ofaGrid": null,
+    "ofaPerf": null,
+    "vrHeadset": false,
+    "swapRemixRuntime": false,
+    "useNvidiaCard": true
+  },
+  "components": {
+    "component": "1.0"
+  },
+  "entries": [
+    {
+      "path": "some.addon64",
+      "class": "component",
+      "state": "written",
+      "written": {
+        "sha256": "b130a092760af604e67fd13fe42809a0e6882fcfc48f65039073165e3948ad26",
+        "size": 9
+      },
+      "original": null,
+      "superseded": null
+    }
+  ],
+  "configEdits": [
+    {
+      "file": "rtx.conf",
+      "section": null,
+      "key": "rtx.neuralRendering.enable",
+      "originalLine": "rtx.neuralRendering.enable = False",
+      "sectionAdded": false,
+      "keyAdded": false,
+      "value": "True",
+      "endedWithNewline": true,
+      "droppedLines": [
+        {
+          "after": 2,
+          "text": "rtx.neuralRendering.enable = False",
+          "ending": "\r\n"
+        }
+      ],
+      "earlier": null
+    }
+  ],
+  "registrations": [],
+  "graphicsPreferences": [],
+  "createdFolders": [],
+  "notes": [
+    "installed remix"
+  ],
+  "warnings": [],
+  "skipped": [],
+  "previous": null,
+  "releasing": null
+}

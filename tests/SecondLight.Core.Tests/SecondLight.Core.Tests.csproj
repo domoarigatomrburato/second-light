@@ -12,6 +12,7 @@
   <ItemGroup>
     <None Include="Gpu\report-cards.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Components\Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Records\Format1\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

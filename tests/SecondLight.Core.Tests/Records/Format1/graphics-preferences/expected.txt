@@ -1,0 +1,13 @@
+reads: installed
+entry: written dxgi.dll
+replay: native
+run: uninstall
+outcome: finished, removed 3, left 0, complete
+message: Removed 3 items.
+line: removed: dxgi.dll
+line: restored: Windows graphics setting for Launcher.exe
+line: restored: Windows graphics setting for Game.exe
+record: none
+file: Game.exe 3c05532b0279fb11707418df0dcad58a9e8a73985da9e9026f2d311c94a205a1
+file: Launcher.exe e37fbec17a9d4c9b32b63aa9a6886256c386963a78e259c76009bdd863c43f56
+registry: Software\Microsoft\DirectX\UserGpuPreferences | <game>/Game.exe | string SwapEffectUpgradeEnable=1;

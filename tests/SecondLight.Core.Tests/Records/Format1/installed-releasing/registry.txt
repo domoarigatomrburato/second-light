@@ -1,0 +1,2 @@
+registry: Software\Khronos\Vulkan\ImplicitLayers | <layers>/ReShade64.json | dword 0
+registry: Software\Khronos\OpenXR\1\ApiLayers\Implicit | <layers>/ReShade64_XR.json | dword 0

@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "toolVersion": "1.0.0-test",
+  "state": "installed",
+  "installFolder": "",
+  "game": {
+    "executables": [
+      "Game.exe"
+    ],
+    "bitness": "bits32",
+    "api": "dx11",
+    "kind": "ea"
+  },
+  "route": "bridge",
+  "choices": {
+    "reShadeLoadsAs": "d3d12",
+    "optiScalerLoadsAs": null,
+    "optiScalerBuild": null,
+    "optiScalerPreset": null,
+    "optiScalerStyle": null,
+    "optiScalerPasses": null,
+    "modelResolution": null,
+    "frameGeneration": false,
+    "ownFrameGeneration": null,
+    "motionProvider": null,
+    "feederPreset": null,
+    "feederHdr": null,
+    "feederBuild": null,
+    "helperProcess": false,
+    "dxvk": false,
+    "renodxLabel": "4.55",
+    "renodxFile": "C:\\Mods\\renodx-dlss5.addon64",
+    "dlssnrLabel": "310.4.0",
+    "dlssLabel": "310.3.0",
+    "keepGameDlss": false,
+    "rayReconstructionLabel": null,
+    "multiFrameGeneration": false,
+    "overlayKey": 36,
+    "ofaGrid": "coarse",
+    "ofaPerf": "medium",
+    "vrHeadset": true,
+    "swapRemixRuntime": false,
+    "useNvidiaCard": true
+  },
+  "components": {
+    "component": "1.0"
+  },
+  "entries": [
+    {
+      "path": "dxgi.dll",
+      "class": "component",
+      "state": "written",
+      "written": {
+        "sha256": "ae0bec9e9d33c56354bd612c8a6010840324fc5b9786ce0a18b696b304b09397",
+        "size": 4
+      },
+      "original": null,
+      "superseded": null
+    }
+  ],
+  "configEdits": [],
+  "registrations": [],
+  "graphicsPreferences": [],
+  "createdFolders": [],
+  "notes": [
+    "installed bridge"
+  ],
+  "warnings": [],
+  "skipped": [],
+  "previous": null,
+  "releasing": null
+}

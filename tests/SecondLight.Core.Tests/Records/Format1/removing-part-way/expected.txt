@@ -1,0 +1,21 @@
+reads: removing
+entry: written dxgi.dll
+entry: written ReShade.ini
+entry: written reshade-shaders/Shaders/x.fx
+entry: written dlss5-feed.addon64
+entry: written version.dll
+replay: native
+run: uninstall
+outcome: finished, removed 5, left 0, complete
+message: Removed 5 items.
+line: restored: version.dll (the game's own file)
+line: removed: dlss5-feed.addon64
+line: removed: reshade-shaders/Shaders/x.fx
+line: removed: ReShade.ini
+line: restored: dxgi.dll (the game's own file)
+record: none
+file: Game.exe 3c05532b0279fb11707418df0dcad58a9e8a73985da9e9026f2d311c94a205a1
+file: d3dcompiler_47.dll a9b9462504aabe35018223052087e236cc1916dd8e251012d344deae2771d041
+file: dxgi.dll 3d663ecaa440bff3b70f6cc49a806a5a495317c62d7e57c25ccd2463cd06f990
+file: nvngx_dlss.dll 7078895037219712178fd468428ef7300aeb2224a089d236c3bceb57df312b76
+file: version.dll 7951ba28dcd124514d08fa478842fb04c5984b2abac84e2d8b59bb3ef5802794
