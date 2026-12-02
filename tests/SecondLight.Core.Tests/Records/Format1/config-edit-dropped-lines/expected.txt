@@ -1,10 +1,18 @@
 reads: installed
 entry: written some.addon64
 replay: remix
+replay bitness: bits64
+replay api: dx12
+replay kind: steam
+choice: frameGeneration = false
+choice: helperProcess = false
+choice: keepGameDlss = true
+choice: multiFrameGeneration = false
+choice: vrHeadset = false
+choice: swapRemixRuntime = false
+choice: useNvidiaCard = true
 run: uninstall
 outcome: finished, removed 1, left 0, complete
-message: Removed 1 items.
-line: removed: some.addon64
 record: none
 folder: .trex
 file: .trex/d3d9.dll e2085eea9ee053c9d391a86f03f36ab0baa16daf97d64a623eef4c3f2dbd4d21

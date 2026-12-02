@@ -1,12 +1,12 @@
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
+using System.Text.RegularExpressions;
 using SecondLight.Core.Install;
 using SecondLight.Core.Records;
-using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.Install;
+using SecondLight.Core.Tests.Net;
 using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Records;
@@ -23,42 +23,30 @@ namespace SecondLight.Core.Tests.Records;
 /// <item><c>expected.txt</c>, what reading it gives and what uninstalling (or, for an open install, recovering) it does, in <see cref="CaseText"/>'s form.</item>
 /// </list>
 /// Paths are relative to the game folder with <c>/</c> separators. The full paths a record holds by design (a registration's
-/// manifest, a graphics preference's program) are written with a token for the folder they start in, and the rest with
-/// <c>/</c>: <c>&lt;game&gt;</c> for the game folder, <c>&lt;layers&gt;</c> for the layer folder, <c>&lt;elsewhere&gt;</c> for the
-/// folder outside both. Planting puts the bed's real, fully qualified folders in their place (JSON-escaped in the record);
-/// what the run leaves is read with them put back to tokens, so a case runs alike on every host.
+/// manifest, a graphics preference's program) are written as a token for the folder they start in and a <c>/</c> separated
+/// tail: <c>&lt;game&gt;</c> for the game folder, <c>&lt;layers&gt;</c> for the layer folder, <c>&lt;elsewhere&gt;</c> for the
+/// folder outside both. <see cref="TokenMap"/> plants them as the bed's real, fully qualified paths, and reads them back.
 /// </summary>
 internal sealed class Format1Case
 {
-    /// <summary>The game folder's token.</summary>
-    public const string GameToken = "<game>";
-
-    /// <summary>The layer folder's token.</summary>
-    public const string LayersToken = "<layers>";
-
-    /// <summary>The token of the folder outside the game folder and the layer folder.</summary>
-    public const string ElsewhereToken = "<elsewhere>";
-
-    private Format1Case(string name, string folder)
+    private Format1Case(string folder)
     {
-        Name = name;
         Folder = folder;
+        RecordText = File.ReadAllText(Path.Join(folder, RecordNames.InstallRecord));
+        InstallFolder = JsonNode.Parse(RecordText)!["installFolder"]!.GetValue<string>();
     }
 
     /// <summary>The folder holding every case, in the test output.</summary>
     public static string Root => Path.Join(AppContext.BaseDirectory, "Records", "Format1");
 
-    /// <summary>The case's folder name: what it shows.</summary>
-    public string Name { get; }
-
     /// <summary>The case's folder.</summary>
     public string Folder { get; }
 
     /// <summary>The record file's text, as checked in.</summary>
-    public string RecordText => File.ReadAllText(Path.Join(Folder, RecordNames.InstallRecord));
+    public string RecordText { get; }
 
     /// <summary>The install folder the record names, relative to the game folder.</summary>
-    public string InstallFolder => JsonNode.Parse(RecordText)!["installFolder"]!.GetValue<string>();
+    public string InstallFolder { get; }
 
     /// <summary>The expected text, line endings normalised.</summary>
     public string ExpectedText => File.ReadAllText(Path.Join(Folder, "expected.txt")).ReplaceLineEndings("\n");
@@ -68,28 +56,35 @@ internal sealed class Format1Case
         Directory.GetDirectories(Root).Select(Path.GetFileName).Order(StringComparer.Ordinal).Select(name => new object[] { name! });
 
     /// <summary>The case named <paramref name="name"/>.</summary>
-    public static Format1Case Named(string name) => new(name, Path.Join(Root, name));
+    public static Format1Case Named(string name) => new(Path.Join(Root, name));
+
+    /// <summary>A bed holding the case's record and nothing else: what reading and saving it need.</summary>
+    public Format1Bed PlantRecord()
+    {
+        Format1Bed bed = new(InstallFolder);
+        bed.PlantRecord(RecordText);
+        return bed;
+    }
 
     /// <summary>A bed holding the case as it stands before the run: its files, links, layer folder, folder elsewhere, registry and record.</summary>
     public Format1Bed Plant()
     {
-        Format1Bed bed = new(InstallFolder);
-        CopyFiles(Path.Join(Folder, "files"), bed.Transaction.Tree.Root);
-        CopyFiles(Path.Join(Folder, "layers"), bed.LayerFolder);
-        CopyFiles(Path.Join(Folder, "elsewhere"), bed.Elsewhere.Root);
+        Format1Bed bed = PlantRecord();
+        CopyTree("files", bed.Transaction.Tree.Root);
+        CopyTree("layers", bed.LayerFolder);
+        CopyTree("elsewhere", bed.Elsewhere.Root);
         foreach (string line in Lines("links.txt"))
         {
             string[] parts = line.Split(" -> ");
-            _ = Directory.CreateSymbolicLink(bed.Transaction.Tree.PathOf(parts[0]), bed.Planted(parts[1]));
+            _ = Directory.CreateSymbolicLink(bed.Transaction.Tree.PathOf(parts[0]), bed.Tokens.Planted(parts[1]));
         }
 
         foreach (string line in Lines("registry.txt"))
         {
             (string key, string name, object value) = CaseText.RegistryValue(line);
-            _ = bed.Transaction.User().Set(key, bed.Planted(name), value is string text ? bed.Planted(text) : value);
+            _ = bed.Transaction.User().Set(key, bed.Tokens.Planted(name), value is string text ? bed.Tokens.Planted(text) : value);
         }
 
-        bed.PlantRecord(RecordText);
         return bed;
     }
 
@@ -99,16 +94,12 @@ internal sealed class Format1Case
         return File.Exists(path) ? File.ReadAllText(path).ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries) : [];
     }
 
-    private static void CopyFiles(string from, string to)
+    private void CopyTree(string part, string to)
     {
-        if (!Directory.Exists(from))
+        string from = Path.Join(Folder, part);
+        if (Directory.Exists(from))
         {
-            return;
-        }
-
-        foreach (string file in Directory.EnumerateFiles(from, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 }))
-        {
-            TestFiles.Plant(Path.Join(to, Path.GetRelativePath(from, file)), File.ReadAllBytes(file));
+            TestFiles.CopyTree(from, to);
         }
     }
 }
@@ -120,6 +111,12 @@ internal sealed class Format1Bed : IDisposable
     {
         Transaction = new TransactionBed { InstallFolder = installFolder }.WithSharedPlaces();
         _ = Directory.CreateDirectory(LayerFolder);
+        Tokens = new(new Dictionary<string, string>
+        {
+            ["<game>"] = Transaction.Tree.Root,
+            ["<layers>"] = LayerFolder,
+            ["<elsewhere>"] = Elsewhere.Root,
+        });
     }
 
     public TransactionBed Transaction { get; }
@@ -129,50 +126,72 @@ internal sealed class Format1Bed : IDisposable
 
     public string LayerFolder => Transaction.LayerFolder();
 
+    /// <summary>The tokens and the bed's folders they stand for.</summary>
+    public TokenMap Tokens { get; }
+
     /// <summary>The record file, full.</summary>
     public string RecordPath => InstallRecords.PathOf(Transaction.Tree.PathOf(Transaction.InstallFolder));
 
-    // The tokens and the bed's folders, the longest folder first, so a folder inside another is put back as its own token.
-    private (string Token, string Folder)[] Places =>
-    [
-        .. new[] { (Format1Case.GameToken, Transaction.Tree.Root), (Format1Case.LayersToken, LayerFolder), (Format1Case.ElsewhereToken, Elsewhere.Root) }
-            .OrderByDescending(place => place.Item2.Length),
-    ];
+    /// <summary>Writes the record's text with each token and its tail planted, JSON-escaped as the writer escapes it.</summary>
+    public void PlantRecord(string text) => TestFiles.Plant(RecordPath, Tokens.Planted(text, json: true));
 
-    /// <summary><paramref name="text"/> with each token replaced by the bed's folder.</summary>
-    public string Planted(string text) => Places.Aggregate(text, (done, place) => done.Replace(place.Token, place.Folder, StringComparison.Ordinal));
-
-    /// <summary><paramref name="text"/> with each of the bed's folders put back as its token.</summary>
-    public string Tokened(string text) => Places.Aggregate(text, (done, place) => done.Replace(place.Folder, place.Token, StringComparison.Ordinal));
-
-    /// <summary>Writes the record's text with each token replaced by the bed's folder, JSON-escaped as the writer escapes it.</summary>
-    public void PlantRecord(string text) =>
-        TestFiles.Plant(RecordPath, Places.Aggregate(text, (done, place) => done.Replace(place.Token, Escaped(place.Folder), StringComparison.Ordinal)));
-
-    /// <summary>The record file's text with each of the bed's folders, JSON-escaped, put back as its token.</summary>
-    public string RecordOnDisk() =>
-        Places.Aggregate(File.ReadAllText(RecordPath), (done, place) => done.Replace(Escaped(place.Folder), place.Token, StringComparison.Ordinal));
+    /// <summary>The record file's text with each of the bed's paths put back as a token and its tail.</summary>
+    public string RecordOnDisk() => Tokens.Tokened(File.ReadAllText(RecordPath), json: true);
 
     public void Dispose()
     {
         Transaction.Dispose();
         Elsewhere.Dispose();
     }
+}
 
-    private static string Escaped(string folder) => JsonEncodedText.Encode(folder).ToString();
+/// <summary>
+/// The tokens of a case's files and the folders they stand for. A token owns its tail: <c>&lt;game&gt;/a/b</c> is planted as the
+/// game folder joined with <c>a</c> and <c>b</c>, and a folder followed by a tail of either slash is read back as its token and
+/// the tail with <c>/</c>. In a record's JSON, the folder and its tail are JSON-escaped as the writer escapes them. A tail's
+/// parts hold no slash, quote, bar or white space.
+/// </summary>
+/// <param name="folders">Each token's folder, fully qualified.</param>
+internal sealed class TokenMap(Dictionary<string, string> folders)
+{
+    private const string Part = @"[^""\\/|\s]+";
+
+    private readonly Dictionary<string, string> _folders = folders;
+    private readonly Regex _tokens = new("(?<token>" + string.Join('|', folders.Keys.Select(Regex.Escape)) + ")(?<tail>(?:/" + Part + ")*)", RegexOptions.CultureInvariant);
+
+    /// <summary><paramref name="text"/> with each token and its tail as the full path it stands for, JSON-escaped when <paramref name="json"/>.</summary>
+    public string Planted(string text, bool json = false) => _tokens.Replace(text, found =>
+    {
+        string path = Path.Join([_folders[found.Groups["token"].Value], .. found.Groups["tail"].Value.Split('/', StringSplitOptions.RemoveEmptyEntries)]);
+        return json ? Escaped(path) : path;
+    });
+
+    /// <summary><paramref name="text"/> with each folder and its tail, JSON-escaped when <paramref name="json"/>, put back as its token and the tail with <c>/</c>.</summary>
+    public string Tokened(string text, bool json = false)
+    {
+        var tokens = _folders.ToDictionary(pair => json ? Escaped(pair.Value) : pair.Value, pair => pair.Key, StringComparer.Ordinal);
+        Regex folders = new(
+            "(?<folder>" + string.Join('|', tokens.Keys.Select(Regex.Escape)) + @")(?<tail>(?:(?:\\\\|\\|/)" + Part + ")*)",
+            RegexOptions.CultureInvariant);
+        return folders.Replace(text, found =>
+            tokens[found.Groups["folder"].Value] + found.Groups["tail"].Value.Replace(@"\\", "/", StringComparison.Ordinal).Replace('\\', '/'));
+    }
+
+    private static string Escaped(string path) => JsonEncodedText.Encode(path).ToString();
 }
 
 /// <summary>
 /// The text a case expects, and the writer of what a run actually gives, in one form: a line per fact, a person can read and
-/// a diff can show. Two parts, the read and the run:
+/// a diff can show. It freezes behaviour, not wording. Two parts, the read and the run:
 /// <code>
 /// reads: installed                       the reader's answer
 /// entry: written dxgi.dll                each entry read, its state and path
-/// replay: optiscaler                     the replay known, by its route; or "replay unknown: " and the parts that do not read
+/// replay: optiscaler                     the replay read: its route, by its stable id
+/// replay bitness: bits64                 the game's bitness, API and kind, as install's context writes them
+/// choice: reShadeLoadsAs = "d3d12"       each choice that is not null, as install's context writes it
+/// replay unknown: route, choices         instead, when the replay does not read: which of route, choices, bitness, API, kind do not
 /// run: uninstall                         or "run: recovery", for an open install
 /// outcome: finished, removed 3, left 0, complete
-/// message: Removed 3 items.
-/// line: removed: dxgi.dll                each line of the report
 /// record: none                           or "record: removing", with "record entry: stuck nvngx.dll" lines
 /// folder: reshade-shaders                each folder left in the game folder
 /// file: Game.exe 9f86...                 each file left in the game folder (but the record), with its SHA-256
@@ -181,7 +200,8 @@ internal sealed class Format1Bed : IDisposable
 /// elsewhere file: a.dll 9f86...          each file left in the folder elsewhere
 /// registry: key | name | dword 0         each value left in the current user's registry
 /// </code>
-/// <see cref="CaseReads"/> and <see cref="CaseRuns"/> write the two parts of what a bed actually gives.
+/// <see cref="CaseReads"/> and <see cref="CaseRuns"/> write the two parts of what a bed actually gives (a class each: one
+/// class holding them all would pass the coupling limit).
 /// </summary>
 internal static class CaseText
 {
@@ -216,6 +236,9 @@ internal static class CaseText
     /// <summary>A line per item of <paramref name="items"/>, after <paramref name="label"/>.</summary>
     public static string Lines(string label, IEnumerable<string> items) => string.Concat(items.Select(item => label + ": " + item + "\n"));
 
+    /// <summary>A line per entry of <paramref name="record"/>, its state and path, after <paramref name="label"/>.</summary>
+    public static string EntryLines(string label, InstallRecord record) => Lines(label, record.Entries.Select(entry => Wire(entry.State) + " " + entry.Path));
+
     /// <summary>The wire name of a value the record holds.</summary>
     public static string Wire<T>(T value)
         where T : struct, Enum => JsonSerializer.Serialize(value, (JsonTypeInfo<T>)RecordJsonContext.Default.GetTypeInfo(typeof(T))!).Trim('"');
@@ -223,48 +246,63 @@ internal static class CaseText
     /// <summary>The reader's answer, as the expected text names it.</summary>
     public static string Lower(InstallState state) => JsonNamingPolicy.KebabCaseLower.ConvertName(state.ToString());
 
+    // The read part always comes first.
     private static int RunStart(string text) =>
-        text.StartsWith(RunPrefix, StringComparison.Ordinal) ? 0
-        : text.IndexOf("\n" + RunPrefix, StringComparison.Ordinal) is var at and >= 0 ? at + 1
-        : throw new AssertFailedException("the expected text has no run line");
+        text.IndexOf("\n" + RunPrefix, StringComparison.Ordinal) is var at and >= 0 ? at + 1 : throw new AssertFailedException("the expected text has no run line");
 }
 
 /// <summary>The read part of what a bed gives, in <see cref="CaseText"/>'s form.</summary>
 internal static class CaseReads
 {
+    // What each part of the replay is called in the reader's reason, and in the expected text.
+    private static readonly (string Reason, string Part)[] _parts =
+        [("the route", "route"), ("the choices", "choices"), ("the game's bitness", "bitness"), ("the game's API", "API"), ("the game's kind", "kind")];
+
     /// <summary>What the reader gives for the record planted in <paramref name="bed"/>.</summary>
     public static async Task<string> ReadAsync(Format1Bed bed, CancellationToken cancellationToken)
     {
         RecordedInstall found = await bed.Transaction.FindAsync(cancellationToken) ?? throw new AssertFailedException("no record found");
         string answer = "reads: " + CaseText.Lower(found.State) + (found.Problem is { } problem ? " " + problem : "") + "\n";
-        return bed.Tokened(answer + (found.Record is { } record ? Entries(record) + Replay(record) : ""));
+        return bed.Tokens.Tokened(answer + (found.Record is { } record ? CaseText.EntryLines("entry", record) + Replay(record) : ""));
     }
-
-    private static string Entries(InstallRecord record) => CaseText.Lines("entry", record.Entries.Select(entry => CaseText.Wire(entry.State) + " " + entry.Path));
 
     private static string Replay(InstallRecord record)
     {
         ReplayRead replay = InstallReplay.Read(record);
-        return replay.Known is { } known ? "replay: " + known.Route.Id() + "\n" : "replay unknown: " + Parts(replay.Unknown!) + "\n";
+        return replay.Known is { } known ? Known(known) : "replay unknown: " + Unreadable(replay.Unknown!) + "\n";
     }
 
-    // Each part of the reason without the parser's own words in brackets, which name types and positions and are no part of the format.
-    private static string Parts(string reason) => string.Join("; ", reason.Split("; ").Select(part => part.Split(" (")[0]));
+    // The replay as install's context writes it back: the route, the game's facts, and each choice set.
+    private static string Known(InstallReplay replay)
+    {
+        JsonObject choices = JsonSerializer.SerializeToNode(replay.Choices, InstallJsonContext.Default.RouteSettings)!.AsObject();
+        return "replay: " + Value(JsonSerializer.Serialize(replay.Route, InstallJsonContext.Default.RouteId)) + "\n"
+            + "replay bitness: " + Value(JsonSerializer.Serialize(replay.Bitness, InstallJsonContext.Default.Bitness)) + "\n"
+            + "replay api: " + Value(JsonSerializer.Serialize(replay.Api, InstallJsonContext.Default.GraphicsApi)) + "\n"
+            + "replay kind: " + Value(JsonSerializer.Serialize(replay.Kind, InstallJsonContext.Default.GameSource)) + "\n"
+            + CaseText.Lines("choice", choices.Where(choice => choice.Value is not null).Select(choice => choice.Key + " = " + choice.Value!.ToJsonString()));
+    }
+
+    private static string Value(string json) => json.Trim('"');
+
+    // Which parts the reason names, its brackets (the parser's words: types and positions) left out.
+    private static string Unreadable(string reason)
+    {
+        string[] said = [.. reason.Split("; ").Select(part => part.Split(" (")[0])];
+        return string.Join(", ", _parts.Where(part => said.Any(line => line.Contains(part.Reason, StringComparison.Ordinal))).Select(part => part.Part));
+    }
 }
 
 /// <summary>The run part of what a bed gives, in <see cref="CaseText"/>'s form.</summary>
 internal static class CaseRuns
 {
-    /// <summary>The keys a run may leave values under.</summary>
-    private static readonly string[] _keys = [SharedBeds.VulkanKey, SharedBeds.OpenXrKey, SharedBeds.PreferenceKey];
-
     /// <summary>Runs the uninstall, or the recovery when <paramref name="recovery"/>, on <paramref name="bed"/>, and writes what it gives and leaves.</summary>
     public static async Task<string> RunAsync(Format1Bed bed, bool recovery, CancellationToken cancellationToken)
     {
         string outcome = recovery
             ? Outcome(await bed.Transaction.RecoverAsync(cancellationToken))
             : Outcome(await bed.Transaction.UninstallAsync(cancellationToken));
-        return bed.Tokened(
+        return bed.Tokens.Tokened(
             CaseText.RunLine(recovery)
             + outcome
             + await RecordLeftAsync(bed, cancellationToken)
@@ -274,22 +312,17 @@ internal static class CaseRuns
             + Registry(bed));
     }
 
-    // Every value under the keys a run may leave values in, its folders put back as tokens, sorted.
-    private static string Registry(Format1Bed bed)
-    {
-        FakeUserRegistry user = bed.Transaction.User();
-        return string.Concat(_keys
-            .SelectMany(key => user.ValueNames(key).Select(name => bed.Tokened(CaseText.RegistryLine(key, name, user.Value(key, name)))))
+    // Every value the registry holds, its folders put back as tokens, sorted.
+    private static string Registry(Format1Bed bed) =>
+        string.Concat(bed.Transaction.User().Values()
+            .Select(value => bed.Tokens.Tokened(CaseText.RegistryLine(value.Key, value.Name, value.Value)))
             .Order(StringComparer.Ordinal));
-    }
 
     private static string Outcome(UninstallOutcome outcome) => outcome switch
     {
         UninstallFinished finished => "outcome: finished, removed " + finished.Removed + ", left " + finished.Left
-            + (finished.Complete ? ", complete" : "") + (finished.OutsideKept ? ", outside kept" : "") + (finished.Recovered ? ", recovered" : "") + "\n"
-            + "message: " + finished.Message + "\n"
-            + CaseText.Lines("line", finished.Lines),
-        UninstallFailed failed => "outcome: failed, " + failed.Note.Kind + ", " + failed.Note.Outcome + "\n",
+            + (finished.Complete ? ", complete" : "") + (finished.OutsideKept ? ", outside kept" : "") + (finished.Recovered ? ", recovered" : "") + "\n",
+        UninstallFailed failed => Failed(failed.Note),
         UninstallRefused refused => "outcome: refused, " + refused.Reason + "\n",
         _ => "outcome: " + outcome + "\n",
     };
@@ -297,17 +330,19 @@ internal static class CaseRuns
     private static string Outcome(InstallOutcome? outcome) => outcome switch
     {
         null => "outcome: finished\n",
-        InstallFailed failed => "outcome: failed, " + failed.Note.Kind + ", " + failed.Note.Outcome + "\n",
+        InstallFailed failed => Failed(failed.Note),
         InstallRefused refused => "outcome: refused, " + refused.Reason + "\n",
         _ => "outcome: " + outcome + "\n",
     };
+
+    private static string Failed(FailureNote note) => "outcome: failed, " + note.Kind + ", " + note.Outcome + "\n";
 
     private static async Task<string> RecordLeftAsync(Format1Bed bed, CancellationToken cancellationToken) =>
         await bed.Transaction.FindAsync(cancellationToken) switch
         {
             null => "record: none\n",
             { Record: { } record } => "record: " + CaseText.Wire(record.State) + (record.RollingBack ? ", rolling back" : "") + "\n"
-                + CaseText.Lines("record entry", record.Entries.Select(entry => CaseText.Wire(entry.State) + " " + entry.Path)),
+                + CaseText.EntryLines("record entry", record),
             { } found => "record: " + CaseText.Lower(found.State) + " " + found.Problem + "\n",
         };
 }
@@ -318,25 +353,23 @@ internal static class CaseTrees
     /// <summary>The game folder's folders, files and links, but the record at <paramref name="record"/>, in <see cref="CaseText"/>'s form.</summary>
     public static string GameFolder(string root, string record)
     {
-        List<string> folders = [];
-        List<string> files = [];
-        List<string> links = [];
-        Walk(root, root, new(folders, files, links), record);
-        return CaseText.Lines("folder", folders.Order(StringComparer.Ordinal))
-            + CaseText.Lines("file", files.Order(StringComparer.Ordinal))
-            + CaseText.Lines("link", links.Order(StringComparer.Ordinal));
+        Found found = new([], [], []);
+        Walk(root, root, found, record);
+        return CaseText.Lines("folder", found.Folders.Order(StringComparer.Ordinal))
+            + CaseText.Lines("file", found.Files.Order(StringComparer.Ordinal))
+            + CaseText.Lines("link", found.Links.Order(StringComparer.Ordinal));
     }
 
     /// <summary>The files below <paramref name="root"/>, each as its path and SHA-256, sorted; none when it is not there.</summary>
     public static IEnumerable<string> Files(string root)
     {
-        List<string> files = [];
+        Found found = new([], [], []);
         if (Directory.Exists(root))
         {
-            Walk(root, root, new([], files, []), skip: null);
+            Walk(root, root, found, skip: null);
         }
 
-        return files.Order(StringComparer.Ordinal);
+        return found.Files.Order(StringComparer.Ordinal);
     }
 
     private static void Walk(string root, string folder, Found found, string? skip)
@@ -344,7 +377,7 @@ internal static class CaseTrees
         foreach (FileSystemInfo entry in new DirectoryInfo(folder).EnumerateFileSystemInfos("*", new EnumerationOptions { AttributesToSkip = 0 }))
         {
             string relative = Path.GetRelativePath(root, entry.FullName).Replace('\\', '/');
-            if (entry.LinkTarget is not null)
+            if (entry.Attributes.HasFlag(FileAttributes.ReparsePoint))
             {
                 found.Links.Add(relative);
             }
@@ -355,15 +388,9 @@ internal static class CaseTrees
             }
             else if (!string.Equals(entry.FullName, skip, StringComparison.Ordinal))
             {
-                found.Files.Add(relative + " " + Sha256(entry.FullName));
+                found.Files.Add(relative + " " + CacheFixtures.DigestOf(File.ReadAllBytes(entry.FullName)));
             }
         }
-    }
-
-    private static string Sha256(string path)
-    {
-        using FileStream content = File.OpenRead(path);
-        return Convert.ToHexStringLower(SHA256.HashData(content));
     }
 
     private sealed record Found(List<string> Folders, List<string> Files, List<string> Links);

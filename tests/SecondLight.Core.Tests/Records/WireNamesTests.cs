@@ -1,39 +1,40 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SecondLight.Core.Executables;
+using SecondLight.Core.Graphics;
 using SecondLight.Core.Install;
+using SecondLight.Core.Library.Stores;
 using SecondLight.Core.Records;
-using SecondLight.Core.Tests.Storage;
+using SecondLight.Core.Routes;
+using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Records;
 
 /// <summary>
 /// Every enum value a format-1 record holds keeps its wire name forever (install.md, "Format 1 is frozen"): the names are
-/// pinned in <c>Records/Format1/wire-names.txt</c>, a line <c>Type.Member = "wire-name"</c> per value of every enum the
-/// record's context and install's context reach (the record's strict part, its replay and the choices), routes by their
-/// stable ids. A member may be added, with its line; none is renamed or removed while format 1 is read.
+/// pinned in <c>Records/Format1/wire-names.txt</c>, a line <c>Type.Member = "wire-name"</c> per value of every enum the record
+/// reaches, its strict part through the record's context and its replay (the route by its stable id, the choices, the game's
+/// bitness, API and kind) through install's. A member may be added, with its line; none is renamed or removed while format 1
+/// is read.
 /// </summary>
 [TestClass]
 public sealed class WireNamesTests
 {
-    private static readonly JsonSerializerContext[] _contexts = [RecordJsonContext.Default, InstallJsonContext.Default];
-
-    // Each enum the two contexts reach, by name, with the first context reaching it.
-    private static readonly Dictionary<string, (Type Type, JsonSerializerContext Context)> _reached = Reached();
-
     private static IEnumerable<WireName> Pinned =>
         File.ReadAllLines(Path.Join(Format1Case.Root, "wire-names.txt")).Where(line => line.Length > 0).Select(WireName.Parse);
 
     [TestMethod]
     public void Every_pinned_wire_name_still_writes_and_reads_its_value()
     {
+        Dictionary<string, (Type Type, JsonSerializerContext Context)> reached = Reached();
         foreach (WireName pinned in Pinned)
         {
-            Assert.IsTrue(_reached.TryGetValue(pinned.Type, out (Type Type, JsonSerializerContext Context) reached), $"{pinned.Type} is no longer in the record");
-            Assert.IsTrue(Enum.TryParse(reached.Type, pinned.Member, out object? value), $"{pinned.Type}.{pinned.Member} is no longer a member");
-            string json = JsonSerializer.Serialize(value, reached.Context.GetTypeInfo(reached.Type)!);
+            Assert.IsTrue(reached.TryGetValue(pinned.Type, out (Type Type, JsonSerializerContext Context) enumType), $"{pinned.Type} is no longer in the record");
+            Assert.IsTrue(Enum.TryParse(enumType.Type, pinned.Member, out object? value), $"{pinned.Type}.{pinned.Member} is no longer a member");
+            string json = JsonSerializer.Serialize(value, enumType.Context.GetTypeInfo(enumType.Type)!);
 
             Assert.AreEqual(pinned.Json, json, $"{pinned.Type}.{pinned.Member} is written as {json}");
-            Assert.AreEqual(value, JsonSerializer.Deserialize(pinned.Json, reached.Context.GetTypeInfo(reached.Type)!), $"{pinned.Json} reads as another {pinned.Type}");
+            Assert.AreEqual(value, JsonSerializer.Deserialize(pinned.Json, enumType.Context.GetTypeInfo(enumType.Type)!), $"{pinned.Json} reads as another {pinned.Type}");
         }
     }
 
@@ -42,25 +43,25 @@ public sealed class WireNamesTests
     {
         HashSet<string> pinned = [.. Pinned.Select(line => $"{line.Type}.{line.Member}")];
 
-        string[] missing = [.. _reached.Values.SelectMany(reached => Enum.GetNames(reached.Type).Select(member => $"{reached.Type.Name}.{member}")).Where(name => !pinned.Contains(name))];
+        string[] missing = [.. Reached().Values.SelectMany(reached => Enum.GetNames(reached.Type).Select(member => $"{reached.Type.Name}.{member}")).Where(name => !pinned.Contains(name))];
 
         Assert.IsEmpty(missing, "add a line to wire-names.txt for: " + string.Join(", ", missing));
     }
 
-    private static Dictionary<string, (Type, JsonSerializerContext)> Reached()
+    // Each enum a record holds, by name, with the context that writes it: the strict part's, then the replay's.
+    private static Dictionary<string, (Type Type, JsonSerializerContext Context)> Reached()
     {
+        (JsonSerializerContext Context, Type[] Roots)[] parts =
+        [
+            (RecordJsonContext.Default, [typeof(InstallRecord)]),
+            (InstallJsonContext.Default, [typeof(RouteId), typeof(RouteSettings), typeof(Bitness), typeof(GraphicsApi), typeof(GameSource)]),
+        ];
         Dictionary<string, (Type, JsonSerializerContext)> reached = [];
-        foreach (JsonSerializerContext context in _contexts)
+        foreach ((JsonSerializerContext context, Type[] roots) in parts)
         {
-            foreach (Type type in JsonContextEnumTests.EnumsReachedBy(context))
+            foreach (Type type in JsonReach.EnumsReachedBy(context, roots))
             {
-                if (reached.TryGetValue(type.Name, out (Type Type, JsonSerializerContext) found))
-                {
-                    Assert.AreEqual(found.Type, type, $"two enums named {type.Name}");
-                    continue;
-                }
-
-                reached[type.Name] = (type, context);
+                Assert.IsTrue(reached.TryAdd(type.Name, (type, context)), $"two contexts, or two enums, for {type.Name}");
             }
         }
 

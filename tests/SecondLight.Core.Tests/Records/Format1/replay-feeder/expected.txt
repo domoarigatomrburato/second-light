@@ -1,9 +1,27 @@
 reads: installed
 entry: written dxgi.dll
 replay: feeder
+replay bitness: bits64
+replay api: dx12
+replay kind: ubisoft
+choice: reShadeLoadsAs = "d3d12"
+choice: frameGeneration = false
+choice: motionProvider = "built-in"
+choice: feederPreset = "k"
+choice: feederHdr = "hdr"
+choice: feederBuild = {"pick":"exact-tag","tag":"v2.0.0"}
+choice: helperProcess = true
+choice: renodxLabel = "4.55"
+choice: renodxFile = "C:\\Mods\\renodx-dlss5.addon64"
+choice: dlssnrLabel = "310.4.0"
+choice: dlssLabel = "310.3.0"
+choice: keepGameDlss = false
+choice: multiFrameGeneration = false
+choice: overlayKey = 36
+choice: vrHeadset = true
+choice: swapRemixRuntime = false
+choice: useNvidiaCard = true
 run: uninstall
 outcome: finished, removed 1, left 0, complete
-message: Removed 1 items.
-line: removed: dxgi.dll
 record: none
 file: Game.exe 3c05532b0279fb11707418df0dcad58a9e8a73985da9e9026f2d311c94a205a1

@@ -19,7 +19,7 @@ public sealed class Format1Tests(TestContext testContext)
     public async Task A_format_1_record_reads_as_it_always_did(string name)
     {
         var format1 = Format1Case.Named(name);
-        using Format1Bed bed = format1.Plant();
+        using Format1Bed bed = format1.PlantRecord();
 
         string read = await CaseReads.ReadAsync(bed, Ct);
 
@@ -31,7 +31,7 @@ public sealed class Format1Tests(TestContext testContext)
     public async Task A_format_1_record_read_and_saved_again_is_byte_for_byte_the_same(string name)
     {
         var format1 = Format1Case.Named(name);
-        using Format1Bed bed = format1.Plant();
+        using Format1Bed bed = format1.PlantRecord();
         InstallRecord record = await bed.Transaction.RecordAsync(Ct);
 
         // An uninstall's progress save, its state unchanged.
@@ -48,7 +48,7 @@ public sealed class Format1Tests(TestContext testContext)
         string expected = CaseText.RunPart(format1.ExpectedText);
         using Format1Bed bed = format1.Plant();
 
-        string run = await CaseRuns.RunAsync(bed, CaseText.IsRecovery(expected), Ct);
+        string run = await CaseRuns.RunAsync(bed, CaseText.IsRecovery(format1.ExpectedText), Ct);
 
         Assert.AreEqual(expected, run, $"{name} runs as:\n{run}");
     }

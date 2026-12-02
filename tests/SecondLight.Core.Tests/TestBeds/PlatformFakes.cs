@@ -103,6 +103,10 @@ internal sealed class FakeUserRegistry : IUserRegistry
     /// <summary>The value, as the test reads it; null when it is not there.</summary>
     public object? Value(string path, string name) => _keys.GetValueOrDefault(Id(path, null))?.GetValueOrDefault(name);
 
+    /// <summary>Every value of every key: its key, its name and its data.</summary>
+    public IEnumerable<(string Key, string Name, object Value)> Values() =>
+        _keys.SelectMany(key => key.Value.Select(value => (key.Key, value.Key, value.Value)));
+
     /// <summary>Every value, as <c>key\name=value</c> lines sorted: what a test compares before and after.</summary>
     public string Snapshot() =>
         string.Join("\n", _keys.SelectMany(key => key.Value.Select(value => $"{key.Key}\\{value.Key}={value.Value}")).Order(StringComparer.OrdinalIgnoreCase));

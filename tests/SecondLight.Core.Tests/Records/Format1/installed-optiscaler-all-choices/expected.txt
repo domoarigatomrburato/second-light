@@ -2,9 +2,38 @@ reads: installed
 entry: written dxgi.dll
 entry: written nvngx_dlss.dll
 replay: optiscaler
+replay bitness: bits64
+replay api: dx12
+replay kind: steam
+choice: reShadeLoadsAs = "d3d12"
+choice: optiScalerLoadsAs = "winmm"
+choice: optiScalerBuild = "wilsjo2-mfg"
+choice: optiScalerPreset = "preset2"
+choice: optiScalerStyle = "cinematic"
+choice: optiScalerPasses = "three"
+choice: modelResolution = 75
+choice: frameGeneration = true
+choice: ownFrameGeneration = "sm86-dbghelp"
+choice: motionProvider = "built-in"
+choice: feederPreset = "k"
+choice: feederHdr = "hdr"
+choice: feederBuild = {"pick":"exact-tag","tag":"v2.0.0"}
+choice: helperProcess = true
+choice: dxvk = false
+choice: renodxLabel = "4.55"
+choice: renodxFile = "C:\\Mods\\renodx-dlss5.addon64"
+choice: dlssnrLabel = "310.4.0"
+choice: dlssLabel = "310.3.0"
+choice: keepGameDlss = false
+choice: rayReconstructionLabel = "310.2.1"
+choice: multiFrameGeneration = true
+choice: overlayKey = 36
+choice: ofaGrid = "coarse"
+choice: ofaPerf = "medium"
+choice: vrHeadset = true
+choice: swapRemixRuntime = true
+choice: useNvidiaCard = false
 run: uninstall
 outcome: finished, removed 1, left 0, complete
-message: Removed 1 items.
-line: removed: nvngx_dlss.dll. The game's own nvngx_dlss.dll is gone: its backup was missing. Verifying the game's files in its store or launcher puts it back.
 record: none
 file: Game.exe 3c05532b0279fb11707418df0dcad58a9e8a73985da9e9026f2d311c94a205a1

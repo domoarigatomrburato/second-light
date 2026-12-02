@@ -3,6 +3,16 @@ entry: pending dxgi.dll
 entry: pending ReShade.ini
 entry: pending reshade-shaders/Shaders/x.fx
 replay: native
+replay bitness: bits64
+replay api: dx12
+replay kind: steam
+choice: frameGeneration = false
+choice: helperProcess = false
+choice: keepGameDlss = true
+choice: multiFrameGeneration = false
+choice: vrHeadset = false
+choice: swapRemixRuntime = false
+choice: useNvidiaCard = true
 run: recovery
 outcome: finished
 record: none

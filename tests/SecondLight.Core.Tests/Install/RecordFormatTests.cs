@@ -1,13 +1,11 @@
 using System.Text.Json.Nodes;
 using SecondLight.Core.Records;
-using SecondLight.Core.Routes;
-using SecondLight.Core.Tests.Records;
 
 namespace SecondLight.Core.Tests.Install;
 
 /// <summary>
 /// The replay kept as found (install.md, "Reading it"): a record whose replay no longer reads is written back with its replay's
-/// JSON unchanged, and a format-1 record's choices read back to the settings they were written from.
+/// JSON unchanged.
 /// </summary>
 [TestClass]
 public sealed class RecordFormatTests(TestContext testContext)
@@ -40,15 +38,6 @@ public sealed class RecordFormatTests(TestContext testContext)
 
         string saved = await File.ReadAllTextAsync(bed.RecordPath(), Ct);
         Assert.AreEqual(found.Replace("\"state\": \"installed\"", "\"state\": \"removing\"", StringComparison.Ordinal), saved, "the whole record, but its state");
-    }
-
-    [TestMethod]
-    public async Task A_format_1_record_holding_every_choice_reads_each_of_them_back()
-    {
-        using RecordBed bed = new();
-        bed.PlantRaw(Format1Case.Named("installed-optiscaler-all-choices").RecordText);
-
-        Assert.AreEqual(Recorded.Replay(RouteId.OptiScaler, FullChoices.Value), await Recorded.ReplayAsync(bed.Tree.Root, Ct));
     }
 
     // Each of the replay's values the same in both records' text.

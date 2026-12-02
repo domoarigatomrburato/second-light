@@ -2,11 +2,18 @@ reads: removing
 entry: restore-failed dxgi.dll
 entry: stuck dlss5-feed.addon64
 replay: native
+replay bitness: bits64
+replay api: dx12
+replay kind: steam
+choice: frameGeneration = false
+choice: helperProcess = false
+choice: keepGameDlss = true
+choice: multiFrameGeneration = false
+choice: vrHeadset = false
+choice: swapRemixRuntime = false
+choice: useNvidiaCard = true
 run: uninstall
 outcome: finished, removed 1, left 1
-message: Removed 1 items; 1 could not be removed. Close the game and its launcher, then uninstall again.
-line: removed: dlss5-feed.addon64
-line: could not restore: dxgi.dll. Its backup is missing or changed, so it was kept, and the file there was left as it is.
 record: removing
 record entry: restore-failed dxgi.dll
 file: Game.exe 3c05532b0279fb11707418df0dcad58a9e8a73985da9e9026f2d311c94a205a1

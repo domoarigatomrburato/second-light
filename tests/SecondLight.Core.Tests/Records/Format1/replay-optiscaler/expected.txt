@@ -1,9 +1,26 @@
 reads: installed
 entry: written dxgi.dll
 replay: optiscaler
+replay bitness: bits64
+replay api: dx10
+replay kind: gog
+choice: optiScalerLoadsAs = "winmm"
+choice: optiScalerBuild = "wilsjo2-mfg"
+choice: optiScalerPreset = "preset2"
+choice: optiScalerStyle = "cinematic"
+choice: optiScalerPasses = "three"
+choice: modelResolution = 75
+choice: frameGeneration = false
+choice: helperProcess = false
+choice: dlssnrLabel = "310.4.0"
+choice: dlssLabel = "310.3.0"
+choice: keepGameDlss = false
+choice: multiFrameGeneration = false
+choice: overlayKey = 36
+choice: vrHeadset = false
+choice: swapRemixRuntime = false
+choice: useNvidiaCard = true
 run: uninstall
 outcome: finished, removed 1, left 0, complete
-message: Removed 1 items.
-line: removed: dxgi.dll
 record: none
 file: Game.exe 3c05532b0279fb11707418df0dcad58a9e8a73985da9e9026f2d311c94a205a1

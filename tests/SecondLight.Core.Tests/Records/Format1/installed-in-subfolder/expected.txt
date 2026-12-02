@@ -2,11 +2,18 @@ reads: installed
 entry: written Binaries/Win64/dxgi.dll
 entry: written Binaries/Win64/dlss5-feed.addon64
 replay: native
+replay bitness: bits64
+replay api: dx12
+replay kind: steam
+choice: frameGeneration = false
+choice: helperProcess = false
+choice: keepGameDlss = true
+choice: multiFrameGeneration = false
+choice: vrHeadset = false
+choice: swapRemixRuntime = false
+choice: useNvidiaCard = true
 run: uninstall
 outcome: finished, removed 2, left 0, complete
-message: Removed 2 items.
-line: removed: Binaries/Win64/dlss5-feed.addon64
-line: restored: Binaries/Win64/dxgi.dll (the game's own file)
 record: none
 folder: Binaries
 folder: Binaries/Win64
