@@ -58,17 +58,17 @@ internal sealed class CliBed : IDisposable
         using StringWriter output = options.Out ?? new StringWriter();
         using StringWriter error = options.Error ?? new StringWriter();
         int code = await CliRunner.RunAsync(arguments, () => options.NoHost ? null : options.Host ?? Host(), new(output, error, options.Terminal), cancellationToken);
-        return new(code, Plain(output.ToString()), Plain(error.ToString()));
+        return new(code, Plain(Bed, output.ToString()), Plain(Bed, error.ToString()));
     }
 
     public void Dispose() => Bed.Dispose();
 
-    // text with the bed's folders named for what they are and \n line ends, as the transcripts hold it.
-    private string Plain(string text) => text
-        .Replace(Bed.Root + Path.DirectorySeparatorChar, "<game>/", StringComparison.Ordinal)
-        .Replace(Bed.Root, "<game>", StringComparison.Ordinal)
-        .Replace(Bed.Host.DataFolder + Path.DirectorySeparatorChar, "<data>/", StringComparison.Ordinal)
-        .Replace(Bed.Host.DataFolder, "<data>", StringComparison.Ordinal)
+    /// <summary><paramref name="text"/> with <paramref name="bed"/>'s folders named for what they are and \n line ends, as the transcripts hold it.</summary>
+    public static string Plain(ServiceBed bed, string text) => text
+        .Replace(bed.Root + Path.DirectorySeparatorChar, "<game>/", StringComparison.Ordinal)
+        .Replace(bed.Root, "<game>", StringComparison.Ordinal)
+        .Replace(bed.Host.DataFolder + Path.DirectorySeparatorChar, "<data>/", StringComparison.Ordinal)
+        .Replace(bed.Host.DataFolder, "<data>", StringComparison.Ordinal)
         .Replace(Environment.NewLine, "\n", StringComparison.Ordinal);
 }
 

@@ -1,0 +1,10 @@
+exit: 0
+--- out
+game    : Game
+newest  : super resolution  310.4.0 (NVIDIA SDK 310.9.1)
+newest  : frame generation  310.5.2 (NVIDIA SDK 310.9.1)
+newest  : ray reconstruction  310.3.0 (NVIDIA SDK 310.9.1)
+updated : super resolution  Engine/nvngx_dlss.dll  3.7.20 -> 310.4.0 (the game's own is kept beside it)
+updated : frame generation  nvngx_dlssg.dll  3.5.0 -> 310.5.2 (the game's own is kept beside it)
+Done - 2 runtimes updated.
+--- err

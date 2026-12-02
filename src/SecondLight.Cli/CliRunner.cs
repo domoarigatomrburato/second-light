@@ -81,11 +81,16 @@ internal static class CliRunner
                 return NotHere(output);
             }
 
+            DlssReports.Ignored(request, output);
             using GameService service = host.Service(new WaitingLine(output.Error));
             GameView view = await service.ReadFolderAsync(request.Folder, cancellationToken);
-            return request.Action == CliAction.Remove
-                ? await JobReports.RemoveAsync(service, view, output, cancellationToken)
-                : await GameRun.InstallOrCheckAsync(service, view, request, host.DataFolder, output, cancellationToken);
+            return request.Action switch
+            {
+                CliAction.Remove => await JobReports.RemoveAsync(service, view, output, cancellationToken),
+                CliAction.DlssUpdate => await DlssReports.UpdateAsync(service, view.Entry, request, output, cancellationToken),
+                CliAction.DlssRestore => await DlssReports.RestoreAsync(service, view.Entry, request, output, cancellationToken),
+                _ => await GameRun.InstallOrCheckAsync(service, view, request, host.DataFolder, output, cancellationToken),
+            };
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

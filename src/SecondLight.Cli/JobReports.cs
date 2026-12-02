@@ -107,9 +107,11 @@ internal static class JobReports
         }
     }
 
-    // How an install that stopped ended, on one line: the note's text, whose first paragraph is the opening (what became of the
-    // folder) and whose second is why.
-    private static void Failed(CliOutput output, InstallFailed failed) => output.Fail(failed.Note.Text.Replace("\n\n", " ", StringComparison.Ordinal));
+    /// <summary>
+    /// How an install that stopped ended, on one line: the note's text, whose first paragraph is the opening (what became of the
+    /// folder) and whose second is why.
+    /// </summary>
+    public static void Failed(CliOutput output, InstallFailed failed) => output.Fail(failed.Note.Text.Replace("\n\n", " ", StringComparison.Ordinal));
 
     // Why an install that did not commit stopped.
     private static void Stopped(CliOutput output, RouteInstallOutcome outcome, CancellationToken cancellationToken)

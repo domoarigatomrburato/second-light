@@ -1,4 +1,5 @@
 using System.CommandLine.Parsing;
+using SecondLight.Core.DlssUpdates;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Cli;
@@ -14,6 +15,27 @@ internal static class CliValues
 
     /// <summary>The stored frame generation sets' names (<c>sm86-winmm</c> ...).</summary>
     public static IEnumerable<string> OwnSets => Enum.GetValues<OwnFrameGeneration>().Select(set => set.StoreFolder());
+
+    /// <summary>The runtime families' names as <c>--family</c> takes them, in the order of <see cref="RuntimeFamily"/>.</summary>
+    public static IEnumerable<string> Families => Enum.GetValues<RuntimeFamily>().Select(FamilyName);
+
+    /// <summary>The families <c>--family</c> names, or its error.</summary>
+    public static RuntimeFamily[] Family(ArgumentResult result)
+    {
+        RuntimeFamily?[] families = [.. result.Tokens.Select(token => RuntimeFamilies.Of($"{FilePrefix}{token.Value}.dll"))];
+        if (families.Any(family => family is null))
+        {
+            result.AddError("--family takes one of: " + string.Join(", ", Families));
+            return [];
+        }
+
+        return [.. families.OfType<RuntimeFamily>()];
+    }
+
+    private const string FilePrefix = "nvngx_";
+
+    // A family's name: its runtime's file name, without its prefix and extension.
+    private static string FamilyName(RuntimeFamily family) => Path.GetFileNameWithoutExtension(RuntimeFamilies.FileNameOf(family))[FilePrefix.Length..];
 
     /// <summary>The route <c>--route</c> names; a value that is no route's id the option's own list refuses.</summary>
     public static RouteId? Route(ArgumentResult result) => RouteIds.TryParse(result.Tokens.Single().Value, out RouteId route) ? route : null;

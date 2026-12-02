@@ -1,0 +1,7 @@
+exit: 0
+--- out
+game    : Game
+restored: super resolution  nvngx_dlss.dll  310.4.0 -> 3.7.20
+restored: frame generation  nvngx_dlssg.dll  missing -> 3.5.0
+Done - 2 runtimes restored.
+--- err

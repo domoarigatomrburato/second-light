@@ -1,0 +1,6 @@
+exit: 1
+--- out
+game    : Game
+hint    : --anticheat-anyway updates it anyway
+--- err
+error: Easy Anti-Cheat is installed with this game. An anti-cheat can treat a changed DLSS file as tampering; for anything played online, keep the game's own.

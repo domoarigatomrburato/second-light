@@ -1,6 +1,6 @@
 using System.CommandLine;
 using System.CommandLine.Help;
-using System.CommandLine.Parsing;
+using SecondLight.Core.DlssUpdates;
 using SecondLight.Core.Routes;
 
 namespace SecondLight.Cli;
@@ -16,6 +16,12 @@ internal enum CliAction
 
     /// <summary>Uninstall from the record.</summary>
     Remove,
+
+    /// <summary>Update the game's DLSS runtimes to NVIDIA's newest.</summary>
+    DlssUpdate,
+
+    /// <summary>Put the game's own DLSS runtimes back.</summary>
+    DlssRestore,
 }
 
 /// <summary>The options of a run on a game folder, as given: nothing is checked against the game yet.</summary>
@@ -43,6 +49,12 @@ internal sealed record CliRequest
 
     /// <summary>The stored frame generation set named by <c>--own-fg</c>; null when not given.</summary>
     public OwnFrameGeneration? OwnFrameGeneration { get; init; }
+
+    /// <summary>The runtime families <c>--family</c> names; empty for every family.</summary>
+    public IReadOnlyList<RuntimeFamily> Families { get; init; } = [];
+
+    /// <summary>Whether <c>--anticheat-anyway</c> was given.</summary>
+    public bool AntiCheatAnyway { get; init; }
 }
 
 /// <summary>The parse of the arguments: a usage error, a question about the tool, or a request on a game folder.</summary>
@@ -84,6 +96,7 @@ internal sealed class CliArguments
     private readonly Option<OptiScalerBuildKey?> _optiBuild = new("--opti-build") { Description = "another OptiScaler build: " + string.Join(", ", CliValues.OptiBuildKeys), HelpName = "key", CustomParser = CliValues.OptiBuild };
     private readonly Option<bool> _feedHelper = new("--feed-helper") { Arity = ArgumentArity.Zero, Description = "run DLSS in the feeder's 64-bit helper process" };
     private readonly Option<OwnFrameGeneration?> _ownFrameGeneration = new("--own-fg") { Description = "frame-generation files you downloaded, by a stored set's name: " + string.Join(", ", CliValues.OwnSets), Arity = ArgumentArity.ZeroOrOne, HelpName = "name", CustomParser = CliValues.OwnSet };
+    private readonly DlssArguments _dlss = new();
     private readonly Option<bool> _version = new("--version") { Arity = ArgumentArity.Zero, Description = "the tool's version" };
 
     public CliArguments()
@@ -92,15 +105,14 @@ internal sealed class CliArguments
         _root =
         [
             with("Second Light for NVIDIA RTX: installs, checks or removes DLSS 5 neural rendering in one game folder."),
-            _folder, _check, _remove, _route, _dxvk, _noDxvk, _remixSwap, _vr, _noGpuPreference, _optiBuild, _feedHelper, _ownFrameGeneration, _version,
+            _folder, _check, _remove, _route, _dxvk, _noDxvk, _remixSwap, _vr, _noGpuPreference, _optiBuild, _feedHelper, _ownFrameGeneration,
+            _version,
         ];
 
-        // The usage text is the parser's own help; --version is the tool's own, answered alone as --help is.
-        _ = _root.Options.Remove(_root.Options.OfType<VersionOption>().Single());
-
+        CliRules.WithoutParserVersion(_root);
         _folder.Validators.Add(CliValues.NotAnOption);
-        _root.Validators.Add(Exclusive(_check, _remove));
-        _root.Validators.Add(Exclusive(_dxvk, _noDxvk));
+        CliRules.Exclusive(_root, _dxvk, _noDxvk);
+        _dlss.AddTo(_root, _version, [_check, _remove], [_route, _dxvk, _noDxvk, _remixSwap, _vr, _noGpuPreference, _optiBuild, _feedHelper, _ownFrameGeneration]);
     }
 
     /// <summary>The usage text, as <c>--help</c> prints it.</summary>
@@ -142,7 +154,7 @@ internal sealed class CliArguments
     private CliRequest Request(ParseResult result, string folder) => new()
     {
         Folder = folder,
-        Action = result.GetValue(_check) ? CliAction.Check : result.GetValue(_remove) ? CliAction.Remove : CliAction.Install,
+        Action = ActionOf(result),
         Route = result.GetValue(_route),
         Dxvk = result.GetValue(_dxvk) ? true : result.GetValue(_noDxvk) ? false : null,
         RemixSwap = result.GetValue(_remixSwap),
@@ -151,13 +163,12 @@ internal sealed class CliArguments
         OptiBuild = result.GetValue(_optiBuild),
         FeedHelper = result.GetValue(_feedHelper),
         OwnFrameGeneration = result.GetValue(_ownFrameGeneration),
+        Families = _dlss.Families(result),
+        AntiCheatAnyway = result.GetValue(_dlss.AntiCheatAnyway),
     };
 
-    private static Action<CommandResult> Exclusive(Option<bool> first, Option<bool> second) => result =>
-    {
-        if (result.GetResult(first) is not null && result.GetResult(second) is not null)
-        {
-            result.AddError($"{first.Name} and {second.Name} cannot be used together");
-        }
-    };
+    private CliAction ActionOf(ParseResult result) =>
+        result.GetValue(_check) ? CliAction.Check
+        : result.GetValue(_remove) ? CliAction.Remove
+        : _dlss.ActionOf(result) ?? CliAction.Install;
 }

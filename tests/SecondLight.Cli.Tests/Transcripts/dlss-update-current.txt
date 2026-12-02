@@ -1,0 +1,9 @@
+exit: 0
+--- out
+game    : Game
+newest  : super resolution  310.4.0 (NVIDIA SDK 310.9.1)
+newest  : frame generation  310.5.2 (NVIDIA SDK 310.9.1)
+newest  : ray reconstruction  310.3.0 (NVIDIA SDK 310.9.1)
+skipped : super resolution  nvngx_dlss.dll  310.9.1 is current
+nothing : No DLSS runtime of this game is updated: each file says why.
+--- err

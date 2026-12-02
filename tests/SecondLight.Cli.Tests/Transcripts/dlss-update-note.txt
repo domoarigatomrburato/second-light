@@ -1,0 +1,10 @@
+exit: 0
+--- out
+game    : Game
+newest  : super resolution  310.6.0 (NVIDIA SDK 310.9.16)
+newest  : frame generation  310.5.2 (NVIDIA SDK 310.9.16)
+newest  : ray reconstruction  310.3.0 (NVIDIA SDK 310.9.16)
+updated : super resolution  B/nvngx_dlss.dll  310.4.0 -> 310.6.0
+note    : A/nvngx_dlss.dll and its backup are both gone. Verify the game's files in its launcher to get it back.
+Done - 1 runtimes updated.
+--- err
