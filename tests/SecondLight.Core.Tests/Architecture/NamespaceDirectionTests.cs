@@ -7,24 +7,19 @@ namespace SecondLight.Core.Tests.Architecture;
 [TestClass]
 public sealed class NamespaceDirectionTests
 {
-    private const string RecordsBelow = "the record's contract lies below install, the games service, the library, graphics, routes and components";
-    private const string AreasBelowInstall = "the library, graphics and routes lie below install and the games service";
+    private static readonly Lazy<IReadOnlyList<NamespaceReference>> _references = new(CoreReferences.Read);
 
-    // Each rule: the namespaces it holds, and the namespaces they reference none of; each with its children.
-    private static readonly Dictionary<string, (string[] From, string[] Above)> _rules = new(StringComparer.Ordinal)
-    {
-        [RecordsBelow] = (["Records"], ["Install", "Games", "Library", "Graphics", "Routes", "Components"]),
-        [AreasBelowInstall] = (["Library", "Graphics", "Routes"], ["Install", "Games"]),
-    };
-
-    private static readonly Lazy<IReadOnlyList<(string From, string To)>> _references = new(CoreReferences.Read);
+    /// <summary>Each rule: its name, the namespaces it holds, and the namespaces they reference none of; each with its children.</summary>
+    public static IEnumerable<object[]> Rules =>
+    [
+        ["the record's contract lies below install, the games service, the library, graphics, routes and components", (string[])["Records"], (string[])["Install", "Games", "Library", "Graphics", "Routes", "Components"]],
+        ["the library, graphics and routes lie below install and the games service", (string[])["Library", "Graphics", "Routes"], (string[])["Install", "Games"]],
+    ];
 
     [TestMethod]
-    [DataRow(RecordsBelow)]
-    [DataRow(AreasBelowInstall)]
-    public void A_namespace_references_no_type_its_rule_puts_above_it(string rule)
+    [DynamicData(nameof(Rules))]
+    public void A_namespace_references_no_type_its_rule_puts_above_it(string rule, string[] from, string[] above)
     {
-        (string[] from, string[] above) = _rules[rule];
         foreach (string held in from)
         {
             Assert.IsTrue(_references.Value.Any(reference => IsIn(reference.From, held)), $"{CoreReferences.Root}.{held} references nothing: the rule would read nothing");
@@ -34,18 +29,16 @@ public sealed class NamespaceDirectionTests
         [
             .. _references.Value
                 .Where(reference => from.Any(held => IsIn(reference.From, held)) && above.Any(space => IsIn(reference.To, space)))
-                .Select(reference => $"{reference.From} references {reference.To}")
-                .Distinct(StringComparer.Ordinal)
+                .Select(reference => $"{reference.FromType} references {reference.ToType}")
                 .Order(StringComparer.Ordinal),
         ];
 
         Assert.IsEmpty(violations, $"Rule \"{rule}\" is broken:\n{string.Join('\n', violations)}");
     }
 
-    // Whether the type named fullName lies in Root.relative or below it.
-    private static bool IsIn(string fullName, string relative)
+    // Whether the namespace space is Root.relative or below it.
+    private static bool IsIn(string space, string relative)
     {
-        string space = CoreReferences.NamespaceOf(fullName);
         string named = $"{CoreReferences.Root}.{relative}";
         return space == named || space.StartsWith(named + ".", StringComparison.Ordinal);
     }

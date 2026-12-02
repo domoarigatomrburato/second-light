@@ -3,7 +3,7 @@ using System.Reflection.Metadata.Ecma335;
 
 namespace SecondLight.Core.Tests.Architecture;
 
-/// <summary>The types a method body names: its locals, its catch types, and every token its IL names.</summary>
+/// <summary>The types a method body names (its locals, its catch types, every token its IL names), and those a generic parameter list names.</summary>
 internal static class BodyWalk
 {
     private enum Operand
@@ -48,6 +48,19 @@ internal static class BodyWalk
             {
                 int skipped = operand == Operand.Switch ? il.ReadInt32() * 4 : (int)operand;
                 il.Offset += skipped;
+            }
+        }
+    }
+
+    /// <summary>Adds every type <paramref name="parameters"/>' constraints and attributes name to <paramref name="found"/>.</summary>
+    public static void GenericParameters(MetadataReader reader, GenericParameterHandleCollection parameters, HandleTypes found)
+    {
+        foreach (GenericParameter parameter in parameters.Select(reader.GetGenericParameter))
+        {
+            found.Attributes(parameter.GetCustomAttributes());
+            foreach (GenericParameterConstraintHandle constraint in parameter.GetConstraints())
+            {
+                found.Entity(reader.GetGenericParameterConstraint(constraint).Type);
             }
         }
     }

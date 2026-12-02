@@ -12,9 +12,6 @@ internal sealed partial class HandleTypes(MetadataReader reader, IReadOnlyDictio
     /// <summary>The types a signature names.</summary>
     public SignatureTypes Signatures { get; } = new();
 
-    /// <summary>Every type definition found so far.</summary>
-    public IReadOnlySet<TypeDefinitionHandle> Found => Signatures.Found;
-
     /// <summary>Adds the types <paramref name="handle"/> names; a type of another assembly names none.</summary>
     public void Entity(EntityHandle handle)
     {
@@ -26,16 +23,16 @@ internal sealed partial class HandleTypes(MetadataReader reader, IReadOnlyDictio
         switch (handle.Kind)
         {
             case HandleKind.TypeDefinition:
-                _ = Signatures.Add((TypeDefinitionHandle)handle);
+                _ = Signatures.Found.Add((TypeDefinitionHandle)handle);
                 break;
             case HandleKind.TypeSpecification:
                 _ = reader.GetTypeSpecification((TypeSpecificationHandle)handle).DecodeSignature(Signatures, null);
                 break;
             case HandleKind.MethodDefinition:
-                _ = Signatures.Add(reader.GetMethodDefinition((MethodDefinitionHandle)handle).GetDeclaringType());
+                _ = Signatures.Found.Add(reader.GetMethodDefinition((MethodDefinitionHandle)handle).GetDeclaringType());
                 break;
             case HandleKind.FieldDefinition:
-                _ = Signatures.Add(reader.GetFieldDefinition((FieldDefinitionHandle)handle).GetDeclaringType());
+                _ = Signatures.Found.Add(reader.GetFieldDefinition((FieldDefinitionHandle)handle).GetDeclaringType());
                 break;
             default:
                 Other(handle);
@@ -54,7 +51,7 @@ internal sealed partial class HandleTypes(MetadataReader reader, IReadOnlyDictio
             {
                 if (byName.TryGetValue(name.Value, out TypeDefinitionHandle named))
                 {
-                    _ = Signatures.Add(named);
+                    _ = Signatures.Found.Add(named);
                 }
             }
         }
