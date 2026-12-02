@@ -635,6 +635,7 @@ content check, so a game update was reverted or deleted,
 | written, with original | hash equals the original (the store verified files and put it back) | delete the now-redundant backup; the file stays |
 | written, with original | hash differs from both (the game shipped a newer file) | leave the file; move the backup to `.second-light-superseded`; report |
 | written, with original | missing | restore the backup |
+| written, with original | missing, and its backup missing too | clear the entry; report that the game's original is gone and its store can repair it |
 | backup | its hash differs from the recorded original, or it is missing | do not restore a damaged file; keep the backup; state `restore-failed`; leave our file in place; report. A missing backup with our file present: delete ours, report that the game's original is gone and its store can repair it |
 | `config` class | any content | delete when no original; restore the backup when there is one, regardless of hash (the components rewrite these while running) |
 
