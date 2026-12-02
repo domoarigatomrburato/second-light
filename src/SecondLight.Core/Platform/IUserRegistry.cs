@@ -42,7 +42,10 @@ public interface IUserRegistry
     /// <exception cref="System.Security.SecurityException">The key cannot be written.</exception>
     void SetString(string path, string name, string value);
 
-    /// <summary>Deletes a value; one that is not there, or a key that is not there, is deleted already.</summary>
+    /// <summary>
+    /// Deletes a value; one that is not there, or a key that is not there, is deleted already. A key the deletion leaves with no
+    /// value and no subkey is deleted too, so a key the install created does not stay behind empty (install.md, "Apply").
+    /// </summary>
     /// <exception cref="IOException">The value cannot be deleted.</exception>
     /// <exception cref="UnauthorizedAccessException">The key cannot be written.</exception>
     /// <exception cref="System.Security.SecurityException">The key cannot be written.</exception>

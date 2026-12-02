@@ -8,7 +8,7 @@ internal static class JobReports
 {
     /// <summary>Installs <paramref name="install"/>, its progress shown, then reports how it ended.</summary>
     /// <returns>The exit code.</returns>
-    /// <exception cref="OperationCanceledException">The token was cancelled; during the transaction, after its rollback.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled; during the transaction, after its rollback, said.</exception>
     public static async Task<int> InstallAsync(GameService service, GameInstall install, CliOutput output, CancellationToken cancellationToken)
     {
         ProgressLines progress = new(output);
@@ -16,6 +16,12 @@ internal static class JobReports
         try
         {
             outcome = await service.InstallAsync(install, null, progress, cancellationToken);
+        }
+        catch (InstallCancelledException cancelled)
+        {
+            progress.End();
+            Failed(output, cancelled.Failed);
+            throw;
         }
         finally
         {
@@ -100,6 +106,10 @@ internal static class JobReports
         }
     }
 
+    // How an install that stopped ended, on one line: the note's text, whose first paragraph is the opening (what became of the
+    // folder) and whose second is why.
+    private static void Failed(CliOutput output, InstallFailed failed) => output.Fail(failed.Note.Text.Replace("\n\n", " ", StringComparison.Ordinal));
+
     // Why an install that did not commit stopped.
     private static void Stopped(CliOutput output, RouteInstallOutcome outcome, CancellationToken cancellationToken)
     {
@@ -107,7 +117,7 @@ internal static class JobReports
         {
             case RouteTransactionRan { Outcome: InstallFailed failed }:
                 cancellationToken.ThrowIfCancellationRequested();
-                output.Fail($"{failed.Opening} {failed.Note.Text}");
+                Failed(output, failed);
                 break;
             case RouteRefused { Check: var check }:
                 foreach (InstallBlocker blocker in check.Blockers)

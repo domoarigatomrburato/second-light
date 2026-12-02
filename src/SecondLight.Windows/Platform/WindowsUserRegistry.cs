@@ -29,8 +29,22 @@ public sealed class WindowsUserRegistry : IUserRegistry
     public void DeleteValue(string path, string name)
     {
         using RegistryKey hive = Hive();
-        using RegistryKey? key = hive.OpenSubKey(path, writable: true);
-        key?.DeleteValue(name, throwOnMissingValue: false);
+        bool empty;
+        using (RegistryKey? key = hive.OpenSubKey(path, writable: true))
+        {
+            if (key is null)
+            {
+                return;
+            }
+
+            key.DeleteValue(name, throwOnMissingValue: false);
+            empty = key.ValueCount == 0 && key.SubKeyCount == 0;
+        }
+
+        if (empty)
+        {
+            hive.DeleteSubKey(path, throwOnMissingSubKey: false);
+        }
     }
 
     private static T Read<T>(string path, Func<RegistryKey, T> read, T missing) => RegistryRead.Key(RegistryHive.CurrentUser, Win32View.Registry64, path, read, missing);

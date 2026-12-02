@@ -46,7 +46,7 @@ internal static class GameRun
     private static async Task<int> CheckAsync(GameService service, GameInstall install, CliOutput output, CancellationToken cancellationToken)
     {
         InstallPreview preview = (await service.PreviewAsync(install, cancellationToken)).Preview;
-        GameLines.Check(output, install.Game, preview, null);
+        GameLines.Check(output, install.Game, preview, null, install.Route);
         return preview.Blockers.Count == 0 ? CliRunner.Done : CliRunner.Failed;
     }
 

@@ -45,9 +45,9 @@ internal static class GameLines
     private static void Route(CliOutput output, RouteChoice offer, RouteId? route, RouteSettings? recommended)
     {
         RouteOption? chosen = route is { } id ? offer.OptionOf(id) : null;
-        foreach (RouteMessage warning in chosen?.Warnings ?? [])
+        foreach (string warning in DriverWarnings(chosen))
         {
-            output.Line("driver", warning.Text());
+            output.Line("driver", warning);
         }
 
         Offer(output, offer, route, recommended is not null);
@@ -58,10 +58,11 @@ internal static class GameLines
     }
 
     /// <summary>
-    /// <c>--check</c>'s lines after the game's: installed, the status (ready, or each reason it is not), the warnings, the plan's
-    /// steps and the changes outside the folder.
+    /// <c>--check</c>'s lines after the game's: installed, the status (ready, or each reason it is not), the warnings but the
+    /// driver warnings of <paramref name="route"/>, which its driver lines have said, the plan's steps and the changes outside
+    /// the folder.
     /// </summary>
-    public static void Check(CliOutput output, GameView view, InstallPreview? preview, string? notReady)
+    public static void Check(CliOutput output, GameView view, InstallPreview? preview, string? notReady, RouteId? route = null)
     {
         Line("installed", view.Installed ? "yes" : "no");
         if (notReady is not null)
@@ -80,7 +81,8 @@ internal static class GameLines
             Line("status", blocker);
         }
 
-        foreach (string warning in preview.Warnings)
+        string[] said = [.. DriverWarnings(route is { } id ? view.Offer?.OptionOf(id) : null)];
+        foreach (string warning in preview.Warnings.Where(warning => !said.Contains(warning, StringComparer.Ordinal)))
         {
             Line("warning", warning);
         }
@@ -143,6 +145,9 @@ internal static class GameLines
             output.Below(note.Text());
         }
     }
+
+    // What the driver means for route, in Core's words: the driver lines, which the warning lines do not repeat.
+    private static IEnumerable<string> DriverWarnings(RouteOption? route) => (route?.Warnings ?? []).Select(warning => warning.Text());
 
     // The outlook line's word for reliability.
     private static string Outlook(RouteReliability reliability) => reliability switch

@@ -112,9 +112,10 @@ needs an answer is a flag (`--remix-swap`, `--vr`, `--route`), so a script
 never hangs on input.
 
 **Ctrl+C** cancels the running job ([platform](platform.md), "Cancellation"):
-an install rolls back and says so on standard error, in Core's words, as any
-install that stops does (the rollback's opening, then "The install was
-cancelled."; nothing when it stopped before writing anything), an uninstall
+an install rolls back and says so on one standard-error line, in Core's words,
+as any install that stops does (what became of the folder, then "The install
+was cancelled."; nothing when it stopped before its transaction, during the
+downloads), an uninstall
 finishes the entry it is on and prints one
 `left    : <path>` line per entry the record still lists, and the process exits
 with **130**. Ctrl+Break and closing the console cancel the same way. Changed from the reference: it had no handling,

@@ -38,7 +38,7 @@ public sealed class GameJobTests(TestContext testContext)
     }
 
     [TestMethod]
-    public async Task Ctrl_c_during_an_install_exits_130_and_leaves_the_folder_as_before()
+    public async Task Ctrl_c_during_an_install_says_it_rolled_back_exits_130_and_leaves_the_folder_as_before()
     {
         using CliBed bed = new(testContext);
         TreeSnapshot before = bed.Bed.Folder();
@@ -49,6 +49,23 @@ public sealed class GameJobTests(TestContext testContext)
 
         Assert.AreEqual(130, result.Code, result.Error);
         Assert.IsNull(before.Difference(bed.Bed.Folder()));
+        Assert.AreEqual("error: Nothing was written into the game folder. The install was cancelled.\n", result.Error);
+    }
+
+    [TestMethod]
+    public async Task Ctrl_c_after_the_files_were_written_says_they_were_taken_back_out()
+    {
+        using CliBed bed = new(testContext);
+        TreeSnapshot before = bed.Bed.Folder();
+        using var cancel = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        using CtrlCOn output = new(cancel, "Checking the files written");
+
+        CliResult result = await bed.RunAsync(new CliRunOptions { Out = output }, cancel.Token, bed.Root, "--route", "bridge");
+
+        Assert.AreEqual(130, result.Code, result.Error);
+        Assert.IsNull(before.Difference(bed.Bed.Folder()));
+        Assert.StartsWith("error: Nothing of it was left in the game folder", result.Error);
+        Assert.EndsWith(" The install was cancelled.\n", result.Error);
     }
 
     [TestMethod]

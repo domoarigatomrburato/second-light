@@ -81,4 +81,32 @@ public sealed class WindowsUserRegistryTests
         Assert.IsNull(_registry.ReadDword(_key, "Count"));
         Assert.IsEmpty(_registry.ValueNames(_key));
     }
+
+    [TestMethod]
+    public void Deleting_the_last_value_of_a_key_deletes_the_key_it_leaves_empty()
+    {
+        _registry.SetString(_key, "Name", "1");
+
+        _registry.DeleteValue(_key, "Name");
+
+        using RegistryKey? key = Registry.CurrentUser.OpenSubKey(_key);
+        Assert.IsNull(key);
+    }
+
+    [TestMethod]
+    public void A_key_left_with_another_value_or_a_subkey_stays()
+    {
+        _registry.SetString(_key, "Name", "1");
+        _registry.SetString(_key, "Other", "2");
+        _registry.SetString(_key + @"\child", "Name", "3");
+
+        _registry.DeleteValue(_key, "Name");
+        Assert.AreEqual("2", _registry.ReadString(_key, "Other"));
+        _registry.DeleteValue(_key, "Other");
+
+        Assert.AreEqual("3", _registry.ReadString(_key + @"\child", "Name"));
+        using RegistryKey? key = Registry.CurrentUser.OpenSubKey(_key);
+        Assert.IsNotNull(key);
+        Assert.AreEqual(0, key.ValueCount);
+    }
 }

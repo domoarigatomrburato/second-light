@@ -11,7 +11,7 @@ namespace SecondLight.Core.Install;
 internal sealed class InstallRun(Func<InstallDisk> newDisk, IOutsideWork outside, ILogger logger, Failures failures, SharedPlaces? places = null)
 {
     /// <summary>Resolves and applies <paramref name="plan"/> over <paramref name="recorded"/>; on a failure, rolls back and keeps the note.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled: rolled back, and the note kept.</exception>
+    /// <exception cref="InstallCancelledException">The token was cancelled: rolled back, and the note kept.</exception>
     public async Task<InstallOutcome> RunAsync(InstallPlan plan, RecordedInstall? recorded, IProgress<InstallProgress>? progress, CancellationToken cancellationToken)
     {
         TransactionApply apply = NewApply();
@@ -22,8 +22,7 @@ internal sealed class InstallRun(Func<InstallDisk> newDisk, IOutsideWork outside
         }
         catch (OperationCanceledException cancelled)
         {
-            _ = await FailAfterAsync(cancelled, apply);
-            throw;
+            throw new InstallCancelledException(await FailAfterAsync(cancelled, apply), cancelled);
         }
         catch (Exception failure) when (failure is not OperationCanceledException)
         {
