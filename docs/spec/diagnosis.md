@@ -119,7 +119,7 @@ working.
 | 1 | the install stopped | us | no (install again) |
 | 2 | a file went missing after the install | the person's antivirus | no |
 | 3 | nothing of ours loaded | us | yes, except the `not-a-route` ones |
-| 4 | the game refused the hook | upstream | yes |
+| 4 | the game refused the hook | upstream | yes, except the `not-a-route` one |
 | 5 | loaded, the feed never got going | upstream | yes, except `not-a-route` |
 | 6 | set up, not switched on | the person | no |
 | 7 | loaded, and we cannot see | us | no |
