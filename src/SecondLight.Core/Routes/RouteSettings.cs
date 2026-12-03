@@ -332,8 +332,7 @@ public static class SettingNames
     /// <summary>The OptiScaler build besides the default one whose key (<see cref="OptiScalerBuild.ByKey"/>) is <paramref name="key"/>.</summary>
     public static bool TryParse(string? key, out OptiScalerBuildKey build)
     {
-        OptiScalerBuild? named = key is null ? null : OptiScalerBuild.ByKey(key);
-        OptiScalerBuildKey[] keys = [.. Enum.GetValues<OptiScalerBuildKey>().Where(candidate => candidate.Build() == named)];
+        OptiScalerBuildKey[] keys = [.. Enum.GetValues<OptiScalerBuildKey>().Where(candidate => string.Equals(Kebab(candidate), key?.Trim(), StringComparison.OrdinalIgnoreCase))];
         build = keys.FirstOrDefault();
         return keys.Length > 0;
     }

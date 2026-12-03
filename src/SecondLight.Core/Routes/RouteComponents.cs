@@ -255,9 +255,14 @@ public static class RouteComponents
         (RouteTraits.Of(route).OffersDxvk && facts.Api is GraphicsApi.DX9 or GraphicsApi.DX8)
         || (OffersDxvkBox(route, facts) && (box ?? NeedsDxvk(facts.ExecutableName)));
 
-    /// <summary>Whether the DXVK box shows on <paramref name="route"/>: a route that offers DXVK, on Direct3D 11 or a game known to need it.</summary>
+    /// <summary>
+    /// Whether the DXVK box shows on <paramref name="route"/>: a route that offers DXVK, on Direct3D 11 or a game known to need
+    /// it; never on Direct3D 9 or 8, where DXVK is forced and the box would change nothing.
+    /// </summary>
     internal static bool OffersDxvkBox(RouteId route, RouteFacts facts) =>
-        RouteTraits.Of(route).OffersDxvk && (facts.Api == GraphicsApi.DX11 || NeedsDxvk(facts.ExecutableName));
+        RouteTraits.Of(route).OffersDxvk
+        && facts.Api is not (GraphicsApi.DX9 or GraphicsApi.DX8)
+        && (facts.Api == GraphicsApi.DX11 || NeedsDxvk(facts.ExecutableName));
 
     // The executable's file name, path stripped, among names, any case.
     private static bool Known(string[] names, string executableName)

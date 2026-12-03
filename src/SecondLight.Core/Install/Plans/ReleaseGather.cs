@@ -9,7 +9,7 @@ namespace SecondLight.Core.Install.Plans;
 
 /// <summary>
 /// The components a gather takes as their sources resolved them (<see cref="ComponentResolution"/>): ReShade's setup, the
-/// feeder's build, LumeniteFX, the optional extras, and any id <see cref="ComponentSources.ResolveAsync"/> knows.
+/// feeder's build, the optional extras, and any id <see cref="ComponentSources.ResolveAsync"/> knows.
 /// </summary>
 internal sealed class ReleaseGather(BuildFetch fetch, GatherRequest request, RouteSettings read, CancellationToken cancellation)
 {

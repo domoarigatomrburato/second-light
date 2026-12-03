@@ -140,6 +140,15 @@ public sealed class ShownSettingsTests
     }
 
     [TestMethod]
+    public void Dxvk_is_not_offered_where_direct3d_9_forces_it()
+    {
+        RouteFacts known = Game(GraphicsApi.DX9) with { ExecutableName = "mgsgzs.exe" };
+
+        Assert.DoesNotContain(RouteSetting.Dxvk, Shown(RouteId.Native, known));
+        Assert.IsTrue(RouteComponents.UsesDxvk(RouteId.Native, known, box: false));
+    }
+
+    [TestMethod]
     public void Multi_frame_generation_shows_on_an_rtx_40_for_a_game_with_frame_generation_and_a_free_loader_name()
     {
         RouteFacts fits = Game() with { Gpu = Card(0x10DE, "NVIDIA GeForce RTX 4070"), LoaderNameFree = true, Runtimes = Game().Runtimes with { ShipsFrameGeneration = true } };

@@ -53,7 +53,6 @@ public static class RuntimeFamilies
         return at < 0 ? null : _table[at].Family;
     }
 
-    /// <summary>The resource key of the family's label.</summary>
     internal static string LabelKeyOf(RuntimeFamily family) => Row(family).LabelKey;
 
     private static (RuntimeFamily Family, BuildFamily Build, string LabelKey) Row(RuntimeFamily family)
