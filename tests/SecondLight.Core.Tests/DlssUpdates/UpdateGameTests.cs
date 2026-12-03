@@ -138,7 +138,7 @@ public sealed class UpdateGameTests(TestContext testContext)
     public async Task Hotel_Installed_skips_the_file_the_DLSS_5_install_swapped_and_updates_the_rest()
     {
         using UpdateBed bed = new(testContext, At(Dlss, "3.7.20"), At("nvngx_dlssg.dll", "3.5.0"));
-        await UpdateStacks.InstallBridgeAsync(bed, keepGameDlss: false, testContext.CancellationToken);
+        await Dlss5Plans.InstallAsync(bed, testContext.CancellationToken, Dlss);
 
         DlssUpdateOutcome outcome = await bed.UpdatedAsync();
 

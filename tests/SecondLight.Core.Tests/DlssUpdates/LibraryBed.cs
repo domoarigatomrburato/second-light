@@ -52,7 +52,7 @@ internal sealed class LibraryBed : IDisposable
 
         if (_names.Contains("Hotel"))
         {
-            await UpdateStacks.InstallBridgeAsync(Bed, Bed.PathOf("Hotel"), keepGameDlss: false, Ct);
+            await Dlss5Plans.InstallAsync(Bed, Bed.PathOf("Hotel"), Ct, Dlss);
         }
 
         if (_names.Contains("Kilo"))

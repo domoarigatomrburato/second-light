@@ -95,7 +95,7 @@ public sealed class UpdateRefusalTests(TestContext testContext)
     public async Task A_record_an_install_left_open_is_finished_first()
     {
         using UpdateBed bed = new(testContext, At(Dlss, "3.7.20"));
-        await UpdateStacks.InstallBridgeAsync(bed, keepGameDlss: true, testContext.CancellationToken);
+        await Dlss5Plans.InstallAsync(bed, testContext.CancellationToken, "dxgi.dll");
         await bed.EditRecordAsync(record => record with { State = RecordState.Installing });
 
         DlssUpdateOutcome outcome = await bed.UpdatedAsync();

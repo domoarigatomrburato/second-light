@@ -35,7 +35,7 @@ public sealed class RuntimeStateTests(TestContext testContext)
     public async Task A_file_the_DLSS_5_install_swapped_reads_install_and_is_never_behind()
     {
         using UpdateBed bed = new(testContext, At(Dlss, "3.7.20"));
-        await UpdateStacks.InstallBridgeAsync(bed, keepGameDlss: false, testContext.CancellationToken);
+        await Dlss5Plans.InstallAsync(bed, testContext.CancellationToken, Dlss);
 
         GameRuntimeStates states = await bed.ReadAsync();
 
@@ -59,7 +59,7 @@ public sealed class RuntimeStateTests(TestContext testContext)
     public async Task A_runtime_the_DLSS_5_install_placed_where_the_game_had_none_is_not_listed()
     {
         using UpdateBed bed = new(testContext);
-        await UpdateStacks.InstallBridgeAsync(bed, keepGameDlss: false, testContext.CancellationToken);
+        await Dlss5Plans.InstallAsync(bed, testContext.CancellationToken, Dlss);
 
         GameRuntimeStates states = await bed.ReadAsync();
 

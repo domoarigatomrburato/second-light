@@ -9,13 +9,9 @@ namespace SecondLight.Core.Tests.DlssUpdates;
 internal static class UpdateStacks
 {
     /// <summary>Installs the bridge route, which keeps the game's own <c>nvngx_dlss.dll</c> beside the executable when <paramref name="keepGameDlss"/>, and places its own build there otherwise.</summary>
-    public static Task InstallBridgeAsync(UpdateBed bed, bool keepGameDlss, CancellationToken cancellationToken) =>
-        InstallBridgeAsync(bed, bed.Root, keepGameDlss, cancellationToken);
-
-    /// <summary>Installs the bridge route into the game in <paramref name="folder"/>, as <see cref="InstallBridgeAsync(UpdateBed, bool, CancellationToken)"/> does.</summary>
-    public static async Task InstallBridgeAsync(UpdateBed bed, string folder, bool keepGameDlss, CancellationToken cancellationToken)
+    public static async Task InstallBridgeAsync(UpdateBed bed, bool keepGameDlss, CancellationToken cancellationToken)
     {
-        GameView view = await bed.Service.Service().ReadFolderAsync(folder, cancellationToken);
+        GameView view = await bed.Service.Service().ReadFolderAsync(bed.Root, cancellationToken);
         RouteInstallOutcome outcome = await bed.Service.Service().InstallAsync(
             new() { Game = view, Route = RouteId.Bridge, Settings = RouteSettings.Default with { KeepGameDlss = keepGameDlss } },
             null,
