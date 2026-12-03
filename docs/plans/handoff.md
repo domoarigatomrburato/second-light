@@ -289,6 +289,13 @@ questions". Carried into later briefs from a's review:
   `install.net-stopped`, `driver.616-64-fault`, `remix.neural-never-started`,
   `unseen.addons-loaded-confirm`) are split by kind as their rules land, as
   a split `install.beside-launcher` and `process.starter` into `.named`.
+- **c also:** `StillCompiling` (the feed) and the bridge's `Called` /
+  `AskedNone` are judgements across kinds and are written as named rules in
+  c, not read from the evidence; OptiScaler's scaling-ratio line
+  `... UltraPerformance=refused` reads as `optiscaler.nr-failure` (cases 020,
+  579; the reference's #20 was misled by it): a rule excludes it. `Analyse`
+  runs off the caller's thread (`Task.Run`), so the readers stay synchronous
+  where their I/O is.
 - **e:** the built report prints facts, not sentences to infer them from (an
   `install record: unfinished | removing` line, the verdict id on the
   `**Diagnosis**` line); `ReportReader` keeps sentence matching only for the

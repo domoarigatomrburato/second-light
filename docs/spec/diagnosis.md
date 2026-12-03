@@ -861,7 +861,10 @@ feed are [community](community.md)'s, deferred to M8.
   for every game; the bridge log only when its clock ties it to the ReShade
   session (the bridge's `attached.` line within 5 s before to 120 s after
   ReShade's `Registered add-on "DLSS 5 Bridge"` line, past midnight handled); the
-  helper log only within 10 s before to 180 s after the feed's `host spawned`.
+  helper log only within 10 s before to 180 s after the feed's `host spawned`,
+  timed by the helper's banner, else by its first stamped `[host]` line (a
+  report's excerpt may have dropped the banner); with no clock on either side
+  the helper log is not tied, and step 9.4 does not use it.
   Logs carry clock times with **no date**: tie by clocks, not by file times (the
   feed log keeps growing while the person plays on).
 - **Reading a previous run's crash as this one's** (the bridge reprints it).
