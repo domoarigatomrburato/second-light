@@ -57,6 +57,14 @@ What blocks:
 - Never lower a limit, a severity or the coverage floor to pass the gate;
   `coverage-floor.txt` only rises.
 
+## Comments
+
+Comment only what the names cannot say: why a rule exists, where it comes
+from in `docs/spec/`, a "Changed from the reference", a trap. No `///` that
+restates a member's name in prose, no `<param>` or `<returns>` that repeats
+the signature; the build does not require docs (CS1591 is off). Do not copy
+the comment density of older files.
+
 ## Tests
 
 MSTest on Microsoft.Testing.Platform; run one project with
