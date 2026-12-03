@@ -170,12 +170,9 @@ public static class ShownSettings
     // Krish's add-on's build, where the route loads it; renodx loads ShortFuse's instead, always its newest build.
     private static bool ShowsRenodxBuild(Game game) => RouteComponents.PlacesKrishRenodx(game.Route);
 
-    private static bool ShowsDlssBuild(Game game) =>
-        RouteComponents.PlacesDlss(game.Route, game.Facts) && !RouteComponents.KeepsGameOwn(game.Route, game.Facts, game.Settings, Graphics.KnownFiles.Dlss);
+    private static bool ShowsDlssBuild(Game game) => RouteComponents.PlacesDlssFile(game.Route, game.Facts, game.Settings);
 
-    private static bool ShowsDxvk(Game game) =>
-        game.Route is RouteId.Native or RouteId.Bridge or RouteId.Feeder
-        && (game.Facts.Api == Graphics.GraphicsApi.DX11 || RouteComponents.NeedsDxvk(game.Facts.ExecutableName));
+    private static bool ShowsDxvk(Game game) => RouteComponents.OffersDxvkBox(game.Route, game.Facts);
 
     private sealed record Game(RouteId Route, RouteFacts Facts, RouteSettings Settings);
 

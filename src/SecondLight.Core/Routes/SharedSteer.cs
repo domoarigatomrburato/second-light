@@ -22,7 +22,7 @@ internal static partial class SharedSteer
     /// <summary>The draft, moved when the shared results say so clearly; as it was otherwise, or when the list is malformed.</summary>
     public static RouteDraft Apply(RouteDraft draft, SharedResults? shared, Func<RouteId, bool> usable, ILogger logger)
     {
-        if (shared is null || draft.Recommended is not { } current || current == RouteId.Remix)
+        if (shared is null || draft.Recommended is not { } current)
         {
             return draft;
         }

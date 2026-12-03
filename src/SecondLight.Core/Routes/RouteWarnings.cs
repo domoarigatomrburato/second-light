@@ -39,7 +39,7 @@ internal static class RouteWarnings
 
     private static RouteMessage Fault(RouteId route, string driver) => route switch
     {
-        RouteId.Native or RouteId.Bridge or RouteId.Feeder =>
+        _ when RouteTraits.Of(route).PlacesKrishRenodx =>
             new RouteMessage("RouteDriverRenodxFault", driver, NvidiaDriver.FirstWithRenodxFault, RenodxPins.DriverFaultLabel, NvidiaDriver.FirstWithNeuralRuntime),
         RouteId.Renodx => new RouteMessage("RouteDriverShortFuse", driver, NvidiaDriver.FirstWithRenodxFault, RenodxPins.DriverFaultLabel, NvidiaDriver.FirstWithNeuralRuntime),
         RouteId.Standalone => new RouteMessage("RouteDriverStandalone", driver, NvidiaDriver.FirstWithRenodxFault, NvidiaDriver.FirstWithNeuralRuntime),

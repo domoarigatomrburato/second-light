@@ -34,39 +34,12 @@ public enum RouteId
 /// <summary>The one mapping between <see cref="RouteId"/> and the ids the install record and settings store.</summary>
 public static class RouteIds
 {
-    private static readonly Dictionary<RouteId, string> _ids = new()
-    {
-        [RouteId.Native] = "native",
-        [RouteId.Upstream] = "upstream",
-        [RouteId.OptiScaler] = "optiscaler",
-        [RouteId.Bridge] = "bridge",
-        [RouteId.Feeder] = "feeder",
-        [RouteId.Standalone] = "standalone",
-        [RouteId.Renodx] = "renodx",
-        [RouteId.Uplift] = "uplift",
-        [RouteId.Remix] = "remix",
-    };
-
-    private static readonly Dictionary<string, RouteId> _routes = _ids.ToDictionary(pair => pair.Value, pair => pair.Key, StringComparer.Ordinal);
-
-    // The names a person reads; product names, so they are not translated.
-    private static readonly Dictionary<RouteId, string> _names = new()
-    {
-        [RouteId.Native] = "native",
-        [RouteId.Upstream] = "neural-upstream",
-        [RouteId.OptiScaler] = "optiscaler",
-        [RouteId.Bridge] = "bridge",
-        [RouteId.Feeder] = "feeder",
-        [RouteId.Standalone] = "standalone-dlssnr",
-        [RouteId.Renodx] = "renodx-dlss",
-        [RouteId.Uplift] = "gitc-uplift",
-        [RouteId.Remix] = "remix",
-    };
+    private static readonly Dictionary<string, RouteId> _routes = RouteTraits.All.ToDictionary(pair => pair.Value.Id, pair => pair.Key, StringComparer.Ordinal);
 
     /// <summary>The stable id of <paramref name="route"/> (<c>native</c>, <c>optiscaler</c> ...), as records and settings store it.</summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="route"/> is not one of the nine routes.</exception>
     public static string Id(this RouteId route) =>
-        _ids.TryGetValue(route, out string? id) ? id : throw new ArgumentOutOfRangeException(nameof(route), route, "not a route");
+        RouteTraits.All.TryGetValue(route, out RouteTraits? traits) ? traits.Id : throw new ArgumentOutOfRangeException(nameof(route), route, "not a route");
 
     /// <summary>The route whose stable id is <paramref name="id"/>, compared exactly.</summary>
     public static bool TryParse(string? id, out RouteId route)
@@ -76,5 +49,5 @@ public static class RouteIds
     }
 
     /// <summary>The route's name as the person reads it ("neural-upstream", "standalone-dlssnr").</summary>
-    internal static string Name(this RouteId route) => _names[route];
+    internal static string Name(this RouteId route) => RouteTraits.Of(route).Name;
 }

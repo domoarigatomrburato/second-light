@@ -21,7 +21,7 @@ internal static class RouteAddOns
 
     // The routes that take renodx-dlss5 out as well: those that do not place it, but optiscaler, whose folder runs no ReShade
     // of ours to load it.
-    private static readonly RouteId[] _withoutRenodx = [.. Enum.GetValues<RouteId>().Where(route => !RouteComponents.PlacesKrishRenodx(route) && route != RouteId.OptiScaler)];
+    private static readonly RouteId[] _withoutRenodx = [.. RouteTraits.All.Where(row => !row.Value.PlacesKrishRenodx && row.Key != RouteId.OptiScaler).Select(row => row.Key)];
 
     /// <summary>Every name the purge can take out, on any route: each route's own, <c>renodx-dlss5</c> and the older bridge add-on.</summary>
     public static IReadOnlyList<string> All { get; } = [.. _addOns.SelectMany(row => row.Files), KnownFiles.RenodxAddon, KnownFiles.OldBridgeAddon];

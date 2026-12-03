@@ -10,16 +10,6 @@ internal readonly record struct Fit(bool Usable, IReadOnlyList<RouteMessage> Not
 /// <summary>The fit table, and each route's reliability level per API and architecture.</summary>
 internal static class RouteFit
 {
-    // The notes that never change with the game or the card.
-    private static readonly Dictionary<RouteId, string> _plain = new()
-    {
-        [RouteId.Remix] = "RouteFitRemix",
-        [RouteId.Native] = "RouteFitNative",
-        [RouteId.Standalone] = "RouteFitStandalone",
-        [RouteId.Uplift] = "RouteFitUplift",
-        [RouteId.Renodx] = "RouteFitRenodx",
-    };
-
     /// <summary>The route's fit for a game on a card whose architecture is <paramref name="sm"/> (null when not known).</summary>
     public static Fit Of(RouteId route, GraphicsApi api, GameRuntimes runtimes, int? sm) => route switch
     {
@@ -27,17 +17,15 @@ internal static class RouteFit
         RouteId.Upstream => runtimes.OwnDlss ? Usable("RouteFitUpstream") : new Fit(false, [new RouteMessage("RouteFitUpstreamNeedsDlss")]),
         RouteId.Bridge => Usable(api is GraphicsApi.DX11 or GraphicsApi.Vulkan ? "RouteFitBridgeTested" : "RouteFitBridge"),
         RouteId.Feeder => Usable(runtimes.OwnDlss ? "RouteFitFeederOwnDlss" : "RouteFitFeeder"),
-        _ => Usable(_plain[route]),
+        _ => Usable(RouteTraits.Of(route).PlainFitKey ?? throw new ArgumentOutOfRangeException(nameof(route), route, "a route whose fit reads the game")),
     };
 
     /// <summary>How likely the route is to work for this API and architecture; when two levels apply, the lower one.</summary>
     public static RouteReliability Level(RouteId route, GraphicsApi api, Bitness bitness) => route switch
     {
-        RouteId.Native => RouteReliability.Stable,
-        RouteId.Upstream or RouteId.OptiScaler or RouteId.Bridge or RouteId.Remix => RouteReliability.Beta,
-        RouteId.Renodx => api == GraphicsApi.DX9 && bitness == Bitness.Bits64 ? RouteReliability.Beta : RouteReliability.Experimental,
-        RouteId.Feeder => FeederLevel(api, bitness),
-        _ => RouteReliability.Experimental,
+        RouteId.Renodx when api == GraphicsApi.DX9 && bitness == Bitness.Bits64 => RouteReliability.Beta,
+        RouteId.Feeder when FeederLevel(api, bitness) is { } lowered => lowered,
+        _ => RouteTraits.Of(route).Reliability,
     };
 
     /// <summary>
@@ -47,7 +35,8 @@ internal static class RouteFit
     public static RouteReliability Level(RouteReliability offered, RouteId route, RouteSettings read) =>
         route == RouteId.Remix && read.SwapRemixRuntime ? RouteReliability.Experimental : offered;
 
-    private static RouteReliability FeederLevel(GraphicsApi api, Bitness bitness)
+    // The feeder's level below its own, for the APIs and architecture it has met least; null where it keeps its own.
+    private static RouteReliability? FeederLevel(GraphicsApi api, Bitness bitness)
     {
         // D3D8 and D3D9 go through DXVK, and 32-bit games through the helper process.
         if (api is GraphicsApi.DX8 or GraphicsApi.DX9 || bitness == Bitness.Bits32)
@@ -55,7 +44,7 @@ internal static class RouteFit
             return RouteReliability.Experimental;
         }
 
-        return api is GraphicsApi.DX10 or GraphicsApi.Vulkan or GraphicsApi.OpenGL ? RouteReliability.Beta : RouteReliability.Stable;
+        return api is GraphicsApi.DX10 or GraphicsApi.Vulkan or GraphicsApi.OpenGL ? RouteReliability.Beta : null;
     }
 
     private static Fit OptiScaler(GraphicsApi api, GameRuntimes runtimes, int? sm)

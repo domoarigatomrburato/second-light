@@ -47,12 +47,12 @@ public sealed record RouteFacts(GraphicsApi Api, GameRuntimes Runtimes, bool IsR
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(files);
         string executable = game.Executable ?? "";
-        return new(game.Api, runtimes, files.IsReEngine, executable[(executable.LastIndexOfAny(['/', '\\']) + 1)..])
+        return new(game.Api, runtimes, files.IsReEngine, PathParts.FileName(executable))
         {
             Bitness = game.Bitness,
             ArchitectureRead = !game.Protected && game.Bitness is not null,
             Executables = game.Candidates.Count,
-            OwnBesideExecutable = PathParts.RelativeParts(game.Folder, game.InstallFolder ?? executable[..Math.Max(executable.LastIndexOfAny(['/', '\\']), 0)]) is { } below
+            OwnBesideExecutable = PathParts.RelativeParts(game.Folder, game.InstallFolder ?? PathParts.Above(executable, 1) ?? "") is { } below
                 ? OwnIn(runtimes.DlssEvidence, string.Join('/', below))
                 : new HashSet<string>(),
             LoaderNameFree = files.LoaderNameFree,
@@ -159,15 +159,15 @@ public static class RouteComponents
     internal static bool UsesReframework(RouteId route, RouteFacts facts) => facts.IsReEngine && route != RouteId.Remix;
 
     /// <summary>Whether <paramref name="route"/> installs ReShade: every route but OptiScaler and remix.</summary>
-    internal static bool IsReShadeRoute(RouteId route) => route is not (RouteId.OptiScaler or RouteId.Remix);
+    internal static bool IsReShadeRoute(RouteId route) => RouteTraits.Of(route).LoadsReShade;
 
     /// <summary>Whether <paramref name="route"/> places <c>nvngx_dlss.dll</c> on the game: not upstream, uplift and remix, which run the network themselves; on OptiScaler only for a game redirected from FSR or XeSS, since one with DLSS keeps its own.</summary>
-    internal static bool PlacesDlss(RouteId route, RouteFacts facts) => route switch
-    {
-        RouteId.Upstream or RouteId.Uplift or RouteId.Remix => false,
-        RouteId.OptiScaler => !facts.Runtimes.OwnDlss,
-        _ => true,
-    };
+    internal static bool PlacesDlss(RouteId route, RouteFacts facts) =>
+        !RouteTraits.Of(route).RunsNetworkItself && (route != RouteId.OptiScaler || !facts.Runtimes.OwnDlss);
+
+    /// <summary>Whether <paramref name="route"/> places <c>nvngx_dlss.dll</c> on this game: it places DLSS, and the game does not keep its own.</summary>
+    internal static bool PlacesDlssFile(RouteId route, RouteFacts facts, RouteSettings read) =>
+        PlacesDlss(route, facts) && !KeepsGameOwn(route, facts, read, KnownFiles.Dlss);
 
     /// <summary>Whether the game can have ray reconstruction on <paramref name="route"/>: a ReShade route, on a game shipping <c>nvngx_dlssd.dll</c>.</summary>
     internal static bool OffersRayReconstruction(RouteId route, RouteFacts facts) => IsReShadeRoute(route) && facts.Runtimes.ShipsRayReconstruction;
@@ -185,7 +185,7 @@ public static class RouteComponents
         && facts.Api is GraphicsApi.DX12 or GraphicsApi.Vulkan;
 
     /// <summary>Whether <paramref name="route"/> places Krish's <c>renodx-dlss5</c> add-on, whose build the person can choose: the routes whose own components hold it.</summary>
-    internal static bool PlacesKrishRenodx(RouteId route) => route is RouteId.Native or RouteId.Bridge or RouteId.Feeder;
+    internal static bool PlacesKrishRenodx(RouteId route) => RouteTraits.Of(route).PlacesKrishRenodx;
 
     /// <summary>Whether <paramref name="route"/> loads a renodx add-on: Krish's <c>renodx-dlss5</c>, or ShortFuse's <c>renodx-dlss</c>.</summary>
     internal static bool LoadsAnyRenodx(RouteId route) => PlacesKrishRenodx(route) || route == RouteId.Renodx;
@@ -229,7 +229,7 @@ public static class RouteComponents
     private static IEnumerable<string> EveryReShadeRoute(RouteId route, RouteFacts facts, RouteSettings read)
     {
         yield return ComponentIds.ReShade;
-        if (PlacesDlss(route, facts) && !KeepsGameOwn(route, facts, read, KnownFiles.Dlss))
+        if (PlacesDlssFile(route, facts, read))
         {
             yield return ComponentIds.Dlss;
         }
@@ -252,19 +252,17 @@ public static class RouteComponents
     /// keeps it by default whatever API was set by hand: the detected one decides.
     /// </summary>
     internal static bool UsesDxvk(RouteId route, RouteFacts facts, bool? box) =>
-        route is RouteId.Native or RouteId.Bridge or RouteId.Feeder
-        && facts.Api switch
-        {
-            GraphicsApi.DX9 or GraphicsApi.DX8 => true,
-            _ when NeedsDxvk(facts.ExecutableName) => box ?? true,
-            GraphicsApi.DX11 => box ?? false,
-            _ => false,
-        };
+        (RouteTraits.Of(route).OffersDxvk && facts.Api is GraphicsApi.DX9 or GraphicsApi.DX8)
+        || (OffersDxvkBox(route, facts) && (box ?? NeedsDxvk(facts.ExecutableName)));
+
+    /// <summary>Whether the DXVK box shows on <paramref name="route"/>: a route that offers DXVK, on Direct3D 11 or a game known to need it.</summary>
+    internal static bool OffersDxvkBox(RouteId route, RouteFacts facts) =>
+        RouteTraits.Of(route).OffersDxvk && (facts.Api == GraphicsApi.DX11 || NeedsDxvk(facts.ExecutableName));
 
     // The executable's file name, path stripped, among names, any case.
     private static bool Known(string[] names, string executableName)
     {
         ArgumentNullException.ThrowIfNull(executableName);
-        return names.Contains(executableName[(executableName.LastIndexOfAny(['/', '\\']) + 1)..], StringComparer.OrdinalIgnoreCase);
+        return names.Contains(PathParts.FileName(executableName), StringComparer.OrdinalIgnoreCase);
     }
 }
