@@ -273,6 +273,17 @@ spike (`briefs/m5-d-spike.md`) and a spec review. Then two waves side by side:
 
 ## M6 (diagnosis), in progress
 
+**Paused for a cleanup, then stop.** After c0 (brief `briefs/m6-c.md`)
+lands on `main`, a whole-tree cleanup runs before c1:
+
+1. comments trimmed in `src` and `tests` to what names cannot say
+   (`AGENTS.md`, "Comments"), one diff per project;
+2. a cross-cutting `/simplify` over Core, split by namespace group;
+3. `/improve-architecture` on `Install`, with Ale picking the opportunity.
+
+Each phase ends with the gate and the Windows CI. After the cleanup the work
+stops: c1 starts only when Ale says so.
+
 Sub-tasks in `rewrite.md`; decisions in `docs/spec/diagnosis.md`, "Decided
 questions". Carried into later briefs from a's review:
 
