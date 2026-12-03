@@ -1,7 +1,7 @@
 # Handoff: Second Light, M5 on the Windows laptop
 
 Written 2026-11-27 when M4 was planned, updated after each group of
-sub-tasks, last on 2026-12-03 with M5 d3 merged (the work moved from the
+sub-tasks, last on 2026-12-03 with M5 d merged (the work moved from the
 Mac mini to the Windows laptop on 2026-12-01 and back to the Mac on
 2026-12-02). Start the next session from this file.
 
@@ -13,8 +13,8 @@ Mac mini to the Windows laptop on 2026-12-01 and back to the Mac on
 - The Python reference is tag `python-reference`; check it out read-only
   beside the repository as `second-light-reference` when a spec needs it.
 - M0–M4 ticked in `docs/plans/rewrite.md`; M5 a, b and c done, d1 and d2
-  and d3 on `main`, d4 running. Gate green on macOS and on the Windows runner:
-  3843 tests, 98.05% line coverage on Windows at d3 (98.21% on the Mac), floor 98
+  d done, e next. Gate green on macOS and on the Windows runner: 3888 tests,
+  98.08% line coverage on Windows at d4 (98.24% on the Mac), floor 98
   in `coverage-floor.txt`; the Windows margin is thin, so read the CI's
   coverage after every push.
 - **The tool is now Second Light** (renamed from Invidia Claritatis on
@@ -227,10 +227,23 @@ spike (`briefs/m5-d-spike.md`) and a spec review. Then two waves side by side:
   a take-back rolled back whole says "Nothing was changed". Left as is: a
   restore's full drive or held file keeps Windows' message
   (`TakeBackWordingTests` forbids install's "install again").
-- **d4 running** (`briefs/m5-d4.md`, worktree `../second-light-d4`): the
-  settings store (`settings.json`, only `dlss_hold` typed), keep its own and
-  its guard, update all in Core, `--kept-anyway`. **Then** M5 e, one
-  `/simplify` over M5; then the next real install, Wolfenstein II (Vulkan).
+- **d4 on `main`** (`briefs/m5-d4.md`): `State/SettingsStore` over
+  `settings.json` (folder lists by key, `dlss_hold` the only one typed; one
+  per process through `ServiceHost.Settings`; its mutex named from its path),
+  keep its own and its guard (`UpdateEligibility`, one rule for the single
+  update and update all's choice), update all (`DlssUpdateAll`: the choice
+  from fresh reads over one process snapshot, NVIDIA asked once per job,
+  games one after another each under the job lock, a failed game counted and
+  the pass going on, a refused lock stopping it with what was done), and
+  `--kept-anyway`. Core builds with the trim and AOT analyzers: the tests run
+  with JSON reflection on, so a call needing it passed them and threw in the
+  tool. **Open:** reflection off in the tests too needs the 54 store-source
+  tests (Epic, EA, GOG, Heroic) to build their fixtures without it; the
+  Windows project's analyzers flag one CsWin32 site (IL2050).
+- **Next:** M5 e, one cross-cutting `/simplify` (reuse and altitude) over
+  M5's `src` (`git diff 1145f95~1..HEAD -- src`, about 7,500 lines), its
+  fixes split into sub-tasks as M4 j3 was; then the next real install,
+  Wolfenstein II (Vulkan).
 
 ## Where we worked before
 
@@ -255,7 +268,7 @@ the long run (c), before the DLSS update itself, rewritten as a layer of the
 one install record (d; Decisions, "One install record per game folder").
 **Where M5 stands (2026-12-02):** a and b (b1 to b4) are done; c1 (the
 record's contract in `Records`, its replay read leniently) is on `main`
-and so is c2 (format 1 frozen); d1, d2 and d3 are on `main`, d4 runs.
+and so is c2 (format 1 frozen); d (d1 to d4) is on `main`; next e.
 
 - **a:** the gate runs green on Windows in CI (`.github/workflows/gate.yml`).
   The probes (`LoadedDllTests`, `ReadOnlyTargetTests`, `HeldFileErrorTests`)

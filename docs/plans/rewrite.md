@@ -231,7 +231,7 @@ specified.
         the contract and read by install, the lenient reading, the
         direction test), then c2 (format 1 frozen: checked-in records of
         every shape, enum wire names pinned);
-  - [ ] d. the DLSS update as a layer of the record: dlss-updates.md
+  - [x] d. the DLSS update as a layer of the record: dlss-updates.md
         rewritten on the one record (an entry's owner, a header without a
         route, how it stacks with a DLSS 5 install), checked first with a
         spike against M4's resolver; then the walk, the newest build, update,
