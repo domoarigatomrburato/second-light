@@ -466,7 +466,9 @@ ladder, first match wins unless marked "adds a finding":
     delivered frames.
 11. **Post-pass, always**: name a second DLSS hook in the verdict. If the
     verdict is Working, the hook finding drops from bad to warn; if the verdict
-    is a "cannot see" one it is replaced by the hook verdict; otherwise the
+    is a "cannot see" one it is replaced by the hook verdict
+    (`second-hook.beside-ours`, stage 11, actor the person, the hook's name as
+    its parameter, an older bridge add-on included); otherwise the
     hook is appended ("... beside ours too (names), test without it").
 12. **Callers** then apply, in this order: the person's answer, Windows' fault
     record, and the closing-fault exemption (below).
@@ -528,6 +530,11 @@ Replacement, in order of what is known:
    an earlier session that ran; this time it never started"; a fault but no
    run → "Windows recorded the game faulting"; closed itself → "nothing here
    recorded why"; never started → "never started with this install in".
+
+The verdict ids of step 4, all stage 7, actor the person, outcome `failed`
+(the person's-answer exception above): `crash.windows-recorded` (ran, closed
+itself, a Windows fault), `answer.ran-then-closed`, `answer.ran-earlier-never-started`,
+`answer.fault-no-run`, `answer.closed-itself`, `answer.never-started`.
 
 The findings that told the person to look in the overlay are removed. The
 "never ran" findings are removed whenever proof the game ran exists (a
