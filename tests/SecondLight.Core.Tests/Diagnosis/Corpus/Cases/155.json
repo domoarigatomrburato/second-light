@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it never started",
-      "happened": "prompted a reinstall or removal of vcredits, and when I clicked repair, it wouldn't run. Reinstalling didn't prompt vcredits anymore, but still wouldn't run."
+      "happened": "prompted a reinstall or removal of vcredits, and when I clicked repair, it wouldn't run. Reinstalling didn't prompt vcredits anymore, but still wouldn't run.",
+      "answer": "neverStarted"
     },
     "header": {
       "version": "1.8.1",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -65,6 +67,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {}
   },

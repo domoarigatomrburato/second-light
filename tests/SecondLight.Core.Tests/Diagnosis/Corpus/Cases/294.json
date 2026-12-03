@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started, then closed itself",
-      "happened": "i opened the map and when i pressed X to fast travel it crashed"
+      "happened": "i opened the map and when i pressed X to fast travel it crashed",
+      "answer": "closedItself"
     },
     "header": {
       "version": "2.0.1",
@@ -22,14 +23,14 @@
         "exe": "forzahorizon6.exe",
         "module": "forzahorizon6.exe",
         "code": "0xC0000005",
-        "utc": "2026-09-18 11:43:19",
         "at": 180
       }
     },
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -49,6 +50,11 @@
       "dxvkLogs": [],
       "optiscalerBuild": "Dagherbou",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

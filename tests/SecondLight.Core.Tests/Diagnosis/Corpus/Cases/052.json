@@ -6,7 +6,8 @@
     "answers": {
       "started": "yes",
       "happened": "Miss RTX 40 MFG configuration, the game doesnt identified RTX40 asi.",
-      "expected": "To load RTX 40 MFG."
+      "expected": "To load RTX 40 MFG.",
+      "answer": "ran"
     },
     "header": {
       "version": "1.7.1",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -56,6 +58,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "reshade": {

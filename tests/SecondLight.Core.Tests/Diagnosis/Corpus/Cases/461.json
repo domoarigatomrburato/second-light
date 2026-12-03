@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started, then closed itself",
-      "happened": "wilsjo2's fork crashes to desktop as soon as I enable any upscaler in the in-game menu"
+      "happened": "wilsjo2's fork crashes to desktop as soon as I enable any upscaler in the in-game menu",
+      "answer": "closedItself"
     },
     "header": {
       "version": "2.0.5",
@@ -23,7 +24,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -48,6 +50,18 @@
       "dxvkLogs": [],
       "optiscalerBuild": "wilsjo2 (v0.8.91)",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": [
+        {
+          "allUsers": false,
+          "flags": [
+            "RUNASADMIN"
+          ]
+        }
+      ]
     },
     "logs": {
       "opti": {

@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "ReSHADE says it cant find any addons"
+      "happened": "ReSHADE says it cant find any addons",
+      "answer": "ran"
     },
     "header": {
       "version": "1.8.1",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "d3d9.dll"
+      "proxy": "d3d9.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -70,6 +72,11 @@
       ],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "reshade": {

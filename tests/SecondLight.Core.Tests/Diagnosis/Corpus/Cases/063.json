@@ -6,7 +6,8 @@
     "answers": {
       "started": "yes / no / it closed itself",
       "happened": "",
-      "expected": ""
+      "expected": "",
+      "answer": "none"
     },
     "header": {
       "version": "1.7.2",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "(vulkan layer)"
+      "proxy": "(vulkan layer)",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -66,6 +68,11 @@
       ],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "reshade": {

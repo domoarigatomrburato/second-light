@@ -5,7 +5,8 @@
     "answers": {
       "started": "yes / no / it closed itself",
       "happened": "S.T.A.L.K.E.R. 2 starts normally and reaches the main menu, but loading a save hangs indefinitely on the loading screen when the neural-upstream add-on nvngx.dll.addon64 is active.\n\nI isolated the issue with an A/B test. With the same Autopilot/ReShade installation and the same game/save/config, renaming only nvngx.dll.addon64 to nvngx.dll.addon64.disabled allows the save to load normally. Restoring the file causes the loading hang again.\n\nThis reproduces on Autopilot 1.7.2, and I previously reproduced the same behavior on 1.7.1.\n\nThe ReShade log shows Neural Upstream loading successfully and NR enabled, then the normal NR Feature 18 creation fails with 0xBAD0000B. It falls back to the snippet route, where Feature 18 creation succeeds and NR starts processing.\n\nThe log also shows repeated D3D12 device creation/destruction/reset activity around startup and loading.\n\nAdditional isolation: disabling only nvngx.dll.addon64 fixes the issue while leaving dxgi.dll, ReShade, and the rest of the Autopilot installation unchanged.\n\n[ReShade.log](https://github.com/user-attachments/files/31929406/ReShade.log)",
-      "expected": "The save should load into the game world normally with neural-upstream enabled, with DLSS NR running pre-upscale, without hanging on the loading screen."
+      "expected": "The save should load into the game world normally with neural-upstream enabled, with DLSS NR running pre-upscale, without hanging on the loading screen.",
+      "answer": "none"
     },
     "header": {
       "version": "1.7.2",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -50,6 +52,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "reshade": {

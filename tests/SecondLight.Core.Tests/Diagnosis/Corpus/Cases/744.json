@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "=== diagnosis ===\n> Not started since the install - run the game once, then check again.\n[!!]   The game has not been started since the install.\n        ReShade writes ReShade.log the moment it loads, and there is none in the folder. Nothing the game itself writes has changed since the install either. All the files are still in place.\n[--]   If you DID start it, it launches something other than Nivalis Nights.exe.\n        A launcher or a different executable in another folder does not pick up the files here. Point the tool at the folder holding the executable that actually runs.\n[--]   Or the game ignores dxgi.dll.\n        Some load the graphics DLLs in a way that skips dxgi.dll. Set 'reshade loads as' to d3d11.dll in the game's settings and install again.\n\n> stuck? 'report a bug' is under help - the diagnosis above and the log tail go into the report, you post it.\n\n=== what Windows recorded ===\n[fail] Windows recorded Nivalis Nights.exe faulting in UnityPlayer.dll (0xC0000005).\n        That module is neither the game's executable nor anything this tool installs, at 2026-10-11 16:53:58 UTC - an overlay, a driver component or another mod. Close overlays (RivaTuner, Discord, GeForce Experience) and try again; if it persists, that module is the one to chase.\n\n> It started, and nothing here recorded the session - Windows recorded the fault in UnityPlayer.dll.\n[fail] Windows recorded Nivalis Nights.exe faulting in UnityPlayer.dll.\n        So it was started. Nothing here wrote a line that describes this session - a fault on record, and no session of our own in the logs.\n> so it WAS started: nothing here recorded the session, and Windows recorded the game faulting - which is what a game that dies before the add-ons load looks like. Uninstall, check the game starts on its own, then install again - and if it faults the same way, try another name in the 'reshade loads as' setting."
+      "happened": "=== diagnosis ===\n> Not started since the install - run the game once, then check again.\n[!!]   The game has not been started since the install.\n        ReShade writes ReShade.log the moment it loads, and there is none in the folder. Nothing the game itself writes has changed since the install either. All the files are still in place.\n[--]   If you DID start it, it launches something other than Nivalis Nights.exe.\n        A launcher or a different executable in another folder does not pick up the files here. Point the tool at the folder holding the executable that actually runs.\n[--]   Or the game ignores dxgi.dll.\n        Some load the graphics DLLs in a way that skips dxgi.dll. Set 'reshade loads as' to d3d11.dll in the game's settings and install again.\n\n> stuck? 'report a bug' is under help - the diagnosis above and the log tail go into the report, you post it.\n\n=== what Windows recorded ===\n[fail] Windows recorded Nivalis Nights.exe faulting in UnityPlayer.dll (0xC0000005).\n        That module is neither the game's executable nor anything this tool installs, at 2026-10-11 16:53:58 UTC - an overlay, a driver component or another mod. Close overlays (RivaTuner, Discord, GeForce Experience) and try again; if it persists, that module is the one to chase.\n\n> It started, and nothing here recorded the session - Windows recorded the fault in UnityPlayer.dll.\n[fail] Windows recorded Nivalis Nights.exe faulting in UnityPlayer.dll.\n        So it was started. Nothing here wrote a line that describes this session - a fault on record, and no session of our own in the logs.\n> so it WAS started: nothing here recorded the session, and Windows recorded the game faulting - which is what a game that dies before the add-ons load looks like. Uninstall, check the game starts on its own, then install again - and if it faults the same way, try another name in the 'reshade loads as' setting.",
+      "answer": "ran"
     },
     "header": {
       "version": "2.0.8",
@@ -22,14 +23,14 @@
         "exe": "Nivalis Nights.exe",
         "module": "UnityPlayer.dll",
         "code": "0xC0000005",
-        "utc": "2026-10-11 16:53:58",
         "at": 180
       }
     },
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -78,6 +79,11 @@
           "state": "Nivalis Nights.exe: High performance"
         }
       ]
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": true,
+      "exeFlags": []
     },
     "logs": {
       "standalone": {

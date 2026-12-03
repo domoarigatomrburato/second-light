@@ -4,7 +4,8 @@
   "inputs": {
     "answers": {
       "started": "it never started",
-      "happened": "driver 616.92\ndriver 616.92: the 4.6/4.7 renodx-dlss5 builds fault inside the driver's NGX runtime on 616.64 and newer, on every evaluate - the tool pins 4.55 here...."
+      "happened": "driver 616.92\ndriver 616.92: the 4.6/4.7 renodx-dlss5 builds fault inside the driver's NGX runtime on 616.64 and newer, on every evaluate - the tool pins 4.55 here....",
+      "answer": "neverStarted"
     },
     "header": {
       "version": "2.0.3",
@@ -20,7 +21,8 @@
     "record": {
       "present": true,
       "finished": false,
-      "proxy": "(vulkan layer)"
+      "proxy": "(vulkan layer)",
+      "state": "installing"
     },
     "folder": {
       "files": [
@@ -65,6 +67,11 @@
       "dxvkLogs": [],
       "addonSwitch": "NeuralUplift=1",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {},
     "lastInstallError": "connection\nPermissionError: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"core\\installer.py\", line 2683, in install\n  File \"core\\dxvk.py\", line 156, in install\n  File \"core\\dxvk.py\", line 109, in resolve\n  File \"core\\net.py\", line 523, in json_get\n  File \"core\\net.py\", line 471, in fetch_text\n  File \"urllib\\request.py\", line 215, in urlopen\n  File \"urllib\\request.py\", line 515, in open\n  File \"urllib\\request.py\", line 532, in _open\n  File \"urllib\\request.py\", line 492, in _call_chain\n  File \"urllib\\request.py\", line 1392, in https_open\n  File \"urllib\\request.py\", line 1347, in do_open\nurllib.error.URLError: <urlopen error [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions>"

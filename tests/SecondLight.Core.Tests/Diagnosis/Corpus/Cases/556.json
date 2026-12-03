@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started, then closed itself",
-      "happened": "game starts, black fullscreen, then closes and nothing shows in the Autopilot logs"
+      "happened": "game starts, black fullscreen, then closes and nothing shows in the Autopilot logs",
+      "answer": "closedItself"
     },
     "header": {
       "version": "2.0.6",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -42,6 +44,11 @@
       "dxvkLogs": [],
       "optiscalerBuild": "Dagherbou (v0.2.0-dlssnr)",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "opti": {

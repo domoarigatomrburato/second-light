@@ -5,7 +5,8 @@
     "answers": {
       "started": "yes / no / it closed itself",
       "happened": "",
-      "expected": ""
+      "expected": "",
+      "answer": "none"
     },
     "header": {
       "version": "1.7.1",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": false,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installing"
     },
     "folder": {
       "files": [
@@ -50,6 +52,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {},
     "lastInstallError": "installing\nTraceback (most recent call last):\n  File \"core\\gui.py\", line 2319, in work\n  File \"core\\installer.py\", line 2202, in install\n  File \"core\\sources.py\", line 308, in resolve_standalone\nRuntimeError: The DLSS5-Reshade-AIO release is missing standalone-dlssnr.addon64, nvngx.dll, DLSS5_AIO_Feed.fx."

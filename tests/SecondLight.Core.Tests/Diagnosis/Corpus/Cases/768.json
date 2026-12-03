@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "while changing the windows the problem with the crashes ocours (it starts and loads a game perfectly fine)"
+      "happened": "while changing the windows the problem with the crashes ocours (it starts and loads a game perfectly fine)",
+      "answer": "ran"
     },
     "header": {
       "version": "2.0.8",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -57,6 +59,11 @@
           "state": "ReadyOrNotSteam-Win64-Shipping.exe: High performance"
         }
       ]
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

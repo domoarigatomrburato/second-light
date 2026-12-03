@@ -6,7 +6,8 @@
     "answers": {
       "started": "yes / no / it closed itself",
       "happened": "at night exposure information isn't submitted (says paperwhite is in use) and the default is to use game exposure. So it needs to be adjusted and dialed down to .25x.",
-      "expected": ""
+      "expected": "",
+      "answer": "none"
     },
     "header": {
       "version": "1.7.1",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -46,6 +48,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "opti": {

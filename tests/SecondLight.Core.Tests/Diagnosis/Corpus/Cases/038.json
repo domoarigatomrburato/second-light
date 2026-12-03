@@ -4,7 +4,8 @@
   "inputs": {
     "answers": {
       "happened": "",
-      "expected": ""
+      "expected": "",
+      "answer": "none"
     },
     "header": {
       "version": "1.4.1",
@@ -20,7 +21,8 @@
     "record": {
       "present": true,
       "finished": false,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installing"
     },
     "folder": {
       "files": [
@@ -44,6 +46,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {},
     "lastInstallError": "installing\nTraceback (most recent call last):\n  File \"core\\gui.py\", line 1904, in work\n  File \"core\\installer.py\", line 1272, in install\n  File \"core\\dgvoodoo.py\", line 106, in install\n  File \"core\\net.py\", line 111, in extract_one\n  File \"zipfile\\__init__.py\", line 1336, in __init__\nOSError: [Errno 22] Invalid argument: 'C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\dlss5-autopilot\\\\cache\\\\dgVoodoo2_v2.87.4.zip'"

@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started, then closed itself",
-      "happened": "Just tern on, through 30 sec off and instanly tern on again, but without optiscaler, insert didn't work. And before it worked.."
+      "happened": "Just tern on, through 30 sec off and instanly tern on again, but without optiscaler, insert didn't work. And before it worked..",
+      "answer": "closedItself"
     },
     "header": {
       "version": "2.1.0",
@@ -23,7 +24,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -56,6 +58,18 @@
         {
           "name": "Windows graphics setting",
           "state": "Control_DX12.exe: High performance"
+        }
+      ]
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": [
+        {
+          "allUsers": false,
+          "flags": [
+            "HIGHDPIAWARE"
+          ]
         }
       ]
     },

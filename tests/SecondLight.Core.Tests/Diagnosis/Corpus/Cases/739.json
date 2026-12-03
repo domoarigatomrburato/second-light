@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "> Matrix3.exe is running and has loaded nothing from this folder - try another proxy name.\n[fail] Matrix3.exe is running and has loaded none of the files here."
+      "happened": "> Matrix3.exe is running and has loaded nothing from this folder - try another proxy name.\n[fail] Matrix3.exe is running and has loaded none of the files here.",
+      "answer": "ran"
     },
     "header": {
       "version": "2.0.2",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -66,6 +68,11 @@
       "dxvkLogs": [],
       "addonSwitch": "NeuralUplift=1",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

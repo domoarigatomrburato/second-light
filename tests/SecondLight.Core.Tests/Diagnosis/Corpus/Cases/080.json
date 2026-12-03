@@ -5,7 +5,8 @@
     "answers": {
       "started": "it closed itself",
       "happened": "Small game splash screen. Then crash to desktop.",
-      "expected": "Game to load and run with DLSS5 via reshade."
+      "expected": "Game to load and run with DLSS5 via reshade.",
+      "answer": "closedItself"
     },
     "header": {
       "version": "1.7.3",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -65,6 +67,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {}
   },

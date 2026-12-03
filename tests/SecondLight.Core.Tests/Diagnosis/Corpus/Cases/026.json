@@ -4,7 +4,8 @@
   "inputs": {
     "answers": {
       "happened": "",
-      "expected": ""
+      "expected": "",
+      "answer": "none"
     },
     "header": {
       "version": "1.6.1",
@@ -19,7 +20,8 @@
     "record": {
       "present": true,
       "finished": false,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installing"
     },
     "folder": {
       "files": [
@@ -43,6 +45,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {},
     "lastInstallError": "installing\nTraceback (most recent call last):\n  File \"core\\gui.py\", line 2172, in work\n  File \"core\\installer.py\", line 1991, in install\n  File \"core\\sources.py\", line 161, in resolve_reshade\n  File \"core\\sources.py\", line 93, in _get\n  File \"http\\client.py\", line 473, in read\n  File \"http\\client.py\", line 597, in _read_chunked\n  File \"http\\client.py\", line 579, in _get_chunk_left\n  File \"http\\client.py\", line 539, in _read_next_chunk_size\n  File \"socket.py\", line 720, in readinto\n  File \"ssl.py\", line 1251, in recv_into\n  File \"ssl.py\", line 1103, in read\nTimeoutError: The read operation timed out"

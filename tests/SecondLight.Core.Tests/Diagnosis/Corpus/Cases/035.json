@@ -6,7 +6,8 @@
     "answers": {
       "started": "yes, but crashed when enabling neural rendering",
       "happened": "When ticking the NR box in ReShade, the game crashes",
-      "expected": "I expected Neural Rendering to work."
+      "expected": "I expected Neural Rendering to work.",
+      "answer": "ran"
     },
     "header": {
       "version": "1.7.1",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -66,6 +68,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "reshade": {

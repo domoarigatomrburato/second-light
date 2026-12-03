@@ -4,7 +4,8 @@
   "inputs": {
     "answers": {
       "started": "it started, then closed itself",
-      "happened": "Tried Remeber me and bunch of old games on DX9, pre 1.8 they worked great now they do not.\nI also changed addon to DFC. DX11 games work great with it, I basically replaced renodx addon with DFC and everything good to go.\nSame thing did for DX9 but it stoppped working."
+      "happened": "Tried Remeber me and bunch of old games on DX9, pre 1.8 they worked great now they do not.\nI also changed addon to DFC. DX11 games work great with it, I basically replaced renodx addon with DFC and everything good to go.\nSame thing did for DX9 but it stoppped working.",
+      "answer": "closedItself"
     },
     "header": {
       "version": "1.8.0",
@@ -19,7 +20,8 @@
     },
     "record": {
       "present": false,
-      "finished": true
+      "finished": true,
+      "state": "none"
     },
     "folder": {
       "files": [
@@ -38,6 +40,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "feed": {

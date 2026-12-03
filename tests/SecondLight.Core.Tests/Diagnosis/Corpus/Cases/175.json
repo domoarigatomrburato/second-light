@@ -4,7 +4,8 @@
   "inputs": {
     "answers": {
       "started": "it never started",
-      "happened": "Windows does not trust Github's certificate, could not fetch the version list. DLSS Feeder won't install"
+      "happened": "Windows does not trust Github's certificate, could not fetch the version list. DLSS Feeder won't install",
+      "answer": "neverStarted"
     },
     "header": {
       "version": "1.8.1",
@@ -20,7 +21,8 @@
     "record": {
       "present": true,
       "finished": false,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installing"
     },
     "folder": {
       "files": [
@@ -54,6 +56,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {},
     "lastInstallError": "installing\nTraceback (most recent call last):\n  File \"core\\gui.py\", line 3720, in work\n  File \"core\\installer.py\", line 2464, in install\n  File \"core\\installer.py\", line 1382, in _install_feeder_parts\n  File \"core\\sources.py\", line 382, in resolve_feeder\n  File \"core\\sources.py\", line 285, in _json\n  File \"core\\sources.py\", line 270, in _json\n  File \"core\\sources.py\", line 218, in _get\nRuntimeError: api.github.com: Windows does not trust GitHub's certificate (<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'api.github.com'. (_ssl.c:1010)>). Open https://github.com once in Edge (Windows fetches a missing root certificate the first time a Microsoft program needs it), then try again. An antivirus that inspects HTTPS causes this too - exclude this tool or turn that off."

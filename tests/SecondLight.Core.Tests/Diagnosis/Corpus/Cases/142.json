@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started, then closed itself",
-      "happened": "My game crashed and gave me an “out of video memory” error, even though I’m not actually running out of VRAM. It has also happened with other games.\n\nI’m also having an issue with ReShade. At first, everything was working perfectly, but then it suddenly stopped working and started saying that it couldn’t find the `.fx` files."
+      "happened": "My game crashed and gave me an “out of video memory” error, even though I’m not actually running out of VRAM. It has also happened with other games.\n\nI’m also having an issue with ReShade. At first, everything was working perfectly, but then it suddenly stopped working and started saying that it couldn’t find the `.fx` files.",
+      "answer": "closedItself"
     },
     "header": {
       "version": "1.8.0",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -65,6 +67,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "reshade": {

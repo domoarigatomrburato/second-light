@@ -6,7 +6,8 @@
     "answers": {
       "started": "yes / no / it closed itself",
       "happened": "Nothing changed when activating NR. 0 visual difference and 0 FPS loss.\nMind you, with Optiscaler it works.",
-      "expected": "To work"
+      "expected": "To work",
+      "answer": "none"
     },
     "header": {
       "version": "1.7.1",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -51,6 +53,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "reshade": {

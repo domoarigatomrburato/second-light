@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "Game ran but autopilot detects it as DX12 when it's in fact Vulkan. Optiscaler never ran in game. Game just runs as before (built-in DLSS, etc) as if nothing changed."
+      "happened": "Game ran but autopilot detects it as DX12 when it's in fact Vulkan. Optiscaler never ran in game. Game just runs as before (built-in DLSS, etc) as if nothing changed.",
+      "answer": "ran"
     },
     "header": {
       "version": "1.8.0",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -41,6 +43,11 @@
       "dxvkLogs": [],
       "optiscalerBuild": "Dagherbou",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {}
   },

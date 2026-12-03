@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started, then closed itself",
-      "happened": "it keeps saying to close overlays, which I did, and to activate the games own dlss which is already on.\nsort of getting despaired here"
+      "happened": "it keeps saying to close overlays, which I did, and to activate the games own dlss which is already on.\nsort of getting despaired here",
+      "answer": "closedItself"
     },
     "header": {
       "version": "2.0.5",
@@ -22,14 +23,14 @@
         "exe": "CONTROLResonant.exe",
         "module": "sl.dlss.dll",
         "code": "0xC0000005",
-        "utc": "2026-09-26 16:07:19",
         "at": 180
       }
     },
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -64,6 +65,11 @@
       "dxvkLogs": [],
       "optiscalerBuild": "Dagherbou (v0.2.0-dlssnr)",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

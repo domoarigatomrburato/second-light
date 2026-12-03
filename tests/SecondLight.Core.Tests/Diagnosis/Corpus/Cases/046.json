@@ -6,7 +6,8 @@
     "answers": {
       "started": "yes / no / it closed itself",
       "happened": "'Home' doesn't open the Reshade menu.",
-      "expected": "To be able to open the Reshade menu to enable LuminiteFX Kernel and DLSS 5 Feed."
+      "expected": "To be able to open the Reshade menu to enable LuminiteFX Kernel and DLSS 5 Feed.",
+      "answer": "none"
     },
     "header": {
       "version": "1.7.1",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "opengl32.dll"
+      "proxy": "opengl32.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -66,6 +68,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {}
   },

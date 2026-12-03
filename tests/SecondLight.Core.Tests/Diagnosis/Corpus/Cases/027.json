@@ -4,7 +4,8 @@
   "inputs": {
     "answers": {
       "happened": "DLSS 5 doesn't work in Indiana Jones and the Great Circle (Steam version)",
-      "expected": ""
+      "expected": "",
+      "answer": "none"
     },
     "header": {
       "version": "1.6.1",
@@ -20,7 +21,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "(vulkan layer)"
+      "proxy": "(vulkan layer)",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -54,6 +56,11 @@
       ],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "reshade": {

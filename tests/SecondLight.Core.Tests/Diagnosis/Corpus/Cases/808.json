@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started, then closed itself",
-      "happened": "with renodx and neural rendering enabled, the game will not start. You have to disable neural rendering before exiting the game, then laucn the game, then enable neural rendering."
+      "happened": "with renodx and neural rendering enabled, the game will not start. You have to disable neural rendering before exiting the game, then laucn the game, then enable neural rendering.",
+      "answer": "closedItself"
     },
     "header": {
       "version": "2.0.9",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -55,6 +57,11 @@
           "state": "Mafia II Definitive Edition.exe: High performance"
         }
       ]
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

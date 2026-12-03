@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started, then closed itself",
-      "happened": "it start and then pc restart"
+      "happened": "it start and then pc restart",
+      "answer": "closedItself"
     },
     "header": {
       "version": "2.0.9",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "(vulkan layer)"
+      "proxy": "(vulkan layer)",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -76,6 +78,11 @@
           "state": "TheGreatCircle.exe: High performance"
         }
       ]
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

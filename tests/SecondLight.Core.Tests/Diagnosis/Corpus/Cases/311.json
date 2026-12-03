@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "This looks like a regression or follow-up to #168. It affects multiple games using OptiScaler v0.8.4 because successful timing lines now use DlssNr_Dx12::State::EndGpuTiming DLSS-NR elapsed: instead of DlssNr_Dx12::Dispatch.\n\nNeural Rendering is working, but Autopilot 2.0.1 reports “Neural rendering did not start.” I reproduced the same false negative in both games I tried, Death Stranding Director’s Cut and The Blood of Dawnwalker."
+      "happened": "This looks like a regression or follow-up to #168. It affects multiple games using OptiScaler v0.8.4 because successful timing lines now use DlssNr_Dx12::State::EndGpuTiming DLSS-NR elapsed: instead of DlssNr_Dx12::Dispatch.\n\nNeural Rendering is working, but Autopilot 2.0.1 reports “Neural rendering did not start.” I reproduced the same false negative in both games I tried, Death Stranding Director’s Cut and The Blood of Dawnwalker.",
+      "answer": "ran"
     },
     "header": {
       "version": "2.0.1",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -51,6 +53,11 @@
       "dxvkLogs": [],
       "optiscalerBuild": "wilsjo2",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it never started",
-      "happened": "nothing happened its not even launching"
+      "happened": "nothing happened its not even launching",
+      "answer": "neverStarted"
     },
     "header": {
       "version": "1.8.2",
@@ -20,7 +21,8 @@
     },
     "record": {
       "present": false,
-      "finished": true
+      "finished": true,
+      "state": "none"
     },
     "folder": {
       "files": [
@@ -44,6 +46,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {},
     "lastInstallError": "ient.py\", line 1472, in connect\n  File \"http\\client.py\", line 1003, in connect\n  File \"socket.py\", line 841, in create_connection\n  File \"socket.py\", line 978, in getaddrinfo\nsocket.gaierror: [Errno 11001] getaddrinfo failed\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"core\\gui.py\", line 4219, in work\n  File \"core\\installer.py\", line 2720, in install\n  File \"core\\installer.py\", line 1503, in _install_feeder_parts\n  File \"core\\net.py\", line 467, in fetch_text\n  File \"urllib\\request.py\", line 215, in urlopen\n  File \"urllib\\request.py\", line 515, in open\n  File \"urllib\\request.py\", line 532, in _open\n  File \"urllib\\request.py\", line 492, in _call_chain\n  File \"urllib\\request.py\", line 1392, in https_open\n  File \"urllib\\request.py\", line 1347, in do_open\nurllib.error.URLError: <urlopen error [Errno 11001] getaddrinfo failed>"

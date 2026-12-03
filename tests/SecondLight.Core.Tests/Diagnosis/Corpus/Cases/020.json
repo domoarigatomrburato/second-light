@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "happened": "",
-      "expected": ""
+      "expected": "",
+      "answer": "none"
     },
     "header": {
       "version": "1.6.1",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "winmm.dll"
+      "proxy": "winmm.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -40,6 +42,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "reshade": {

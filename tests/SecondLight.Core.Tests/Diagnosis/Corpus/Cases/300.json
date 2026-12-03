@@ -4,7 +4,8 @@
   "inputs": {
     "answers": {
       "started": "it never started",
-      "happened": "I closed baldurs gete3 launcher after ran it with DLSS5 Autopilot"
+      "happened": "I closed baldurs gete3 launcher after ran it with DLSS5 Autopilot",
+      "answer": "neverStarted"
     },
     "header": {
       "version": "2.0.1",
@@ -18,7 +19,13 @@
     },
     "record": {
       "present": true,
-      "finished": true
+      "finished": true,
+      "state": "installed"
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {},
     "lastErrorElsewhere": "exception in a tkinter callback\nTraceback (most recent call last):\n  File \"tkinter\\__init__.py\", line 1968, in __call__\n  File \"tkinter\\__init__.py\", line 862, in callit\n  File \"core\\ui\\shell.py\", line 378, in go\n  File \"core\\ui\\shell.py\", line 140, in show\n  File \"core\\ui\\shell.py\", line 168, in redraw\n  File \"core\\ui\\vidpage.py\", line 110, in draw\n  File \"core\\ui\\kit.py\", line 832, in get\n  File \"tkinter\\__init__.py\", line 3145, in get\n_tkinter.TclError: invalid command name \".!frame.!canvas3.!entry13\""

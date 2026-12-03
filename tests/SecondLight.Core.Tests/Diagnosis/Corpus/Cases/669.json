@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it never started",
-      "happened": "it never started and then when i started it through steam it didnt detect it"
+      "happened": "it never started and then when i started it through steam it didnt detect it",
+      "answer": "neverStarted"
     },
     "header": {
       "version": "2.0.8",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "(vulkan layer)"
+      "proxy": "(vulkan layer)",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -75,6 +77,11 @@
           "state": "dlss5-feed-host64.exe: High performance"
         }
       ]
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {}
   },

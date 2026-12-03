@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it never started",
-      "happened": "No supported DirectX version found"
+      "happened": "No supported DirectX version found",
+      "answer": "neverStarted"
     },
     "header": {
       "version": "2.0.6",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -56,6 +58,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": true,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

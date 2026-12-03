@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "still the same, no matter if feeder or bridge. The files are there."
+      "happened": "still the same, no matter if feeder or bridge. The files are there.",
+      "answer": "ran"
     },
     "header": {
       "version": "2.0.3",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "(vulkan layer)"
+      "proxy": "(vulkan layer)",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -86,6 +88,11 @@
       "dxvkLogs": [],
       "addonSwitch": "NeuralUplift=1",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

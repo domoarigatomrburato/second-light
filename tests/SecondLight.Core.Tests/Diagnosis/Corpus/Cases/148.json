@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it never started",
-      "happened": "\"tick to swap remix runtime\" box doesn't actually exist."
+      "happened": "\"tick to swap remix runtime\" box doesn't actually exist.",
+      "answer": "neverStarted"
     },
     "header": {
       "version": "1.8.0",
@@ -20,7 +21,8 @@
     },
     "record": {
       "present": true,
-      "finished": false
+      "finished": false,
+      "state": "installing"
     },
     "folder": {
       "files": [
@@ -53,6 +55,11 @@
           "state": "no DLSS 5 pass"
         }
       ]
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "remix": {

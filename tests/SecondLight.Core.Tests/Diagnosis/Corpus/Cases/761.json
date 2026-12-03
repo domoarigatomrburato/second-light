@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "Looks good but on an RTX4080 I am getting 40fps - too slow"
+      "happened": "Looks good but on an RTX4080 I am getting 40fps - too slow",
+      "answer": "ran"
     },
     "header": {
       "version": "2.0.8",
@@ -21,7 +22,8 @@
     },
     "record": {
       "present": false,
-      "finished": true
+      "finished": true,
+      "state": "none"
     },
     "folder": {
       "files": [
@@ -55,6 +57,19 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": [
+        {
+          "allUsers": false,
+          "flags": [
+            "DISABLEDXMAXIMIZEDWINDOWEDMODE",
+            "HIGHDPIAWARE"
+          ]
+        }
+      ]
     },
     "sighting": {
       "at": 120,

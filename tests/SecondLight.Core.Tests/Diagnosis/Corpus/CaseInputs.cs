@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SecondLight.Core.Diagnosis.Rules;
 
 namespace SecondLight.Core.Tests.Diagnosis.Corpus;
 
@@ -15,7 +16,9 @@ namespace SecondLight.Core.Tests.Diagnosis.Corpus;
 /// <param name="Header">The key list under the answers.</param>
 /// <param name="Record">The install record, as far as the report shows it.</param>
 /// <param name="Folder">The "Files in the folder" list, or null when the report has none (an older template: everything in place).</param>
+/// <param name="Machine">The machine's facts the report gives: the Vulkan layer's lists, this tool's elevation, the executable's flags.</param>
 /// <param name="Sighting">The "What ran, and what it loaded" block, or null.</param>
+/// <param name="AntiCheat">The anti-cheat the install found: the <c>anti-cheat</c> line, else the product the executable's name belongs to; null with none.</param>
 /// <param name="Logs">The log excerpts.</param>
 /// <param name="LastInstallError">The "Last error" block of an install into this folder, or null.</param>
 /// <param name="LastErrorElsewhere">The "Last error in this session (not from an install into this folder)" block, or null.</param>
@@ -24,7 +27,9 @@ internal sealed record CaseInputs(
     ReportHeader Header,
     ReportRecord Record,
     ReportFolder? Folder,
+    ReportMachine Machine,
     ReportSighting? Sighting,
+    string? AntiCheat,
     ReportLogs Logs,
     string? LastInstallError,
     string? LastErrorElsewhere)
@@ -35,13 +40,15 @@ internal sealed record CaseInputs(
         WriteIndented = true,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
     };
 }
 
 /// <param name="Started">"Did the game start?" as posted (a template line left untouched included), or null.</param>
 /// <param name="Happened">"What happened", or null.</param>
 /// <param name="Expected">"What I expected", or null.</param>
-internal sealed record ReportAnswers(string? Started, string? Happened, string? Expected);
+/// <param name="Answer">"Did the game start?" read as the diagnosis takes it: none when the template line is untouched or the line says none of the three.</param>
+internal sealed record ReportAnswers(string? Started, string? Happened, string? Expected, PersonsAnswer Answer);
 
 /// <param name="Version">The tool's version.</param>
 /// <param name="Gpu">The card and driver line as printed.</param>
@@ -75,20 +82,41 @@ internal sealed record ReportHeader(
     string? StartsAsAdministrator,
     string? CompatibilityFlags,
     string? ThisTool,
-    WindowsFault? WindowsEvent);
+    ReportFault? WindowsEvent);
 
 /// <summary>The <c>windows event</c> line: a fault Windows recorded and the tool counted.</summary>
 /// <param name="Exe">The executable that faulted.</param>
 /// <param name="Module">The module as printed: a name, or a full path.</param>
 /// <param name="Code">The exception code, or null when the line has none.</param>
-/// <param name="Utc">The event's time as printed, in UTC.</param>
 /// <param name="At">The event's time relative to the install.</param>
-internal sealed record WindowsFault(string Exe, string Module, string? Code, string Utc, int At);
+internal sealed record ReportFault(string Exe, string Module, string? Code, int At);
 
 /// <param name="Present">Whether the folder has an install record: false when the list says "install record: MISSING", or names nothing an install records (no proxy, add-on, layer or Remix line).</param>
 /// <param name="Finished">Whether the install finished: from the printed verdict (an install-stopped one says not), else from a "Last error" out of the installer.</param>
 /// <param name="Proxy">The proxy the record names as the list shows it, <c>(vulkan layer)</c> for a layer route, or null.</param>
-internal sealed record ReportRecord(bool Present, bool Finished, string? Proxy);
+/// <param name="State">
+/// What install's reader would answer: an install that did not finish left a record that says so whether or not the list names
+/// one of its files (#438, #956, stopped by the network before writing any); removing when the printed verdict is the uninstall's.
+/// </param>
+internal sealed record ReportRecord(bool Present, bool Finished, string? Proxy, ReportRecordState State);
+
+/// <summary>The install record's state as install's reader answers it, or none.</summary>
+internal enum ReportRecordState
+{
+    None,
+    Installing,
+    Installed,
+    Removing,
+}
+
+/// <param name="LayerOnMachineList">A ReShade Vulkan layer line says the layer is on the machine's list, which an elevated game reads.</param>
+/// <param name="ToolElevated">The <c>this tool</c> line says it runs as administrator.</param>
+/// <param name="ExeFlags">The executable's compatibility flags, per list, from the <c>starts as administrator</c> or <c>compatibility flags</c> line.</param>
+internal sealed record ReportMachine(bool LayerOnMachineList, bool ToolElevated, IReadOnlyList<ReportFlags> ExeFlags);
+
+/// <param name="AllUsers">The flags are on the machine's list (<c>all users</c>), not the person's (<c>per user</c>).</param>
+/// <param name="Flags">The flags (<c>RUNASADMIN</c>).</param>
+internal sealed record ReportFlags(bool AllUsers, IReadOnlyList<string> Flags);
 
 /// <param name="Files">Every line that names a file, in order.</param>
 /// <param name="InstallRecordMissing">The list says "install record: MISSING".</param>

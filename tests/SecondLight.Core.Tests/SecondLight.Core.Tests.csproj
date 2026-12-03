@@ -12,7 +12,7 @@
   <ItemGroup>
     <None Include="Components\Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Records\Format1\**" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="Diagnosis\Corpus\Reports\**;Diagnosis\Corpus\Cases\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Diagnosis\Corpus\Reports\**;Diagnosis\Corpus\Cases\**;Diagnosis\Corpus\Pending.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- A Format1 case or a corpus report or case renamed or deleted never runs from a stale output: both trees are copied afresh. -->

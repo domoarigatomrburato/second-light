@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "happened": "No reshade",
-      "expected": "Reshade working\n\nwow 1.12 client"
+      "expected": "Reshade working\n\nwow 1.12 client",
+      "answer": "none"
     },
     "header": {
       "version": "1.7.3",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "opengl32.dll"
+      "proxy": "opengl32.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -70,6 +72,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "reshade": {

@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "There was no NR in the game."
+      "happened": "There was no NR in the game.",
+      "answer": "ran"
     },
     "header": {
       "version": "2.0.7",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "opengl32.dll"
+      "proxy": "opengl32.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -67,6 +69,11 @@
       "dxvkLogs": [],
       "addonSwitch": "NeuralUplift=1",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": true,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

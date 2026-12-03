@@ -4,7 +4,8 @@
   "inputs": {
     "answers": {
       "happened": "",
-      "expected": ""
+      "expected": "",
+      "answer": "none"
     },
     "header": {
       "version": "1.6.0",
@@ -18,7 +19,13 @@
     },
     "record": {
       "present": true,
-      "finished": true
+      "finished": true,
+      "state": "installed"
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {}
   },

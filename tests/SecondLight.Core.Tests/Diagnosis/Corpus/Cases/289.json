@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "Open the game and played for a few seconds at a 100% area work. Game ran fine at around 78 FPS and then I closed the game manually, doesn't look like it crashed at all."
+      "happened": "Open the game and played for a few seconds at a 100% area work. Game ran fine at around 78 FPS and then I closed the game manually, doesn't look like it crashed at all.",
+      "answer": "ran"
     },
     "header": {
       "version": "2.0.1",
@@ -21,14 +22,14 @@
         "exe": "ff7rebirth_.exe",
         "module": "ntdll.dll",
         "code": "0xC0000374",
-        "utc": "2026-09-18 09:12:33",
         "at": 180
       }
     },
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -68,6 +69,11 @@
       "dxvkLogs": [],
       "optiscalerBuild": "Dagherbou",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

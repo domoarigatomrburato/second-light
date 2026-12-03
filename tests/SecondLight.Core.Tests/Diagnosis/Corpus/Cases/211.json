@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "started nvidia remix console but not the game"
+      "happened": "started nvidia remix console but not the game",
+      "answer": "ran"
     },
     "header": {
       "version": "1.8.2",
@@ -20,7 +21,8 @@
     },
     "record": {
       "present": true,
-      "finished": true
+      "finished": true,
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -57,6 +59,11 @@
           "state": "set"
         }
       ]
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "remix": {

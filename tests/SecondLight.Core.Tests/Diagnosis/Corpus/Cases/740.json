@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "dlss 5 don't work"
+      "happened": "dlss 5 don't work",
+      "answer": "ran"
     },
     "header": {
       "version": "2.0.8",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "(vulkan layer)"
+      "proxy": "(vulkan layer)",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -82,6 +84,24 @@
       "dxvkLogs": [],
       "addonSwitch": "NeuralUplift=1",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": [
+        {
+          "allUsers": false,
+          "flags": [
+            "HIGHDPIAWARE"
+          ]
+        },
+        {
+          "allUsers": true,
+          "flags": [
+            "HIGHDPIAWARE"
+          ]
+        }
+      ]
     },
     "sighting": {
       "at": 120,

@@ -4,7 +4,8 @@
   "inputs": {
     "answers": {
       "started": "it never started",
-      "happened": "i say ssomething went wrong when i tried to reneder a file though dlss5"
+      "happened": "i say ssomething went wrong when i tried to reneder a file though dlss5",
+      "answer": "neverStarted"
     },
     "header": {
       "version": "2.1.0",
@@ -18,7 +19,13 @@
     },
     "record": {
       "present": true,
-      "finished": true
+      "finished": true,
+      "state": "installed"
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {},
     "lastErrorElsewhere": "ceback (most recent call last):\n  File \"core\\ui\\ctl_video.py\", line 214, in work\n  File \"core\\video.py\", line 475, in process\nRuntimeError: processing failed: video: 1440x960 -> 2880x1920, style 0, intensity 1.00, detail 1.00 (pipelined) | ERROR: could not load forwarder nvngx.dll_dlssnr.dll (err 127) | [rawvideo @ 000001ece6933180] Packet too small (274)\n[vist#0:0/rawvideo @ 000001ece345af80] [dec:rawvideo @ 000001ece6933000] Error submitting packet to decoder: Invalid data found when processing input\n[vist#0:0/rawvideo @ 000001ece345af80] [dec:rawvideo @ 000001ece6933000] Decode error rate 1 exceeds maximum 0.666667\n[vist#0:0/rawvideo @ 000001ece345af80] [dec:rawvideo @ 000001ece6933000] Task finished with error: Error number -1145393733 occurred\n[vist#0:0/rawvideo @ 000001ece345af80] [dec:rawvideo @ 000001ece6933000] Terminating thread with error: Error number -1145393733 occurred"

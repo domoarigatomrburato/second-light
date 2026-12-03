@@ -56,12 +56,17 @@ internal static partial class ReportReader
         string printed = PrintedIn(text);
         ReportHeader header = Header(text);
         FolderLines? folder = Folder(text, header, printed);
+        string? started = First(Started(), text);
+        bool present = folder?.RecordPresent ?? true;
+        bool finished = Finished(text, printed);
         return new(
-            new(First(Started(), text), First(WhatHappened(), text), First(WhatIExpected(), text)),
+            ReportFacts.Answers(started, First(WhatHappened(), text), First(WhatIExpected(), text)),
             header,
-            new(folder?.RecordPresent ?? true, Finished(text, printed), folder?.Proxy),
+            ReportFacts.Record(present, finished, folder?.Proxy, printed),
             folder?.ToFolder(),
+            ReportFacts.Machine(header, folder?.Layers ?? []),
             Sighting(text),
+            header.AntiCheat ?? ReportFacts.AntiCheatOf(header.Exe),
             new(
                 Log(text, _reshadeLog, stale: false),
                 Log(text, _feedLog, stale: false),
@@ -116,7 +121,7 @@ internal static partial class ReportReader
             Fault(Key("windows event")));
     }
 
-    private static WindowsFault? Fault(string? line)
+    private static ReportFault? Fault(string? line)
     {
         Match match = WindowsEvent().Match(line ?? "");
         if (!match.Success)
@@ -127,7 +132,7 @@ internal static partial class ReportReader
         string rest = match.Groups["rest"].Value;
         Match code = FaultCode().Match(rest);
         string module = (code.Success ? rest[..code.Index] : rest).Trim();
-        return new(match.Groups["exe"].Value, module, code.Success ? code.Groups[1].Value : null, match.Groups["utc"].Value, FaultAfter);
+        return new(match.Groups["exe"].Value, module, code.Success ? code.Groups[1].Value : null, FaultAfter);
     }
 
     private static bool Finished(string text, string printed)

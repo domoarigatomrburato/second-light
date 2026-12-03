@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "Since updating to v2.0.3, OptiScaler no longer installs correctly on multiple games that were working fine before the update (Death Stranding 2, Spiderman 2, The Alters for example)"
+      "happened": "Since updating to v2.0.3, OptiScaler no longer installs correctly on multiple games that were working fine before the update (Death Stranding 2, Spiderman 2, The Alters for example)",
+      "answer": "ran"
     },
     "header": {
       "version": "2.0.3",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -42,6 +44,11 @@
       "dxvkLogs": [],
       "optiscalerBuild": "wilsjo2",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {}
   },

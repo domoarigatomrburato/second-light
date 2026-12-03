@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "happened": "Using the tool with neural upstream and DLSS Quality enabled in Star Wars Zero company makes the game significantly darker, both with HDR on and off. Tweaking exposure values in optiscaler doesn't help.",
-      "expected": "For the game to remain the same brightness with DLSS5 enabled."
+      "expected": "For the game to remain the same brightness with DLSS5 enabled.",
+      "answer": "none"
     },
     "header": {
       "version": "1.6.1",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -50,6 +52,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {}
   },

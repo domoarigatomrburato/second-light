@@ -5,7 +5,8 @@
     "answers": {
       "started": "no",
       "happened": "error message",
-      "expected": "to download and play a file"
+      "expected": "to download and play a file",
+      "answer": "none"
     },
     "header": {
       "version": "1.7.2",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -70,6 +72,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "reshade": {

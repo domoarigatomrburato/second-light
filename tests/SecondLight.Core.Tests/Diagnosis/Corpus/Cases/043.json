@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "yes",
-      "happened": "Games starts with good performance but the colour profile and brightness is off.\nMain character skin appears red by default and all faces are heavily shadowed even if facing the sun"
+      "happened": "Games starts with good performance but the colour profile and brightness is off.\nMain character skin appears red by default and all faces are heavily shadowed even if facing the sun",
+      "answer": "ran"
     },
     "header": {
       "version": "1.7.1",
@@ -20,7 +21,8 @@
     },
     "record": {
       "present": false,
-      "finished": true
+      "finished": true,
+      "state": "none"
     },
     "folder": {
       "files": [
@@ -44,6 +46,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {}
   },

@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "the 64-bit host went away"
+      "happened": "the 64-bit host went away",
+      "answer": "ran"
     },
     "header": {
       "version": "2.0.5",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "d3d9.dll"
+      "proxy": "d3d9.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -77,6 +79,11 @@
       ],
       "addonSwitch": "NeuralUplift=1",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

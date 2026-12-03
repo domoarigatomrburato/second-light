@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "I tried to launch DLSS5 again after fixing on version 1.7.3 (https://github.com/Kizzuwatnaa/DLSS5-Autopilot/issues/77) in 1.8.1, but I encountered the same issue. The game started but in logs his says me game not started after installation, and a new error message appears regarding a recording problem. I closed all my overlays, but the issue persists. I tried to change graphics api to DX11 but nothing change."
+      "happened": "I tried to launch DLSS5 again after fixing on version 1.7.3 (https://github.com/Kizzuwatnaa/DLSS5-Autopilot/issues/77) in 1.8.1, but I encountered the same issue. The game started but in logs his says me game not started after installation, and a new error message appears regarding a recording problem. I closed all my overlays, but the issue persists. I tried to change graphics api to DX11 but nothing change.",
+      "answer": "ran"
     },
     "header": {
       "version": "1.8.1",
@@ -20,14 +21,14 @@
       "windowsEvent": {
         "exe": "GTA5.exe",
         "module": "C:\\Program Files\\Rockstar Games\\Grand Theft Auto V Legacy\\GTA5.exe",
-        "utc": "2026-09-12 00:54:33",
         "at": 180
       }
     },
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -56,6 +57,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {}
   },

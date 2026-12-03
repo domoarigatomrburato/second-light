@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it never started",
-      "happened": "Exception: Parsing the JSON Document \"data\\appconfig\\locales_config.json\" failed on line 1: \"Value is invalid!\""
+      "happened": "Exception: Parsing the JSON Document \"data\\appconfig\\locales_config.json\" failed on line 1: \"Value is invalid!\"",
+      "answer": "neverStarted"
     },
     "header": {
       "version": "2.0.4",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -57,6 +59,11 @@
       "dxvkLogs": [],
       "optiscalerBuild": "Dagherbou (v0.2.0-dlssnr)",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

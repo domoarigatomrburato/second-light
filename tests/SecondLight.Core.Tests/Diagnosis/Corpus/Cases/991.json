@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it never started",
-      "happened": "无法确定"
+      "happened": "无法确定",
+      "answer": "neverStarted"
     },
     "header": {
       "version": "2.1.0",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -68,6 +70,12 @@
         }
       ]
     },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
+    },
+    "antiCheat": "ACE (Anti-Cheat Expert)",
     "logs": {}
   },
   "expected": {

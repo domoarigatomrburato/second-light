@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "Game ran as normal but no reshade overlay or shortcut to enable anything worked. didn't latch on."
+      "happened": "Game ran as normal but no reshade overlay or shortcut to enable anything worked. didn't latch on.",
+      "answer": "ran"
     },
     "header": {
       "version": "2.0.9",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "(vulkan layer)"
+      "proxy": "(vulkan layer)",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -81,6 +83,11 @@
       "dxvkLogs": [],
       "addonSwitch": "NeuralUplift=1",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": true,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

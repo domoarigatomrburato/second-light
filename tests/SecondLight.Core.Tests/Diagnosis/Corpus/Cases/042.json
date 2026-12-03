@@ -6,7 +6,8 @@
     "answers": {
       "started": "/ no / it closed itself",
       "happened": "Black screen, optiscaler text, reframework text, then Insta crash.",
-      "expected": ""
+      "expected": "",
+      "answer": "closedItself"
     },
     "header": {
       "version": "1.7.1",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -41,6 +43,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "opti": {

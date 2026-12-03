@@ -4,7 +4,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "the game loaded C:\\WINDOWS\\system32\\dxgi.dll from somewhere else, not ours"
+      "happened": "the game loaded C:\\WINDOWS\\system32\\dxgi.dll from somewhere else, not ours",
+      "answer": "ran"
     },
     "header": {
       "version": "1.9.0",
@@ -20,7 +21,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -49,6 +51,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

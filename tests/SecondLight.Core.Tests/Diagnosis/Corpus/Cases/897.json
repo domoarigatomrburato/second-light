@@ -4,7 +4,8 @@
   "inputs": {
     "answers": {
       "started": "it never started",
-      "happened": "The game folder is writable, but GoWEDay.exe is protected against reading (Errno 13). I verified both conditions independently using PowerShell.\n\nAccording to the v1.8.2 release notes, protected Xbox/Game Pass executables should support manual architecture and graphics API selection when the folder is writable.\n\nHowever, in AutoPilot v2.0.9, there is no visible architecture selection, the game remains \"?-bit\", and the Install button is disabled.\n\nIs this an issue with the protected-executable fallback, or is installation intentionally blocked because Easy Anti-Cheat is detected?"
+      "happened": "The game folder is writable, but GoWEDay.exe is protected against reading (Errno 13). I verified both conditions independently using PowerShell.\n\nAccording to the v1.8.2 release notes, protected Xbox/Game Pass executables should support manual architecture and graphics API selection when the folder is writable.\n\nHowever, in AutoPilot v2.0.9, there is no visible architecture selection, the game remains \"?-bit\", and the Install button is disabled.\n\nIs this an issue with the protected-executable fallback, or is installation intentionally blocked because Easy Anti-Cheat is detected?",
+      "answer": "neverStarted"
     },
     "header": {
       "version": "2.0.9",
@@ -19,7 +20,8 @@
     },
     "record": {
       "present": false,
-      "finished": true
+      "finished": true,
+      "state": "none"
     },
     "folder": {
       "files": [
@@ -43,6 +45,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {}
   },

@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "Doesnt work. Tried using autopilot."
+      "happened": "Doesnt work. Tried using autopilot.",
+      "answer": "ran"
     },
     "header": {
       "version": "1.9.0",
@@ -21,14 +22,14 @@
         "exe": "BatmanAK.exe",
         "module": "GFSDK_GodraysLib.x64.dll",
         "code": "0xC0000005",
-        "utc": "2026-09-16 09:16:28",
         "at": 180
       }
     },
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -57,6 +58,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

@@ -4,7 +4,8 @@
   "inputs": {
     "answers": {
       "started": "it never started",
-      "happened": "not started, dead space 2"
+      "happened": "not started, dead space 2",
+      "answer": "neverStarted"
     },
     "header": {
       "version": "2.1.0",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": false,
-      "proxy": "(vulkan layer)"
+      "proxy": "(vulkan layer)",
+      "state": "installing"
     },
     "folder": {
       "files": [
@@ -96,6 +98,19 @@
       "dxvkLogs": [],
       "addonSwitch": "NeuralUplift=1",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": [
+        {
+          "allUsers": false,
+          "flags": [
+            "RUNASADMIN",
+            "HIGHDPIAWARE"
+          ]
+        }
+      ]
     },
     "logs": {},
     "lastInstallError": "request.py\", line 515, in open\n  File \"urllib\\request.py\", line 532, in _open\n  File \"urllib\\request.py\", line 492, in _call_chain\n  File \"urllib\\request.py\", line 1392, in https_open\n  File \"urllib\\request.py\", line 1347, in do_open\nurllib.error.URLError: <urlopen error [Errno 11001] getaddrinfo failed>\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"core\\installer.py\", line 3272, in install\n  File \"core\\dxvk.py\", line 161, in install\n  File \"core\\dxvk.py\", line 114, in resolve\n  File \"core\\net.py\", line 644, in json_get\n  File \"core\\net.py\", line 603, in fetch_text\ncore.net.Unreachable: api.github.com: this PC could not look up api.github.com (<urlopen error [Errno 11001] getaddrinfo failed>). The internet connection or its DNS is not answering. Check that the PC is online, or set its DNS to 1.1.1.1, then install again."

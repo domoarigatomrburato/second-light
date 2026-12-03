@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it never started",
-      "happened": "DX 12 error"
+      "happened": "DX 12 error",
+      "answer": "neverStarted"
     },
     "header": {
       "version": "2.0.4",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "winmm.dll"
+      "proxy": "winmm.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -42,6 +44,11 @@
       "dxvkLogs": [],
       "optiscalerBuild": "Dagherbou (v0.2.0-dlssnr)",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

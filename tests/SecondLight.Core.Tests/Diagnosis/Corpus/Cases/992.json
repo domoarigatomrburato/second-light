@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it never started",
-      "happened": "游戏安全系统检测到非法劫持模块，请删除游戏exe目录下的非法模块（dxgi.dll）"
+      "happened": "游戏安全系统检测到非法劫持模块，请删除游戏exe目录下的非法模块（dxgi.dll）",
+      "answer": "neverStarted"
     },
     "header": {
       "version": "2.1.0",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -68,6 +70,11 @@
         }
       ]
     },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
+    },
     "sighting": {
       "at": 120,
       "seenAt": "07 Nov 20:22",
@@ -80,6 +87,7 @@
       "alsoWritten": [],
       "other": []
     },
+    "antiCheat": "ACE (Anti-Cheat Expert)",
     "logs": {
       "opti": {
         "text": "[20:21:52.418492] [I] DlssNr.WorkingScale: 0.75\n[20:21:52.472506] [W] Config::CheckUpscalerFiles libxess.dll not found!\n[20:21:53.017530] [I] NVNGXProxy::InitNVNGX Getting nvngx method addresses\n[20:21:53.017541] [I] HookNgxApi NVSDK_NGX_XXXXXX_GetFeatureRequirements found, hooking!\n[20:21:53.017593] [I]\n[20:21:53.017612] [I] HookFSR2ExeInputs Trying to hook FSR2 methods\n[20:21:53.017689] [I] HookFSR3ExeInputs Trying to hook FSR3 methods\n[20:21:53.017730] [I]\n[20:21:53.017737] [I] Init done\n[20:21:53.017744] [I] ---------------------------------------------\n[20:21:53.017750] [I]\n[20:21:55.486723] [W] DxgiSpoofing::AttachToAdapter DxgiSpoofing and DxgiVRAM is disabled, skipping hooking\n[20:21:59.179882] [I] Hooked_Vulkan_GetFeatureRequirements Spoofing support!\n",

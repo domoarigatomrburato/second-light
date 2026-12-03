@@ -4,7 +4,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "RTX40MFG-Unlock build 1.3.2 in the release zip file provides only 1 .dll file. The structure changed from the 1.2.1 version"
+      "happened": "RTX40MFG-Unlock build 1.3.2 in the release zip file provides only 1 .dll file. The structure changed from the 1.2.1 version",
+      "answer": "ran"
     },
     "header": {
       "version": "1.8.0",
@@ -20,7 +21,8 @@
     "record": {
       "present": true,
       "finished": false,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installing"
     },
     "folder": {
       "files": [
@@ -54,6 +56,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {},
     "lastInstallError": "installing\nTraceback (most recent call last):\n  File \"core\\gui.py\", line 3425, in work\n  File \"core\\installer.py\", line 2786, in install\n  File \"core\\mfg.py\", line 199, in install\n  File \"core\\net.py\", line 236, in extract_one\nRuntimeError: RTX40MFG-Unlock-v1.3.2.zip does not contain RTX40MFGCore.dll."

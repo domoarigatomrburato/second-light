@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it never started",
-      "happened": "Installation not complete"
+      "happened": "Installation not complete",
+      "answer": "neverStarted"
     },
     "header": {
       "version": "2.0.1",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": false,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installing"
     },
     "folder": {
       "files": [
@@ -60,6 +62,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {},
     "lastInstallError": "Traceback (most recent call last):\n  File \"core\\installer.py\", line 3111, in install\n  File \"core\\installer.py\", line 1926, in _install_feeder_parts\n  File \"pathlib.py\", line 682, in relative_to\nValueError: 'D:\\\\Games\\\\Games\\\\common\\\\Street Fighter 6 Demo\\\\reshade-shaders\\\\Shaders\\\\lumenite_Kernel.fx' is not in the subpath of 'd:\\\\games\\\\games\\\\steam\\\\steamapps\\\\common\\\\Street Fighter 6 Demo'"

@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started, then closed itself",
-      "happened": "black screen it started"
+      "happened": "black screen it started",
+      "answer": "closedItself"
     },
     "header": {
       "version": "2.0.5",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "d3d9.dll"
+      "proxy": "d3d9.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -72,6 +74,18 @@
       "dxvkLogs": [],
       "addonSwitch": "NeuralUplift=1",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": [
+        {
+          "allUsers": false,
+          "flags": [
+            "HIGHDPIAWARE"
+          ]
+        }
+      ]
     },
     "sighting": {
       "at": 120,

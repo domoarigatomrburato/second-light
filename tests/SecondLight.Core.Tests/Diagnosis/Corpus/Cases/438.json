@@ -4,7 +4,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "glitches in shaders"
+      "happened": "glitches in shaders",
+      "answer": "ran"
     },
     "header": {
       "version": "2.0.5",
@@ -19,7 +20,8 @@
     },
     "record": {
       "present": false,
-      "finished": false
+      "finished": false,
+      "state": "installing"
     },
     "folder": {
       "files": [
@@ -43,6 +45,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

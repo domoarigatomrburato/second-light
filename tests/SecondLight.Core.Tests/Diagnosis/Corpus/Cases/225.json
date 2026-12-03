@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "When configuring *Ready or Not*, I unchecked the `keep the game's own` option and explicitly selected `310.9.1 (NVIDIA SDK)` for `nvngx_dlss`. \n\nHowever, after launching the game in DirectX 12 and opening the OptiScaler overlay via `Insert`, the upscaler status still reports **`DLSS 3.7.20`** instead of the selected 310.9.1. The DLL replacement did not take effect."
+      "happened": "When configuring *Ready or Not*, I unchecked the `keep the game's own` option and explicitly selected `310.9.1 (NVIDIA SDK)` for `nvngx_dlss`. \n\nHowever, after launching the game in DirectX 12 and opening the OptiScaler overlay via `Insert`, the upscaler status still reports **`DLSS 3.7.20`** instead of the selected 310.9.1. The DLL replacement did not take effect.",
+      "answer": "ran"
     },
     "header": {
       "version": "1.9.0",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -42,6 +44,11 @@
       "dxvkLogs": [],
       "optiscalerBuild": "Dagherbou",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

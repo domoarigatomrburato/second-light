@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "happened": "I get a compilation error in ReShade, that the dgVoodoo2 wrapper for DirectX 9 games is missing and that's why it doesn't work.\n\n<img width=\"3840\" height=\"325\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/becaadce-72f9-48d3-87fe-ad71852f40e7\" />",
-      "expected": "I expected it to automatically load dgVoodoo2 and have everything work."
+      "expected": "I expected it to automatically load dgVoodoo2 and have everything work.",
+      "answer": "none"
     },
     "header": {
       "version": "1.6.1",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -55,6 +57,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "reshade": {

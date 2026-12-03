@@ -4,7 +4,8 @@
   "inputs": {
     "answers": {
       "started": "it never started",
-      "happened": "no funtion, i downloaded and it do not start"
+      "happened": "no funtion, i downloaded and it do not start",
+      "answer": "neverStarted"
     },
     "header": {
       "version": "2.1.0",
@@ -18,7 +19,13 @@
     },
     "record": {
       "present": true,
-      "finished": true
+      "finished": true,
+      "state": "installed"
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {},
     "lastErrorElsewhere": "downloading a video\nTraceback (most recent call last):\n  File \"core\\ui\\ctl_video.py\", line 182, in work\n  File \"core\\video.py\", line 676, in download\nRuntimeError: yt-dlp failed: [download] 100% of  130.43MiB in 00:00:44 at 2.93MiB/s | [FixupM3u8] Fixing MPEG-TS in MP4 container of \"C:\\Users\\<user>\\Videos\\DLSS5 Player\\downloads\\index-f2-v1-a1 [index-f2-v1-a1.m3u8t=xXPPchshS88J_cB4K1qlBLjDW1HqR8xg7J717G5MEcA&s=1794768011&e=14400&f=77937052&node=cz3DFCjiIzenp3kfbi4NrS0Z7awYmLIXYy+RKlzqxL4=&i=91].mp4\" | C:\\Users\\<user>\\Videos\\DLSS5 Player\\downloads\\index-f2-v1-a1 [index-f2-v1-a1.m3u8t=xXPPchshS88J_cB4K1qlBLjDW1HqR8xg7J717G5MEcA&s=1794768011&e=14400&f=77937052&node=cz3DFCjiIzenp3kfbi4NrS0Z7awYmLIXYy+RKlzqxL4=&i=91].mp4"

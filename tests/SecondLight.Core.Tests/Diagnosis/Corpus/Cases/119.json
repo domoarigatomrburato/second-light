@@ -4,7 +4,8 @@
   "inputs": {
     "answers": {
       "started": "it never started",
-      "happened": "DLSS files are here NBA 2K27\\data\\streamline"
+      "happened": "DLSS files are here NBA 2K27\\data\\streamline",
+      "answer": "neverStarted"
     },
     "header": {
       "version": "1.8.0",
@@ -19,7 +20,8 @@
     },
     "record": {
       "present": false,
-      "finished": true
+      "finished": true,
+      "state": "none"
     },
     "folder": {
       "files": [
@@ -43,6 +45,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {}
   },

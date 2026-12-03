@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started, then closed itself",
-      "happened": "=== diagnosis :: log 26 Sep 16:56 ===\n> The feed crashed after starting - a feeder bug; try another feeder build.\n[ok]   ReShade loaded add-on: DLSS 5 Feed (32-bit) 0.15.1 0.0.0.0\n[ok]   DLSS5_Feed.fx loaded and its textures were found.\n[ok]   Motion vectors: LumeniteFX Kernel is enabled.\n[ok]   The 32-bit helper process started.\n[ok]   The game and the helper are talking.\n[--]   On 32-bit the DLSS 5 page in the game's overlay drives the 64-bit helper; the helper's own window is there too, but do not alt-tab to it while playing - that minimizes the game and tears the feature down.\n[fail] The feed recorded a crash (0xC0000005) while signalling the host (Vulkan) (later faults in this process are not recorded).\n        That is the feeder itself going down, not the install. Two things to try in the game's settings: another 'feeder build' from the list (the stable release is the long-tested 32-bit path), and a lower work resolution. Then report it to the DLSS5-Feeder project with this log and the dump (F:\\SteamLibrary\\steamapps\\common\\Hard Truck 2 King of the Road\\dlss5-feed-crash.dmp; zip it, it shrinks to a few MB).\n\n> stuck? 'report a bug' is under help - the diagnosis above and the log tail go into the report, you post it.\n\n=== what other people found ===\n> On driver 617.14, 21 of 32 shared results worked.\n\n=== what Windows recorded ===\n[fail] Windows recorded king.exe faulting in ReShade32.dll (0xC0000005).\n        That module is part of this install, at 2026-09-26 13:56:10 UTC. This is ours to fix: press 'report a bug' so the module, the exception code and the route go in together."
+      "happened": "=== diagnosis :: log 26 Sep 16:56 ===\n> The feed crashed after starting - a feeder bug; try another feeder build.\n[ok]   ReShade loaded add-on: DLSS 5 Feed (32-bit) 0.15.1 0.0.0.0\n[ok]   DLSS5_Feed.fx loaded and its textures were found.\n[ok]   Motion vectors: LumeniteFX Kernel is enabled.\n[ok]   The 32-bit helper process started.\n[ok]   The game and the helper are talking.\n[--]   On 32-bit the DLSS 5 page in the game's overlay drives the 64-bit helper; the helper's own window is there too, but do not alt-tab to it while playing - that minimizes the game and tears the feature down.\n[fail] The feed recorded a crash (0xC0000005) while signalling the host (Vulkan) (later faults in this process are not recorded).\n        That is the feeder itself going down, not the install. Two things to try in the game's settings: another 'feeder build' from the list (the stable release is the long-tested 32-bit path), and a lower work resolution. Then report it to the DLSS5-Feeder project with this log and the dump (F:\\SteamLibrary\\steamapps\\common\\Hard Truck 2 King of the Road\\dlss5-feed-crash.dmp; zip it, it shrinks to a few MB).\n\n> stuck? 'report a bug' is under help - the diagnosis above and the log tail go into the report, you post it.\n\n=== what other people found ===\n> On driver 617.14, 21 of 32 shared results worked.\n\n=== what Windows recorded ===\n[fail] Windows recorded king.exe faulting in ReShade32.dll (0xC0000005).\n        That module is part of this install, at 2026-09-26 13:56:10 UTC. This is ours to fix: press 'report a bug' so the module, the exception code and the route go in together.",
+      "answer": "closedItself"
     },
     "header": {
       "version": "2.0.5",
@@ -22,14 +23,14 @@
         "exe": "king.exe",
         "module": "ReShade32.dll",
         "code": "0xC0000005",
-        "utc": "2026-09-26 13:56:10",
         "at": 180
       }
     },
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "d3d9.dll"
+      "proxy": "d3d9.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -85,6 +86,11 @@
       ],
       "addonSwitch": "NeuralUplift=1",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": true,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

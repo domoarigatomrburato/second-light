@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started, then closed itself",
-      "happened": "Crashes after I changed graphics settings"
+      "happened": "Crashes after I changed graphics settings",
+      "answer": "closedItself"
     },
     "header": {
       "version": "2.0.7",
@@ -23,14 +24,14 @@
         "exe": "afop.exe",
         "module": "afop.exe",
         "code": "0xC0000005",
-        "utc": "2026-09-28 20:43:13",
         "at": 180
       }
     },
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -55,6 +56,11 @@
       "dxvkLogs": [],
       "optiscalerBuild": "janblade (v0.1.22-tune-for-this-scene-and-eye-adaptation)",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": true,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

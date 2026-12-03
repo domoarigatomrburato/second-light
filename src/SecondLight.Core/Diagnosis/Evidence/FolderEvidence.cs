@@ -40,8 +40,8 @@ internal sealed record FolderEvidence(
 /// <summary>Reads a folder's evidence (diagnosis.md, "The order evidence is weighed in", step 1).</summary>
 internal static class FolderReader
 {
-    // Files only this tool puts beside a game (install.nothing's list), in the order they are reported.
-    private static readonly string[] _markers =
+    /// <summary>Files only this tool puts beside a game (install.nothing's list), in the order they are reported.</summary>
+    internal static IReadOnlyList<string> MarkerNames { get; } =
     [
         FeederRelease.Addon64, FeederRelease.Addon32, KnownFiles.BridgeAddon, KnownFiles.RenodxAddon, FeedLog.FileName, KnownFiles.OptiScalerIni,
         KnownFiles.NeuralRendering,
@@ -101,14 +101,14 @@ internal static class FolderReader
 
     // Our markers in the folder, and the Remix model when it is there.
     private static string[] Markers(string folder, HashSet<string> names, string? model) =>
-        model is null ? [.. _markers.Where(names.Contains)] : [.. _markers.Where(names.Contains), Path.GetRelativePath(folder, model)];
+        model is null ? [.. MarkerNames.Where(names.Contains)] : [.. MarkerNames.Where(names.Contains), Path.GetRelativePath(folder, model)];
 
     // The files the record lists as placed, each with whether it is there.
     private static RecordedFile[] Placed(RecordedInstall? recorded) =>
         [.. new OwnedFiles(recorded).Entries.Select(pair => new RecordedFile(pair.Entry, DrivePaths.PresenceOf(pair.Full)))];
 
-    // OptiScaler's files, then a Remix runtime, then each route's add-ons in turn.
-    private static RouteId? RouteOffFiles(HashSet<string> names, string? remix)
+    /// <summary>The route the folder's file names say: OptiScaler's files, then a Remix runtime, then each route's add-ons in turn.</summary>
+    internal static RouteId? RouteOffFiles(HashSet<string> names, string? remix)
     {
         if (names.Contains(KnownFiles.OptiScalerIni) || names.Contains(OptiScalerLog.FileName))
         {

@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started, then closed itself",
-      "happened": "=== diagnosis :: log 25 Sep 00:51 ===\n> Working.\n[ok]   ReShade loaded add-on: DLSS 5 Feed (32-bit) 0.15.1 0.0.0.0\n[ok]   DLSS5_Feed.fx loaded and its textures were found.\n[ok]   Motion vectors: LumeniteFX Kernel is enabled.\n[ok]   The 32-bit helper process started.\n[ok]   The game and the helper are talking.\n[--]   On 32-bit the DLSS 5 page in the game's overlay drives the 64-bit helper; the helper's own window is there too, but do not alt-tab to it while playing - that minimizes the game and tears the feature down.\n[ok]   NGX initialised successfully.\n[ok]   The driver reports DLSS as available.\n[ok]   Frames are being processed (6 logged, last was frame 3).\n\n=== what Windows recorded ===\n[fail] Windows recorded GettingUp.exe faulting in F:\\SteamLibrary\\steamapps\\common\\Marc Ecko's Getting Up 2\\_Bin\\GettingUp.exe (no code).\n        That module is neither the game's executable nor anything this tool installs, at 2026-09-24 21:51:18 UTC - an overlay, a driver component or another mod. Close overlays (RivaTuner, Discord, GeForce Experience) and try again; if it persists, that module is the one to chase.\n\n> It ran, and then the game crashed - Windows recorded the fault in F:\\SteamLibrary\\steamapps\\common\\Marc Ecko's Getting Up 2\\_Bin\\GettingUp.exe.\n\n> the neural pass did run, so the install is right - but Windows recorded this game faulting afterwards, and a session that ends in a crash is not a working one.\n> the test that splits it in two: uninstall (the game's own files go back) and play the same spot again. Still crashes = the game or another mod, and this was never it. Survives = it is what we installed - say so in an issue with this report, and the module Windows named above says whose it is."
+      "happened": "=== diagnosis :: log 25 Sep 00:51 ===\n> Working.\n[ok]   ReShade loaded add-on: DLSS 5 Feed (32-bit) 0.15.1 0.0.0.0\n[ok]   DLSS5_Feed.fx loaded and its textures were found.\n[ok]   Motion vectors: LumeniteFX Kernel is enabled.\n[ok]   The 32-bit helper process started.\n[ok]   The game and the helper are talking.\n[--]   On 32-bit the DLSS 5 page in the game's overlay drives the 64-bit helper; the helper's own window is there too, but do not alt-tab to it while playing - that minimizes the game and tears the feature down.\n[ok]   NGX initialised successfully.\n[ok]   The driver reports DLSS as available.\n[ok]   Frames are being processed (6 logged, last was frame 3).\n\n=== what Windows recorded ===\n[fail] Windows recorded GettingUp.exe faulting in F:\\SteamLibrary\\steamapps\\common\\Marc Ecko's Getting Up 2\\_Bin\\GettingUp.exe (no code).\n        That module is neither the game's executable nor anything this tool installs, at 2026-09-24 21:51:18 UTC - an overlay, a driver component or another mod. Close overlays (RivaTuner, Discord, GeForce Experience) and try again; if it persists, that module is the one to chase.\n\n> It ran, and then the game crashed - Windows recorded the fault in F:\\SteamLibrary\\steamapps\\common\\Marc Ecko's Getting Up 2\\_Bin\\GettingUp.exe.\n\n> the neural pass did run, so the install is right - but Windows recorded this game faulting afterwards, and a session that ends in a crash is not a working one.\n> the test that splits it in two: uninstall (the game's own files go back) and play the same spot again. Still crashes = the game or another mod, and this was never it. Survives = it is what we installed - say so in an issue with this report, and the module Windows named above says whose it is.",
+      "answer": "closedItself"
     },
     "header": {
       "version": "2.0.5",
@@ -22,14 +23,14 @@
       "windowsEvent": {
         "exe": "GettingUp.exe",
         "module": "F:\\SteamLibrary\\steamapps\\common\\Marc Ecko's Getting Up 2\\_Bin\\GettingUp.exe",
-        "utc": "2026-09-24 21:51:18",
         "at": 180
       }
     },
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "d3d9.dll"
+      "proxy": "d3d9.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -85,6 +86,18 @@
       ],
       "addonSwitch": "NeuralUplift=1",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": true,
+      "exeFlags": [
+        {
+          "allUsers": false,
+          "flags": [
+            "HIGHDPIAWARE"
+          ]
+        }
+      ]
     },
     "sighting": {
       "at": 120,

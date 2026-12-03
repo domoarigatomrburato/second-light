@@ -6,7 +6,8 @@
     "answers": {
       "started": "yes / no / it closed itself",
       "happened": "Game starts and everything seems to work but the only thing that occurs with DLSS-NR is that the game darkens. Adjusting settings make zero changes to the image, and increasing intensity just decreases the brightness of the screen.",
-      "expected": "Expected actual changes to the skin, structure of buildings and foliage."
+      "expected": "Expected actual changes to the skin, structure of buildings and foliage.",
+      "answer": "none"
     },
     "header": {
       "version": "1.7.1",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -51,6 +53,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "reshade": {

@@ -6,7 +6,8 @@
     "answers": {
       "started": "it closed itself immidietly after launch",
       "happened": "Previously, I got Far Cry 5 with DLSS 5 to work. Now, after updating the Feeder plugin, it crashes instantly when trying to activate neural rendering. But even going back a previous version doesn't help. When DLSS 5 is already enabled, the game crashes pretty much instantly after launch (during the intro videos).",
-      "expected": "The game should launch as usual."
+      "expected": "The game should launch as usual.",
+      "answer": "closedItself"
     },
     "header": {
       "version": "1.7.2",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -71,6 +73,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "reshade": {

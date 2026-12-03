@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "=== diagnosis :: log 25 Sep 00:25 ===\n> Inconclusive - the feed did not get far enough to tell.\n[ok]   ReShade loaded add-on: DLSS 5 Feed (32-bit) 0.15.1 0.0.0.0\n[!!]   ReShade attached to a Direct3D 9 device, not DXGI.\n        The app renders with D3D9 here (a video player on the EVR renderer, or a game that links D3D11 but draws with D3D9); the feed needs D3D11/12. Either switch the game or player to D3D11/12, or set 'graphics api' to DirectX 9 in the game's settings and install again - the game then goes through DXVK like any DirectX 9 title.\n[fail] ReShade failed to compile: DLSS5_Feed.fx\n[ok]   Motion vectors: LumeniteFX Kernel is enabled.\n\n> stuck? 'report a bug' is under help - the diagnosis above and the log tail go into the report, you post it.\n\n=== what other people found ===\n> On driver 617.14, 16 of 22 shared results worked."
+      "happened": "=== diagnosis :: log 25 Sep 00:25 ===\n> Inconclusive - the feed did not get far enough to tell.\n[ok]   ReShade loaded add-on: DLSS 5 Feed (32-bit) 0.15.1 0.0.0.0\n[!!]   ReShade attached to a Direct3D 9 device, not DXGI.\n        The app renders with D3D9 here (a video player on the EVR renderer, or a game that links D3D11 but draws with D3D9); the feed needs D3D11/12. Either switch the game or player to D3D11/12, or set 'graphics api' to DirectX 9 in the game's settings and install again - the game then goes through DXVK like any DirectX 9 title.\n[fail] ReShade failed to compile: DLSS5_Feed.fx\n[ok]   Motion vectors: LumeniteFX Kernel is enabled.\n\n> stuck? 'report a bug' is under help - the diagnosis above and the log tail go into the report, you post it.\n\n=== what other people found ===\n> On driver 617.14, 16 of 22 shared results worked.",
+      "answer": "ran"
     },
     "header": {
       "version": "2.0.5",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -67,6 +69,11 @@
       "dxvkLogs": [],
       "addonSwitch": "NeuralUplift=1",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": true,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

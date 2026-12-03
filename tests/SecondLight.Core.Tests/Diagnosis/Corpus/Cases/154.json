@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started, then closed itself",
-      "happened": "dxgi.dll signature failed to authentication please reinstall. Window appeared and after click accept. Gmae closes"
+      "happened": "dxgi.dll signature failed to authentication please reinstall. Window appeared and after click accept. Gmae closes",
+      "answer": "closedItself"
     },
     "header": {
       "version": "1.8.1",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -50,6 +52,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "reshade": {

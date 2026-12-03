@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "None of the files loaded into the game"
+      "happened": "None of the files loaded into the game",
+      "answer": "ran"
     },
     "header": {
       "version": "2.0.8",
@@ -22,14 +23,14 @@
         "exe": "eldenring.exe",
         "module": "dxgi.dll",
         "code": "0x80000003",
-        "utc": "2026-10-12 07:38:45",
         "at": 180
       }
     },
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -76,6 +77,25 @@
         {
           "name": "Windows graphics setting",
           "state": "eldenring.exe: High performance"
+        }
+      ]
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": [
+        {
+          "allUsers": false,
+          "flags": [
+            "RUNASADMIN",
+            "HIGHDPIAWARE"
+          ]
+        },
+        {
+          "allUsers": true,
+          "flags": [
+            "RUNASADMIN"
+          ]
         }
       ]
     },

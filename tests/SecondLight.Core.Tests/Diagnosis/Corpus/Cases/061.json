@@ -6,7 +6,8 @@
     "answers": {
       "started": "yes / no / it closed itself",
       "happened": "",
-      "expected": ""
+      "expected": "",
+      "answer": "none"
     },
     "header": {
       "version": "1.7.1",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -56,6 +58,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {},
     "lastInstallError": "installing\nTraceback (most recent call last):\n  File \"core\\gui.py\", line 2319, in work\n  File \"core\\installer.py\", line 2109, in install\n  File \"core\\sources.py\", line 195, in resolve_reshade\n  File \"core\\sources.py\", line 118, in _get\n  File \"urllib\\request.py\", line 215, in urlopen\n  File \"urllib\\request.py\", line 521, in open\n  File \"urllib\\request.py\", line 630, in http_response\n  File \"urllib\\request.py\", line 559, in error\n  File \"urllib\\request.py\", line 492, in _call_chain\n  File \"urllib\\request.py\", line 639, in http_error_default\nurllib.error.HTTPError: HTTP Error 500: Internal Server Error"

@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started, then closed itself",
-      "happened": "if DirectNeuralRenderingHookStage=0 is not set (in other words, to any value other than 0) the game will not start.\n\nIt has to be set to 0 to start, then once started can be activated in RenoDX."
+      "happened": "if DirectNeuralRenderingHookStage=0 is not set (in other words, to any value other than 0) the game will not start.\n\nIt has to be set to 0 to start, then once started can be activated in RenoDX.",
+      "answer": "closedItself"
     },
     "header": {
       "version": "2.0.9",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -55,6 +57,11 @@
           "state": "Mafia II Definitive Edition.exe: High performance"
         }
       ]
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

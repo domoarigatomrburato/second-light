@@ -5,7 +5,8 @@
     "answers": {
       "started": "yes / no / it closed itself",
       "happened": "",
-      "expected": ""
+      "expected": "",
+      "answer": "none"
     },
     "header": {
       "version": "1.7.3",
@@ -21,7 +22,8 @@
     "record": {
       "present": true,
       "finished": false,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installing"
     },
     "folder": {
       "files": [
@@ -46,6 +48,11 @@
       "dxvkLogs": [],
       "optiscalerBuild": "y4my4my4m",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {},
     "lastInstallError": "installing\nTraceback (most recent call last):\n  File \"core\\gui.py\", line 2665, in work\n  File \"core\\installer.py\", line 2072, in install\n  File \"core\\optiscaler.py\", line 342, in install\n  File \"core\\optiscaler.py\", line 218, in _unpacked\n  File \"core\\optiscaler.py\", line 203, in extract_7z\nRuntimeError: tar.exe could not unpack OptiScaler-DLSSNR-v10.0.0-dev-fork-y4my4my4m-v4.7z: tar.exe: LZMA codec is unsupported\ntar.exe: Error exit delayed from previous errors."

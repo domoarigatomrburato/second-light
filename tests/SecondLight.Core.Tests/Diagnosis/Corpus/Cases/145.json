@@ -4,7 +4,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "no dlss5 =("
+      "happened": "no dlss5 =(",
+      "answer": "ran"
     },
     "header": {
       "version": "1.8.1",
@@ -20,7 +21,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -64,6 +66,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {
       "reshade": {

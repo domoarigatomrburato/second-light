@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "The game runs, but no feeder, reshade or anything runs. In RDR 2 the overlay works, but nothing changes."
+      "happened": "The game runs, but no feeder, reshade or anything runs. In RDR 2 the overlay works, but nothing changes.",
+      "answer": "ran"
     },
     "header": {
       "version": "1.8.2",
@@ -21,13 +22,13 @@
         "exe": "TheGreatCircle.exe",
         "module": "TheGreatCircle.exe",
         "code": "0xC0000005",
-        "utc": "2026-09-09 18:00:59",
         "at": 180
       }
     },
     "record": {
       "present": false,
-      "finished": true
+      "finished": true,
+      "state": "none"
     },
     "folder": {
       "files": [
@@ -46,6 +47,11 @@
       "layers": [],
       "dxvkLogs": [],
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {}
   },

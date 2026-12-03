@@ -5,7 +5,8 @@
     "answers": {
       "started": "",
       "happened": "Program text is not readable at 4k resolution on my computer (See Screenshots)",
-      "expected": "Game List to be readable\n\n<img width=\"3840\" height=\"2015\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/e5a12eef-d436-4e65-b53d-a328ed44cc29\" />\n<img width=\"3840\" height=\"2160\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/489bb96e-3b29-4bf8-b247-8e939574bf79\" />"
+      "expected": "Game List to be readable\n\n<img width=\"3840\" height=\"2015\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/e5a12eef-d436-4e65-b53d-a328ed44cc29\" />\n<img width=\"3840\" height=\"2160\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/489bb96e-3b29-4bf8-b247-8e939574bf79\" />",
+      "answer": "none"
     },
     "header": {
       "version": "1.7.1",
@@ -19,7 +20,13 @@
     },
     "record": {
       "present": true,
-      "finished": true
+      "finished": true,
+      "state": "installed"
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {}
   },

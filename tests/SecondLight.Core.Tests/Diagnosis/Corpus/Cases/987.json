@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it started, then closed itself",
-      "happened": "=== diagnosis :: log 06 Nov 19:18 ===\n> Inconclusive - the feed did not get far enough to tell.\n[ok]   ReShade loaded add-on: DLSS 5 Feed (32-bit) 1.19.0 0.0.0.0\n[ok]   DLSS5_Feed.fx loaded and its textures were found.\n[ok]   Motion vectors: LumeniteFX Kernel is enabled.\n[ok]   The 32-bit helper process started.\n[fail] The helper started but never connected.\n[--]   On 32-bit the DLSS 5 page in the game's overlay drives the 64-bit helper; the helper's own window is there too, but do not alt-tab to it while playing - that minimizes the game and tears the feature down.\n\n> stuck? 'report a bug' is under help - the diagnosis above and the log tail go into the report, you post it.\n\n=== what Windows recorded ===\n[fail] Windows recorded Fahrenheit.exe faulting in ucrtbase.dll (0xC0000005).\n        That module is neither the game's executable nor anything this tool installs, at 2026-11-06 16:18:07 UTC - an overlay, a driver component or another mod. Close overlays (RivaTuner, Discord, GeForce Experience) and try again; if it persists, that module is the one to chase."
+      "happened": "=== diagnosis :: log 06 Nov 19:18 ===\n> Inconclusive - the feed did not get far enough to tell.\n[ok]   ReShade loaded add-on: DLSS 5 Feed (32-bit) 1.19.0 0.0.0.0\n[ok]   DLSS5_Feed.fx loaded and its textures were found.\n[ok]   Motion vectors: LumeniteFX Kernel is enabled.\n[ok]   The 32-bit helper process started.\n[fail] The helper started but never connected.\n[--]   On 32-bit the DLSS 5 page in the game's overlay drives the 64-bit helper; the helper's own window is there too, but do not alt-tab to it while playing - that minimizes the game and tears the feature down.\n\n> stuck? 'report a bug' is under help - the diagnosis above and the log tail go into the report, you post it.\n\n=== what Windows recorded ===\n[fail] Windows recorded Fahrenheit.exe faulting in ucrtbase.dll (0xC0000005).\n        That module is neither the game's executable nor anything this tool installs, at 2026-11-06 16:18:07 UTC - an overlay, a driver component or another mod. Close overlays (RivaTuner, Discord, GeForce Experience) and try again; if it persists, that module is the one to chase.",
+      "answer": "closedItself"
     },
     "header": {
       "version": "2.1.0",
@@ -23,14 +24,14 @@
         "exe": "Fahrenheit.exe",
         "module": "ucrtbase.dll",
         "code": "0xC0000005",
-        "utc": "2026-11-06 16:18:07",
         "at": 180
       }
     },
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "d3d9.dll"
+      "proxy": "d3d9.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -93,6 +94,24 @@
         {
           "name": "Windows graphics setting",
           "state": "dlss5-feed-host64.exe: High performance"
+        }
+      ]
+    },
+    "machine": {
+      "layerOnMachineList": true,
+      "toolElevated": true,
+      "exeFlags": [
+        {
+          "allUsers": false,
+          "flags": [
+            "HIGHDPIAWARE"
+          ]
+        },
+        {
+          "allUsers": true,
+          "flags": [
+            "HIGHDPIAWARE"
+          ]
         }
       ]
     },

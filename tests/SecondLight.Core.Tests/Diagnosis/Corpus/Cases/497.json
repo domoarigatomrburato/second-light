@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it never started",
-      "happened": "not work the optiscaler"
+      "happened": "not work the optiscaler",
+      "answer": "neverStarted"
     },
     "header": {
       "version": "2.0.5",
@@ -22,7 +23,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "dxgi.dll"
+      "proxy": "dxgi.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -57,6 +59,11 @@
       "dxvkLogs": [],
       "optiscalerBuild": "Dagherbou (v0.2.0-dlssnr)",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {}
   },

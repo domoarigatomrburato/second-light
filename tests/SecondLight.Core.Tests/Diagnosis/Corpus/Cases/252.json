@@ -4,7 +4,8 @@
   "inputs": {
     "answers": {
       "started": "it started and ran",
-      "happened": "After DLSS5 host initiates, visuals in-game immediately freeze. Toggling the feed effect off allows visuals to play again, indicating the host itself is what's frozen.\n\nDisabling Neural Rendering allows host to operate, and does appear to be provide some form of frame generation, but as there's no way to configure it, static objects (such as UI) tend to blur while the scene moves.\n\nGame is set to Borderless Window.\n\ndxgi.dll is redirected to system32 instead of the provided version, which may(?) be part of the problem. My driver is also 616.92, which has known issues, so I'm rolling back to try another test."
+      "happened": "After DLSS5 host initiates, visuals in-game immediately freeze. Toggling the feed effect off allows visuals to play again, indicating the host itself is what's frozen.\n\nDisabling Neural Rendering allows host to operate, and does appear to be provide some form of frame generation, but as there's no way to configure it, static objects (such as UI) tend to blur while the scene moves.\n\nGame is set to Borderless Window.\n\ndxgi.dll is redirected to system32 instead of the provided version, which may(?) be part of the problem. My driver is also 616.92, which has known issues, so I'm rolling back to try another test.",
+      "answer": "ran"
     },
     "header": {
       "version": "1.9.0",
@@ -20,7 +21,8 @@
     "record": {
       "present": true,
       "finished": true,
-      "proxy": "d3d9.dll"
+      "proxy": "d3d9.dll",
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -70,6 +72,11 @@
       "dxvkLogs": [],
       "addonSwitch": "NeuralUplift=1",
       "settings": []
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "sighting": {
       "at": 120,

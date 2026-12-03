@@ -5,7 +5,8 @@
   "inputs": {
     "answers": {
       "started": "it never started",
-      "happened": "it doesnt start"
+      "happened": "it doesnt start",
+      "answer": "neverStarted"
     },
     "header": {
       "version": "1.8.2",
@@ -20,7 +21,8 @@
     },
     "record": {
       "present": true,
-      "finished": true
+      "finished": true,
+      "state": "installed"
     },
     "folder": {
       "files": [
@@ -57,6 +59,11 @@
           "state": "set"
         }
       ]
+    },
+    "machine": {
+      "layerOnMachineList": false,
+      "toolElevated": false,
+      "exeFlags": []
     },
     "logs": {}
   },
