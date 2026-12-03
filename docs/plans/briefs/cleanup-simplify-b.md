@@ -175,6 +175,10 @@ becomes public for tests.
 
 ## Not applied (decided)
 
+- R4 as written (a `Choice` member on `OptiScalerBuild`) would make `Components` reference `Routes`; only the
+  round trip in `SettingNames.TryParse` was removed. C3's two folds would break CA1506; `FeederPages` and
+  `OptiScalerReleases` stay.
+
 - The cache entry rewritten as `CachedEntry(GameEntry, GameStamp)`: it changes the file layout and forces a full scan on
   first launch.
 - Update all's choice run in parallel; NVIDIA files hashed in parallel; the fallback release pages, the pinned tags and a
