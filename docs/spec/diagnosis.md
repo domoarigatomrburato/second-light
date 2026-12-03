@@ -136,12 +136,14 @@ not a change of id.
 **`not-a-route`** verdicts are about how the game was set up or started, so the
 next route goes in the same way and meets the same thing. They never offer
 another route, and a shared result never counts them against the route
-(`verdicts.py:288-314`): `install.beside-launcher`, `loaded.feed-too-early`
+(`verdicts.py:288-314`): `install.beside-launcher`, `feed.inconclusive-early`
 ("did not get far enough"), `layer.runs-as-admin`, `api.not-dxgi-rescan`,
 `api.renderer-unreachable`, `process.no-dxgi`, `process.only-ddraw`,
 `api.d3d9-device-on-dx11-install`, `process.other-exe-ran`, `process.starter`,
-`addon.third-party-asi-fault`, `opti.proxy-not-loaded` (another "loads as"
-name on the same route), `reshade.ran-wrote-no-log`.
+`addon.third-party-asi-fault`, `opti.proxy-not-loaded` (stage 3: another
+"loads as" name on the same route), `reshade.ran-wrote-no-log`,
+`hook.protected-by-anticheat` (stage 4, but about the game: no route gets
+in).
 
 **Outcome** (`verdicts.py:410-427`): `worked` for stage 0; `failed` for stages
 the logs prove; `unknown` ("only the person can say") for stages 6, 7 and 11
@@ -260,7 +262,7 @@ that is gone is named, since the log may predate the quarantine.
 | `hook.opti-swapchain-refused` R | OptiScaler: last `Original present result` non-zero and no model work after it | another "loads as" name (winmm.dll), another build, or the feeder route |
 | `hook.upstream-no-ngx-call` R | neural-upstream: no hook line on the game's DLSS call | the optiscaler route also works on DirectX 11 |
 | `hook.d3d12-redist` | `D3D12CreateDevice failed 0x887e0003`; not on a helper-mode install | the game asks for an Agility SDK it does not ship; try the feeder's helper mode. Names the unmet requirement read from the exe's PE when it can |
-| `hook.protected-by-anticheat` | person said "never started" and the process was protected, or an anti-cheat sits beside the game | said plainly, without a warning tone: an anti-cheat protects this game, so no route can load into it; uninstall to play as before |
+| `hook.protected-by-anticheat` NR | person said "never started" and the process was protected, or an anti-cheat sits beside the game | said plainly, without a warning tone: an anti-cheat protects this game, so no route can load into it; uninstall to play as before |
 
 **Loaded, the feed never got going (stage 5)**
 
