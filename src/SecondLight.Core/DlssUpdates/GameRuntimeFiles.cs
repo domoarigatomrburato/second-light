@@ -62,7 +62,7 @@ internal static class GameRuntimeFilesReader
         PathResolver resolver = new();
         string resolvedGame = resolver.Of(game);
         bool InGame(string path) => PathParts.IsAtOrBelow(resolvedGame, resolver.Of(path));
-        BesideSearch search = RuntimeWalk.SearchBeside(game, [.. new[] { game, install }.Where(InGame)], _isRuntime, new SharedListings(), cancellationToken);
+        BesideSearch search = RuntimeWalk.SearchBeside(game, [.. new[] { game, install }.Where(InGame)], _isRuntime, new SharedListings(), resolver, cancellationToken);
         IEnumerable<string> found = search.Walked.Concat(search.Beside).Select(hit => hit.Path)
             .Concat(extraPaths.Select(path => Inside(game, path)).OfType<string>().Where(path => _isRuntime(Path.GetFileName(path)) && File.Exists(path) && InGame(path)));
 

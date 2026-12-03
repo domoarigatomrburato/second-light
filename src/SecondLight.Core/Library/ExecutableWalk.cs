@@ -49,7 +49,7 @@ internal static class ExecutableWalk
         List<FileSystemInfo> entries = Entries(path);
         entries.Sort(_byName);
         DirectoryInfo[] folders = [.. entries.OfType<DirectoryInfo>()];
-        listed.Add(path, folders);
+        listed.Add(path, folders.Select(folder => (folder.Name, IsLink(folder))));
         return new([.. entries.OfType<FileInfo>()], [.. folders.Where(folder => !IsLink(folder)).Select(folder => folder.FullName)]);
     }
 

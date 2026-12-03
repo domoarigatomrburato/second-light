@@ -33,6 +33,22 @@ internal static class TestFiles
         }
     }
 
+    /// <summary>
+    /// Makes <paramref name="folder"/>, whose names must be case-sensitive (Linux, a case-sensitive volume or folder); the test
+    /// is inconclusive where they are not, as on Windows and macOS by default.
+    /// </summary>
+    public static void CaseSensitiveOrSkip(string folder)
+    {
+        string probe = Path.Join(folder, "case-probe");
+        _ = Directory.CreateDirectory(probe);
+        bool sensitive = !Directory.Exists(Path.Join(folder, "CASE-PROBE"));
+        Directory.Delete(probe);
+        if (!sensitive)
+        {
+            Assert.Inconclusive("names here ignore case");
+        }
+    }
+
     /// <summary>Puts a UTF-8 byte order mark in front of a file, as Notepad and some tools save one.</summary>
     public static void AddByteOrderMark(string path) => File.WriteAllBytes(path, [.. Encoding.UTF8.GetPreamble(), .. File.ReadAllBytes(path)]);
 

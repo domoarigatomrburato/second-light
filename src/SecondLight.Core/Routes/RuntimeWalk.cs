@@ -55,11 +55,11 @@ internal static class RuntimeWalk
     /// two ways looked in once, then those the walk of <paramref name="root"/> finds outside them.
     /// </summary>
     public static BesideSearch SearchBeside(
-        string root, IReadOnlyList<string> beside, Func<string, bool> matches, SharedListings listings, CancellationToken cancellationToken)
+        string root, IReadOnlyList<string> beside, Func<string, bool> matches, SharedListings listings, PathResolver resolver, CancellationToken cancellationToken)
     {
         List<RuntimeHit> near =
         [
-            .. beside.DistinctBy(ResolvedPath.Of, StringComparer.OrdinalIgnoreCase)
+            .. beside.DistinctBy(resolver.Of, StringComparer.OrdinalIgnoreCase)
                 .SelectMany(folder => listings.Files(folder, cancellationToken))
                 .Where(path => matches(Path.GetFileName(path)))
                 .Select(path => new RuntimeHit(path, UnderUpscalerSkip: false)),
@@ -88,8 +88,8 @@ internal static class RuntimeWalk
 
     private static WalkListing<string> Listing(string folder, FrozenSet<string> seen, SharedListings listings, CancellationToken cancellationToken)
     {
-        FolderEntries entries = listings.Of(folder, cancellationToken);
-        return new(seen.Contains(PathParts.FullFolder(folder)) ? [] : entries.Files, entries.RealFolders);
+        IReadOnlyList<string> files = seen.Contains(PathParts.FullFolder(folder)) ? [] : listings.Files(folder, cancellationToken);
+        return new(files, listings.RealFolders(folder, cancellationToken));
     }
 
     // Below the root, a skipped folder was entered only for its runtime homes, and inside it only they are followed.

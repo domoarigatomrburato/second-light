@@ -58,7 +58,9 @@ internal sealed class GameFolder
     {
         string full = Path.GetFullPath(executable);
         string folder = Path.GetDirectoryName(full) ?? "";
+        // A case-sensitive folder can hold two names Windows would take for one: the first in name order stands.
         var files = DrivePaths.FilesByName(folder, cancellationToken)
+            .DistinctBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)
             .ToFrozenDictionary(path => Path.GetFileName(path), path => path, StringComparer.OrdinalIgnoreCase);
         return new GameFolder(full, reading, search, files, new OwnedFiles(record));
     }

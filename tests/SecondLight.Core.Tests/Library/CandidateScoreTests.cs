@@ -144,6 +144,26 @@ public sealed class CandidateScoreTests(TestContext testContext) : LibraryTestBa
     }
 
     [TestMethod]
+    public async Task A_folder_holding_two_subfolders_that_differ_only_in_case_is_ranked()
+    {
+        using GameFolder game = new();
+        TestFiles.CaseSensitiveOrSkip(game.Root);
+        _ = game.Exe("alpha.exe").Folder("Data").Folder("data");
+
+        AssertOrder(await game.RankedAsync(Ct), "alpha.exe");
+    }
+
+    [TestMethod]
+    public async Task A_unity_data_folder_in_another_case_on_a_case_sensitive_folder_is_none()
+    {
+        using GameFolder game = new();
+        TestFiles.CaseSensitiveOrSkip(game.Root);
+        _ = game.Exe("Game.exe").Folder("game_data").Exe("bravo.exe", 100 * Mb);
+
+        AssertOrder(await game.RankedAsync(Ct), "bravo.exe", "Game.exe");
+    }
+
+    [TestMethod]
     [DataRow("srcds")]
     [DataRow("unins")]
     [DataRow("setup")]

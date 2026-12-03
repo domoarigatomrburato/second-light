@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using SecondLight.Core.Graphics;
+using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Routes;
@@ -40,7 +41,7 @@ public static class GameRuntimesReader
         string game = Path.GetFullPath(gameFolder);
         OwnedFiles owned = new(record);
         SharedListings listings = new();
-        BesideSearch search = RuntimeWalk.SearchBeside(game, [exeFolder, install], _names.Contains, listings, cancellationToken);
+        BesideSearch search = RuntimeWalk.SearchBeside(game, [exeFolder, install], _names.Contains, listings, new PathResolver(), cancellationToken);
         List<RuntimeHit> besideHits = [.. search.Beside.Where(hit => !owned.IsListedAsOurs(hit.Path))];
         List<RuntimeHit> walkHits = [.. search.Walked.Where(hit => !owned.IsListedAsOurs(hit.Path))];
 

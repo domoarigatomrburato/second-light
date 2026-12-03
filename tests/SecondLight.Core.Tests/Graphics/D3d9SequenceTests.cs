@@ -8,6 +8,17 @@ namespace SecondLight.Core.Tests.Graphics;
 public sealed class D3d9SequenceTests(TestContext testContext) : GraphicsTestBase(testContext)
 {
     [TestMethod]
+    public async Task Two_files_beside_the_exe_that_differ_only_in_case_leave_the_decision_as_it_is()
+    {
+        TestFiles.CaseSensitiveOrSkip(In());
+        string exe = Game(imports: ["d3d9.dll", "kernel32.dll"]);
+        Junk(exe, "readme.txt");
+        Junk(exe, "README.txt");
+
+        Is(await DecideAsync(exe), GraphicsApi.DX9, ApiReason.StaticImport);
+    }
+
+    [TestMethod]
     public async Task A_game_with_nothing_but_d3d9_is_directx_9() =>
         Is(await DecideAsync(Game(imports: ["d3d9.dll", "kernel32.dll"])), GraphicsApi.DX9, ApiReason.StaticImport, "imports d3d9.dll, no DXGI");
 
