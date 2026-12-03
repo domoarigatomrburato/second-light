@@ -1,8 +1,6 @@
-using Microsoft.Extensions.Logging;
 using SecondLight.Core.DlssUpdates;
 using SecondLight.Core.Install;
 using SecondLight.Core.Library;
-using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Games;
 
@@ -13,19 +11,14 @@ namespace SecondLight.Core.Games;
 /// </summary>
 public sealed class GameDlss
 {
-    private readonly ServiceHost _host;
-    private readonly InstallRecords _records;
     private readonly DlssEngines _engines;
     private readonly LockedRuns _runs;
 
-    /// <param name="host">The process's seams: the person's settings, the logs.</param>
-    /// <param name="engines">Builds the jobs' engines, the DLSS jobs' among them, and reads the records.</param>
+    /// <param name="engines">Builds the DLSS jobs' engines, and reads a game's runtimes and its mark.</param>
     /// <param name="runs">Runs a job under the service's job lock.</param>
-    internal GameDlss(ServiceHost host, InstallEngines engines, LockedRuns runs)
+    internal GameDlss(DlssEngines engines, LockedRuns runs)
     {
-        _host = host;
-        _records = engines.Records;
-        _engines = engines.Dlss;
+        _engines = engines;
         _runs = runs;
     }
 
@@ -39,7 +32,7 @@ public sealed class GameDlss
     public Task<GameRuntimeStates> ReadRuntimesAsync(GameEntry game, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(game);
-        return Task.Run(() => RuntimesAsync(game, cancellationToken), cancellationToken);
+        return Task.Run(() => _engines.RuntimesAsync(game, cancellationToken), cancellationToken);
     }
 
     /// <summary>NVIDIA's newest DLSS runtimes, by the versions stamped in its files at its newest tag. Asks the network; takes no lock.</summary>
@@ -55,14 +48,16 @@ public sealed class GameDlss
     /// <param name="progress">Where the transaction reports its steps.</param>
     /// <param name="cancellationToken">Stops the wait for the lock, or the update: during the transaction, rolled back.</param>
     /// <exception cref="OperationCanceledException">The token was cancelled; during the transaction, after its rollback.</exception>
+    /// <exception cref="ArgumentException"><see cref="DlssUpdateRequest.Allowed"/> holds a kind other than an anti-cheat or a kept game.</exception>
     /// <exception cref="JobLockRefusedException">Another copy of the tool running as administrator holds the job lock: no job ran.</exception>
     public Task<DlssUpdateOutcome> UpdateAsync(DlssUpdateRequest request, IProgress<InstallProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(request.Game, nameof(request));
         ArgumentNullException.ThrowIfNull(request.Families, nameof(request));
+        RequireAllowable(request);
         DlssUpdateRequest named = request with { Families = RuntimeFamilies.OrAll(request.Families) };
-        return _runs.RunAsync(GameService.Jobs.DlssUpdate, request.Game, () => _engines.Update(cancellationToken).RunAsync(named, progress, cancellationToken), cancellationToken);
+        return _runs.RunAsync(LockedRuns.Jobs.DlssUpdate, request.Game, () => _engines.Update(cancellationToken).RunAsync(named, progress, cancellationToken), cancellationToken);
     }
 
     /// <summary>
@@ -76,7 +71,7 @@ public sealed class GameDlss
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(families);
         IReadOnlyCollection<RuntimeFamily> named = RuntimeFamilies.OrAll(families);
-        return _runs.RunAsync(GameService.Jobs.DlssRestore, game, () => _engines.Restore().RunAsync(game, named, cancellationToken), cancellationToken);
+        return _runs.RunAsync(LockedRuns.Jobs.DlssRestore, game, () => _engines.Restore().RunAsync(game, named, cancellationToken), cancellationToken);
     }
 
     /// <summary>
@@ -88,7 +83,7 @@ public sealed class GameDlss
     public Task SetKeptAsync(GameEntry game, bool kept, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(game);
-        return Task.Run(() => KeptGames.Set(_host.Settings, game, kept, cancellationToken), cancellationToken);
+        return Task.Run(() => _engines.SetKept(game, kept, cancellationToken), cancellationToken);
     }
 
     /// <summary>
@@ -126,13 +121,18 @@ public sealed class GameDlss
     {
         ArgumentNullException.ThrowIfNull(games);
         // Not cancelled before it starts: a cancellation always comes as the pass's own, listing what was done.
-        return Task.Run(() => _engines.UpdateAll(_runs, cancellationToken).RunAsync(games, progress, cancellationToken), CancellationToken.None);
+        return Task.Run(() => _engines.UpdateAll(TakeTurnAsync, cancellationToken).RunAsync(games, progress, cancellationToken), CancellationToken.None);
     }
 
-    // The game's runtimes, and whether the person's settings mark it "keep its own".
-    private async Task<GameRuntimeStates> RuntimesAsync(GameEntry game, CancellationToken cancellationToken)
+    // Update all's job lock, for one game's turn.
+    private Task<IDisposable> TakeTurnAsync(GameEntry game, CancellationToken cancellationToken) => _runs.TakeAsync(LockedRuns.Jobs.DlssUpdateAll, game, cancellationToken);
+
+    // Update anyway goes past an anti-cheat or a kept game alone.
+    private static void RequireAllowable(DlssUpdateRequest request)
     {
-        bool kept = KeptGames.IsKept(_host.Settings, game);
-        return await RuntimeStateReader.ReadAsync(_records, game, _host.Loggers.CreateLogger<GameService>(), cancellationToken) with { Kept = kept };
+        if (request.Allowed.Any(kind => kind is not (DlssRefusalKind.AntiCheat or DlssRefusalKind.Kept)))
+        {
+            throw new ArgumentException("Only an anti-cheat and a game marked \"keep its own\" can be allowed.", nameof(request));
+        }
     }
 }

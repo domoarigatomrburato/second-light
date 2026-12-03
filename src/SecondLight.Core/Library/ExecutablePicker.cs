@@ -102,7 +102,7 @@ internal static class ExecutablePicker
 
     // The executable's own folder, the game folder, then every candidate's, each once.
     private static IEnumerable<string> RecordFolders(string here, string gameFolder, IReadOnlyList<string> candidates) =>
-        new[] { here, gameFolder }.Concat(candidates.Select(FolderOf)).DistinctBy(Normal, StringComparer.OrdinalIgnoreCase);
+        new[] { here, gameFolder }.Concat(candidates.Select(FolderOf)).DistinctBy(PathParts.FullFolder, StringComparer.OrdinalIgnoreCase);
 
     // A name the record holds is a file name; anything that would leave the folder is not followed.
     private static string? Named(string folder, RecordedInstall record) =>
@@ -130,7 +130,5 @@ internal static class ExecutablePicker
 
     private static string FolderOf(string path) => Path.GetDirectoryName(Path.GetFullPath(path)) ?? path;
 
-    private static string Normal(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
-
-    private static bool SamePath(string a, string b) => string.Equals(Normal(a), Normal(b), StringComparison.OrdinalIgnoreCase);
+    private static bool SamePath(string a, string b) => string.Equals(PathParts.FullFolder(a), PathParts.FullFolder(b), StringComparison.OrdinalIgnoreCase);
 }

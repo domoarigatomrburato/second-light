@@ -6,7 +6,7 @@ namespace SecondLight.Core.Install;
 /// <summary>A game to check: its install folder, and the game as read today, as an install would read it.</summary>
 /// <param name="InstallFolder">The install folder, which holds the record.</param>
 /// <param name="Facts">The game and the card today: what installing again would read.</param>
-public sealed record VersionCheckRequest(string InstallFolder, RouteFacts Facts);
+internal sealed record VersionCheckRequest(string InstallFolder, RouteFacts Facts);
 
 /// <summary>What a check could do with a game's record.</summary>
 public enum VersionCheckOutcome

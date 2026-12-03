@@ -35,7 +35,7 @@ internal static class ResolvedPath
 
     private static string Of(string path, int linksLeft)
     {
-        string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        string full = PathParts.FullFolder(path);
         string current = Path.GetPathRoot(full) ?? "";
         foreach (string part in full[current.Length..].Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries))
         {

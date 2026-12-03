@@ -8,13 +8,12 @@ using SecondLight.Core.Routes;
 namespace SecondLight.Core.Games;
 
 /// <summary>The service's reading of a game: writes nothing, takes no lock, asks nothing of the network.</summary>
-/// <param name="host">The process's seams.</param>
-/// <param name="records">Reads each folder's record.</param>
-internal sealed class GameReads(ServiceHost host, IInstallRecords records)
+/// <param name="pieces">The process-wide pieces: the process's seams and the folders' records.</param>
+internal sealed class GameReads(JobPieces pieces)
 {
     // A failed read is tried again by the next view rather than kept for the service's life.
-    private readonly Lazy<GpuFacts> _gpu = new(() => GpuFacts.From(host.Gpu.Read()), LazyThreadSafetyMode.PublicationOnly);
-    private readonly ILogger _logger = host.Loggers.CreateLogger<GameService>();
+    private readonly Lazy<GpuFacts> _gpu = new(() => GpuFacts.From(pieces.Host.Gpu.Read()), LazyThreadSafetyMode.PublicationOnly);
+    private readonly ILogger _logger = pieces.Host.Loggers.CreateLogger<GameService>();
 
     /// <summary>The game in <paramref name="folder"/>, read as one the person added by hand (<see cref="FolderEntryAsync"/>), then its view.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
@@ -28,8 +27,8 @@ internal sealed class GameReads(ServiceHost host, IInstallRecords records)
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<GameEntry> FolderEntryAsync(string folder, CancellationToken cancellationToken)
     {
-        GameEntry game = await ManualGames.ReadEntryAsync(Path.GetFullPath(folder), new(host.Choices, records, host.ApiSearch), cancellationToken);
-        return game.Executable is null && await InstalledFolders.FirstBelowAsync(host.GameStates, records, game.FullFolder, cancellationToken) is { } installFolder
+        GameEntry game = await ManualGames.ReadEntryAsync(Path.GetFullPath(folder), new(pieces.Host.Choices, pieces.Records, pieces.Host.ApiSearch), cancellationToken);
+        return game.Executable is null && await InstalledFolders.FirstBelowAsync(pieces.Host.GameStates, pieces.Records, game.FullFolder, cancellationToken) is { } installFolder
             ? game with { InstallFolder = installFolder }
             : game;
     }
@@ -39,7 +38,7 @@ internal sealed class GameReads(ServiceHost host, IInstallRecords records)
     public async Task<GameView> EntryAsync(GameEntry game, CancellationToken cancellationToken)
     {
         string installFolder = game.RecordFolder;
-        RecordedInstall? recorded = await records.FindAsync(installFolder, cancellationToken);
+        RecordedInstall? recorded = await pieces.Records.FindAsync(installFolder, cancellationToken);
         GameView view = new()
         {
             Entry = game,

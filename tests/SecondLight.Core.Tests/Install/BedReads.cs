@@ -81,9 +81,13 @@ internal static class PlanBeds
     /// <summary>A plan of one group, on <paramref name="route"/>, in the bed's game folder.</summary>
     public static InstallPlan Plan(this TransactionBed bed, RouteId route, params PlanStep[] steps) => bed.Plan(route, new PlanGroup("Component", steps));
 
-    public static InstallPlan Plan(this TransactionBed bed, RouteId route, params PlanGroup[] groups) => new(
-        bed.Tree.Root,
-        bed.Tree.PathOf(bed.InstallFolder),
+    public static InstallPlan Plan(this TransactionBed bed, RouteId route, params PlanGroup[] groups) =>
+        Plan(bed.Tree.Root, bed.Tree.PathOf(bed.InstallFolder), route, groups);
+
+    /// <summary>A plan of <paramref name="groups"/> on <paramref name="route"/>, its record in <paramref name="installFolder"/>.</summary>
+    public static InstallPlan Plan(string gameFolder, string installFolder, RouteId route, params PlanGroup[] groups) => new(
+        gameFolder,
+        installFolder,
         new PlanHeader(
             "1.0.0-test",
             ["Game.exe"],

@@ -1,10 +1,8 @@
 using SecondLight.Core.Executables;
-using SecondLight.Core.Install;
 using SecondLight.Core.Library;
 using SecondLight.Core.Library.Protection;
 using SecondLight.Core.Platform;
 using SecondLight.Core.Resources;
-using SecondLight.Core.State;
 
 namespace SecondLight.Core.DlssUpdates;
 
@@ -17,17 +15,16 @@ internal static class UpdateEligibility
 {
     /// <summary>
     /// The first guard that refuses <paramref name="request"/>'s game, in the order an update by hand says them, against what
-    /// <paramref name="processes"/> lists and the games <paramref name="held"/>, a program running in <paramref name="words"/>';
-    /// null when none does.
+    /// <paramref name="processes"/> lists and the games <paramref name="held"/>; null when none does.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled during the anti-cheat scan.</exception>
-    public static DlssRefusal? Refusal(DlssUpdateRequest request, IProcesses processes, IReadOnlySet<GameIdentity> held, JobWording words, CancellationToken cancellationToken)
+    public static DlssRefusal? Refusal(DlssUpdateRequest request, IProcesses processes, IReadOnlySet<GameIdentity> held, CancellationToken cancellationToken)
     {
         GameEntry game = request.Game;
         return Architecture(game)
-            ?? Running(game, processes, words)
-            ?? (request.AllowAntiCheat ? null : AntiCheat(game, cancellationToken))
-            ?? (request.AllowKept ? null : Kept(game, KeptGames.Key(game), held));
+            ?? DlssRefusals.Running(game, processes, JobWording.Update)
+            ?? (request.Allowed.Contains(DlssRefusalKind.AntiCheat) ? null : AntiCheat(game, cancellationToken))
+            ?? (request.Allowed.Contains(DlssRefusalKind.Kept) ? null : Kept(game, held));
     }
 
     /// <summary>The game not known to be 64-bit; null when it is.</summary>
@@ -37,10 +34,6 @@ internal static class UpdateEligibility
         not Bitness.Bits64 => new(DlssRefusalKind.NotX64, Texts.Text("DlssUpdateNot64")),
         _ => null,
     };
-
-    /// <summary>A program from the game's folders that <paramref name="processes"/> lists, in <paramref name="words"/>'; null when none runs.</summary>
-    public static DlssRefusal? Running(GameEntry game, IProcesses processes, JobWording words) =>
-        FolderRefusals.GameRunning(processes, game.FullFolder, game.RecordFolder) is { } running ? DlssRefusals.Of(running, words) : null;
 
     /// <summary>An anti-cheat installed with the game, a folder the scan could not read counting as one; null when there is none.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled during the scan.</exception>
@@ -55,9 +48,9 @@ internal static class UpdateEligibility
         };
     }
 
-    /// <summary>The game, whose "keep its own" key is <paramref name="key"/>, among the games <paramref name="held"/>; null when it is not.</summary>
-    public static DlssRefusal? Kept(GameEntry game, GameIdentity key, IReadOnlySet<GameIdentity> held) =>
-        held.Contains(key) ? new(DlssRefusalKind.Kept, Texts.Format("DlssUpdateKept", game.Name)) : null;
+    /// <summary>The game among the games <paramref name="held"/>; null when it is not.</summary>
+    public static DlssRefusal? Kept(GameEntry game, IReadOnlySet<GameIdentity> held) =>
+        KeptGames.IsKept(held, game) ? new(DlssRefusalKind.Kept, Texts.Format("DlssUpdateKept", game.Name)) : null;
 }
 
 /// <summary>
@@ -69,11 +62,6 @@ internal static class KeptGames
     /// <summary>The key of <paramref name="game"/>'s mark.</summary>
     public static GameIdentity Key(GameEntry game) => GameIdentity.Of(game.Folder);
 
-    /// <summary>Whether <paramref name="settings"/> mark <paramref name="game"/> "keep its own".</summary>
-    public static bool IsKept(SettingsStore settings, GameEntry game) => settings.DlssHold().Contains(Key(game));
-
-    /// <summary>Marks <paramref name="game"/> "keep its own" in <paramref name="settings"/>, or takes the mark back.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled while waiting for another writer of the settings.</exception>
-    public static void Set(SettingsStore settings, GameEntry game, bool kept, CancellationToken cancellationToken) =>
-        settings.SetDlssHold(Key(game), kept, cancellationToken);
+    /// <summary>Whether <paramref name="game"/> is among the games <paramref name="held"/>; its key, which resolves links on disk, read only when some are.</summary>
+    public static bool IsKept(IReadOnlySet<GameIdentity> held, GameEntry game) => held.Count > 0 && held.Contains(Key(game));
 }

@@ -42,4 +42,16 @@ internal sealed class LockedRuns(string lockName, string dataFolder, Func<string
     /// <exception cref="JobLockRefusedException">Another copy of the tool running as administrator holds the job lock.</exception>
     public Task<IDisposable> TakeAsync(string job, GameEntry game, CancellationToken cancellationToken) =>
         _lock.TakeAsync($"{job} on {game.Name}", Waiting, cancellationToken);
+
+    /// <summary>The jobs as the lock's note names them.</summary>
+    internal static class Jobs
+    {
+        public const string DlssUpdate = "DLSS update";
+        public const string DlssRestore = "DLSS restore";
+        public const string DlssUpdateAll = "update all";
+        public const string Install = "install";
+        public const string Uninstall = "uninstall";
+        public const string Recovery = "recovery";
+        public const string LayerCleanUp = "layer file clean-up";
+    }
 }

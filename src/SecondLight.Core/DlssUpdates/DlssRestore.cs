@@ -19,7 +19,7 @@ internal sealed class DlssRestore(DlssJobParts parts)
     public async Task<DlssRestoreOutcome> RunAsync(GameEntry game, IReadOnlyCollection<RuntimeFamily> families, CancellationToken cancellationToken)
     {
         string gameFolder = game.FullFolder;
-        (FinishedRecord? finished, DlssRefusal? refusal) = await RecordAsync(gameFolder, game.RecordFolder, cancellationToken);
+        (FinishedRecord? finished, DlssRefusal? refusal) = await RecordAsync(game, cancellationToken);
         if (refusal is not null)
         {
             return new() { Refusal = refusal };
@@ -34,29 +34,29 @@ internal sealed class DlssRestore(DlssJobParts parts)
     {
         PlacedEntry[] placed = [.. PlacedEntries.Of(finished.Recorded, RecordLayer.DlssUpdate)];
         IReadOnlyList<RestoreRow> rows = await RestoreRow.ReadAsync(placed, families, cancellationToken);
-        TakeBackOutcome taken = await parts.TakeBack.TakeBackAsync(installFolder, parts.ToolVersion, finished, PlanKind.TakeBack(RecordLayer.DlssUpdate, parts.Words.Cancelled), placed, RestoreRow.Paths(rows), cancellationToken);
-        return await RestoreReport.OfAsync(taken, rows, gameFolder, parts.Words, cancellationToken);
+        TakeBackOutcome taken = await parts.TakeBack.TakeBackAsync(installFolder, parts.ToolVersion, finished, PlanKind.TakeBack(RecordLayer.DlssUpdate, Texts.Text("DlssRestoreCancelled")), placed, RestoreRow.Paths(rows), cancellationToken);
+        return await RestoreReport.OfAsync(taken, rows, gameFolder, cancellationToken);
     }
 
     // A program running refuses it first, so an open record is never recovered beside the game; then the record past one an
     // earlier run left open, its failure in install's words, the record's refusal in the uninstall's.
-    private async Task<(FinishedRecord? Finished, DlssRefusal? Refusal)> RecordAsync(string gameFolder, string installFolder, CancellationToken cancellationToken) =>
-        parts.Refusals.GameRunning(gameFolder, installFolder) is { } running
-            ? (null, DlssRefusals.Of(running, parts.Words))
-            : await parts.FinishedRecordAsync(gameFolder, installFolder, cancellationToken);
+    private async Task<(FinishedRecord? Finished, DlssRefusal? Refusal)> RecordAsync(GameEntry game, CancellationToken cancellationToken) =>
+        DlssRefusals.Running(game, parts.Processes, JobWording.Restore) is { } running
+            ? (null, running)
+            : await parts.FinishedRecordAsync(game.FullFolder, game.RecordFolder, JobWording.Restore, cancellationToken);
 }
 
 /// <summary>Restore original's take-back in the restore table's words.</summary>
 internal static class RestoreReport
 {
-    /// <summary>Each row from what <paramref name="taken"/> did with its entry, or why it stopped, in <paramref name="words"/>'.</summary>
+    /// <summary>Each row from what <paramref name="taken"/> did with its entry, or why it stopped, in restore original's words.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public static async Task<DlssRestoreOutcome> OfAsync(TakeBackOutcome taken, IReadOnlyList<RestoreRow> rows, string gameFolder, JobWording words, CancellationToken cancellationToken) => taken switch
+    public static async Task<DlssRestoreOutcome> OfAsync(TakeBackOutcome taken, IReadOnlyList<RestoreRow> rows, string gameFolder, CancellationToken cancellationToken) => taken switch
     {
         { Outcome: null or InstallCommitted } when rows.Count == 0 => new() { Refusal = new(DlssRefusalKind.Nothing, Texts.Text("DlssRestoreNone")) },
         { Outcome: null } => new() { Restored = await RestoredAsync(rows, [], cancellationToken) },
         { Outcome: InstallCommitted committed } => new() { Restored = await RestoredAsync(rows, committed.Released, cancellationToken) },
-        { Outcome: { } stopped } => new() { Refusal = DlssRefusals.Of(stopped, gameFolder, words) },
+        { Outcome: { } stopped } => new() { Refusal = DlssRefusals.Of(stopped, gameFolder, JobWording.Restore) },
     };
 
     private static async Task<IReadOnlyList<RestoredRuntime>> RestoredAsync(IReadOnlyList<RestoreRow> rows, IReadOnlyList<Undone> released, CancellationToken cancellationToken)

@@ -35,7 +35,7 @@ internal static class JobReports
 
     /// <summary>Uninstalls <paramref name="game"/>, from its record alone, and prints each action as it is done.</summary>
     /// <returns>The exit code.</returns>
-    /// <exception cref="OperationCanceledException">The token was cancelled, after a <c>left</c> line per entry the record still lists.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled while the uninstall failed: the run says it as any cancellation.</exception>
     public static async Task<int> RemoveAsync(GameService service, GameEntry game, CliOutput output, CancellationToken cancellationToken)
     {
         output.Line("game", game.Name);
@@ -46,7 +46,7 @@ internal static class JobReports
         }
         catch (UninstallCancelledException cancelled)
         {
-            throw Left(output, cancelled);
+            return Left(output, cancelled);
         }
 
         if (outcome is UninstallFailed)
@@ -57,16 +57,20 @@ internal static class JobReports
         return Removed(output, outcome);
     }
 
-    // A left line per entry the record of a stopped uninstall still lists; then how the job itself stopped, for the run to say
-    // as it says any cancellation.
-    private static OperationCanceledException Left(CliOutput output, UninstallCancelledException cancelled)
+    // A left line per entry the record of a stopped uninstall still lists, then how a taking back that rolled back ended.
+    private static int Left(CliOutput output, UninstallCancelledException cancelled)
     {
         foreach (string path in cancelled.Left)
         {
             output.Line("left", path);
         }
 
-        return (OperationCanceledException)cancelled.InnerException!;
+        if (cancelled.Failed is { } failed)
+        {
+            output.Fail(failed.Note.OneLine);
+        }
+
+        return CliRunner.Cancelled;
     }
 
     // How the uninstall ended, its actions printed as they were done, or why it did not run.

@@ -76,7 +76,7 @@ internal sealed class LibraryBed : IDisposable
         List<GameEntry> games = [];
         foreach (string name in names.Length == 0 ? _names : names)
         {
-            games.Add((await service.ReadFolderAsync(Bed.PathOf(name), Ct)).Entry);
+            games.Add(await service.ReadFolderEntryAsync(Bed.PathOf(name), Ct));
         }
 
         return games;

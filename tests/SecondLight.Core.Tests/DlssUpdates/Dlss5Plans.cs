@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using SecondLight.Core.Games;
 using SecondLight.Core.Install;
-using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.Install;
 
@@ -32,12 +31,9 @@ internal static class Dlss5Plans
 
     // Install's transaction over the service's records and per-game state.
     private static InstallTransaction Transaction(ServiceHost host) =>
-        new(TransactionParts.Real(new(NullLogger<InstallRecords>.Instance, host.Time), host.GameStates, host.Space, host.Processes, host.Time, NullLogger.Instance));
+        new(TransactionParts.Real(UpdateReads.Records(), host.GameStates, host.Space, host.Processes, host.Time, NullLogger.Instance));
 
     // The bridge's plan, as a record names it, placing the route's runtime at each path.
-    private static InstallPlan Plan(string folder, string[] placed) => new(
-        folder,
-        folder,
-        new PlanHeader("1.0.0-test", ["Game.exe"], Recorded.Replay(RouteId.Bridge), new Dictionary<string, string> { ["component"] = "1.0" }, ["installed bridge"], [], []),
-        [new PlanGroup("DLSS 5", [.. placed.Select(path => PlanBeds.Place(path, RouteDlss))])]);
+    private static InstallPlan Plan(string folder, string[] placed) =>
+        PlanBeds.Plan(folder, folder, RouteId.Bridge, new PlanGroup("DLSS 5", [.. placed.Select(path => PlanBeds.Place(path, RouteDlss))]));
 }

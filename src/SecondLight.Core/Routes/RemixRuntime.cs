@@ -26,7 +26,7 @@ internal static class RemixRuntime
 
     /// <summary>The first <c>.trex</c> found under the folders, tried in order, or null.</summary>
     public static string? Find(IEnumerable<string> folders, SharedListings listings, CancellationToken cancellationToken) =>
-        folders.DistinctBy(RuntimeWalk.Normal, StringComparer.OrdinalIgnoreCase)
+        folders.DistinctBy(PathParts.FullFolder, StringComparer.OrdinalIgnoreCase)
             .Select(folder => Find(folder, listings, cancellationToken))
             .FirstOrDefault(found => found is not null);
 

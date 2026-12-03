@@ -11,7 +11,7 @@ namespace SecondLight.Core.Install;
 /// facts and the settings, the other installs. The folders and the executable come from the game, the Remix runtime from the
 /// facts; every phase's own request is built from it here, in one place.
 /// </summary>
-public sealed record RouteInstallRequest
+internal sealed record RouteInstallRequest
 {
     /// <summary>The game, as the library read it.</summary>
     public required GameEntry Game { get; init; }

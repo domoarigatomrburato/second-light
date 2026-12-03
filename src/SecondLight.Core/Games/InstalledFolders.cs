@@ -31,4 +31,23 @@ internal static class InstalledFolders
 
         return null;
     }
+
+    /// <summary>The install folders the store lists that hold a readable record, full, in the store's sorted order.</summary>
+    /// <param name="store">The per-game state.</param>
+    /// <param name="records">Reads each folder's record.</param>
+    /// <param name="cancellationToken">Stops the record reads.</param>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public static async Task<IReadOnlyList<string>> WithRecordAsync(GameStateStore store, IInstallRecords records, CancellationToken cancellationToken)
+    {
+        List<string> recorded = [];
+        foreach (string folder in store.Folders().Select(PathParts.FullFolder))
+        {
+            if (await records.FindAsync(folder, cancellationToken) is { Record: not null })
+            {
+                recorded.Add(folder);
+            }
+        }
+
+        return recorded;
+    }
 }

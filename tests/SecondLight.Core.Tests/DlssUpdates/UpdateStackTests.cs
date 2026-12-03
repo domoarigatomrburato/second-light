@@ -1,4 +1,5 @@
 using SecondLight.Core.DlssUpdates;
+using SecondLight.Core.Games;
 using static SecondLight.Core.Tests.DlssUpdates.UpdateBed;
 
 namespace SecondLight.Core.Tests.DlssUpdates;
@@ -26,6 +27,21 @@ public sealed class UpdateStackTests(TestContext testContext)
 
         Assert.AreEqual($"{Dlss} update", await bed.LayersAsync());
         Assert.AreEqual(RuntimeState.Updated, await StateAsync(bed));
+    }
+
+    [TestMethod]
+    public async Task A_removal_cancelled_in_its_transaction_says_what_the_record_still_lists_and_how_it_ended()
+    {
+        using UpdateBed bed = new(testContext, At($"A/{Dlss}", "3.7.20"), At("nvngx_dlssg.dll", "3.5.0"));
+        await UpdateStacks.InstallBridgeAsync(bed, keepGameDlss: false, testContext.CancellationToken);
+        _ = await bed.UpdatedAsync();
+
+        UninstallCancelledException cancelled = await UpdateStacks.CancelledUninstallAsync(bed, "A", testContext.CancellationToken);
+
+        Assert.AreEqual(
+            "dxgi.dll|ReShade.ini|nvngx_dlssnr.dll|nvngx_dlss.dll|A/nvngx_dlss.dll|dlss5-bridge.addon64|renodx-dlss5.addon64|dlss5-bridge.cfg|nvngx_dlssg.dll",
+            string.Join("|", cancelled.Left));
+        Assert.AreEqual("Nothing was changed. The uninstall was cancelled.", cancelled.Failed?.Note.OneLine);
     }
 
     [TestMethod]

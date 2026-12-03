@@ -158,6 +158,9 @@ internal static class RefusalGames
 /// <summary>What a test does to a refusal bed besides checking.</summary>
 internal static class RefusalBedRuns
 {
+    /// <summary>Why a job on the bed's game cannot go ahead while a program from its folder runs, as each job asks it.</summary>
+    public static InstallBlocker? Running(this RefusalBed bed) => FolderRefusals.GameRunning(bed.Processes, bed.Tree.Root, bed.Tree.Root);
+
     /// <summary>A request to install <paramref name="plan"/>'s route, stable and without warnings, with <paramref name="settings"/>; the card not read.</summary>
     public static BedRequest Request(this RefusalBed bed, InstallPlan plan, RouteSettings? settings = null) =>
         new(plan, bed.Game) { Settings = settings ?? RouteSettings.Default };

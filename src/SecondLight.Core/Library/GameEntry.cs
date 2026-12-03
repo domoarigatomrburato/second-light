@@ -2,6 +2,7 @@ using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Library.Emulators;
 using SecondLight.Core.Library.Stores;
+using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 
@@ -56,10 +57,10 @@ public sealed record GameEntry
     /// install wrote to, else the executable's, else, for an entry with no executable, the game folder.
     /// </summary>
     internal string RecordFolder =>
-        RecordPaths.Folder(InstallFolder ?? (Executable is { } executable ? Path.GetDirectoryName(Path.GetFullPath(executable))! : Folder));
+        PathParts.FullFolder(InstallFolder ?? (Executable is { } executable ? Path.GetDirectoryName(Path.GetFullPath(executable))! : Folder));
 
-    /// <summary>The game's root folder, full and without a trailing separator (<see cref="RecordPaths.Folder"/>).</summary>
-    internal string FullFolder => RecordPaths.Folder(Folder);
+    /// <summary>The game's root folder, full and without a trailing separator (<see cref="PathParts.FullFolder"/>).</summary>
+    internal string FullFolder => PathParts.FullFolder(Folder);
 
     /// <summary>What install's record says, or null when there is none.</summary>
     public InstallState? Install { get; init; }

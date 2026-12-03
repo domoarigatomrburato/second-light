@@ -46,7 +46,7 @@ internal sealed class AntiCheatScan
         ArgumentNullException.ThrowIfNull(folder);
         try
         {
-            return Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+            return PathParts.FullFolder(folder);
         }
         catch (Exception e) when (DrivePaths.IsNotThere(e))
         {

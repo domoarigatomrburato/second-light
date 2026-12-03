@@ -9,6 +9,9 @@ internal static class PathParts
 {
     private static readonly char[] _separators = ['\\', '/'];
 
+    /// <summary>The folder at <paramref name="path"/>, full and without a trailing separator: the spelling folders are compared in.</summary>
+    public static string FullFolder(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+
     /// <summary>The parts of a relative path as spelled, split at either slash, empty and <c>.</c> parts included.</summary>
     public static string[] Split(string relative) => relative.Split(_separators);
 

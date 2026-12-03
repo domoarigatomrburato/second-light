@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using SecondLight.Core.Executables;
 using SecondLight.Core.Install;
 using SecondLight.Core.Library;
+using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 
@@ -75,14 +76,15 @@ internal static class RuntimeStateReader
         await ReadAsync(game.FullFolder, game.RecordFolder, await records.FindAsync(game.RecordFolder, cancellationToken), logger, cancellationToken);
 
     /// <summary>
-    /// The runtimes of the game in <paramref name="gameFolder"/> (full, without a trailing separator), read with
+    /// The runtimes of the game in <paramref name="gameFolder"/> (made full, without a trailing separator, here), read with
     /// <paramref name="recorded"/>, the record in <paramref name="installFolder"/>.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<GameRuntimeStates> ReadAsync(string gameFolder, string installFolder, RecordedInstall? recorded, ILogger logger, CancellationToken cancellationToken)
     {
+        string game = PathParts.FullFolder(gameFolder);
         RecordedRuntimes entries = new(recorded, logger);
-        GameRuntimeFiles found = await GameRuntimeFilesReader.ReadAsync(gameFolder, installFolder, entries.UpdatePaths, cancellationToken);
+        GameRuntimeFiles found = await GameRuntimeFilesReader.ReadAsync(game, installFolder, entries.UpdatePaths, cancellationToken);
         List<GameRuntime> files = [];
         foreach (RuntimeFile file in found.Files)
         {

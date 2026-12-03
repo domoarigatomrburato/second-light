@@ -2,7 +2,8 @@ using Microsoft.Extensions.Logging;
 using SecondLight.Core.Install;
 using SecondLight.Core.Library;
 using SecondLight.Core.Platform;
-using SecondLight.Core.Storage;
+using SecondLight.Core.Records;
+using SecondLight.Core.State;
 
 namespace SecondLight.Core.DlssUpdates;
 
@@ -16,8 +17,11 @@ internal delegate Task<IDisposable> TurnLock(GameEntry game, CancellationToken c
 /// behind, so only the games behind are scanned for an anti-cheat. Takes no lock and writes nothing into the games' folders; reading the settings, as any read of them does, may set
 /// a damaged settings file aside.
 /// </summary>
-/// <param name="parts">The records, the running programs and the person's settings.</param>
-internal sealed class UpdateAllChoice(DlssJobParts parts)
+/// <param name="records">The games' records.</param>
+/// <param name="processes">The running programs.</param>
+/// <param name="settings">The person's settings, with the kept games.</param>
+/// <param name="logger">Where a damaged record read is logged.</param>
+internal sealed class UpdateAllChoice(InstallRecords records, IProcesses processes, SettingsStore settings, ILogger logger)
 {
     /// <summary>The games of <paramref name="games"/> update all takes against <paramref name="newest"/>, in their order; none without a newest.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
@@ -28,8 +32,8 @@ internal sealed class UpdateAllChoice(DlssJobParts parts)
             return [];
         }
 
-        IReadOnlySet<GameIdentity> held = parts.Settings.DlssHold();
-        var listed = ListedProcesses.Of(parts.Processes);
+        IReadOnlySet<GameIdentity> held = settings.DlssHold();
+        var listed = ListedProcesses.Of(processes);
         List<GameEntry> taken = [];
         foreach (GameEntry game in games)
         {
@@ -45,15 +49,15 @@ internal sealed class UpdateAllChoice(DlssJobParts parts)
 
     // Whether game passes an update by hand's guards with nothing allowed and some file of it is behind newest: the guards that
     // cost nothing first (64-bit, not kept, not running as of the listing), then the walk, then the anti-cheat scan.
-    private async Task<bool> TakesAsync(GameEntry game, RuntimeStamps newest, IProcesses processes, IReadOnlySet<GameIdentity> held, CancellationToken cancellationToken) =>
+    private async Task<bool> TakesAsync(GameEntry game, RuntimeStamps newest, IProcesses listed, IReadOnlySet<GameIdentity> held, CancellationToken cancellationToken) =>
         UpdateEligibility.Architecture(game) is null
-        && UpdateEligibility.Kept(game, KeptGames.Key(game), held) is null
-        && UpdateEligibility.Running(game, processes, parts.Words) is null
+        && UpdateEligibility.Kept(game, held) is null
+        && DlssRefusals.Running(game, listed, JobWording.Update) is null
         && await BehindAsync(game, newest, cancellationToken)
         && UpdateEligibility.AntiCheat(game, cancellationToken) is null;
 
     private async Task<bool> BehindAsync(GameEntry game, RuntimeStamps newest, CancellationToken cancellationToken) =>
-        (await RuntimeStateReader.ReadAsync(parts.Records, game, parts.Logger, cancellationToken)).Files.Any(file => file.IsBehind(newest));
+        (await RuntimeStateReader.ReadAsync(records, game, logger, cancellationToken)).Files.Any(file => file.IsBehind(newest));
 }
 
 /// <summary>
@@ -65,9 +69,8 @@ internal sealed class UpdateAllChoice(DlssJobParts parts)
 /// <param name="choice">Which games are taken.</param>
 /// <param name="take">Takes the job lock for each turn.</param>
 /// <param name="update">The update each game runs as by hand, with nothing allowed: NVIDIA's newest asked once, its files hashed once.</param>
-/// <param name="space">Names the drives of a full-drive failure.</param>
 /// <param name="logger">Where a game's failure is logged.</param>
-internal sealed partial class DlssUpdateAll(UpdateAllChoice choice, TurnLock take, DlssUpdate update, IFreeSpace space, ILogger logger)
+internal sealed partial class DlssUpdateAll(UpdateAllChoice choice, TurnLock take, DlssUpdate update, ILogger logger)
 {
     /// <summary>
     /// Takes the games of <paramref name="games"/> against the update's newest and updates them in turn; its stamps remember their
@@ -112,7 +115,7 @@ internal sealed partial class DlssUpdateAll(UpdateAllChoice choice, TurnLock tak
         return ended;
     }
 
-    // The game's update; one that fails other than by a cancellation is that game's failure, worded as the update words it.
+    // The game's update; one that fails other than by a cancellation is that game's failure, in its cause's words.
     private async Task<DlssUpdateOutcome> OutcomeAsync(GameEntry game, IProgress<DlssUpdateAllProgress>? progress, CancellationToken cancellationToken)
     {
         try
@@ -122,7 +125,7 @@ internal sealed partial class DlssUpdateAll(UpdateAllChoice choice, TurnLock tak
         catch (Exception failure) when (failure is not OperationCanceledException)
         {
             LogFailed(logger, failure, game.Folder);
-            return new() { Refusal = DlssRefusals.Of(failure, game.FullFolder, space, JobWording.Update) };
+            return new() { Refusal = update.Failed(failure, game) };
         }
     }
 

@@ -18,20 +18,20 @@ internal sealed class UpdateGuards(DlssJobParts parts)
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<(RecordedInstall? Recorded, DlssRefusal? Refusal)> CheckAsync(DlssUpdateRequest request, string gameFolder, string installFolder, CancellationToken cancellationToken)
     {
-        if (UpdateEligibility.Refusal(request, parts.Processes, Held(request), parts.Words, cancellationToken) is { } guarded)
+        if (UpdateEligibility.Refusal(request, parts.Processes, Held(request), cancellationToken) is { } guarded)
         {
             return (null, guarded);
         }
 
         // The record, an open one recovered first; a damaged, newer or foreign one, or a removal left part way, refused in install's words.
-        (FinishedRecord finished, DlssRefusal? refusal) = await parts.FinishedRecordAsync(gameFolder, installFolder, cancellationToken);
+        (FinishedRecord finished, DlssRefusal? refusal) = await parts.FinishedRecordAsync(gameFolder, installFolder, JobWording.Update, cancellationToken);
         return (finished.Recorded, refusal ?? Access(request.Game, installFolder));
     }
 
     // The games kept, read only when keeping one would refuse the update.
-    private IReadOnlySet<GameIdentity> Held(DlssUpdateRequest request) => request.AllowKept ? FrozenSet<GameIdentity>.Empty : parts.Settings.DlssHold();
+    private IReadOnlySet<GameIdentity> Held(DlssUpdateRequest request) => request.Allowed.Contains(DlssRefusalKind.Kept) ? FrozenSet<GameIdentity>.Empty : parts.Settings.DlssHold();
 
     // The install folder writable, in install's words for Xbox and Game Pass folders.
     private DlssRefusal? Access(GameEntry game, string installFolder) =>
-        parts.Refusals.Access(game, installFolder) is { } denied ? DlssRefusals.Of(denied, parts.Words) : null;
+        parts.Refusals.Access(game, installFolder) is { } denied ? DlssRefusals.Of(denied, JobWording.Update) : null;
 }

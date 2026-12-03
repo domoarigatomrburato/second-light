@@ -46,6 +46,10 @@ public sealed record GameView
 
     /// <summary>The library's verdict on a game with no executable, as phase 1 refuses with it; null when the game was read whole.</summary>
     internal InstallCheck? Unready => Facts is null ? RouteRefusals.UnsupportedGame(Entry) : null;
+
+    /// <summary>"Check versions"' request of each game of <paramref name="games"/> that has facts: a game with no executable has nothing to install again.</summary>
+    internal static IReadOnlyList<VersionCheckRequest> VersionChecks(IReadOnlyList<GameView> games) =>
+        [.. games.Where(game => game.Facts is not null).Select(game => new VersionCheckRequest(game.InstallFolder, game.Facts!))];
 }
 
 /// <summary>An install the caller asks of a game, filled from its view; the service fills in the rest.</summary>
@@ -65,12 +69,4 @@ public sealed record GameInstall
 
     /// <summary>Whether the caller offers "install anyway" (the window does, the command line does not): a card refusal points to it only then.</summary>
     public bool OffersInstallAnyway { get; init; } = true;
-}
-
-/// <summary>What the service asks of the views it was given.</summary>
-internal static class GameViews
-{
-    /// <summary>"Check versions"' request of each game of <paramref name="games"/> that has facts: a game with no executable has nothing to install again.</summary>
-    public static IReadOnlyList<VersionCheckRequest> VersionChecks(IReadOnlyList<GameView> games) =>
-        [.. games.Where(game => game.Facts is not null).Select(game => new VersionCheckRequest(game.InstallFolder, game.Facts!))];
 }

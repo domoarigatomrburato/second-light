@@ -147,7 +147,7 @@ public sealed class DlssUpdateCliTests(TestContext testContext)
     public async Task Ctrl_C_during_a_remove_over_updated_runtimes_says_nothing_was_changed_and_lists_what_is_left()
     {
         using UpdateBed bed = new(testContext, At($"A/{Dlss}", "3.7.20"), At("nvngx_dlssg.dll", "3.5.0"));
-        await UpdateStacks.InstallBridgeAsync(bed, keepGameDlss: false, Ct);
+        await Dlss5Plans.InstallAsync(bed, Ct, "dxgi.dll", "ReShade.ini", "nvngx_dlssnr.dll", Dlss, $"A/{Dlss}", "dlss5-bridge.addon64", "renodx-dlss5.addon64", "dlss5-bridge.cfg");
         _ = await bed.UpdatedAsync();
         TreeSnapshot before = bed.Folder();
 

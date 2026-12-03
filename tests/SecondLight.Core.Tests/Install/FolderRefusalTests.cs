@@ -64,13 +64,12 @@ public sealed class FolderRefusalTests(TestContext testContext)
     public async Task A_running_game_is_refused_and_asked_again_before_the_transaction()
     {
         using RefusalBed bed = new();
-        InstallRefusals refusals = bed.Refusals();
-        Assert.IsNull(refusals.GameRunning(bed.Tree.Root, bed.Tree.Root));
+        Assert.IsNull(bed.Running());
 
         _ = bed.Processes.Run(bed.Tree.PathOf(@"bin\Game.exe"));
 
         (await bed.CheckAsync(bed.Request(RouteId.Native), Ct)).AssertSays(BlockerKind.GameRunning, "Game.exe is running. Close the game first");
-        Assert.AreEqual(BlockerKind.GameRunning, refusals.GameRunning(bed.Tree.Root, bed.Tree.Root)?.Kind);
+        Assert.AreEqual(BlockerKind.GameRunning, bed.Running()?.Kind);
     }
 
     [TestMethod]

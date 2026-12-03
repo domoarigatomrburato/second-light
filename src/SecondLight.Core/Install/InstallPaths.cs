@@ -17,7 +17,7 @@ internal sealed class InstallPaths
     /// <param name="gameFolder">The game folder every recorded path is relative to.</param>
     public InstallPaths(string gameFolder)
     {
-        GameFolder = RecordPaths.Folder(gameFolder);
+        GameFolder = PathParts.FullFolder(gameFolder);
         _resolvedRoot = new(() => ResolvedPath.Of(GameFolder));
     }
 

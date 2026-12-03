@@ -29,7 +29,7 @@ internal sealed class UpdateChecks(DlssJobParts parts)
     {
         List<InstallBlocker> blockers = [];
         ResolvedInstall? resolved = await parts.Refusals.FolderAndPlanAsync(blockers, planned, cancellationToken);
-        return new(recorded, resolved, blockers is [var first, ..] ? DlssRefusals.Of(first, parts.Words) : null);
+        return new(recorded, resolved, blockers is [var first, ..] ? DlssRefusals.Of(first, JobWording.Update) : null);
     }
 }
 

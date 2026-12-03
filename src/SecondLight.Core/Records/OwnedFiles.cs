@@ -1,3 +1,5 @@
+using SecondLight.Core.Platform;
+
 namespace SecondLight.Core.Records;
 
 /// <summary>
@@ -18,7 +20,7 @@ internal sealed class OwnedFiles
             return;
         }
 
-        _gameFolder = RecordPaths.Folder(gameFolder);
+        _gameFolder = PathParts.FullFolder(gameFolder);
         // A held file is beside its path and a restored original is the game's: the entry placed at the path answers for it.
         foreach (RecordEntry entry in record.Placed)
         {

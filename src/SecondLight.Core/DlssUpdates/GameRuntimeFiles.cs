@@ -27,7 +27,7 @@ internal static class GameRuntimeFilesReader
     private static readonly Func<string, bool> _isRuntime = name => RuntimeFamilies.Of(name) is not null;
 
     /// <summary>The game's runtime files.</summary>
-    /// <param name="gameFolder">The game's library folder, full and without a trailing separator, walked.</param>
+    /// <param name="gameFolder">The game's library folder, walked; made full and without a trailing separator here.</param>
     /// <param name="installFolder">The folder the tool installs into, looked in directly when it lies inside the game folder.</param>
     /// <param name="extraPaths">
     /// Files the caller knows of (the record's DLSS update entries), relative to the game folder with either slash, or full;
@@ -38,8 +38,9 @@ internal static class GameRuntimeFilesReader
     public static async Task<GameRuntimeFiles> ReadAsync(string gameFolder, string installFolder, IReadOnlyList<string> extraPaths, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(extraPaths);
-        (List<string> paths, bool stoppedEarly) = await Task.Run(() => Find(gameFolder, Path.GetFullPath(installFolder, gameFolder), extraPaths, cancellationToken), cancellationToken);
-        return new(await ReadAllAsync(gameFolder, paths, cancellationToken), stoppedEarly);
+        string game = PathParts.FullFolder(gameFolder);
+        (List<string> paths, bool stoppedEarly) = await Task.Run(() => Find(game, Path.GetFullPath(installFolder, game), extraPaths, cancellationToken), cancellationToken);
+        return new(await ReadAllAsync(game, paths, cancellationToken), stoppedEarly);
     }
 
     // The x64 images among the paths with their versions, by family, then path.

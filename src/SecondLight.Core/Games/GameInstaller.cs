@@ -44,22 +44,7 @@ internal sealed class GameInstaller(ServiceHost host, IInstallRecords records, R
             OffersInstallAnyway = install.OffersInstallAnyway,
             ToolVersion = host.ToolVersion,
             OwnFrameGenerationStore = Directory.Exists(ownStore) ? ownStore : null,
-            OtherInstallFolders = install.Route == RouteId.Feeder ? await OtherInstallsAsync(cancellationToken) : [],
+            OtherInstallFolders = install.Route == RouteId.Feeder ? await InstalledFolders.WithRecordAsync(host.GameStates, records, cancellationToken) : [],
         };
-    }
-
-    // The install folders the state store lists that hold a readable record; the survey leaves this game's own out.
-    private async Task<IReadOnlyList<string>> OtherInstallsAsync(CancellationToken cancellationToken)
-    {
-        List<string> others = [];
-        foreach (string folder in host.GameStates.Folders().Select(Path.GetFullPath))
-        {
-            if (await records.FindAsync(folder, cancellationToken) is { Record: not null })
-            {
-                others.Add(folder);
-            }
-        }
-
-        return others;
     }
 }

@@ -56,12 +56,23 @@ public sealed class UpdateGameTests(TestContext testContext)
 
         DlssUpdateOutcome refused = await bed.UpdateAsync();
         before.AssertSame(bed.Folder());
-        DlssUpdateOutcome allowed = await bed.UpdateAsync(new() { AllowAntiCheat = true });
+        DlssUpdateOutcome allowed = await bed.UpdateAsync(new() { Allowed = [DlssRefusalKind.AntiCheat] });
 
         Assert.AreEqual(DlssRefusalKind.AntiCheat, refused.Refusal?.Kind);
         StringAssert.StartsWith(refused.Refusal!.Text, "Easy Anti-Cheat is installed with this game.", StringComparison.Ordinal);
         Assert.IsNull(allowed.Refusal, allowed.Refusal?.Text);
         Assert.AreEqual(NewDlss, await bed.VersionAsync(Dlss));
+    }
+
+    [TestMethod]
+    public async Task Allowing_a_refusal_other_than_an_anti_cheat_or_a_kept_game_is_an_error_and_writes_nothing()
+    {
+        using UpdateBed bed = new(testContext, At(Dlss, "3.7.20"));
+        TreeSnapshot before = bed.Folder();
+
+        _ = await Assert.ThrowsExactlyAsync<ArgumentException>(() => bed.UpdateAsync(new() { Allowed = [DlssRefusalKind.Running] }));
+
+        before.AssertSame(bed.Folder());
     }
 
     [TestMethod]

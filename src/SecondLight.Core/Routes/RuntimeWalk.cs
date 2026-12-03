@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using SecondLight.Core.Graphics;
+using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Routes;
@@ -63,14 +64,14 @@ internal static class RuntimeWalk
     /// </summary>
     public static RuntimeSearch Search(string root, Func<string, bool> matches, IReadOnlyList<string> listed, SharedListings listings, CancellationToken cancellationToken)
     {
-        FrozenSet<string> seen = KnownFiles.Set(listed.Select(Normal));
+        FrozenSet<string> seen = KnownFiles.Set(listed.Select(PathParts.FullFolder));
         List<RuntimeHit> hits = [];
         Queue<Pending> pending = new([new Pending(root, 0, false, false)]);
         for (int folders = 0; folders < MaxFolders && pending.Count > 0; folders++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             Pending folder = pending.Dequeue();
-            if (!seen.Contains(Normal(folder.Path)))
+            if (!seen.Contains(PathParts.FullFolder(folder.Path)))
             {
                 hits.AddRange(FolderListing.Files(folder.Path, cancellationToken)
                     .Where(path => matches(Path.GetFileName(path)))
@@ -92,9 +93,6 @@ internal static class RuntimeWalk
     /// <summary>The files directly in <paramref name="folder"/> whose name <paramref name="matches"/>; none when it cannot be listed.</summary>
     public static IEnumerable<string> FilesIn(string folder, Func<string, bool> matches, CancellationToken cancellationToken) =>
         FolderListing.Files(folder, cancellationToken).Where(path => matches(Path.GetFileName(path)));
-
-    /// <summary>One spelling of a folder, for comparing two paths to it.</summary>
-    public static string Normal(string folder) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
 
     private static IEnumerable<Pending> Children(Pending parent, SharedListings listings, CancellationToken cancellationToken)
     {

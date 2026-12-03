@@ -1,3 +1,5 @@
+using SecondLight.Core.Platform;
+
 namespace SecondLight.Core.Library;
 
 /// <summary>Finds and ranks the executables of a game folder: the first is the one the tool installs beside.</summary>
@@ -14,7 +16,7 @@ internal static class ExecutableCandidates
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<CandidateSearch> RankAsync(string gameFolder, CancellationToken cancellationToken)
     {
-        string folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(gameFolder));
+        string folder = PathParts.FullFolder(gameFolder);
         var walk = ExecutableWalk.Run(folder, cancellationToken);
         List<Candidate> candidates = [.. walk.Executables.Select(file => Candidate.Read(file, folder)).OfType<Candidate>()];
         ExecutableScore.Rate(candidates, Path.GetFileName(folder));

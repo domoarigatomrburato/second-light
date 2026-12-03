@@ -37,7 +37,7 @@ public sealed class KeptGameTests(TestContext testContext)
 
         DlssUpdateOutcome refused = await bed.UpdateAsync();
         before.AssertSame(bed.Folder());
-        DlssUpdateOutcome allowed = await bed.UpdateAsync(new() { AllowKept = true });
+        DlssUpdateOutcome allowed = await bed.UpdateAsync(new() { Allowed = [DlssRefusalKind.Kept] });
 
         Assert.AreEqual(new DlssRefusal(DlssRefusalKind.Kept, "Game is kept as it is: you marked it to keep its own DLSS files."), refused.Refusal);
         Assert.IsNull(allowed.Refusal, allowed.Refusal?.Text);
@@ -51,8 +51,8 @@ public sealed class KeptGameTests(TestContext testContext)
         await bed.KeepAsync(kept: true);
 
         DlssUpdateOutcome neither = await bed.UpdateAsync();
-        DlssUpdateOutcome antiCheatAllowed = await bed.UpdateAsync(new() { AllowAntiCheat = true });
-        DlssUpdateOutcome both = await bed.UpdateAsync(new() { AllowAntiCheat = true, AllowKept = true });
+        DlssUpdateOutcome antiCheatAllowed = await bed.UpdateAsync(new() { Allowed = [DlssRefusalKind.AntiCheat] });
+        DlssUpdateOutcome both = await bed.UpdateAsync(new() { Allowed = [DlssRefusalKind.AntiCheat, DlssRefusalKind.Kept] });
 
         Assert.AreEqual(DlssRefusalKind.AntiCheat, neither.Refusal?.Kind);
         Assert.AreEqual(DlssRefusalKind.Kept, antiCheatAllowed.Refusal?.Kind);
@@ -79,7 +79,7 @@ public sealed class KeptGameTests(TestContext testContext)
         string settings = Path.Join(bed.Service.Host.DataFolder, SettingsStore.FileName);
         TestFiles.Plant(settings, "not json");
 
-        _ = await bed.UpdateAsync(new() { AllowKept = true });
+        _ = await bed.UpdateAsync(new() { Allowed = [DlssRefusalKind.Kept] });
 
         Assert.AreEqual("not json", await File.ReadAllTextAsync(settings, testContext.CancellationToken), "a damaged settings file is not set aside by an update that does not need it");
     }

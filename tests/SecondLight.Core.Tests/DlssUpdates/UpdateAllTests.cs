@@ -99,4 +99,16 @@ public sealed class UpdateAllTests(TestContext testContext)
         Assert.AreEqual("Golf Updated", Passes.Results(outcome));
         Assert.AreEqual("dlss: 1 updated", outcome.Summary);
     }
+
+    [TestMethod]
+    public async Task Each_turn_checks_NVIDIAs_files_again()
+    {
+        using LibraryBed library = await LibraryBed.NewAsync(testContext, _alphaGolf);
+
+        DlssUpdateAllOutcome outcome = await library.UpdateAllAsync(_alphaGolf);
+
+        List<string> checkedFiles = library.Bed.Signatures.Checked;
+        Assert.AreEqual("Alpha: 2 replaced|Golf: 2 replaced", Passes.Ends(outcome));
+        Assert.AreEqual(2, checkedFiles.Count(path => path.EndsWith($"-{Dlss}", StringComparison.Ordinal)), string.Join("|", checkedFiles));
+    }
 }

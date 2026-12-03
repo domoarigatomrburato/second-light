@@ -84,19 +84,12 @@ internal sealed class InstallRefusals(IFolderAccess access, IProcesses processes
         return new(blockers is [] ? [FolderRefusals.Unreadable(failure)] : blockers, []);
     }
 
-    /// <summary>
-    /// Why the install cannot go ahead while the game runs; null when nothing from its folders runs. Part of
-    /// <see cref="CheckAsync"/>, and asked again just before the transaction, since gathering can take minutes.
-    /// </summary>
-    public InstallBlocker? GameRunning(string gameFolder, string installFolder) =>
-        FolderRefusals.GameRunning(processes, gameFolder, installFolder);
-
     /// <summary>Why <paramref name="installFolder"/> cannot be written: missing, or not writable, worded for a store folder; null when it can.</summary>
     internal InstallBlocker? Access(GameEntry game, string installFolder) => FolderRefusals.Access(access, game, installFolder);
 
     // The folder missing or not writable, then a program from it running.
     private IEnumerable<InstallBlocker> FolderBlockers(GameEntry game, string gameFolder, string installFolder) =>
-        new[] { Access(game, installFolder), GameRunning(gameFolder, installFolder) }.OfType<InstallBlocker>();
+        new[] { Access(game, installFolder), FolderRefusals.GameRunning(processes, gameFolder, installFolder) }.OfType<InstallBlocker>();
 
     // The plan made concrete, and what it meets: a file it must read and cannot, files held, too little room. An
     // unwritable folder answers every lock check as held, so its own refusal says it, once.

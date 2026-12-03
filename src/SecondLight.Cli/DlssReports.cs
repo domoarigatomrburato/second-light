@@ -37,7 +37,7 @@ internal static class DlssReports
         output.Line("game", game.Name);
         IReadOnlyCollection<RuntimeFamily> families = RuntimeFamilies.OrAll(request.Families);
         DlssUpdateOutcome outcome = await service.Dlss.UpdateAsync(
-            new(game, families) { AllowAntiCheat = request.Anyway.Contains(DlssRefusalKind.AntiCheat), AllowKept = request.Anyway.Contains(DlssRefusalKind.Kept) },
+            new(game, families) { Allowed = request.Anyway },
             null,
             cancellationToken);
         return Updated(output, outcome, families);

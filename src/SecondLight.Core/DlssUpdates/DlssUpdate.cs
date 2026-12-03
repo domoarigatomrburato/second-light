@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using SecondLight.Core.Components.Fetch;
 using SecondLight.Core.Components.Mirror;
 using SecondLight.Core.Install;
@@ -12,11 +13,11 @@ namespace SecondLight.Core.DlssUpdates;
 /// <param name="Families">The families to update; every family when empty.</param>
 public sealed record DlssUpdateRequest(GameEntry Game, IReadOnlyCollection<RuntimeFamily> Families)
 {
-    /// <summary>Whether the person chose "update anyway" for a game that ships an anti-cheat.</summary>
-    public bool AllowAntiCheat { get; init; }
-
-    /// <summary>Whether the person chose "update anyway" for a game marked "keep its own".</summary>
-    public bool AllowKept { get; init; }
+    /// <summary>
+    /// The refusals the person chose "update anyway" past. Only <see cref="DlssRefusalKind.AntiCheat"/> and
+    /// <see cref="DlssRefusalKind.Kept"/> can be: the update refuses a request that allows any other.
+    /// </summary>
+    public IReadOnlySet<DlssRefusalKind> Allowed { get; init; } = FrozenSet<DlssRefusalKind>.Empty;
 }
 
 /// <summary>
@@ -35,6 +36,9 @@ internal sealed class DlssUpdate(DlssJobParts parts, NvidiaStamps stamps, Nvidia
     /// <summary>NVIDIA's newest, by the versions stamped in its files; null when NVIDIA did not answer. Remembered, so every run decides against the same answer.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<RuntimeStamps?> NewestAsync(CancellationToken cancellationToken) => (await stamps.GetAsync(cancellationToken)).Newest;
+
+    /// <summary>An update of <paramref name="game"/> that failed other than by a cancellation, in its cause's words.</summary>
+    public DlssRefusal Failed(Exception failure, GameEntry game) => parts.Failed(failure, game.FullFolder);
 
     /// <summary>Runs the update of <paramref name="request"/>'s game, its families each named (none is not every one here).</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled; during the transaction, after its rollback.</exception>
@@ -59,9 +63,7 @@ internal sealed class DlssUpdate(DlssJobParts parts, NvidiaStamps stamps, Nvidia
     {
         IReadOnlyList<GameRuntime> asked = await AskedAsync(families, gameFolder, installFolder, recorded, cancellationToken);
         RuntimeStamps? newest = asked.Count == 0 ? null : await NewestAsync(cancellationToken);
-        return newest is null
-            ? (new() { Refusal = asked.Count == 0 ? new(DlssRefusalKind.Nothing, Texts.Text("DlssUpdateNoneFound")) : new(DlssRefusalKind.Offline, Texts.Text("DlssUpdateOffline")) }, [])
-            : UpdateDecisions.Decide(asked, newest);
+        return newest is null ? (UpdateDecisions.Undecided(asked.Count > 0), []) : UpdateDecisions.Decide(asked, newest);
     }
 
     // Step 2: the game's files read live, those of the families asked.
@@ -106,7 +108,7 @@ internal sealed class UpdateTransaction(DlssJobParts parts)
         InstallOutcome outcome = await parts.Transaction.RunAsync(planned.Plan, checkedUpdate.Recorded, checkedUpdate.Resolved, progress, cancellationToken);
         return outcome is InstallCommitted committed
             ? CommittedOutcome(planned, decided, committed)
-            : decided with { Refusal = DlssRefusals.Of(outcome, planned.Target.GameFolder, parts.Words) };
+            : decided with { Refusal = DlssRefusals.Of(outcome, planned.Target.GameFolder, JobWording.Update) };
     }
 
     // The entries the plan dropped are said only once the commit dropped them.
@@ -127,6 +129,12 @@ internal sealed record PlannedUpdate(UpdateTarget Target, InstallPlan Plan, IRea
 /// <summary>The update's decisions per file (step 4) and its report (step 9).</summary>
 internal static class UpdateDecisions
 {
+    /// <summary>Why nothing is decided: no runtime of the families asked was <paramref name="found"/>, or NVIDIA did not answer.</summary>
+    public static DlssUpdateOutcome Undecided(bool found) => new()
+    {
+        Refusal = found ? new(DlssRefusalKind.Offline, Texts.Text("DlssUpdateOffline")) : new(DlssRefusalKind.Nothing, Texts.Text("DlssUpdateNoneFound")),
+    };
+
     /// <summary>Each file replaced or skipped with its reason; none to replace is the answer, with every reason.</summary>
     public static (DlssUpdateOutcome Decided, IReadOnlyList<GameRuntime> Replaced) Decide(IReadOnlyList<GameRuntime> asked, RuntimeStamps newest)
     {

@@ -14,7 +14,7 @@ namespace SecondLight.Core.Games;
 /// </summary>
 public sealed class GameService : IDisposable
 {
-    private readonly ServiceHost _host;
+    private readonly JobPieces _pieces;
     private readonly InstallEngines _engines;
     private readonly GameReads _reads;
     private readonly LockedRuns _runs;
@@ -32,11 +32,11 @@ public sealed class GameService : IDisposable
     internal GameService(ServiceHost host, NetOptions net, string lockName, Func<string, Mutex> openLock)
     {
         ArgumentNullException.ThrowIfNull(host);
-        _host = host;
-        _engines = new(host, net);
-        _reads = new(host, _engines.Records);
+        _pieces = new(host, net);
+        _engines = new(_pieces);
+        _reads = new(_pieces);
         _runs = new(lockName, host.DataFolder, openLock);
-        Dlss = new(host, _engines, _runs);
+        Dlss = new(new(_pieces), _runs);
     }
 
     /// <summary>Told once when a job finds the job lock held, before it waits: what the holder, in this process or another, is doing.</summary>
@@ -108,7 +108,7 @@ public sealed class GameService : IDisposable
         }
 
         return _runs.RunAsync(
-            Jobs.Install,
+            LockedRuns.Jobs.Install,
             install.Game.Entry,
             () => _engines.Installer(cancellationToken).InstallAsync(install, downloads, progress, cancellationToken),
             cancellationToken);
@@ -126,7 +126,8 @@ public sealed class GameService : IDisposable
     public Task<UninstallOutcome> UninstallAsync(GameEntry game, IProgress<string>? lines, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(game);
-        return _engines.Uninstall(lines).RunAsync(game, _runs, cancellationToken);
+        // Started whatever the token, so a cancellation is always told as an uninstall's, with what is left.
+        return Task.Run(() => UninstallOrLeftAsync(game, lines, cancellationToken), CancellationToken.None);
     }
 
     /// <summary>
@@ -139,7 +140,7 @@ public sealed class GameService : IDisposable
     {
         ArgumentNullException.ThrowIfNull(games);
         return Task.Run(
-            () => _engines.VersionCheck(cancellationToken).CheckAsync(GameViews.VersionChecks(games), cancellationToken),
+            () => _engines.VersionCheck(cancellationToken).CheckAsync(GameView.VersionChecks(games), cancellationToken),
             cancellationToken);
     }
 
@@ -152,7 +153,7 @@ public sealed class GameService : IDisposable
     public Task<InstallOutcome?> RecoverAsync(GameEntry game, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(game);
-        return _runs.RunAsync(Jobs.Recovery, game, () => _engines.Transaction().RecoverAsync(game.FullFolder, game.RecordFolder, _host.ToolVersion, cancellationToken), cancellationToken);
+        return _runs.RunAsync(LockedRuns.Jobs.Recovery, game, () => _engines.RecoverAsync(game, cancellationToken), cancellationToken);
     }
 
     /// <summary>The DLSS update: a game's runtimes read, NVIDIA's newest asked, the update, restore original, "keep its own" and update all.</summary>
@@ -165,19 +166,21 @@ public sealed class GameService : IDisposable
     /// <exception cref="OperationCanceledException">The token was cancelled while waiting for the lock.</exception>
     /// <exception cref="JobLockRefusedException">Another copy of the tool running as administrator holds the job lock: no job ran.</exception>
     public Task CleanUpLayerFilesAsync(CancellationToken cancellationToken) =>
-        _runs.RunAsync(Jobs.LayerCleanUp, () => _engines.Transaction().CleanUpLayerFilesAsync(), cancellationToken);
+        _runs.RunAsync(LockedRuns.Jobs.LayerCleanUp, () => _engines.Transaction().CleanUpLayerFilesAsync(), cancellationToken);
 
-    public void Dispose() => _engines.Dispose();
+    public void Dispose() => _pieces.Dispose();
 
-    /// <summary>The jobs as the lock's note names them.</summary>
-    internal static class Jobs
+    // The uninstall under the job lock; cancelled, while waiting or between two paths, with what the record still lists and,
+    // when its transaction rolled back, how it ended.
+    private async Task<UninstallOutcome> UninstallOrLeftAsync(GameEntry game, IProgress<string>? lines, CancellationToken cancellationToken)
     {
-        public const string DlssUpdate = "DLSS update";
-        public const string DlssRestore = "DLSS restore";
-        public const string DlssUpdateAll = "update all";
-        public const string Install = "install";
-        public const string Uninstall = "uninstall";
-        public const string Recovery = "recovery";
-        public const string LayerCleanUp = "layer file clean-up";
+        try
+        {
+            return await _runs.RunAsync(LockedRuns.Jobs.Uninstall, game, () => _engines.UninstallAsync(game, lines, cancellationToken), cancellationToken);
+        }
+        catch (OperationCanceledException cancelled) when (cancellationToken.IsCancellationRequested)
+        {
+            throw await _engines.CancelledAsync(game, cancelled);
+        }
     }
 }

@@ -24,7 +24,7 @@ internal static class UpdateJobs
 
     /// <summary>The game in <paramref name="folder"/> (the bed's root when null), as read now.</summary>
     public static async Task<GameEntry> GameAsync(this UpdateBed bed, string? folder = null) =>
-        (await bed.NewService().ReadFolderAsync(folder ?? bed.Root, bed.Context.CancellationToken)).Entry;
+        await bed.NewService().ReadFolderEntryAsync(folder ?? bed.Root, bed.Context.CancellationToken);
 
     /// <summary>The game's runtimes with their states, as read now.</summary>
     public static async Task<GameRuntimeStates> ReadAsync(this UpdateBed bed) => await bed.NewService().Dlss.ReadRuntimesAsync(await bed.GameAsync(), bed.Context.CancellationToken);
@@ -36,7 +36,7 @@ internal static class UpdateJobs
     public static async Task<DlssUpdateOutcome> UpdateAsync(this UpdateBed bed, UpdateRun? run = null)
     {
         run ??= new();
-        return await bed.NewService(run.Access, run.Space).Dlss.UpdateAsync(new(run.Game ?? await bed.GameAsync(), run.Families) { AllowAntiCheat = run.AllowAntiCheat, AllowKept = run.AllowKept }, run.Progress, run.Cancellation ?? bed.Context.CancellationToken);
+        return await bed.NewService(run.Access, run.Space).Dlss.UpdateAsync(run.Request(run.Game ?? await bed.GameAsync()), run.Progress, run.Cancellation ?? bed.Context.CancellationToken);
     }
 
     /// <summary>Updates the families asked (every one when none), which the test expects to commit.</summary>
@@ -104,11 +104,11 @@ internal sealed record UpdateRun
     /// <summary>The game updated; the bed's when null.</summary>
     public GameEntry? Game { get; init; }
 
-    /// <summary>Whether the person chose "update anyway" for a game that ships an anti-cheat.</summary>
-    public bool AllowAntiCheat { get; init; }
+    /// <summary>The refusals the person chose "update anyway" past; none by default.</summary>
+    public IReadOnlyCollection<DlssRefusalKind> Allowed { get; init; } = [];
 
-    /// <summary>Whether the person chose "update anyway" for a game marked "keep its own".</summary>
-    public bool AllowKept { get; init; }
+    /// <summary>The request for <paramref name="game"/>, the families and refusals allowed as asked.</summary>
+    public DlssUpdateRequest Request(GameEntry game) => new(game, Families) { Allowed = Allowed.ToHashSet() };
 
     /// <summary>The families asked; every one when empty.</summary>
     public IReadOnlyCollection<RuntimeFamily> Families { get; init; } = [];

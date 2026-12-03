@@ -1,5 +1,6 @@
 using SecondLight.Core.Games;
 using SecondLight.Core.Install;
+using SecondLight.Core.Library;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.Install.Plans;
 
@@ -25,5 +26,16 @@ internal static class UpdateStacks
     {
         UninstallOutcome outcome = await bed.NewService().UninstallAsync(await bed.GameAsync(), null, cancellationToken);
         Assert.IsInstanceOfType<UninstallFinished>(outcome, outcome.ToString());
+    }
+
+    /// <summary>Removes the DLSS 5 install while nothing may change in the folder at <paramref name="relative"/>, Ctrl+C pressed as it waits on a held file.</summary>
+    public static async Task<UninstallCancelledException> CancelledUninstallAsync(UpdateBed bed, string relative, CancellationToken cancellationToken)
+    {
+        GameEntry game = await bed.GameAsync();
+        using var cancel = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        bed.Waiting = cancel.Cancel;
+        return await bed.DeniedAsync(
+            relative,
+            denied => Assert.ThrowsExactlyAsync<UninstallCancelledException>(() => denied.NewService().UninstallAsync(game, null, cancel.Token)));
     }
 }

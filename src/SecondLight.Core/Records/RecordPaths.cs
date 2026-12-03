@@ -46,7 +46,7 @@ internal static class RecordPaths
     /// </summary>
     public static string? GameFolderOf(string installFolder, string recorded)
     {
-        string folder = Folder(installFolder);
+        string folder = PathParts.FullFolder(installFolder);
         if (recorded.Length == 0)
         {
             return folder;
@@ -69,9 +69,6 @@ internal static class RecordPaths
     /// <summary>The key of <paramref name="path"/> relative to <paramref name="gameFolder"/>; null when it is not below it.</summary>
     public static string? KeyBelow(string gameFolder, string path) =>
         PathParts.RelativeParts(gameFolder, Path.GetFullPath(path)) is { Count: > 0 } parts ? string.Join('/', parts) : null;
-
-    /// <summary>The folder at <paramref name="path"/>, full and without a trailing separator: the spelling folders are compared in.</summary>
-    public static string Folder(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
 
     /// <summary>The full path of a recorded path below <paramref name="gameFolder"/>, normalized: the one spelling paths are compared in.</summary>
     /// <exception cref="UnsafePathException">The path is absolute, climbs out, or is not a valid Windows name.</exception>
