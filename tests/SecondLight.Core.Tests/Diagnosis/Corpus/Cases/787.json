@@ -21,8 +21,6 @@
       "thisTool": "running as administrator"
     },
     "record": {
-      "present": true,
-      "finished": true,
       "proxy": "d3d12.dll",
       "state": "installed"
     },
@@ -70,7 +68,6 @@
       "settings": []
     },
     "machine": {
-      "layerOnMachineList": false,
       "toolElevated": true,
       "exeFlags": []
     },

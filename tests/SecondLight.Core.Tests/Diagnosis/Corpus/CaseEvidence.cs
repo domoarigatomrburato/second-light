@@ -19,11 +19,12 @@ internal static class CaseEvidence
         DateTimeOffset? installed = recorded is null ? null : Installed;
         return new(
             installed,
-            CaseFolder.Install(inputs, recorded),
+            new(CaseFolder.Of(inputs, recorded), null),
+            inputs.AntiCheat,
             CaseLogs.Of(inputs, installed),
             CaseMachine.Files(inputs),
             CaseMachine.Of(inputs),
-            CaseMachine.Session(inputs));
+            CaseSession.Of(inputs));
     }
 
     private static CaseInputs Inputs(CorpusCase corpusCase) =>

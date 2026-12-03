@@ -35,13 +35,27 @@ internal sealed record FolderEvidence(
 {
     /// <summary>Whether the record holds a DLSS 5 install; a record of the DLSS update's entries alone does not.</summary>
     public bool HoldsDlss5 => Recorded?.Record is { } record && InstallReplay.HoldsDlss5(record);
+
+    /// <summary>The record's replay as install types it, an unknown one with its reason; null without a readable record.</summary>
+    public ReplayRead? Replay => Recorded?.Record is { } record ? InstallReplay.Read(record) : null;
 }
+
+/// <summary>What the folder's reader sees of the folder, read before it: the pure seam its evidence is built from.</summary>
+/// <param name="Files">
+/// The files directly in the folder, not below it, as <see cref="DrivePaths.ListedFiles"/> gives them (full paths; only their file
+/// names are read); null when the folder could not be listed.
+/// </param>
+/// <param name="RemixRuntime">Null with none.</param>
+/// <param name="Model">The neural-rendering model inside that runtime, relative to the folder, when it is there.</param>
+/// <param name="ModelKnown">Whether the model's presence could be told (always, without a runtime).</param>
+/// <param name="Presence">Whether a file is at a full path, for the record's placed entries.</param>
+internal sealed record FolderListing(IReadOnlyList<string>? Files, string? RemixRuntime, string? Model, bool ModelKnown, Func<string, FilePresence> Presence);
 
 /// <summary>Reads a folder's evidence (diagnosis.md, "The order evidence is weighed in", step 1).</summary>
 internal static class FolderReader
 {
-    /// <summary>Files only this tool puts beside a game (install.nothing's list), in the order they are reported.</summary>
-    internal static IReadOnlyList<string> MarkerNames { get; } =
+    // Files only this tool puts beside a game (install.nothing's list), in the order they are reported.
+    private static readonly string[] _markers =
     [
         FeederRelease.Addon64, FeederRelease.Addon32, KnownFiles.BridgeAddon, KnownFiles.RenodxAddon, FeedLog.FileName, KnownFiles.OptiScalerIni,
         KnownFiles.NeuralRendering,
@@ -79,11 +93,26 @@ internal static class FolderReader
     public static FolderEvidence Of(string folder, RecordedInstall? recorded, FailureNote? note, SharedListings listings, CancellationToken cancellationToken)
     {
         string? remix = RemixRuntime.Find([folder], listings, cancellationToken);
-        IReadOnlyList<string>? files = DrivePaths.ListedFiles(folder);
-        HashSet<string> names = [with(StringComparer.OrdinalIgnoreCase), .. (files ?? []).Select(PathParts.FileName)];
         (string? model, bool modelKnown) = RemixModel(remix);
+        return Of(
+            recorded,
+            note,
+            new(DrivePaths.ListedFiles(folder), remix, model is null ? null : Path.GetRelativePath(folder, model), modelKnown, DrivePaths.PresenceOf));
+    }
+
+    /// <summary>The evidence of a folder whose record and note are read and whose files are listed in <paramref name="listing"/>.</summary>
+    public static FolderEvidence Of(RecordedInstall? recorded, FailureNote? note, FolderListing listing)
+    {
+        ArgumentNullException.ThrowIfNull(listing);
+        HashSet<string> names = [with(StringComparer.OrdinalIgnoreCase), .. (listing.Files ?? []).Select(PathParts.FileName)];
         return new(
-            recorded, note, Placed(recorded), Markers(folder, names, model), RouteOffFiles(names, remix), remix, files is not null && modelKnown);
+            recorded,
+            note,
+            Placed(recorded, listing.Presence),
+            Markers(names, listing.Model),
+            RouteOffFiles(names, listing.RemixRuntime),
+            listing.RemixRuntime,
+            listing.Files is not null && listing.ModelKnown);
     }
 
     // On Remix, nvngx_dlssnr.dll inside the runtime, which an install of ours puts there: its path when it is there, and whether that could be told.
@@ -100,15 +129,15 @@ internal static class FolderReader
     }
 
     // Our markers in the folder, and the Remix model when it is there.
-    private static string[] Markers(string folder, HashSet<string> names, string? model) =>
-        model is null ? [.. MarkerNames.Where(names.Contains)] : [.. MarkerNames.Where(names.Contains), Path.GetRelativePath(folder, model)];
+    private static string[] Markers(HashSet<string> names, string? model) =>
+        model is null ? [.. _markers.Where(names.Contains)] : [.. _markers.Where(names.Contains), model];
 
     // The files the record lists as placed, each with whether it is there.
-    private static RecordedFile[] Placed(RecordedInstall? recorded) =>
-        [.. new OwnedFiles(recorded).Entries.Select(pair => new RecordedFile(pair.Entry, DrivePaths.PresenceOf(pair.Full)))];
+    private static RecordedFile[] Placed(RecordedInstall? recorded, Func<string, FilePresence> presence) =>
+        [.. new OwnedFiles(recorded).Entries.Select(pair => new RecordedFile(pair.Entry, presence(pair.Full)))];
 
-    /// <summary>The route the folder's file names say: OptiScaler's files, then a Remix runtime, then each route's add-ons in turn.</summary>
-    internal static RouteId? RouteOffFiles(HashSet<string> names, string? remix)
+    // OptiScaler's files, then a Remix runtime, then each route's add-ons in turn.
+    private static RouteId? RouteOffFiles(HashSet<string> names, string? remix)
     {
         if (names.Contains(KnownFiles.OptiScalerIni) || names.Contains(OptiScalerLog.FileName))
         {

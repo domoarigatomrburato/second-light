@@ -19,12 +19,9 @@
       "route": "-"
     },
     "record": {
-      "present": true,
-      "finished": true,
       "state": "installed"
     },
     "machine": {
-      "layerOnMachineList": false,
       "toolElevated": false,
       "exeFlags": []
     },

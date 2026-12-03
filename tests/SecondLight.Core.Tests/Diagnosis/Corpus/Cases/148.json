@@ -20,8 +20,6 @@
       "route": "remix"
     },
     "record": {
-      "present": true,
-      "finished": false,
       "state": "installing"
     },
     "folder": {
@@ -57,7 +55,6 @@
       ]
     },
     "machine": {
-      "layerOnMachineList": false,
       "toolElevated": false,
       "exeFlags": []
     },

@@ -20,8 +20,6 @@
       "route": "feeder"
     },
     "record": {
-      "present": true,
-      "finished": true,
       "proxy": "(vulkan layer)",
       "state": "installed"
     },
@@ -64,7 +62,6 @@
       "settings": []
     },
     "machine": {
-      "layerOnMachineList": false,
       "toolElevated": false,
       "exeFlags": []
     },

@@ -20,8 +20,6 @@
       "route": "feeder"
     },
     "record": {
-      "present": true,
-      "finished": true,
       "proxy": "d3d9.dll",
       "state": "installed"
     },
@@ -81,7 +79,6 @@
       "settings": []
     },
     "machine": {
-      "layerOnMachineList": false,
       "toolElevated": false,
       "exeFlags": []
     },

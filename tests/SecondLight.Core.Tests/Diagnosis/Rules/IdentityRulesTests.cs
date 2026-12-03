@@ -12,6 +12,8 @@ namespace SecondLight.Core.Tests.Diagnosis.Rules;
 [TestClass]
 public sealed class IdentityRulesTests
 {
+    private static readonly Lazy<DiagnosisInput> _case025 = new(() => CaseEvidence.Of(ReportCorpus.Case("025")));
+
     [TestMethod]
     public void A_marker_of_ours_is_not_nothing_of_ours() =>
         Assert.IsNull(IdentityRules.NothingOfOurs.Weigh(Empty(folder => folder with { Markers = [FeedLog.FileName] })));
@@ -28,18 +30,10 @@ public sealed class IdentityRulesTests
         })));
 
     [TestMethod]
-    public void A_folder_whose_reading_failed_is_not_nothing_of_ours()
-    {
-        DiagnosisInput input = CaseEvidence.Of(ReportCorpus.Case("025"));
+    public void A_folder_whose_reading_failed_is_not_nothing_of_ours() =>
+        Assert.IsNull(IdentityRules.NothingOfOurs.Weigh(Empty(new EvidenceReading<FolderEvidence>(null, new IOException("refused")))));
 
-        Assert.IsNull(IdentityRules.NothingOfOurs.Weigh(new(input with { Install = input.Install with { Folder = new(null, new IOException("refused")) } }, null, false, [])));
-    }
+    private static Weighing Empty(Func<FolderEvidence, FolderEvidence> change) => Empty(new EvidenceReading<FolderEvidence>(change(_case025.Value.Folder.Evidence!), null));
 
-    // Case 025's empty folder, changed by change.
-    private static Weighing Empty(Func<FolderEvidence, FolderEvidence> change)
-    {
-        DiagnosisInput input = CaseEvidence.Of(ReportCorpus.Case("025"));
-        FolderEvidence folder = input.Install.Folder.Evidence!;
-        return new(input with { Install = input.Install with { Folder = new(change(folder), null) } }, null, false, []);
-    }
+    private static Weighing Empty(EvidenceReading<FolderEvidence> folder) => Weighing.Start(_case025.Value with { Folder = folder });
 }

@@ -27,8 +27,6 @@
       }
     },
     "record": {
-      "present": true,
-      "finished": true,
       "proxy": "dxgi.dll",
       "state": "installed"
     },
@@ -81,7 +79,6 @@
       ]
     },
     "machine": {
-      "layerOnMachineList": false,
       "toolElevated": false,
       "exeFlags": [
         {

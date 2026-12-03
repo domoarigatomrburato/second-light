@@ -41,8 +41,15 @@ public sealed class LadderCorpusTests
     public void The_pending_list_names_only_cases() =>
         Assert.IsEmpty(_pending.Value.Except(ReportCorpus.CaseNames, StringComparer.Ordinal));
 
+    // The baseline spells an unknown route "" or the reference's "-", and once puts that dash before an id.
     private static string Shown(CaseExpected expected) =>
-        Shown(expected.VerdictId, expected.Stage, expected.Ran, expected.NeverRan, expected.Route, expected.Findings.Select(finding => $"{finding.Level} {finding.Id}"));
+        Shown(
+            expected.VerdictId,
+            expected.Stage,
+            expected.Ran,
+            expected.NeverRan,
+            expected.Route is "-" ? "" : ReportReader.Route(expected.Route) ?? "",
+            expected.Findings.Select(finding => $"{Enum.Parse<FindingLevel>(finding.Level, ignoreCase: true)} {finding.Id}"));
 
     private static string Shown(DiagnosisResult result) =>
         Shown(
@@ -51,18 +58,10 @@ public sealed class LadderCorpusTests
             result.Ran,
             result.NeverRan,
             result.Route is { } route ? route.Id() : "",
-            result.Findings.Select(finding => $"{Level(finding.Level)} {finding.Kind.Id}"));
+            result.Findings.Select(finding => $"{finding.Level} {finding.Kind.Id}"));
 
     private static string Shown(string verdict, string stage, bool ran, bool neverRan, string route, IEnumerable<string> findings) =>
         string.Join('\n', [$"verdict {verdict}", $"stage {stage}", $"ran {ran}", $"never ran {neverRan}", $"route {route}", .. findings.Select(finding => $"finding {finding}")]);
-
-    private static string Level(FindingLevel level) => level switch
-    {
-        FindingLevel.Ok => "ok",
-        FindingLevel.Warn => "warn",
-        FindingLevel.Bad => "bad",
-        _ => "info",
-    };
 
     private static string SideBySide(string expected, string actual)
     {

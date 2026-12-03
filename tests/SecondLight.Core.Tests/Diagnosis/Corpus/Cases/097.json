@@ -21,8 +21,6 @@
       "route": "feeder"
     },
     "record": {
-      "present": true,
-      "finished": false,
       "proxy": "dxgi.dll",
       "state": "installing"
     },
@@ -60,7 +58,6 @@
       "settings": []
     },
     "machine": {
-      "layerOnMachineList": false,
       "toolElevated": false,
       "exeFlags": []
     },

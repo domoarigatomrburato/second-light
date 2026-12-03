@@ -20,8 +20,6 @@
       "route": "bridge"
     },
     "record": {
-      "present": true,
-      "finished": true,
       "proxy": "(vulkan layer)",
       "state": "installed"
     },
@@ -65,7 +63,6 @@
       ]
     },
     "machine": {
-      "layerOnMachineList": true,
       "toolElevated": false,
       "exeFlags": []
     },

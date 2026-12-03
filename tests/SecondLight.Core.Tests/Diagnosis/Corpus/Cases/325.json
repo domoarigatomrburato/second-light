@@ -15,15 +15,12 @@
       "exe": "-mpc-hc64.exe",
       "archApi": "- / -",
       "bitness": 64,
-      "route": "-feeder"
+      "route": "feeder"
     },
     "record": {
-      "present": true,
-      "finished": true,
       "state": "installed"
     },
     "machine": {
-      "layerOnMachineList": false,
       "toolElevated": false,
       "exeFlags": []
     },

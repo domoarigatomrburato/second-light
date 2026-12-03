@@ -19,8 +19,6 @@
       "route": "feeder"
     },
     "record": {
-      "present": false,
-      "finished": false,
       "state": "installing"
     },
     "folder": {
@@ -47,7 +45,6 @@
       "settings": []
     },
     "machine": {
-      "layerOnMachineList": false,
       "toolElevated": false,
       "exeFlags": []
     },

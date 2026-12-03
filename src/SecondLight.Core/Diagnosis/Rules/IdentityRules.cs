@@ -14,7 +14,7 @@ internal static class IdentityRules
     /// </summary>
     public static Rule NothingOfOurs { get; } = new(
         "identity.nothing-of-ours",
-        weighing => weighing.Input.Install.Folder.Evidence is { Recorded: null, Listed: true, Markers.Count: 0 } folder
-            && folder.FailureNote is not { Kind: FailureKind.Unexpected },
-        _ => new(Verdict.Of(_nothing), [Finding.Of(_nothingOfOurs, FindingLevel.Bad, null)], NeverRan: true));
+        weighing => weighing.Input.Folder.Evidence is { Recorded: null, Listed: true, Markers.Count: 0, FailureNote: not { Kind: FailureKind.Unexpected } }
+            ? new(Verdict.Of(_nothing), [Finding.Of(_nothingOfOurs, FindingLevel.Bad, null)], NeverRan: true)
+            : null);
 }

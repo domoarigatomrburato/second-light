@@ -27,8 +27,6 @@
       }
     },
     "record": {
-      "present": true,
-      "finished": true,
       "proxy": "d3d9.dll",
       "state": "installed"
     },
@@ -88,7 +86,6 @@
       "settings": []
     },
     "machine": {
-      "layerOnMachineList": true,
       "toolElevated": false,
       "exeFlags": [
         {

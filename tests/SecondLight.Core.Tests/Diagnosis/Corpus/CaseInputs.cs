@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using SecondLight.Core.Diagnosis.Rules;
+using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Tests.Diagnosis.Corpus;
 
@@ -91,28 +92,13 @@ internal sealed record ReportHeader(
 /// <param name="At">The event's time relative to the install.</param>
 internal sealed record ReportFault(string Exe, string Module, string? Code, int At);
 
-/// <param name="Present">Whether the folder has an install record: false when the list says "install record: MISSING", or names nothing an install records (no proxy, add-on, layer or Remix line).</param>
-/// <param name="Finished">Whether the install finished: from the printed verdict (an install-stopped one says not), else from a "Last error" out of the installer.</param>
 /// <param name="Proxy">The proxy the record names as the list shows it, <c>(vulkan layer)</c> for a layer route, or null.</param>
-/// <param name="State">
-/// What install's reader would answer: an install that did not finish left a record that says so whether or not the list names
-/// one of its files (#438, #956, stopped by the network before writing any); removing when the printed verdict is the uninstall's.
-/// </param>
-internal sealed record ReportRecord(bool Present, bool Finished, string? Proxy, ReportRecordState State);
+/// <param name="State">What install's reader would answer; null when the folder has no record.</param>
+internal sealed record ReportRecord(string? Proxy, InstallState? State);
 
-/// <summary>The install record's state as install's reader answers it, or none.</summary>
-internal enum ReportRecordState
-{
-    None,
-    Installing,
-    Installed,
-    Removing,
-}
-
-/// <param name="LayerOnMachineList">A ReShade Vulkan layer line says the layer is on the machine's list, which an elevated game reads.</param>
 /// <param name="ToolElevated">The <c>this tool</c> line says it runs as administrator.</param>
 /// <param name="ExeFlags">The executable's compatibility flags, per list, from the <c>starts as administrator</c> or <c>compatibility flags</c> line.</param>
-internal sealed record ReportMachine(bool LayerOnMachineList, bool ToolElevated, IReadOnlyList<ReportFlags> ExeFlags);
+internal sealed record ReportMachine(bool ToolElevated, IReadOnlyList<ReportFlags> ExeFlags);
 
 /// <param name="AllUsers">The flags are on the machine's list (<c>all users</c>), not the person's (<c>per user</c>).</param>
 /// <param name="Flags">The flags (<c>RUNASADMIN</c>).</param>

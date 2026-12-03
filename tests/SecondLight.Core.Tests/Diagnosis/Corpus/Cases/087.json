@@ -20,12 +20,9 @@
       "route": "optiscaler"
     },
     "record": {
-      "present": true,
-      "finished": false,
       "state": "installing"
     },
     "machine": {
-      "layerOnMachineList": false,
       "toolElevated": false,
       "exeFlags": []
     },

@@ -24,6 +24,20 @@ internal sealed record CompatibilityFlags(RegistryRoot Root, RegistryView View, 
 /// <param name="Fits32">Whether a 32-bit program can load it.</param>
 internal sealed record VulkanLayerRegistration(RegistryRoot Root, RegistryView View, string Manifest, bool Enabled, bool ManifestThere, bool Fits64, bool Fits32);
 
+/// <summary>What ReShade's layer registrations mean for a game.</summary>
+internal static class VulkanLayerReach
+{
+    /// <summary>
+    /// Whether a layer a game of <paramref name="bits32"/> bits can load is active on the machine's list, the one list a game started
+    /// as administrator reads (the loader skips the user's for an elevated process); a 32-bit game reads the machine's 32-bit view.
+    /// </summary>
+    public static bool ReachesElevated(this IEnumerable<VulkanLayerRegistration> layers, bool bits32) =>
+        layers.Any(layer =>
+            layer is { Root: RegistryRoot.LocalMachine, Enabled: true, ManifestThere: true }
+            && layer.View == (bits32 ? RegistryView.Registry32 : RegistryView.Registry64)
+            && (bits32 ? layer.Fits32 : layer.Fits64));
+}
+
 /// <summary>
 /// The machine's facts the diagnosis reads (diagnosis.md, "Every log and file the tool reads"): an executable's compatibility flags
 /// and ReShade's Vulkan layer registrations, through <see cref="IRegistry"/>.

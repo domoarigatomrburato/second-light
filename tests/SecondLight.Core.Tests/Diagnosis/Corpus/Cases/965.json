@@ -20,8 +20,6 @@
       "startsAsAdministrator": "RUNASADMIN HIGHDPIAWARE (per user)"
     },
     "record": {
-      "present": true,
-      "finished": false,
       "proxy": "(vulkan layer)",
       "state": "installing"
     },
@@ -100,7 +98,6 @@
       "settings": []
     },
     "machine": {
-      "layerOnMachineList": false,
       "toolElevated": false,
       "exeFlags": [
         {

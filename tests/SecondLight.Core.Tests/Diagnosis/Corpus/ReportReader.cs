@@ -32,20 +32,6 @@ internal static partial class ReportReader
     private static readonly Regex _remixLog = LogBlock("remix-dxvk.log");
     private static readonly Regex _bridgeLog = LogBlock("dlss5-bridge.log");
 
-    // The printed verdicts only the "install did not finish" branch gives (replay_report.UNFINISHED, the network ones included).
-    private static readonly string[] _unfinished =
-    [
-        "The install never finished - install again.",
-        "The install stopped for a reason of its own - see below.",
-        "The drive was full - free up space and install again.",
-        "The uninstall left files behind - close the game and uninstall again.",
-        "The install stopped: Windows blocked the download - allow this tool through the firewall, then install again.",
-        "The install stopped: the download kept being cut off - try another network or turn off the VPN/proxy, then install again.",
-        "The install stopped: this PC could not look up the download server - check the connection, then install again.",
-        "The install stopped: the download server could not be reached - try another network, then install again.",
-        "The install stopped: the download server did not answer in time - try again later or from another network.",
-    ];
-
     // Lines of the files list that describe a registration or a setting, not a file.
     private static readonly string[] _settingLines = ["remix runtime", "frame generation files", "windows graphics setting", "runtime flavour"];
 
@@ -57,14 +43,12 @@ internal static partial class ReportReader
         ReportHeader header = Header(text);
         FolderLines? folder = Folder(text, header, printed);
         string? started = First(Started(), text);
-        bool present = folder?.RecordPresent ?? true;
-        bool finished = Finished(text, printed);
         return new(
             ReportFacts.Answers(started, First(WhatHappened(), text), First(WhatIExpected(), text)),
             header,
-            ReportFacts.Record(present, finished, folder?.Proxy, printed),
+            ReportFacts.Record(folder?.Proxy, printed, LastErrorAnywhere().IsMatch(text) && text.Contains("installer.py", StringComparison.Ordinal), folder?.RecordPresent ?? true),
             folder?.ToFolder(),
-            ReportFacts.Machine(header, folder?.Layers ?? []),
+            ReportFacts.Machine(header),
             Sighting(text),
             header.AntiCheat ?? ReportFacts.AntiCheatOf(header.Exe),
             new(
@@ -111,7 +95,7 @@ internal static partial class ReportReader
             archApi,
             First(Api(), archApi ?? ""),
             archApi?.Contains("32-bit", StringComparison.Ordinal) == true ? 32 : 64,
-            Key("route"),
+            Route(Key("route")),
             Key("work area"),
             Key("bridge contract"),
             Key("anti-cheat"),
@@ -120,6 +104,9 @@ internal static partial class ReportReader
             Key("this tool"),
             Fault(Key("windows event")));
     }
+
+    // The reference printed its "no route" dash before a route's id (#325's "-feeder"): the id is the route.
+    public static string? Route(string? route) => route is ['-', _, ..] ? route[1..] : route;
 
     private static ReportFault? Fault(string? line)
     {
@@ -133,16 +120,6 @@ internal static partial class ReportReader
         Match code = FaultCode().Match(rest);
         string module = (code.Success ? rest[..code.Index] : rest).Trim();
         return new(match.Groups["exe"].Value, module, code.Success ? code.Groups[1].Value : null, FaultAfter);
-    }
-
-    private static bool Finished(string text, string printed)
-    {
-        if (printed.Length > 0)
-        {
-            return !_unfinished.Contains(printed, StringComparer.Ordinal);
-        }
-
-        return !(LastErrorAnywhere().IsMatch(text) && text.Contains("installer.py", StringComparison.Ordinal));
     }
 
     private static FolderLines? Folder(string text, ReportHeader header, string printed)

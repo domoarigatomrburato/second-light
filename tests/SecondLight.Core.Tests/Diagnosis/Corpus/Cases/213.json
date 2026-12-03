@@ -19,11 +19,7 @@
       "bitness": 32,
       "route": "feeder"
     },
-    "record": {
-      "present": false,
-      "finished": true,
-      "state": "none"
-    },
+    "record": {},
     "folder": {
       "files": [
         {
@@ -48,7 +44,6 @@
       "settings": []
     },
     "machine": {
-      "layerOnMachineList": false,
       "toolElevated": false,
       "exeFlags": []
     },

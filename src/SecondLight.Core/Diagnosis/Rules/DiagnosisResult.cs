@@ -28,9 +28,14 @@ internal sealed record Verdict
     public static Verdict Of(VerdictKind kind, params object[] arguments)
     {
         ArgumentNullException.ThrowIfNull(kind);
-        _ = kind.Text(arguments);
+        CatalogueText.Check(kind.TextId, arguments);
         return new(kind, arguments);
     }
+
+    // The same verdict rebuilt is the same verdict: a correction that keeps it must not take the rule's name.
+    public bool Equals(Verdict? other) => other is not null && ReferenceEquals(Kind, other.Kind) && Arguments.SequenceEqual(other.Arguments);
+
+    public override int GetHashCode() => Arguments.Aggregate(Kind.GetHashCode(), HashCode.Combine);
 }
 
 /// <summary>A finding under the verdict, with the values its text names and the log line it rests on, when it rests on one.</summary>
@@ -56,16 +61,14 @@ internal sealed record Finding
     public static Finding Of(FindingKind kind, FindingLevel level, LogLine? line, params object[] arguments)
     {
         ArgumentNullException.ThrowIfNull(kind);
-        _ = kind.Text(arguments);
+        CatalogueText.Check(kind.TextId, arguments);
         return new(kind, level, line, arguments);
     }
 }
 
-/// <summary>The diagnosis's answer (diagnosis.md, "The answer").</summary>
-/// <param name="Verdict">The headline.</param>
-/// <param name="Ran">The logs show the game ran with this install.</param>
-/// <param name="NeverRan">The verdict rests on there being no log: better proof the game ran must replace it.</param>
-/// <param name="Route">Null when unknown.</param>
-/// <param name="Findings">The evidence under the verdict, in order.</param>
-/// <param name="Rule">The name of the rule that gave the verdict, so a test can ask which one fired.</param>
+/// <summary>
+/// The diagnosis's answer (diagnosis.md, "The answer"). <see cref="NeverRan"/> says the verdict rests on there being no log, so
+/// better proof the game ran must replace it; the route is null when unknown; <see cref="Rule"/> names the rule that gave the
+/// verdict, so a test can ask which one fired.
+/// </summary>
 internal sealed record DiagnosisResult(Verdict Verdict, bool Ran, bool NeverRan, RouteId? Route, IReadOnlyList<Finding> Findings, string Rule);
