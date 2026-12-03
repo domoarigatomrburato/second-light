@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using System.Text;
 
 namespace SecondLight.Core.Executables;
@@ -11,6 +10,9 @@ internal static class ImportTables
 
     /// <summary>A DLL name is a short string; the bytes read for one, terminator included.</summary>
     private const int MaxNameBytes = 256;
+
+    /// <summary>The span of a table's names read in one block at most; a name past it is read on its own.</summary>
+    private const int MaxNameBlock = 64 * 1024;
 
     private static readonly Layout _static = new(DataDirectory.Import, DescriptorSize: 20, NameOffset: 12, NeedsRvaFlag: false);
 
@@ -26,27 +28,58 @@ internal static class ImportTables
 
     private static async Task<IReadOnlySet<string>> ReadAsync(PeImage image, Layout layout, CancellationToken cancellationToken)
     {
-        List<string> names = [];
+        List<long> nameRvas = [];
         if (image.DirectoryRva(layout.Directory) is { } rva)
         {
             // One read for the whole table; it stops short at the end of its section's raw data.
             byte[] table = await image.ReadRvaAsync(rva, layout.DescriptorSize * MaxDescriptors, cancellationToken);
             for (int at = 0; at + layout.DescriptorSize <= table.Length; at += layout.DescriptorSize)
             {
-                ReadOnlyMemory<byte> descriptor = table.AsMemory(at, layout.DescriptorSize);
-                if (!descriptor.Span.ContainsAnyExcept((byte)0))
+                ReadOnlySpan<byte> descriptor = table.AsSpan(at, layout.DescriptorSize);
+                if (!descriptor.ContainsAnyExcept((byte)0))
                 {
                     break;
                 }
 
-                if (layout.Resolvable(descriptor.Span) && await image.ReadAsciiAsync(PeImage.U32(descriptor.Span, layout.NameOffset), MaxNameBytes, cancellationToken) is { Length: > 0 } name)
+                if (layout.Resolvable(descriptor))
                 {
-                    names.Add(LowerCase(name));
+                    nameRvas.Add(PeImage.U32(descriptor, layout.NameOffset));
                 }
             }
         }
 
-        return names.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> names = [with(StringComparer.OrdinalIgnoreCase), .. (await NamesAsync(image, nameRvas, cancellationToken)).Select(LowerCase)];
+        return names;
+    }
+
+    // The names a linker writes side by side, read in one block from the lowest; a name the block does not hold whole (in another
+    // section, or past the block's bound) is read on its own, so each name sees the bytes a read of its own would.
+    private static async Task<List<string>> NamesAsync(PeImage image, List<long> rvas, CancellationToken cancellationToken)
+    {
+        List<string> names = [];
+        if (rvas.Count == 0)
+        {
+            return names;
+        }
+
+        long first = rvas.Min();
+        int wanted = (int)Math.Min(rvas.Max() - first + MaxNameBytes, MaxNameBlock);
+        byte[] block = await image.ReadRvaAsync(first, wanted, cancellationToken);
+        // A block shorter than asked ends where its section's raw data or the file ends, as a read of one name would.
+        bool cut = block.Length < wanted;
+        foreach (long rva in rvas)
+        {
+            long at = rva - first;
+            string? name = at < block.Length && (cut || at + MaxNameBytes <= block.Length)
+                ? PeImage.Ascii(block.AsSpan((int)at, (int)Math.Min(MaxNameBytes, block.Length - at)))
+                : await image.ReadAsciiAsync(rva, MaxNameBytes, cancellationToken);
+            if (name is { Length: > 0 })
+            {
+                names.Add(name);
+            }
+        }
+
+        return names;
     }
 
     // Names are printable ASCII by now, so ASCII case rules are the whole story.

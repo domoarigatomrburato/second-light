@@ -35,10 +35,10 @@ internal static partial class ReshadeLog
     public static readonly LineKind Started = LineKind.Of(Reader, "started", StartedLine());
 
     /// <summary>chain.py:1075: which add-ons loaded, with their versions.</summary>
-    public static readonly LineKind<AddOn> AddOnRegistered = LineKind.Of(Reader, "addon-registered", AddOnRegisteredLine(), line => new AddOn(Text(line, "name"), Text(line, "version")), LineKeep.All);
+    public static readonly LineKind<AddOn> AddOnRegistered = LineKind.Of(Reader, "addon-registered", AddOnRegisteredLine(), line => new AddOn(line.GroupText("name"), line.GroupText("version")), LineKeep.All);
 
     /// <summary>chain.py:1283: ReShade's own d3d9.dll loaded, as a proxy, from this path (a Windows path, as written).</summary>
-    public static readonly LineKind<string> ProxyLoaded = LineKind.Of(Reader, "proxy-loaded", ProxyLoadedLine(), line => Text(line, "path"));
+    public static readonly LineKind<string> ProxyLoaded = LineKind.Of(Reader, "proxy-loaded", ProxyLoadedLine(), line => line.GroupText("path"));
 
     /// <summary>chain.py:1064: the app made a Direct3D 9 device.</summary>
     public static readonly LineKind D3d9Device = LineKind.Of(Reader, "d3d9-device", D3d9DeviceLine());
@@ -59,7 +59,7 @@ internal static partial class ReshadeLog
     public static readonly LineKind<ShaderFailure> ShaderFailed = LineKind.Of(Reader, "shader-failed", ShaderFailedLine(), Failure, LineKeep.All);
 
     /// <summary>chain.py:2073: <c>vtable::Hook(Failed to find NVSDK_NGX_*_EvaluateFeature*</c>, as the entry point.</summary>
-    public static readonly LineKind<string> HookFailed = LineKind.Of(Reader, "hook-failed", HookFailedLine(), line => Text(line, "entry"));
+    public static readonly LineKind<string> HookFailed = LineKind.Of(Reader, "hook-failed", HookFailedLine(), line => line.GroupText("entry"));
 
     /// <summary>chain.py:2078: <c>vtable::Hook(NVSDK_NGX_*_EvaluateFeature* ... hooked</c>.</summary>
     public static readonly LineKind Hooked = LineKind.Of(Reader, "hooked", HookedLine());
@@ -71,7 +71,7 @@ internal static partial class ReshadeLog
     public static readonly LineKind DesktopFocus = LineKind.Of(Reader, "desktop-focus", DesktopFocusLine());
 
     /// <summary>chain.py:576 and 1392: an add-on speaking under its name.</summary>
-    public static readonly LineKind<AddOnVoice> Voice = LineKind.Of(Reader, "voice", VoiceLine(), line => new AddOnVoice(Text(line, "name").Trim(), Text(line, "level")), LineKeep.All);
+    public static readonly LineKind<AddOnVoice> Voice = LineKind.Of(Reader, "voice", VoiceLine(), line => new AddOnVoice(line.GroupTrimmed("name"), line.GroupText("level")), LineKeep.All);
 
     /// <summary>model.py:664: a word that says ReShade got further than starting (an add-on, a redirect, a runtime, a swap chain...).</summary>
     public static readonly LineKind GotGoing = LineKind.Of(Reader, "got-going", GotGoingLine());
@@ -101,12 +101,10 @@ internal static partial class ReshadeLog
     /// <summary>The last session of <paramref name="text"/>: from the last line that starts ReShade.</summary>
     public static string Session(string text) => LogSessions.Last(text, StartedLine());
 
-    private static string Text(LogLine line, string group) => line.Group(group) ?? string.Empty;
-
     // evidence.py:1935: the file the line names, else the start of what it says.
     private static ShaderFailure Failure(LogLine line)
     {
-        string what = Text(line, "target").Trim();
+        string what = line.GroupTrimmed("target");
         Match file = FileWord().Match(what);
         return new ShaderFailure(line.Group("what") == "compile", file.Success ? file.Groups["file"].Value : what[..Math.Min(what.Length, 80)]);
     }

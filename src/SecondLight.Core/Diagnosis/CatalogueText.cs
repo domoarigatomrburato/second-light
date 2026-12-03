@@ -1,12 +1,11 @@
 using System.Collections.Concurrent;
-using System.Globalization;
-using System.Text.RegularExpressions;
+using System.Text;
 using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Diagnosis;
 
-/// <summary>A catalogue's text filled in, refused when the values do not match the placeholders the template numbers.</summary>
-internal static partial class CatalogueText
+/// <summary>A catalogue's text filled in, refused when the values do not match the placeholders the template numbers; a malformed template throws.</summary>
+internal static class CatalogueText
 {
     // Every translation of a text numbers the same placeholders, so the count is read once per text id.
     private static readonly ConcurrentDictionary<string, int> _placeholders = new(StringComparer.Ordinal);
@@ -28,9 +27,5 @@ internal static partial class CatalogueText
         }
     }
 
-    private static int Count(string textId) =>
-        Placeholder().Matches(Texts.Text(textId)).Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) + 1).DefaultIfEmpty(0).Max();
-
-    [GeneratedRegex(@"\{(\d+)")]
-    private static partial Regex Placeholder();
+    private static int Count(string textId) => CompositeFormat.Parse(Texts.Text(textId)).MinimumArgumentCount;
 }

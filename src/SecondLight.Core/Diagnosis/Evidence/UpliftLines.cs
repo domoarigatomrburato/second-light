@@ -10,10 +10,10 @@ internal static partial class UpliftLines
 
     /// <summary>routes.py:947: <c>Uplift &lt;version&gt;[ (32-bit)] registered</c>, as the version and whether it is the 32-bit build.</summary>
     public static readonly LineKind<(string Version, bool ThirtyTwoBit)> Registration =
-        LineKind.Of(ReshadeLog.Reader, "uplift-registered", RegisteredLine(), line => (line.Group("version") ?? string.Empty, line.Group("bits") is not null));
+        LineKind.Of(ReshadeLog.Reader, "uplift-registered", RegisteredLine(), line => (line.GroupText("version"), line.Group("bits") is not null));
 
     /// <summary>routes.py:954: <c>... &lt;name&gt; is loaded and runs NR too</c>, as the name.</summary>
-    public static readonly LineKind<string> OtherNrLoaded = LineKind.Of(ReshadeLog.Reader, "uplift-other-nr", OtherNrLine(), line => Trimmed(line, "who"));
+    public static readonly LineKind<string> OtherNrLoaded = LineKind.Of(ReshadeLog.Reader, "uplift-other-nr", OtherNrLine(), line => line.GroupTrimmed("who"));
 
     /// <summary>routes.py:969: <c>NVIDIA's DLSS loaded nvngx_dlssnr.dll from the game's folder</c>.</summary>
     public static readonly LineKind GameNgxLoaded = LineKind.Of(ReshadeLog.Reader, "uplift-game-ngx", GameNgxLine());
@@ -28,14 +28,12 @@ internal static partial class UpliftLines
     public static readonly LineKind NotStarted = LineKind.Of(ReshadeLog.Reader, "uplift-could-not-start", NotStartedLine());
 
     /// <summary>routes.py:996: <c>NR ran on the game's frame (...)</c>, as what is in the brackets.</summary>
-    public static readonly LineKind<string> NrRan = LineKind.Of(ReshadeLog.Reader, "uplift-ran", RanLine(), line => Trimmed(line, "how"));
+    public static readonly LineKind<string> NrRan = LineKind.Of(ReshadeLog.Reader, "uplift-ran", RanLine(), line => line.GroupTrimmed("how"));
 
     /// <summary>routes.py:1020: <c>Enabled set to &lt;value&gt; in ReShade.ini</c>, as the value.</summary>
-    public static readonly LineKind<string> Enabled = LineKind.Of(ReshadeLog.Reader, "uplift-switch", SwitchLine(), line => Trimmed(line, "value"));
+    public static readonly LineKind<string> Enabled = LineKind.Of(ReshadeLog.Reader, "uplift-switch", SwitchLine(), line => line.GroupTrimmed("value"));
 
     public static IReadOnlyList<LineKind> Kinds { get; } = [Named, Registration, OtherNrLoaded, GameNgxLoaded, NoRuntime, Helper, NotStarted, NrRan, Enabled];
-
-    private static string Trimmed(LogLine line, string group) => (line.Group(group) ?? string.Empty).Trim();
 
     [GeneratedRegex(@"Uplift", RegexOptions.CultureInvariant)]
     private static partial Regex NamedLine();

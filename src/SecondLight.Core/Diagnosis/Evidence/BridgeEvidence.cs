@@ -139,7 +139,7 @@ internal sealed partial record BridgeEvidence(SessionLines Session, BridgeStop? 
             return null;
         }
 
-        string why = Cleaned(first.Group("why") ?? string.Empty);
+        string why = Cleaned(first.GroupText("why"));
         bool repeated = first.Kind == BridgeLog.Stopped && _repeatedFailures.Contains(why, StringComparer.Ordinal);
         LogLine[] before = [.. after.Where(line => line.Number < first.Number)];
         return new BridgeStop(

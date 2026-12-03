@@ -9,30 +9,31 @@ internal static partial class CardNames
     /// <summary>The first architecture with tensor cores in consumer cards: RTX 20.</summary>
     public const int Turing = 75;
 
-    /// <summary>RTX 30 (Ampere).</summary>
-    public const int Rtx30 = 86;
-
     /// <summary>RTX 40 (Ada Lovelace): the cards the multi-frame-generation unlock and OptiScaler's RTX 40 MFG package are for.</summary>
     public const int Rtx40 = 89;
 
     /// <summary>RTX 50 (Blackwell): the cards OptiScaler's author tested, and the only ones the routes steer to it.</summary>
     public const int Rtx50 = 120;
 
-    // Every architecture the fatbin table names; 80, 87, 90, 100 and 121 are data-centre parts no card name reaches.
-    private static readonly Dictionary<int, string> _families = new()
+    // Every architecture the fatbin table names, with what neural rendering costs on it (gpu.md, "The nvngx_dlssnr.dll build for
+    // the card"); 80, 87, 90, 100 and 121 are data-centre parts no card name reaches.
+    private static readonly Dictionary<int, Architecture> _architectures = new()
     {
-        [75] = "RTX 20 / GTX 16 (Turing)",
-        [80] = "A100 (Ampere DC)",
-        [86] = "RTX 30 (Ampere)",
-        [87] = "Orin",
-        [89] = "RTX 40 (Ada Lovelace)",
-        [90] = "H100 (Hopper)",
-        [100] = "Blackwell (data centre)",
-        [120] = "RTX 50 (Blackwell)",
-        [121] = "Blackwell",
+        [75] = new("RTX 20 / GTX 16 (Turing)", "GpuCostTuring"),
+        [80] = new("A100 (Ampere DC)", null),
+        [86] = new("RTX 30 (Ampere)", "GpuCostAmpere"),
+        [87] = new("Orin", null),
+        [89] = new("RTX 40 (Ada Lovelace)", "GpuCostAda"),
+        [90] = new("H100 (Hopper)", null),
+        [100] = new("Blackwell (data centre)", null),
+        [120] = new("RTX 50 (Blackwell)", "GpuCostBlackwell"),
+        [121] = new("Blackwell", "GpuCostBlackwell"),
     };
 
-    public static string? Family(int sm) => _families.GetValueOrDefault(sm);
+    public static string? Family(int sm) => _architectures.GetValueOrDefault(sm)?.Family;
+
+    /// <summary>The text id of what neural rendering costs on the architecture; null for one without a known cost.</summary>
+    public static string? NeuralCostTextId(int sm) => _architectures.GetValueOrDefault(sm)?.CostTextId;
 
     /// <summary>The card a name describes: its architecture and whether it has tensor cores, each null when the name does not say.</summary>
     public static GpuCard Read(string name)
@@ -126,4 +127,6 @@ internal static partial class CardNames
 
     [GeneratedRegex(@"\bGTX?\s*(?<number>\d{3,4})\b", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture)]
     private static partial Regex GeForceNumber();
+
+    private sealed record Architecture(string Family, string? CostTextId);
 }

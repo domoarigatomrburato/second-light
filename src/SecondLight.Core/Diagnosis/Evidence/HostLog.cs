@@ -26,10 +26,10 @@ internal static partial class HostLog
     public static readonly LineKind Said = LineKind.Of(Reader, "said", SaidLine(), LineKeep.FirstStamped);
 
     /// <summary>helper.py:39: Windows' "device removed", <c>[host] Present failed 0x887A0005</c>, as the code.</summary>
-    public static readonly LineKind<string> DeviceRemoved = LineKind.Of(Reader, "device-removed", DeviceRemovedLine(), line => Trimmed(line, "code"));
+    public static readonly LineKind<string> DeviceRemoved = LineKind.Of(Reader, "device-removed", DeviceRemovedLine(), line => line.GroupTrimmed("code"));
 
     /// <summary>helper.py:40: <c>[host] neural consumer outcome: ...</c>, as what follows.</summary>
-    public static readonly LineKind<string> ConsumerOutcome = LineKind.Of(Reader, "consumer-outcome", ConsumerOutcomeLine(), line => Trimmed(line, "said"));
+    public static readonly LineKind<string> ConsumerOutcome = LineKind.Of(Reader, "consumer-outcome", ConsumerOutcomeLine(), line => line.GroupTrimmed("said"));
 
     /// <summary>helper.py:85: <c>NeuralUplift=0|1</c>, as whether it is on: the last counts.</summary>
     public static readonly LineKind<bool> NeuralUplift = LineKind.Of(Reader, "neural-uplift", NeuralUpliftLine(), line => line.Group("on") != "0");
@@ -38,10 +38,10 @@ internal static partial class HostLog
     public static readonly LineKind NgxInit = LineKind.Of(Reader, "ngx-init", NgxInitLine());
 
     /// <summary>helper.py:70: <c>[host] DLSS 5 add-on file: &lt;file&gt;</c>, as the file.</summary>
-    public static readonly LineKind<string> AddOnFile = LineKind.Of(Reader, "addon-file", AddOnFileLine(), line => Trimmed(line, "file"));
+    public static readonly LineKind<string> AddOnFile = LineKind.Of(Reader, "addon-file", AddOnFileLine(), line => line.GroupTrimmed("file"));
 
     /// <summary>helper.py:71: <c>[host] DLSS 5 add-on: v&lt;version&gt;</c>, as the version.</summary>
-    public static readonly LineKind<string> AddOnVersion = LineKind.Of(Reader, "addon-version", AddOnVersionLine(), line => Trimmed(line, "version"));
+    public static readonly LineKind<string> AddOnVersion = LineKind.Of(Reader, "addon-version", AddOnVersionLine(), line => line.GroupTrimmed("version"));
 
     /// <summary>Lines only a runtime that reached the add-on writes.</summary>
     public static readonly LineKind GotRuntime = DecisiveKinds.GotRuntime(Reader);
@@ -59,8 +59,6 @@ internal static partial class HostLog
 
     /// <summary>The helper's last run in <paramref name="text"/>, from its last banner, without NGX's copied block.</summary>
     public static string Session(string text) => FeedLog.WithoutNgxBlock(LogSessions.Last(text, BannerLine()));
-
-    private static string Trimmed(LogLine line, string group) => (line.Group(group) ?? string.Empty).Trim();
 
     [GeneratedRegex(@"^[\d:.]+\s+dlss5-feed-host\S*\s", RegexOptions.CultureInvariant)]
     private static partial Regex BannerLine();

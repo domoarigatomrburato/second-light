@@ -41,12 +41,14 @@ public sealed class LogSessionsTests
     }
 
     [TestMethod]
-    public void The_marker_is_matched_against_the_line_alone_so_an_anchor_holds_and_a_carriage_return_does_not_hide_it()
+    public void The_marker_is_matched_against_the_line_alone_so_an_anchor_holds_and_a_carriage_return_read_from_the_file_does_not_hide_it()
     {
         Regex anchored = new(@"^\d\d:\d\d:\d\d\.\d{3}\s+dlss5-feed\S*\s.*attached[.;]$", RegexOptions.CultureInvariant);
         const string text = "18:00:00.000  dlss5-feed 1 attached.\r\n18:00:01.000  frame 1 delivered\r\n19:00:00.000  dlss5-feed 1 attached.\r\n19:00:01.000  frame 2 delivered\r\n";
 
-        Assert.AreEqual("19:00:00.000  dlss5-feed 1 attached.\r\n19:00:01.000  frame 2 delivered\r\n", LogSessions.Last(text, anchored));
+        string read = LogText.Of(text, DateTimeOffset.UnixEpoch).Text;
+
+        Assert.AreEqual("19:00:00.000  dlss5-feed 1 attached.\n19:00:01.000  frame 2 delivered\n", LogSessions.Last(read, anchored));
     }
 
     [TestMethod]

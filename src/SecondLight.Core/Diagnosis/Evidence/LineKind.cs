@@ -7,8 +7,6 @@ internal enum KeepRule
 {
     Newest,
 
-    First,
-
     FirstAndNewest,
 
     /// <summary>The first line of the kind with a clock.</summary>
@@ -31,9 +29,6 @@ internal sealed record LineKeep(KeepRule Rule, int Lines)
 {
     /// <summary>The newest line, which a rule reading the last of the kind weighs: the default.</summary>
     public static LineKeep Newest { get; } = new(KeepRule.Newest, 1);
-
-    public static LineKeep First { get; } = new(KeepRule.First, 1);
-
 
     /// <summary>The first line with a clock, which times the run when its first line has none.</summary>
     public static LineKeep FirstStamped { get; } = new(KeepRule.FirstStamped, 1);

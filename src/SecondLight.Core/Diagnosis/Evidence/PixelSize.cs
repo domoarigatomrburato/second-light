@@ -10,12 +10,10 @@ internal readonly partial record struct PixelSize(int Width, int Height)
     public static PixelSize? Parse(string? token)
     {
         Match match = token is null ? Match.Empty : Spelled().Match(token);
-        return match.Success
-            && int.TryParse(match.Groups["width"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int width)
-            && int.TryParse(match.Groups["height"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int height)
-            ? new PixelSize(width, height)
-            : null;
+        return match.Success && Side(match, "width") is { } width && Side(match, "height") is { } height ? new PixelSize(width, height) : null;
     }
+
+    private static int? Side(Match match, string group) => LogNumbers.Whole(match.Groups[group].Value) is long side and <= int.MaxValue ? (int)side : null;
 
     public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"{Width}x{Height}");
 

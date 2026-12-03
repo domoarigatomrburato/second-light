@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace SecondLight.Core.Storage;
@@ -9,6 +10,8 @@ namespace SecondLight.Core.Storage;
 /// </summary>
 internal static class VersionedJson
 {
+    private static readonly JsonDocumentOptions _strict = new() { AllowDuplicateProperties = false };
+
     /// <summary>
     /// The file at <paramref name="path"/> and its state. A file larger than <paramref name="maxBytes"/>,
     /// a folder, and a file that does not parse, holds a key twice, is not an object or holds a version
@@ -18,35 +21,51 @@ internal static class VersionedJson
     public static VersionedRead Read(string path, long maxBytes, string versionKey, int knownVersion)
     {
         FileBytes read = BoundedFile.Read(path, maxBytes);
-        switch (read.State)
+        return read.State switch
         {
-            case FileBytesState.Missing:
-                return new(JsonFileState.Missing, null);
-            case FileBytesState.Unreadable:
-                return new(JsonFileState.Unreadable, null);
-        }
+            FileBytesState.Missing => new(JsonFileState.Missing, null),
+            FileBytesState.Unreadable => new(JsonFileState.Unreadable, null),
+            _ => read.Bytes is { } bytes && Checked(bytes, versionKey, knownVersion) is { } state ? new(state, bytes) : new(JsonFileState.Damaged, null),
+        };
+    }
 
-        if (read.Bytes is null || UntrustedJson.ParseObject(read.Bytes) is not { } document)
+    // Present or newer, checked on a pooled document that is gone once checked; null when damaged.
+    private static JsonFileState? Checked(byte[] bytes, string versionKey, int knownVersion)
+    {
+        try
         {
-            return new(JsonFileState.Damaged, null);
-        }
+            using var document = JsonDocument.Parse(UntrustedJson.Utf8(bytes), _strict);
+            JsonElement root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
 
-        if (!document.TryGetPropertyValue(versionKey, out JsonNode? stamped))
+            if (!root.TryGetProperty(versionKey, out JsonElement stamped))
+            {
+                return JsonFileState.Present;
+            }
+
+            return stamped.ValueKind == JsonValueKind.Number && stamped.TryGetInt32(out int version)
+                ? version > knownVersion ? JsonFileState.Newer : JsonFileState.Present
+                : null;
+        }
+        catch (JsonException)
         {
-            return new(JsonFileState.Present, document);
+            return null;
         }
-
-        if (stamped is not JsonValue value || !value.TryGetValue(out int version))
-        {
-            return new(JsonFileState.Damaged, null);
-        }
-
-        return new(version > knownVersion ? JsonFileState.Newer : JsonFileState.Present, document);
     }
 }
 
-/// <summary>What <see cref="VersionedJson.Read"/> found; <see cref="Document"/> is set for <see cref="JsonFileState.Present"/> and <see cref="JsonFileState.Newer"/>.</summary>
-internal sealed record VersionedRead(JsonFileState State, JsonObject? Document);
+/// <summary>
+/// What <see cref="VersionedJson.Read"/> found; <see cref="Json"/> holds the file's bytes for <see cref="JsonFileState.Present"/>
+/// and <see cref="JsonFileState.Newer"/>, checked, for a typed read to deserialise.
+/// </summary>
+internal sealed record VersionedRead(JsonFileState State, byte[]? Json)
+{
+    /// <summary>The file as one JSON object, to change and write back whole, parsed on first use; null when there are no bytes.</summary>
+    public JsonObject? Document => Json is null ? null : field ??= UntrustedJson.ParseObject(Json);
+}
 
 /// <summary>The state of a versioned JSON file.</summary>
 internal enum JsonFileState

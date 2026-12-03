@@ -12,7 +12,7 @@ internal static class FeederCfg
 {
     private const string Preset = "preset";
     private const string Hdr = "hdr";
-    private const string WorkResolution = "work_resolution";
+    internal const string WorkResolution = "work_resolution";
     private const string HostWindow = "host_window";
 
     // The defaults, in the add-on's order, each written only where the file lacks it: preset 0 is the DLL's own,

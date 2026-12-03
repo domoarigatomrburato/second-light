@@ -15,14 +15,7 @@ public sealed record GpuCard(string Name, int? Sm, bool? HasTensorCores)
     /// What DLSS 5's neural rendering costs on this card, in the person's words (gpu.md, "The nvngx_dlssnr.dll build for the
     /// card"); null for a card without tensor cores, one older than RTX 20, or one whose architecture is not known.
     /// </summary>
-    public string? NeuralCost => HasTensorCores == false ? null : Sm switch
-    {
-        >= CardNames.Rtx50 => Texts.Text("GpuCostBlackwell"),
-        CardNames.Rtx40 => Texts.Text("GpuCostAda"),
-        CardNames.Rtx30 => Texts.Text("GpuCostAmpere"),
-        CardNames.Turing => Texts.Text("GpuCostTuring"),
-        _ => null,
-    };
+    public string? NeuralCost => HasTensorCores != false && Sm is { } sm && CardNames.NeuralCostTextId(sm) is { } cost ? Texts.Text(cost) : null;
 
     /// <summary>Older than Turing: an architecture below 75, or a GTX or GT card numbered below 1600.</summary>
     internal bool OlderThanTuring => Sm < CardNames.Turing || (Sm is null && HasTensorCores == false);

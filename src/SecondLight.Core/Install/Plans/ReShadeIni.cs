@@ -8,8 +8,12 @@ namespace SecondLight.Core.Install.Plans;
 /// <summary><c>ReShade.ini</c> as every ReShade route writes it: the keys the spec lists set in the person's own file.</summary>
 internal static class ReShadeIni
 {
-    private const string AddonSection = "ADDON";
-    private const string AddonSwitchSection = "RenoDX.DLSS5";
+    internal const string AddonSection = "ADDON";
+    internal const string AddonSwitchSection = "RenoDX.DLSS5";
+    internal const string NeuralUplift = "NeuralUplift";
+
+    // ReShade writes it once its overlay has been opened.
+    internal const string OverlayCollapsed = "OverlayCollapsed";
     private const string InputSection = "INPUT";
     private const string GeneralSection = "GENERAL";
     private const string Definitions = "PreprocessorDefinitions";
@@ -54,7 +58,7 @@ internal static class ReShadeIni
         IniText ini = IniText.Parse(draft.Survey.Content(path)).Set(AddonSection, "AddonPath", @".\");
         if (RouteComponents.PlacesKrishRenodx(draft.Request.Route) && path == draft.Runtime(PlanNames.ReShadeIni))
         {
-            _ = ini.SetIfAbsent(AddonSwitchSection, "NeuralUplift", "1");
+            _ = ini.SetIfAbsent(AddonSwitchSection, NeuralUplift, "1");
         }
 
         return ini;

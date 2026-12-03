@@ -20,8 +20,11 @@ internal static class OptiScalerIni
     public static IReadOnlyList<string> FrameGenerationLibraries { get; } =
         ["OptiScaler/amd_fidelityfx_loader_dx12.dll", "OptiScaler/amd_fidelityfx_framegeneration_dx12.dll"];
 
-    private const string NeuralSection = "DlssNr";
-    private const string LogSection = "Log";
+    internal const string NeuralSection = "DlssNr";
+    internal const string LogSection = "Log";
+    internal const string Enabled = "Enabled";
+    internal const string WorkingScale = "WorkingScale";
+    internal const string LogToFile = "LogToFile";
     private const string UpscalerSection = "Upscalers";
     private const string InputSection = "Inputs";
     private const string True = "true";
@@ -37,7 +40,7 @@ internal static class OptiScalerIni
     // FSR 3.1 frame generation runs on the upscaler's output; wilsjo2's RTX 40 package has its unlock on.
     private static readonly (string Section, string Key, Func<RouteSettings, string?> Chosen, string Off)[] _chosenKeys =
     [
-        (NeuralSection, "WorkingScale", read => read.ModelResolution is { } percent ? (percent / 100.0).ToString("0.0#", CultureInfo.InvariantCulture) : null, Auto),
+        (NeuralSection, WorkingScale, read => read.ModelResolution is { } percent ? (percent / 100.0).ToString("0.0#", CultureInfo.InvariantCulture) : null, Auto),
         (NeuralSection, "Preset", read => read.OptiScalerPreset is { } preset ? Number((int)preset) : null, "0"),
         (NeuralSection, "Style", read => read.OptiScalerStyle is { } style ? Number((int)style) : null, "0"),
         ("Menu", "ShortcutKey", read => read.OverlayKey is { } key ? string.Create(CultureInfo.InvariantCulture, $"0x{key:X2}") : null, Auto),
@@ -70,7 +73,7 @@ internal static class OptiScalerIni
     // from an earlier install do not stay) and its placement unless the person set it.
     private static void Neural(IniText ini, RouteSettings read)
     {
-        _ = ini.Set(NeuralSection, "Enabled", True);
+        _ = ini.Set(NeuralSection, Enabled, True);
         if (read.OptiScaler.RunsBeforeSuperResolution)
         {
             _ = ini.Set(NeuralSection, "Passes", read.OptiScalerPasses switch { NeuralPasses.Two => "2", NeuralPasses.Three => "3", _ => "1" });
@@ -81,9 +84,9 @@ internal static class OptiScalerIni
     // The log the diagnosis reads: on when it is not, at level 2 only where the build left it on auto or said nothing.
     private static void Log(IniText ini)
     {
-        if (!string.Equals(ini.Value(LogSection, "LogToFile"), True, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(ini.Value(LogSection, LogToFile), True, StringComparison.OrdinalIgnoreCase))
         {
-            _ = ini.Set(LogSection, "LogToFile", True);
+            _ = ini.Set(LogSection, LogToFile, True);
         }
 
         string? level = ini.Value(LogSection, "LogLevel");

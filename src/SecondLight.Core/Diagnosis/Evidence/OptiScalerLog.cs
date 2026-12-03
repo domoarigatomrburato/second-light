@@ -65,7 +65,7 @@ internal static partial class OptiScalerLog
     public static readonly LineKind VulkanSwapchain = LineKind.Of(Reader, "vulkan-swapchain", Vulkan());
 
     /// <summary><c>Original present result: &lt;8 hex&gt;</c>: the game's own Present answering OptiScaler's swapchain.</summary>
-    public static readonly LineKind<string> PresentResult = LineKind.Of(Reader, "present-result", Present(), line => (line.Group("code") ?? string.Empty).ToUpperInvariant());
+    public static readonly LineKind<string> PresentResult = LineKind.Of(Reader, "present-result", Present(), line => line.GroupText("code").ToUpperInvariant());
 
     /// <summary><c>dlfgPresent ... present failed</c>: a Present failed in the game's frame generation.</summary>
     public static readonly LineKind FgPresentFailed = LineKind.Of(Reader, "fg-present-failed", FgPresent());

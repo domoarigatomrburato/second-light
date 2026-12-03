@@ -16,10 +16,10 @@ internal static partial class FeedLog
     public const int Cap = 400_000;
 
     /// <summary>model.py:311: the session marker, <c>&lt;clock&gt; dlss5-feed[32] &lt;version&gt; ... attached.</c> or <c>attached;</c> (<c>attached AGAIN</c> is not it), as the add-on's name (<c>dlss5-feed32</c>) and version.</summary>
-    public static readonly LineKind<(string Name, string Version)> Attached = LineKind.Of(Reader, "attached", AttachedLine(), line => (Text(line, "name"), Text(line, "version")));
+    public static readonly LineKind<(string Name, string Version)> Attached = LineKind.Of(Reader, "attached", AttachedLine(), line => (line.GroupText("name"), line.GroupText("version")));
 
     /// <summary>chain.py:1484 and 1115: the DLSS 5 add-on the feeder drives, its version and engine tag (<c>classic</c>).</summary>
-    public static readonly LineKind<FeedAddOn> AddOn = LineKind.Of(Reader, "addon", AddOnLine(), line => new FeedAddOn(Text(line, "file"), line.Group("version"), line.Group("engine")));
+    public static readonly LineKind<FeedAddOn> AddOn = LineKind.Of(Reader, "addon", AddOnLine(), line => new FeedAddOn(line.GroupText("file"), line.Group("version"), line.Group("engine")));
 
     /// <summary>chain.py:1496: <c>DLSS5_Feed.fx technique found|MISSING</c>, as whether it was found: the last counts.</summary>
     public static readonly LineKind<bool> Technique = LineKind.Of(Reader, "technique", TechniqueLine(), line => line.Group("state") == "found");
@@ -125,12 +125,10 @@ internal static partial class FeedLog
         return string.Join('\n', kept);
     }
 
-    private static string Text(LogLine line, string group) => line.Group(group) ?? string.Empty;
-
     // A count the pattern bounds to nine digits.
     private static int Small(LogLine line, string group) => (int)(LogNumbers.Whole(line.Group(group)) ?? 0);
 
-    private static MvProvider Provider(LogLine line) => new(Small(line, "number"), Text(line, "name"), line.Group("technique"), line.Group("state"));
+    private static MvProvider Provider(LogLine line) => new(Small(line, "number"), line.GroupText("name"), line.Group("technique"), line.Group("state"));
 
     [GeneratedRegex(@"^[\d:.]+\s+(?<name>dlss5-feed\S*)\s(?<version>\S+).*attached[.;]", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture)]
     private static partial Regex AttachedLine();

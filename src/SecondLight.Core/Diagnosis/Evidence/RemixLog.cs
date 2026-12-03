@@ -43,7 +43,7 @@ internal static partial class RemixLog
     public static readonly LineKind Failure = LineKind.Of(Reader, "failure", Failed());
 
     /// <summary><c>NVIDIA DLSS-NR skipped: &lt;why&gt;</c>: the pass skipped its frames.</summary>
-    public static readonly LineKind<string> FramesSkipped = LineKind.Of(Reader, "frames-skipped", Skipped(), line => (line.Group("why") ?? string.Empty).Trim());
+    public static readonly LineKind<string> FramesSkipped = LineKind.Of(Reader, "frames-skipped", Skipped(), line => line.GroupTrimmed("why"));
 
     /// <summary><c>NVIDIA DLSS-NR inactive:</c>: the pass is switched off.</summary>
     public static readonly LineKind Inactive = LineKind.Of(Reader, "inactive", InactiveLine());
@@ -70,7 +70,7 @@ internal static partial class RemixLog
     public static SessionLines Evidence(string text) => SessionLines.Of(text, Kinds);
 
     private static RemixFeature Feature(LogLine line) =>
-        new((line.Group("name") ?? string.Empty).Trim(), LogNumbers.Whole(line.Group("id")), LogNumbers.Whole(line.Group("preset")), PixelSize.Parse(line.Group("size")));
+        new(line.GroupTrimmed("name"), LogNumbers.Whole(line.Group("id")), LogNumbers.Whole(line.Group("preset")), PixelSize.Parse(line.Group("size")));
 
     [GeneratedRegex(@"\[DLSS-NR\] Loaded .*nvngx_dlssnr\.dll", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture)]
     private static partial Regex Loaded();

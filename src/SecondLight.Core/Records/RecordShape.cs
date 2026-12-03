@@ -1,7 +1,7 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using SecondLight.Core.Platform;
+using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.Records;
 
@@ -15,15 +15,15 @@ namespace SecondLight.Core.Records;
 internal static partial class RecordShape
 {
     /// <summary>
-    /// The record <paramref name="document"/> holds, its unsafe items dropped, as found in <paramref name="folder"/>
+    /// The record the checked JSON <paramref name="json"/> holds, its unsafe items dropped, as found in <paramref name="folder"/>
     /// with the game folder it names; null when it is the wrong shape.
     /// </summary>
-    public static RecordedInstall? Read(JsonObject document, string folder, ILogger logger)
+    public static RecordedInstall? Read(byte[] json, string folder, ILogger logger)
     {
         InstallRecord? record;
         try
         {
-            record = document.Deserialize(RecordJsonContext.Default.InstallRecord);
+            record = JsonSerializer.Deserialize(UntrustedJson.Utf8(json).Span, RecordJsonContext.Default.InstallRecord);
         }
         catch (JsonException)
         {

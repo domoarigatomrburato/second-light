@@ -77,7 +77,7 @@ internal static class UpdateReads
     {
         string folder = (await bed.GameAsync()).RecordFolder;
         InstallRecord record = (await Records().FindAsync(folder, bed.Context.CancellationToken))!.Record!;
-        await Records().SaveAsync(folder, edit(record), bed.Context.CancellationToken);
+        await Records().SaveAsync(folder, edit(record), DiskSeam.Real, bed.Context.CancellationToken);
     }
 
     /// <summary>The record's entries as <c>path layer</c>, joined by <c>|</c>; empty with no record.</summary>

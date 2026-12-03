@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.Sources;
+using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
@@ -197,7 +198,7 @@ internal sealed record LoaderFacts(IReadOnlySet<string> Imports, bool Plugins)
 
     // The loader names the executable imports; none when it cannot be read.
     private static async Task<IReadOnlySet<string>> ImportsAsync(string executable, CancellationToken cancellationToken) =>
-        await FileBitness.ReadTablesAsync(executable, cancellationToken) is { } readable
+        await Executable.ReadTablesAsync(executable, cancellationToken) is { } readable
             ? MultiFrameGeneration.LoaderNames.Where(readable.Imports.Contains).ToHashSet(StringComparer.OrdinalIgnoreCase)
             : None.Imports;
 

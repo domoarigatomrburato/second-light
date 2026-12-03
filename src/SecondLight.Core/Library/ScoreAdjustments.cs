@@ -78,7 +78,7 @@ internal static partial class ScoreAdjustments
             Dictionary<Candidate, Executables.Bitness> bits = [];
             foreach (Candidate twin in twins)
             {
-                if (await Graphics.FileBitness.ReadAsync(twin.Path, cancellationToken) is { } bitness)
+                if (await Executables.PeImage.BitnessOfAsync(twin.Path, cancellationToken) is { } bitness)
                 {
                     bits[twin] = bitness;
                 }

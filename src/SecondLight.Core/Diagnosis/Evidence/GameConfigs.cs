@@ -1,6 +1,8 @@
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Storage;
+using OptiScalerKeys = SecondLight.Core.Install.Plans.OptiScalerIni;
+using ReShadeKeys = SecondLight.Core.Install.Plans.ReShadeIni;
 
 namespace SecondLight.Core.Diagnosis.Evidence;
 
@@ -61,7 +63,7 @@ internal static class GameConfigs
         }
 
         var ini = IniText.Parse(bytes);
-        return new ReShadeIniFacts(state, ini.Value("RenoDX.DLSS5", "NeuralUplift"), !string.IsNullOrWhiteSpace(ini.Value("ADDON", "OverlayCollapsed")));
+        return new ReShadeIniFacts(state, ini.Value(ReShadeKeys.AddonSwitchSection, ReShadeKeys.NeuralUplift), !string.IsNullOrWhiteSpace(ini.Value(ReShadeKeys.AddonSection, ReShadeKeys.OverlayCollapsed)));
     });
 
     public static EvidenceReading<OptiScalerIniFacts> OptiScalerIni(string folder) => EvidenceReading.Of(() =>
@@ -73,13 +75,13 @@ internal static class GameConfigs
         }
 
         var ini = IniText.Parse(bytes);
-        return new OptiScalerIniFacts(state, Flag(ini.Value("Log", "LogToFile")), Flag(ini.Value("DlssNr", "Enabled")), Number(ini.Value("DlssNr", "WorkingScale")));
+        return new OptiScalerIniFacts(state, Flag(ini.Value(OptiScalerKeys.LogSection, OptiScalerKeys.LogToFile)), Flag(ini.Value(OptiScalerKeys.NeuralSection, OptiScalerKeys.Enabled)), Number(ini.Value(OptiScalerKeys.NeuralSection, OptiScalerKeys.WorkingScale)));
     });
 
     public static EvidenceReading<FeedCfgFacts> FeedCfg(string folder) => EvidenceReading.Of(() =>
     {
         (LogState state, byte[]? bytes) = Read(folder, PlanNames.FeederConfig);
-        string? value = bytes is null ? null : KeyValueText.Parse(bytes).Keys.LastOrDefault(pair => string.Equals(pair.Key, "work_resolution", StringComparison.OrdinalIgnoreCase)).Value;
+        string? value = bytes is null ? null : KeyValueText.Parse(bytes).Keys.LastOrDefault(pair => string.Equals(pair.Key, FeederCfg.WorkResolution, StringComparison.OrdinalIgnoreCase)).Value;
         return new FeedCfgFacts(state, Number(value));
     });
 

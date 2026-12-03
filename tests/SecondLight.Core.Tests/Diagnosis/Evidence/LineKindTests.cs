@@ -54,7 +54,7 @@ public sealed partial class LineKindTests
     public void A_kind_reads_the_lines_it_matches_with_their_text_clock_number_and_value()
     {
         // Feed log lines of case 017's shape.
-        const string text = "22:23:52.429  [feed] frame 1 delivered\n22:23:52.430  [feed] Depth  1920x1080\r\n\n22:23:53.001  [feed] frame 600 delivered\n";
+        const string text = "22:23:52.429  [feed] frame 1 delivered\n22:23:52.430  [feed] Depth  1920x1080\n\n22:23:53.001  [feed] frame 600 delivered\n";
 
         var session = SessionLines.Of(text, [_delivered]);
         IReadOnlyList<Fact<long?>> frames = session.Facts(_delivered);

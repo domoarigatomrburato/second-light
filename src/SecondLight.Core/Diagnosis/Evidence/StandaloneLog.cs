@@ -49,13 +49,13 @@ internal static partial class StandaloneLog
     private const string Reader = "standalone";
 
     /// <summary><c>standalone contract ready: ...</c>: the feature set created, as the contract it describes.</summary>
-    public static readonly LineKind<string> ContractReady = LineKind.Of(Reader, "contract-ready", Contract(), Detail);
+    public static readonly LineKind<string> ContractReady = LineKind.Of(Reader, "contract-ready", Contract(), line => line.GroupTrimmed("detail"));
 
     /// <summary><c>on-present frame N:</c>: a frame through the pipeline, as its number; null for a number too large to be one.</summary>
     public static readonly LineKind<long?> Frame = LineKind.Of(Reader, "frame", OnPresent(), line => LogNumbers.Whole(line.Group("frame")));
 
     /// <summary><c>standalone pipeline FAILED at &lt;stage&gt;</c>: the stage that died, as its name.</summary>
-    public static readonly LineKind<string> PipelineFailed = LineKind.Of(Reader, "pipeline-failed", Failed(), Detail);
+    public static readonly LineKind<string> PipelineFailed = LineKind.Of(Reader, "pipeline-failed", Failed(), line => line.GroupTrimmed("detail"));
 
     /// <summary><c>required private runtime dependency missing</c>: a runtime file beside the executable is gone.</summary>
     public static readonly LineKind RuntimeMissing = LineKind.Of(Reader, "runtime-missing", NoRuntime());
@@ -125,8 +125,6 @@ internal static partial class StandaloneLog
 
     /// <summary>The last session of <paramref name="text"/>: from the last line that says the add-on attached.</summary>
     public static string Session(string text) => LogSessions.Last(text, Attached());
-
-    private static string Detail(LogLine line) => (line.Group("detail") ?? string.Empty).Trim();
 
     [GeneratedRegex(" attached; requested profile=", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture)]
     private static partial Regex Attached();

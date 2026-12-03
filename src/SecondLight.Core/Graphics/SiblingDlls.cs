@@ -19,19 +19,24 @@ internal static class SiblingDlls
 
     private const long MaxStringSibling = 64 * 1024 * 1024;
 
+    // Reads are bounded ranges, so a few at once overlap the disk's latency without flooding it.
+    private const int ParallelReads = 4;
+
     /// <summary>Renderer names in the siblings' import tables, then in the strings of the largest, in the order seen.</summary>
     public static async Task<List<NameFinding>> FindAsync(GameFolder game, CancellationToken cancellationToken)
     {
+        string[] candidates = [.. Candidates(game)];
+        ReadableExecutable?[] read = await ReadAllAsync(candidates, cancellationToken);
         List<NameFinding> seen = [];
         List<(string Path, long Size)> loadable = [];
-        foreach (string path in Candidates(game))
+        for (int index = 0; index < candidates.Length; index++)
         {
-            ReadableExecutable? tables = await FileBitness.ReadTablesAsync(path, cancellationToken);
+            (string path, ReadableExecutable? tables) = (candidates[index], read[index]);
             // A 32-bit process cannot load a 64-bit DLL, and an unreadable one says nothing.
-            if (game.Bitness != Bitness.Bits32 || tables?.Bitness == Bitness.Bits32)
+            if (game.Fits(tables?.Bitness))
             {
                 seen.AddRange(Imported(path, tables));
-                loadable.Add((path, Size(path)));
+                loadable.Add((path, tables?.Size ?? Size(path)));
             }
         }
 
@@ -45,6 +50,18 @@ internal static class SiblingDlls
         }
 
         return seen;
+    }
+
+    // Each file's tables at its index, so the order of the candidates is kept.
+    private static async Task<ReadableExecutable?[]> ReadAllAsync(string[] paths, CancellationToken cancellationToken)
+    {
+        var read = new ReadableExecutable?[paths.Length];
+        await Parallel.ForAsync(
+            0,
+            paths.Length,
+            new ParallelOptions { MaxDegreeOfParallelism = ParallelReads, CancellationToken = cancellationToken },
+            async (index, token) => read[index] = await Executable.ReadTablesAsync(paths[index], token));
+        return read;
     }
 
     private static IEnumerable<NameFinding> Imported(string path, ReadableExecutable? tables)
@@ -65,7 +82,8 @@ internal static class SiblingDlls
             .Take(MaxSiblings)
             .Select(file => file.Value);
 
-    // A file gone since the listing has no size; Exists never throws, and Length then reads what it cached.
+    // A file not read as an executable is still searched for strings. A file gone since the listing has no size; Exists never
+    // throws, and Length then reads what it cached.
     private static long Size(string path)
     {
         FileInfo file = new(path);

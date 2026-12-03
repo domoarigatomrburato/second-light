@@ -23,7 +23,7 @@ internal static partial class BridgeLog
     public const int CrashBlock = 4;
 
     /// <summary>model.py:117: the launch's first line, <c>&lt;clock&gt;  dlss5-bridge &lt;version&gt; (built ...) attached.</c>, as the version.</summary>
-    public static readonly LineKind<string> Attached = LineKind.Of(Reader, "attached", AttachedLine(), line => Text(line, "version"));
+    public static readonly LineKind<string> Attached = LineKind.Of(Reader, "attached", AttachedLine(), line => line.GroupText("version"));
 
     /// <summary>model.py:126: a frame delivered, or the running count, as the number; the report keeps the first and the last.</summary>
     public static readonly LineKind<long> Frame = LineKind.Of(Reader, "frame", FrameLine(), line => LogNumbers.Whole(line.Group("frame") ?? line.Group("count")) ?? 0, LineKeep.FirstAndNewest(1));
@@ -74,7 +74,7 @@ internal static partial class BridgeLog
     public static readonly LineKind CrashRecorded = LineKind.Of(Reader, "crash-recorded", CrashRecordedLine(), LineKeep.Block(CrashBlock));
 
     /// <summary>model.py:177 and live.py:168: an exception code, in the crash block or before a stop, as the code.</summary>
-    public static readonly LineKind<string> Exception = LineKind.Of(Reader, "exception", ExceptionLine(), line => Text(line, "code"));
+    public static readonly LineKind<string> Exception = LineKind.Of(Reader, "exception", ExceptionLine(), line => line.GroupText("code"));
 
     /// <summary>model.py:178: the crash block's module, as its file name.</summary>
     public static readonly LineKind<string> CrashIn = LineKind.Of(Reader, "crash-in", CrashInLine(), Module);
@@ -101,11 +101,7 @@ internal static partial class BridgeLog
     /// The last launch in <paramref name="text"/>, from its last <c>attached.</c> line, without the previous run's crash; null when
     /// no line says the bridge attached.
     /// </summary>
-    public static string? Session(string text)
-    {
-        Match? last = AttachedLine().Matches(text).LastOrDefault();
-        return last is null ? null : WithoutCarriedCrash(text[last.Index..]);
-    }
+    public static string? Session(string text) => LogSessions.LastOrNull(text, AttachedLine()) is { } session ? WithoutCarriedCrash(session) : null;
 
     /// <summary>
     /// <paramref name="text"/> without the crash the bridge reprints at attach (live.py:226): from the line holding <c>The previous
@@ -141,14 +137,12 @@ internal static partial class BridgeLog
     [GeneratedRegex(@"^\S+\s+\d\d:\d\d:\d\d\.\d{3}\s", RegexOptions.CultureInvariant)]
     internal static partial Regex Reprinted();
 
-    private static string Text(LogLine line, string group) => line.Group(group) ?? string.Empty;
+    private static NamedCode Coded(LogLine line) => new(line.GroupText("code"), line.GroupText("name"));
 
-    private static NamedCode Coded(LogLine line) => new(Text(line, "code"), Text(line, "name"));
-
-    private static string Module(LogLine line) => PathParts.FileName(Text(line, "module").Trim());
+    private static string Module(LogLine line) => PathParts.FileName(line.GroupTrimmed("module"));
 
     private static BridgeRate RateOf(LogLine line) =>
-        new(LogNumbers.Decimal(line.Group("fps")), Text(line, "rest").Contains("WINDOW NOT IN FOCUS", StringComparison.Ordinal));
+        new(LogNumbers.Decimal(line.Group("fps")), line.GroupText("rest").Contains("WINDOW NOT IN FOCUS", StringComparison.Ordinal));
 
     [GeneratedRegex(@"^\d\d:\d\d:\d\d\.\d{3}\s+dlss5-bridge (?<version>\S+) \(built [^)]*\) attached\.", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture | RegexOptions.Multiline)]
     private static partial Regex AttachedLine();

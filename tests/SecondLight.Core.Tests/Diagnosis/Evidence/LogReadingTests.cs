@@ -37,6 +37,16 @@ public sealed class LogReadingTests
     }
 
     [TestMethod]
+    public void A_log_written_with_crlf_is_read_line_by_line_without_the_carriage_returns()
+    {
+        FeedEvidence evidence = FeedLog.Read(LogText.Of("10:00:00.000  dlss5-feed 1 attached.\r\n10:00:01.000  [feed] frame 7 delivered\r\n", _installed), _installed).Evidence!;
+
+        Fact<long>? delivered = evidence.Session.Last(FeedLog.Decisive.FrameDelivered);
+        Assert.AreEqual(7, delivered?.Value);
+        Assert.AreEqual("10:00:01.000  [feed] frame 7 delivered", delivered?.Line.Text);
+    }
+
+    [TestMethod]
     public void With_no_install_record_nothing_is_dated_against_it() =>
         Assert.AreEqual(LogAge.Undated, ReshadeLog.Read(LogText.Of("x", DateTimeOffset.UnixEpoch), installed: null).Age);
 

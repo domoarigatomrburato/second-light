@@ -107,7 +107,6 @@ public sealed class ExcerptReplayTests
             kept.UnionWith(kind.Keep.Rule switch
             {
                 KeepRule.Newest => of.TakeLast(kind.Keep.Lines).Select(line => line.Number),
-                KeepRule.First => of.Take(kind.Keep.Lines).Select(line => line.Number),
                 KeepRule.FirstAndNewest => of.TakeLast(kind.Keep.Lines).Select(line => line.Number).Prepend(of[0].Number),
                 KeepRule.FirstStamped => of.Where(line => line.Clock is not null).Take(1).Select(line => line.Number),
                 KeepRule.Block => of.SelectMany(line => Enumerable.Range(line.Number, kind.Keep.Lines + 1)),

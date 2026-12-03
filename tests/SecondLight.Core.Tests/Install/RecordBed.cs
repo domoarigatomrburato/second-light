@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging.Testing;
 using SecondLight.Core.Install;
 using SecondLight.Core.Records;
+using SecondLight.Core.Storage;
 using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Install;
@@ -44,7 +45,7 @@ internal sealed class RecordBed(params IEnumerable<TreeFile> files) : IDisposabl
     public JsonObject OnDisk() => JsonNode.Parse(File.ReadAllText(RecordPath()))!.AsObject();
 
     public Task SaveAsync(InstallRecord record, CancellationToken cancellationToken, string installFolder = "") =>
-        Records.SaveAsync(Tree.PathOf(installFolder), record, cancellationToken);
+        Records.SaveAsync(Tree.PathOf(installFolder), record, DiskSeam.Real, cancellationToken);
 
     public Task<RecordedInstall?> FindAsync(string installFolder, CancellationToken cancellationToken) =>
         Records.FindAsync(Tree.PathOf(installFolder), cancellationToken);

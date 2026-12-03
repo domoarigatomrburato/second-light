@@ -1,5 +1,6 @@
 using SecondLight.Core.Install;
 using SecondLight.Core.Records;
+using SecondLight.Core.Storage;
 using static SecondLight.Core.Tests.Install.UpdateLayerBed;
 
 namespace SecondLight.Core.Tests.Install;
@@ -48,7 +49,7 @@ public sealed class UpdateUnderRouteTests(TestContext testContext)
         using TransactionBed bed = New();
         _ = await bed.CommitAsync(bed.Route(), Ct);
         InstallRecord unknown = (await bed.RecordAsync(Ct)).WithUnknownReplay();
-        await bed.Records().SaveAsync(bed.Tree.PathOf(bed.InstallFolder), unknown, Ct);
+        await bed.Records().SaveAsync(bed.Tree.PathOf(bed.InstallFolder), unknown, DiskSeam.Real, Ct);
 
         _ = await bed.CommitAsync(bed.UpdateBoth(), Ct);
 

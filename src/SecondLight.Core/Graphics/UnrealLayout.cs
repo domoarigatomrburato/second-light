@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using SecondLight.Core.Platform;
 
 namespace SecondLight.Core.Graphics;
 
@@ -15,15 +16,24 @@ internal static class UnrealLayout
     /// <summary>The executable's binaries folder name (such as "Win64") in an Unreal layout, or null.</summary>
     public static string? BinariesFolder(GameFolder game)
     {
-        DirectoryInfo? binaries = Directory.GetParent(game.Folder);
-        DirectoryInfo? root = binaries?.Parent?.Parent;
-        string platform = Path.GetFileName(game.Folder);
+        string platform = PathParts.FileName(game.Folder);
         bool shaped = _binaryFolders.Contains(platform)
-            && string.Equals(binaries?.Name, "Binaries", StringComparison.OrdinalIgnoreCase)
-            && root is not null
-            && Directory.Exists(Path.Join(root.FullName, "Engine"));
+            && AboveBinaries(game.Folder) is { } project
+            && PathParts.Above(project, 1) is { } root
+            && Directory.Exists(Path.Join(root, "Engine"));
         return shaped ? platform : null;
     }
+
+    /// <summary>
+    /// The folder that holds <c>Binaries</c> when <paramref name="folder"/>, a full path, is a folder directly in one
+    /// (<c>&lt;project&gt;\Binaries\Win64</c>), without a trailing separator unless it is a root; null otherwise.
+    /// </summary>
+    public static string? AboveBinaries(string folder) =>
+        PathParts.Above(folder, 1) is { } binaries
+        && string.Equals(PathParts.FileName(Path.TrimEndingDirectorySeparator(binaries)), "Binaries", StringComparison.OrdinalIgnoreCase)
+        && PathParts.Above(folder, 2) is { } above
+            ? Path.TrimEndingDirectorySeparator(above)
+            : null;
 
     /// <summary>
     /// DLSS Frame Generation or Ray Reconstruction in NVIDIA's Unreal plugins, at fixed paths

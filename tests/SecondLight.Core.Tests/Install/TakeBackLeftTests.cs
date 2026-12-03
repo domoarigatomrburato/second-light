@@ -1,5 +1,6 @@
 using SecondLight.Core.Install;
 using SecondLight.Core.Records;
+using SecondLight.Core.Storage;
 using SecondLight.Core.Tests.TestBeds;
 using static SecondLight.Core.Tests.Install.SharedBeds;
 using static SecondLight.Core.Tests.Install.UpdateLayerBed;
@@ -92,6 +93,6 @@ public sealed class TakeBackLeftTests(TestContext testContext)
         _ = Directory.CreateSymbolicLink(bed.Tree.PathOf("Link"), elsewhere.Root);
         InstallRecord installed = await bed.RecordAsync(cancellationToken);
         RecordEntry[] outside = [taken, Recorded.Ours("Link/b.dll") with { Layer = other }];
-        await bed.Records().SaveAsync(bed.Tree.PathOf(bed.InstallFolder), installed with { Entries = [.. installed.Entries, .. outside] }, cancellationToken);
+        await bed.Records().SaveAsync(bed.Tree.PathOf(bed.InstallFolder), installed with { Entries = [.. installed.Entries, .. outside] }, DiskSeam.Real, cancellationToken);
     }
 }

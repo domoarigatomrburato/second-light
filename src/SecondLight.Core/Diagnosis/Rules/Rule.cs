@@ -24,12 +24,7 @@ internal sealed record Opinion(Verdict? Verdict, IReadOnlyList<Finding> Findings
 /// the reference's 236-branch chain, where order was the only structure. A null opinion is no opinion: the precondition and the
 /// answer are one function, so what the precondition matched reaches the verdict.
 /// </summary>
-internal sealed class Rule(string name, Func<Weighing, Opinion?> weigh)
-{
-    public string Name { get; } = name;
-
-    public Opinion? Weigh(Weighing weighing) => weigh(weighing);
-}
+internal sealed record Rule(string Name, Func<Weighing, Opinion?> Weigh);
 
 /// <summary>
 /// A step after the ladder: the post-pass (step 11) or a caller's correction (step 12). Returning the answer it was given leaves

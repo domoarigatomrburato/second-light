@@ -21,7 +21,7 @@ internal static partial class UpstreamLines
     public static readonly LineKind Hook = LineKind.Of(ReshadeLog.Reader, "nrpre-hook", HookLine(), gate: _tagged);
 
     /// <summary>routes.py:1074: <c>CreateFeature id=18 -> res=0x..</c>, as the result code.</summary>
-    public static readonly LineKind<string> Create = LineKind.Of(ReshadeLog.Reader, "nrpre-create", CreateLine(), line => line.Group("code") ?? string.Empty, gate: _tagged);
+    public static readonly LineKind<string> Create = LineKind.Of(ReshadeLog.Reader, "nrpre-create", CreateLine(), line => line.GroupText("code"), gate: _tagged);
 
     /// <summary>routes.py:1075: <c>2b: snippet route</c>.</summary>
     public static readonly LineKind SnippetRoute = LineKind.Of(ReshadeLog.Reader, "nrpre-snippet", SnippetLine(), gate: _tagged);

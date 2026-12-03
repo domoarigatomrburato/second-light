@@ -9,26 +9,25 @@ internal static class LogSessions
     /// <paramref name="text"/> from the start of the last line <paramref name="marker"/> matches; the whole text when no line does,
     /// since the cap may have cut the log inside the session, and then the whole tail is the best evidence there is.
     /// </summary>
-    public static string Last(string text, Regex marker)
+    public static string Last(string text, Regex marker) => LastOrNull(text, marker) ?? text;
+
+    /// <summary><paramref name="text"/> from the start of the last line <paramref name="marker"/> matches; null when no line does.</summary>
+    public static string? LastOrNull(string text, Regex marker)
     {
-        int last = 0;
+        int? last = null;
         int start = 0;
         while (start < text.Length)
         {
             int end = text.IndexOf('\n', start, StringComparison.Ordinal);
-            int next = end < 0 ? text.Length : end + 1;
-            if (marker.IsMatch(Line(text, start, end < 0 ? text.Length : end)))
+            end = end < 0 ? text.Length : end;
+            if (marker.IsMatch(text.AsSpan(start, end - start)))
             {
                 last = start;
             }
 
-            start = next;
+            start = end + 1;
         }
 
-        return text[last..];
+        return last is { } at ? text[at..] : null;
     }
-
-    // The line between start and end, without a carriage return a CRLF left.
-    private static ReadOnlySpan<char> Line(string text, int start, int end) =>
-        text.AsSpan(start, end > start && text[end - 1] == '\r' ? end - start - 1 : end - start);
 }

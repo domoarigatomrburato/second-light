@@ -1,5 +1,4 @@
 using System.Buffers;
-using System.Collections.Frozen;
 using System.Text;
 using SecondLight.Core.Platform;
 
@@ -29,7 +28,7 @@ internal static class NameSearch
     private static readonly SearchValues<string> _search = SearchValues.Create([.. _needles.Select(needle => needle.Needle)], StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The renderer names the file mentions; none for a file that is too large or cannot be read.</summary>
-    public static async Task<FrozenSet<string>> NamesInAsync(string path, CancellationToken cancellationToken)
+    public static async Task<IReadOnlySet<string>> NamesInAsync(string path, CancellationToken cancellationToken)
     {
         HashSet<string> found = [with(StringComparer.OrdinalIgnoreCase)];
         try
@@ -42,10 +41,10 @@ internal static class NameSearch
         }
         catch (Exception e) when (DrivePaths.IsNotThere(e))
         {
-            return [];
+            found.Clear();
         }
 
-        return found.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+        return found;
     }
 
     private static async Task SearchAsync(FileStream file, HashSet<string> found, CancellationToken cancellationToken)

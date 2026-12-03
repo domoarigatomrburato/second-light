@@ -1,5 +1,6 @@
 using SecondLight.Core.Install;
 using SecondLight.Core.Records;
+using SecondLight.Core.Storage;
 using SecondLight.Core.Tests.TestBeds;
 using static SecondLight.Core.Tests.Install.UpdateLayerBed;
 
@@ -53,6 +54,6 @@ public sealed class LayerRestorePathTests(TestContext testContext)
         TestFiles.Plant(elsewhere.PathOf(name), "theirs");
         TestFiles.LinkOrSkip(bed.Tree.PathOf("Link"), elsewhere.Root);
         InstallRecord installed = await bed.RecordAsync(cancellationToken);
-        await bed.Records().SaveAsync(bed.Tree.PathOf(bed.InstallFolder), installed with { Entries = [.. installed.Entries, Recorded.Ours("Link/" + name) with { Layer = RecordLayer.DlssUpdate }] }, cancellationToken);
+        await bed.Records().SaveAsync(bed.Tree.PathOf(bed.InstallFolder), installed with { Entries = [.. installed.Entries, Recorded.Ours("Link/" + name) with { Layer = RecordLayer.DlssUpdate }] }, DiskSeam.Real, cancellationToken);
     }
 }

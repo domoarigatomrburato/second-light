@@ -8,7 +8,7 @@ namespace SecondLight.Core.Executables;
 /// </summary>
 internal static class Executable
 {
-    private const string AgilityCore = "D3D12Core.dll";
+    internal const string AgilityCore = "D3D12Core.dll";
 
     /// <summary>
     /// The executable's bitness and the DLLs its import and delay-load import tables name, or
@@ -25,7 +25,20 @@ internal static class Executable
 
         IReadOnlySet<string> imports = await ImportTables.StaticAsync(image, cancellationToken);
         IReadOnlySet<string> delayImports = await ImportTables.DelayAsync(image, cancellationToken);
-        return new ReadableExecutable(image.Bitness, imports, delayImports);
+        return new ReadableExecutable(image.Bitness, imports, delayImports, image.Length);
+    }
+
+    /// <summary>The file's bitness and imports, or null when it cannot be read as an executable or Windows refuses its content.</summary>
+    public static async Task<ReadableExecutable?> ReadTablesAsync(string path, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await ReadAsync(path, cancellationToken) as ReadableExecutable;
+        }
+        catch (PeException)
+        {
+            return null;
+        }
     }
 
     /// <summary>

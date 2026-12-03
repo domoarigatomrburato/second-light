@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using SecondLight.Core.Storage;
 
@@ -28,11 +27,7 @@ public sealed partial class InstallRecords(ILogger<InstallRecords> logger, TimeP
         return Task.FromResult(Find(folder));
     }
 
-    /// <summary>Writes <paramref name="record"/> as the record of <paramref name="installFolder"/>, atomically, in format 1.</summary>
-    public Task SaveAsync(string installFolder, InstallRecord record, CancellationToken cancellationToken) =>
-        SaveAsync(installFolder, record, DiskSeam.Real, cancellationToken);
-
-    /// <summary>The same, through <paramref name="seam"/>: the install's.</summary>
+    /// <summary>Writes <paramref name="record"/> as the record of <paramref name="installFolder"/>, atomically, in format 1, through <paramref name="seam"/>: the install's.</summary>
     internal Task SaveAsync(string installFolder, InstallRecord record, DiskSeam seam, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(record);
@@ -92,15 +87,15 @@ public sealed partial class InstallRecords(ILogger<InstallRecords> logger, TimeP
         return read.State switch
         {
             JsonFileState.Missing => null,
-            JsonFileState.Present => Parse(folder, read.Document!),
+            JsonFileState.Present => Parse(folder, read.Json!),
             JsonFileState.Newer => Unusable(folder, RecordProblem.Newer),
             JsonFileState.Unreadable => Unusable(folder, RecordProblem.Inaccessible),
             _ => Unusable(folder, RecordProblem.Damaged),
         };
     }
 
-    private RecordedInstall Parse(string folder, JsonObject document) =>
-        RecordShape.Read(document, folder, logger) ?? Unusable(folder, RecordProblem.WrongShape);
+    private RecordedInstall Parse(string folder, byte[] json) =>
+        RecordShape.Read(json, folder, logger) ?? Unusable(folder, RecordProblem.WrongShape);
 
     private RecordedInstall Unusable(string folder, RecordProblem problem)
     {

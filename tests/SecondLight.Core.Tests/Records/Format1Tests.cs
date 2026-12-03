@@ -1,4 +1,5 @@
 using SecondLight.Core.Records;
+using SecondLight.Core.Storage;
 using SecondLight.Core.Tests.Install;
 
 namespace SecondLight.Core.Tests.Records;
@@ -35,7 +36,7 @@ public sealed class Format1Tests(TestContext testContext)
         InstallRecord record = await bed.Transaction.RecordAsync(Ct);
 
         // An uninstall's progress save, its state unchanged.
-        await bed.Transaction.Records().SaveAsync(bed.Transaction.Tree.PathOf(bed.Transaction.InstallFolder), record, Ct);
+        await bed.Transaction.Records().SaveAsync(bed.Transaction.Tree.PathOf(bed.Transaction.InstallFolder), record, DiskSeam.Real, Ct);
 
         Assert.AreEqual(format1.RecordText.ReplaceLineEndings("\n"), bed.RecordOnDisk().ReplaceLineEndings("\n"), name);
     }

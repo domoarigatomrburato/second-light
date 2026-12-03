@@ -46,15 +46,15 @@ internal sealed partial class DecisiveKinds
         FeatureReady = LineKind.Of(reader, "feature-ready", FeatureReadyLine(), line => PixelSize.Parse(line.Group("size")), _firstAndLast);
         FaultStack = LineKind.Of(reader, "fault-stack", FaultStackLine(), Stack, _firstAndLast);
         CrashRecorded = LineKind.Of(reader, "crash-recorded", CrashRecordedLine(), Crash, _firstAndLast);
-        CrashDump = LineKind.Of(reader, "crash-dump", CrashDumpLine(), line => line.Group("path") ?? string.Empty, _firstAndLast);
+        CrashDump = LineKind.Of(reader, "crash-dump", CrashDumpLine(), line => line.GroupText("path"), _firstAndLast);
         EvaluateRaised = LineKind.Of(reader, "evaluate-raised", EvaluateRaisedLine(), Code, _firstAndLast);
         CreateFeatureRaised = LineKind.Of(reader, "create-feature-raised", CreateFeatureRaisedLine(), Code, _firstAndLast);
-        InitResult = LineKind.Of(reader, "init-result", InitResultLine(), line => new NamedCode(Code(line), line.Group("name") ?? string.Empty), _firstAndLast);
+        InitResult = LineKind.Of(reader, "init-result", InitResultLine(), line => new NamedCode(Code(line), line.GroupText("name")), _firstAndLast);
         NotInProcess = LineKind.Of(reader, "not-in-process", NotInProcessLine(), _firstAndLast);
         StandsDown = LineKind.Of(reader, "stands-down", StandsDownLine(), _firstAndLast);
-        Stopped = LineKind.Of(reader, "stopped", StoppedLine(), line => (line.Group("reason") ?? string.Empty).Trim().TrimEnd('.'), _firstAndLast);
+        Stopped = LineKind.Of(reader, "stopped", StoppedLine(), line => line.GroupTrimmed("reason").TrimEnd('.'), _firstAndLast);
         OldCompiler = LineKind.Of(reader, "old-compiler", OldCompilerLine(), _firstAndLast);
-        FramePacer = LineKind.Of(reader, "frame-pacer", FramePacerLine(), line => (line.Group("what") ?? string.Empty).Trim(), _firstAndLast);
+        FramePacer = LineKind.Of(reader, "frame-pacer", FramePacerLine(), line => line.GroupTrimmed("what"), _firstAndLast);
         NgxAvailable = LineKind.Of(reader, "ngx-available", NgxAvailableLine(), line => line.Group("on") == "1", _firstAndLast);
         NgxInitialised = LineKind.Of(reader, "ngx-initialised", NgxInitialisedLine(), _firstAndLast);
         ResourceBuildFailed = LineKind.Of(reader, "resource-build-failed", ResourceBuildFailedLine(), _firstAndLast);
@@ -128,13 +128,13 @@ internal sealed partial class DecisiveKinds
     /// <summary>The kind that says a runtime reached the add-on, as <paramref name="reader"/> (the feed or the helper) declares it (chain.py:2453).</summary>
     public static LineKind GotRuntime(string reader) => LineKind.Of(reader, "got-runtime", GotRuntimeLine());
 
-    private static string Code(LogLine line) => line.Group("code") ?? string.Empty;
+    private static string Code(LogLine line) => line.GroupText("code");
 
     private static FeedRate Rate(LogLine line) =>
         new(LogNumbers.Whole(line.Group("frames")) ?? 0, LogNumbers.Decimal(line.Group("cpu")), LogNumbers.Decimal(line.Group("fps")), line.Text.Contains("pipe write", StringComparison.Ordinal));
 
     private static FaultStack Stack(LogLine line) =>
-        new(line.Group("kind") == "crash", [.. (line.Group("chain") ?? string.Empty).Split("<-", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(PathParts.FileName)]);
+        new(line.Group("kind") == "crash", [.. line.GroupText("chain").Split("<-", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(PathParts.FileName)]);
 
     private static CrashRecord Crash(LogLine line) => new(Code(line), line.Group("module") is { } module ? PathParts.FileName(module.Trim()) : null, line.Group("doing")?.Trim());
 

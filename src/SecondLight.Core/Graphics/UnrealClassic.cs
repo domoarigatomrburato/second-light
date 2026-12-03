@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using SecondLight.Core.Executables;
 using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Graphics;
@@ -89,7 +90,7 @@ internal static class UnrealClassic
     // The module's own import table first, then its name. The module is found by name in the folder, never opened as named.
     private static async Task<DeviceReading?> DeviceAsync(GameFolder game, string device, CancellationToken cancellationToken)
     {
-        if (game.Files.TryGetValue(device + ".dll", out string? module) && await FileBitness.ReadTablesAsync(module, cancellationToken) is { } tables)
+        if (game.Files.TryGetValue(device + ".dll", out string? module) && await Executable.ReadTablesAsync(module, cancellationToken) is { } tables)
         {
             string name = Path.GetFileName(module);
             if (KnownFiles.Renderers.FirstOrDefault(renderer => tables.Imports.Contains(renderer.Name)) is ({ } imported, var api))

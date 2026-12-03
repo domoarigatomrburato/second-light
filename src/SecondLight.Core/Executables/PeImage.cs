@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Reflection.PortableExecutable;
+using SecondLight.Core.Platform;
 
 namespace SecondLight.Core.Executables;
 
@@ -24,6 +25,9 @@ internal sealed class PeImage : IDisposable
     private const ushort I386 = 0x014C;
     private const ushort Amd64 = 0x8664;
 
+    // The headers of a usual image fit in its first page, so one read covers the DOS header and the PE signature.
+    private const int HeaderBlock = 4096;
+
     private static readonly FileStreamOptions _options = new()
     {
         Mode = FileMode.Open,
@@ -33,7 +37,6 @@ internal sealed class PeImage : IDisposable
     };
 
     private readonly FileStream _file;
-    private readonly long _length;
     private readonly PEHeader _header;
     private readonly IReadOnlyList<SectionHeader> _sections;
 
@@ -41,7 +44,7 @@ internal sealed class PeImage : IDisposable
     {
         Path = path;
         _file = file;
-        _length = length;
+        Length = length;
         _header = headers.PEHeader!;
         _sections = headers.SectionHeaders;
         Bitness = bitness;
@@ -50,6 +53,8 @@ internal sealed class PeImage : IDisposable
     public string Path { get; }
 
     public Bitness Bitness { get; }
+
+    public long Length { get; }
 
     public ulong ImageBase => _header.ImageBase;
 
@@ -71,8 +76,8 @@ internal sealed class PeImage : IDisposable
     }
 
     /// <summary>
-    /// The architecture of the image at <paramref name="path"/>; null when it is not a PE image, cannot be read, or
-    /// Windows refuses to open it.
+    /// The architecture of the image at <paramref name="path"/>; null when it is not a PE image, is not there, cannot be read,
+    /// or Windows refuses to open it: a bad file is no evidence rather than an error.
     /// </summary>
     public static async Task<Bitness?> BitnessOfAsync(string path, CancellationToken cancellationToken)
     {
@@ -81,7 +86,7 @@ internal sealed class PeImage : IDisposable
             using PeImage image = await OpenAsync(path, cancellationToken);
             return image.Bitness;
         }
-        catch (Exception e) when (e is PeException or UnauthorizedAccessException)
+        catch (Exception e) when (DrivePaths.IsNotThere(e))
         {
             return null;
         }
@@ -132,16 +137,19 @@ internal sealed class PeImage : IDisposable
     /// The printable ASCII string at an RVA, ended by a terminator within <paramref name="maxBytes"/>
     /// (terminator included); null when there is none or a byte is not printable ASCII.
     /// </summary>
-    public async Task<string?> ReadAsciiAsync(long rva, int maxBytes, CancellationToken cancellationToken)
+    public async Task<string?> ReadAsciiAsync(long rva, int maxBytes, CancellationToken cancellationToken) =>
+        Ascii(await ReadRvaAsync(rva, maxBytes, cancellationToken));
+
+    /// <summary>The printable ASCII string at the start of <paramref name="bytes"/>, as <see cref="ReadAsciiAsync"/> reads it.</summary>
+    public static string? Ascii(ReadOnlySpan<byte> bytes)
     {
-        byte[] bytes = await ReadRvaAsync(rva, maxBytes, cancellationToken);
-        int end = Array.IndexOf(bytes, (byte)0);
-        if (end < 0 || bytes.AsSpan(0, end).ContainsAnyExceptInRange((byte)0x20, (byte)0x7E))
+        int end = bytes.IndexOf((byte)0);
+        if (end < 0 || bytes[..end].ContainsAnyExceptInRange((byte)0x20, (byte)0x7E))
         {
             return null;
         }
 
-        return System.Text.Encoding.ASCII.GetString(bytes, 0, end);
+        return System.Text.Encoding.ASCII.GetString(bytes[..end]);
     }
 
     public static ushort U16(ReadOnlySpan<byte> bytes, int at) => BinaryPrimitives.ReadUInt16LittleEndian(bytes[at..]);
@@ -157,8 +165,8 @@ internal sealed class PeImage : IDisposable
         {
             long length = RandomAccess.GetLength(file.SafeFileHandle);
             // The protected-executable check: Windows refuses a store game's content here.
-            byte[] dos = await ReadRawAsync(file, 0, DosHeaderSize, cancellationToken);
-            Bitness bitness = await CheckSignaturesAsync(file, path, length, dos, cancellationToken);
+            byte[] block = await ReadRawAsync(file, 0, (int)Math.Min(length, HeaderBlock), cancellationToken);
+            Bitness bitness = await CheckSignaturesAsync(file, path, length, block, cancellationToken);
             return new PeImage(path, file, length, ReadHeaders(file, path, length, bitness), bitness);
         }
         catch
@@ -169,15 +177,17 @@ internal sealed class PeImage : IDisposable
     }
 
     // Our own checks come before the BCL reader's, so each kind of bad file gets its own error.
-    private static async Task<Bitness> CheckSignaturesAsync(FileStream file, string path, long length, byte[] dos, CancellationToken cancellationToken)
+    private static async Task<Bitness> CheckSignaturesAsync(FileStream file, string path, long length, byte[] block, CancellationToken cancellationToken)
     {
-        if (dos.Length < DosHeaderSize || dos[0] != (byte)'M' || dos[1] != (byte)'Z')
+        if (block.Length < DosHeaderSize || block[0] != (byte)'M' || block[1] != (byte)'Z')
         {
             throw new PeException(PeFailure.NotExecutable, path);
         }
 
-        uint newHeader = U32(dos, NewHeaderPointer);
-        byte[] signature = newHeader < length ? await ReadRawAsync(file, newHeader, (int)Math.Min(SignatureAndMachine, length - newHeader), cancellationToken) : [];
+        uint newHeader = U32(block, NewHeaderPointer);
+        byte[] signature = newHeader + SignatureAndMachine <= block.Length ? block[(int)newHeader..((int)newHeader + SignatureAndMachine)]
+            : newHeader < length ? await ReadRawAsync(file, newHeader, (int)Math.Min(SignatureAndMachine, length - newHeader), cancellationToken)
+            : [];
         if (signature.Length < SignatureAndMachine || !signature.AsSpan(0, 4).SequenceEqual("PE\0\0"u8))
         {
             throw new PeException(PeFailure.NoPeHeader, path);
@@ -213,7 +223,7 @@ internal sealed class PeImage : IDisposable
 
     private async Task<byte[]> ReadAtAsync(long offset, int count, CancellationToken cancellationToken)
     {
-        int wanted = (int)Math.Clamp(_length - offset, 0, count);
+        int wanted = (int)Math.Clamp(Length - offset, 0, count);
         try
         {
             return await ReadRawAsync(_file, offset, wanted, cancellationToken);

@@ -1,5 +1,6 @@
 using SecondLight.Core.Install;
 using SecondLight.Core.Records;
+using SecondLight.Core.Storage;
 using static SecondLight.Core.Tests.Install.UpdateLayerBed;
 
 namespace SecondLight.Core.Tests.Install;
@@ -52,7 +53,7 @@ public sealed class Dlss5TakeBackTests(TestContext testContext)
     {
         using TransactionBed bed = await InstalledAsync(route: true, Ct);
         InstallRecord installed = await bed.RecordAsync(Ct);
-        await bed.Records().SaveAsync(bed.Tree.PathOf(bed.InstallFolder), installed with { State = RecordState.Installing, Previous = installed }, Ct);
+        await bed.Records().SaveAsync(bed.Tree.PathOf(bed.InstallFolder), installed with { State = RecordState.Installing, Previous = installed }, DiskSeam.Real, Ct);
 
         UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);
 

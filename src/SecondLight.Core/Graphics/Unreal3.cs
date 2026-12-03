@@ -54,14 +54,8 @@ internal static class Unreal3
         return new ApiDecision(GraphicsApi.DX9, ApiReason.Unreal3, Texts.Format("ApiUnreal3Dx9", Path.Join(Path.GetFileName(projects[0].Project), projects[0].Cooked)));
     }
 
-    private static string? Root(GameFolder game)
-    {
-        DirectoryInfo? binaries = Directory.GetParent(game.Folder);
-        return string.Equals(Path.GetFileName(game.Folder), "Win32", StringComparison.OrdinalIgnoreCase)
-            && string.Equals(binaries?.Name, "Binaries", StringComparison.OrdinalIgnoreCase)
-            ? binaries?.Parent?.FullName
-            : null;
-    }
+    private static string? Root(GameFolder game) =>
+        string.Equals(PathParts.FileName(game.Folder), "Win32", StringComparison.OrdinalIgnoreCase) ? UnrealLayout.AboveBinaries(game.Folder) : null;
 
     private static string? CookedFolder(string project, CancellationToken cancellationToken) =>
         DrivePaths.FoldersByName(project, MaxEntries, cancellationToken)

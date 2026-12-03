@@ -35,6 +35,11 @@ internal sealed record LogLine
     /// <summary>The group <paramref name="name"/> of <see cref="Match"/>; null when it did not take part in the match.</summary>
     public string? Group(string name) => Match.Groups[name] is { Success: true } group ? group.Value : null;
 
+    /// <summary>The group <paramref name="name"/> of <see cref="Match"/>; empty when it did not take part in the match.</summary>
+    public string GroupText(string name) => Group(name) ?? string.Empty;
+
+    public string GroupTrimmed(string name) => GroupText(name).Trim();
+
     // The match is how the line was read, not what it is: it stays out of equality.
     public bool Equals(LogLine? other) => other is not null && Kind == other.Kind && Text == other.Text && Clock == other.Clock && Number == other.Number;
 

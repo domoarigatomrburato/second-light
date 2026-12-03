@@ -18,6 +18,16 @@ public sealed class ArchitectureTests(TestContext testContext) : ExecutableTestB
     }
 
     [TestMethod]
+    public async Task A_managed_dll_reads_with_its_bitness_and_imports()
+    {
+        // An AnyCPU assembly, this test project's own: its CLI header and metadata sit past the header block.
+        ReadableExecutable reading = Assert.IsInstanceOfType<ReadableExecutable>(await Executable.ReadAsync(typeof(ArchitectureTests).Assembly.Location, Ct));
+
+        Assert.AreEqual(Bitness.Bits32, reading.Bitness);
+        Assert.Contains("mscoree.dll", reading.Imports);
+    }
+
+    [TestMethod]
     [DataRow(TestPe.Arm64, "ARM64")]
     [DataRow(TestPe.Arm64Ec, "ARM64EC")]
     [DataRow((ushort)0x01C4, "0x01C4")]

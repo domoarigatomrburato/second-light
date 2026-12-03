@@ -9,10 +9,10 @@ internal abstract record ExecutableReading
 }
 
 /// <summary>
-/// An executable whose headers and import tables were read. Import names are lower-case and the
-/// sets compare whole names, ignoring case.
+/// An executable whose headers and import tables were read, with the file's length when it was opened. Import names are
+/// lower-case and the sets compare whole names, ignoring case.
 /// </summary>
-internal sealed record ReadableExecutable(Bitness Bitness, IReadOnlySet<string> Imports, IReadOnlySet<string> DelayImports) : ExecutableReading;
+internal sealed record ReadableExecutable(Bitness Bitness, IReadOnlySet<string> Imports, IReadOnlySet<string> DelayImports, long Size) : ExecutableReading;
 
 /// <summary>
 /// An executable that is listed in its folder but whose content Windows refuses to read (access

@@ -22,9 +22,6 @@ internal sealed class SessionLines
         _byKind = lines.GroupBy(line => line.Kind).ToDictionary(group => group.Key, group => group.ToArray());
     }
 
-    /// <summary>A session with no lines: no log, or nothing in it.</summary>
-    public static SessionLines Empty { get; } = Of(string.Empty, []);
-
     /// <summary>Every line of the session read as a kind, in order; a line read as two kinds is here twice.</summary>
     public IReadOnlyList<LogLine> Lines { get; }
 
@@ -46,7 +43,7 @@ internal sealed class SessionLines
         for (int number = 0, start = 0; number < raw.Length; start += raw[number].Length + 1, number++)
         {
             starts[number] = start;
-            string line = raw[number].TrimEnd('\r');
+            string line = raw[number];
             if (!string.IsNullOrWhiteSpace(line))
             {
                 open.Clear();

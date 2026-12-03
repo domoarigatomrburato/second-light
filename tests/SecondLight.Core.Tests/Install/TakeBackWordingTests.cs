@@ -1,6 +1,7 @@
 using SecondLight.Core.DlssUpdates;
 using SecondLight.Core.Install;
 using SecondLight.Core.Records;
+using SecondLight.Core.Storage;
 using SecondLight.Core.Tests.TestBeds;
 using static SecondLight.Core.Tests.Install.UpdateLayerBed;
 
@@ -42,7 +43,7 @@ public sealed class TakeBackWordingTests(TestContext testContext)
     private static async Task LeftRemovingAsync(TransactionBed bed, CancellationToken cancellationToken)
     {
         InstallRecord installed = await bed.RecordAsync(cancellationToken);
-        await bed.Records().SaveAsync(bed.Tree.PathOf(bed.InstallFolder), installed with { State = RecordState.Removing }, cancellationToken);
+        await bed.Records().SaveAsync(bed.Tree.PathOf(bed.InstallFolder), installed with { State = RecordState.Removing }, DiskSeam.Real, cancellationToken);
         HeldPaths holds = new();
         bed.Seam = holds.Seam;
         holds.Hold(bed.Tree.PathOf(Dlss));

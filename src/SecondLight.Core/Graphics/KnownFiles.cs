@@ -13,7 +13,7 @@ internal static class KnownFiles
 {
     public const string AgilityFolder = "D3D12";
 
-    public const string AgilityCore = "D3D12Core.dll";
+    public const string AgilityCore = Executable.AgilityCore;
 
     public const string Dlss = "nvngx_dlss.dll";
 
