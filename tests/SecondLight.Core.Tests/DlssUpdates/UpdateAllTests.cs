@@ -31,7 +31,7 @@ public sealed class UpdateAllTests(TestContext testContext)
     [TestMethod]
     public async Task Each_game_taken_says_what_it_replaced_or_why_it_rolled_back()
     {
-        using LibraryBed library = await LibraryBed.NewAsync(testContext);
+        using LibraryBed library = await LibraryBed.NewAsync(testContext, _taken);
         PassPoint told = Passes.Listening();
 
         DlssUpdateAllOutcome outcome = await library.UpdateAllAsync(_taken, told);
@@ -67,7 +67,7 @@ public sealed class UpdateAllTests(TestContext testContext)
     [TestMethod]
     public async Task A_pass_that_takes_no_game_lists_the_processes_once()
     {
-        using LibraryBed library = await LibraryBed.NewAsync(testContext);
+        using LibraryBed library = await LibraryBed.NewAsync(testContext, _neverTaken);
         int listings = library.Listings;
 
         DlssUpdateAllOutcome outcome = await library.UpdateAllAsync(_neverTaken);
@@ -88,7 +88,7 @@ public sealed class UpdateAllTests(TestContext testContext)
     [TestMethod]
     public async Task A_game_that_became_current_after_the_count_is_not_counted()
     {
-        using LibraryBed library = await LibraryBed.NewAsync(testContext);
+        using LibraryBed library = await LibraryBed.NewAsync(testContext, _alphaGolf);
         string counted = await library.TakesAsync(_alphaGolf);
         DlssUpdateOutcome alone = await library.UpdateOneAsync("Alpha");
 

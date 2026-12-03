@@ -21,8 +21,9 @@ internal static class UpdateJobs
         return bed;
     }
 
-    /// <summary>The game as read now.</summary>
-    public static async Task<GameEntry> GameAsync(this UpdateBed bed) => (await bed.NewService().ReadFolderAsync(bed.Root, bed.Context.CancellationToken)).Entry;
+    /// <summary>The game in <paramref name="folder"/> (the bed's root when null), as read now.</summary>
+    public static async Task<GameEntry> GameAsync(this UpdateBed bed, string? folder = null) =>
+        (await bed.NewService().ReadFolderAsync(folder ?? bed.Root, bed.Context.CancellationToken)).Entry;
 
     /// <summary>The game's runtimes with their states, as read now.</summary>
     public static async Task<GameRuntimeStates> ReadAsync(this UpdateBed bed) => await bed.NewService().Dlss.ReadRuntimesAsync(await bed.GameAsync(), bed.Context.CancellationToken);
@@ -30,11 +31,11 @@ internal static class UpdateJobs
     /// <summary>NVIDIA's newest, as a new service reads it.</summary>
     public static async Task<RuntimeStamps?> NewestAsync(this UpdateBed bed) => (await bed.NewService().Dlss.NewestRuntimesAsync(bed.Context.CancellationToken)).Newest;
 
-    /// <summary>Updates the game as <paramref name="run"/> asks: every family, no anti-cheat allowed, the bed's seams, by default.</summary>
+    /// <summary>Updates the game as <paramref name="run"/> asks: the bed's game, every family, nothing allowed, the bed's seams, by default.</summary>
     public static async Task<DlssUpdateOutcome> UpdateAsync(this UpdateBed bed, UpdateRun? run = null)
     {
         run ??= new();
-        return await bed.NewService(run.Access, run.Space).Dlss.UpdateAsync(new(await bed.GameAsync(), run.Families, run.AllowAntiCheat, run.AllowKept), run.Progress, run.Cancellation ?? bed.Context.CancellationToken);
+        return await bed.NewService(run.Access, run.Space).Dlss.UpdateAsync(new(run.Game ?? await bed.GameAsync(), run.Families) { AllowAntiCheat = run.AllowAntiCheat, AllowKept = run.AllowKept }, run.Progress, run.Cancellation ?? bed.Context.CancellationToken);
     }
 
     /// <summary>Updates the families asked (every one when none), which the test expects to commit.</summary>
@@ -45,8 +46,9 @@ internal static class UpdateJobs
         return outcome;
     }
 
-    /// <summary>Marks the game "keep its own", or takes the mark back.</summary>
-    public static async Task KeepAsync(this UpdateBed bed, bool kept) => await bed.NewService().Dlss.SetKeptAsync(await bed.GameAsync(), kept, bed.Context.CancellationToken);
+    /// <summary>Marks <paramref name="game"/> (the bed's game when null) "keep its own", or takes the mark back.</summary>
+    public static async Task KeepAsync(this UpdateBed bed, bool kept, GameEntry? game = null) =>
+        await bed.NewService().Dlss.SetKeptAsync(game ?? await bed.GameAsync(), kept, bed.Context.CancellationToken);
 
     /// <summary>Restores the families asked (every one when none).</summary>
     public static async Task<DlssRestoreOutcome> RestoreAsync(this UpdateBed bed, params RuntimeFamily[] families) =>
@@ -98,6 +100,9 @@ internal static class UpdateReads
 /// <summary>How a test runs an update.</summary>
 internal sealed record UpdateRun
 {
+    /// <summary>The game updated; the bed's when null.</summary>
+    public GameEntry? Game { get; init; }
+
     /// <summary>Whether the person chose "update anyway" for a game that ships an anti-cheat.</summary>
     public bool AllowAntiCheat { get; init; }
 

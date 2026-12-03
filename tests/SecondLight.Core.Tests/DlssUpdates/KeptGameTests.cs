@@ -1,4 +1,5 @@
 using SecondLight.Core.DlssUpdates;
+using SecondLight.Core.State;
 using SecondLight.Core.Tests.TestBeds;
 using static SecondLight.Core.Tests.DlssUpdates.UpdateBed;
 
@@ -11,22 +12,19 @@ namespace SecondLight.Core.Tests.DlssUpdates;
 [TestClass]
 public sealed class KeptGameTests(TestContext testContext)
 {
-    private CancellationToken Ct => testContext.CancellationToken;
-
     [TestMethod]
     public async Task A_game_kept_reads_as_kept_with_its_runtimes_until_the_mark_is_taken_back()
     {
         using UpdateBed bed = new(testContext, At(Dlss, "3.7.20"));
 
-        bool before = await bed.NewService().Dlss.IsKeptAsync(await bed.GameAsync(), Ct);
+        bool before = (await bed.ReadAsync()).Kept;
         await bed.KeepAsync(kept: true);
-        bool kept = await bed.NewService().Dlss.IsKeptAsync(await bed.GameAsync(), Ct);
-        bool read = (await bed.ReadAsync()).Kept;
+        GameRuntimeStates kept = await bed.ReadAsync();
         await bed.KeepAsync(kept: false);
 
         Assert.IsFalse(before);
-        Assert.IsTrue(kept);
-        Assert.IsTrue(read, "with the runtimes");
+        Assert.IsTrue(kept.Kept);
+        Assert.IsNotEmpty(kept.Files, "with the runtimes");
         Assert.IsFalse((await bed.ReadAsync()).Kept);
     }
 
@@ -72,5 +70,17 @@ public sealed class KeptGameTests(TestContext testContext)
 
         Assert.IsNull(outcome.Refusal, outcome.Refusal?.Text);
         Assert.AreEqual("3.7.20", await bed.VersionAsync(Dlss));
+    }
+
+    [TestMethod]
+    public async Task An_update_that_allows_a_kept_game_does_not_read_the_settings()
+    {
+        using UpdateBed bed = new(testContext, At(Dlss, "3.7.20"));
+        string settings = Path.Join(bed.Service.Host.DataFolder, SettingsStore.FileName);
+        TestFiles.Plant(settings, "not json");
+
+        _ = await bed.UpdateAsync(new() { AllowKept = true });
+
+        Assert.AreEqual("not json", await File.ReadAllTextAsync(settings, testContext.CancellationToken), "a damaged settings file is not set aside by an update that does not need it");
     }
 }

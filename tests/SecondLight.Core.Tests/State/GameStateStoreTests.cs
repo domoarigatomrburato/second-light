@@ -117,10 +117,10 @@ public sealed class GameStateStoreTests(TestContext testContext)
     {
         using StateBed bed = new();
         using CancellationTokenSource job = new();
-        bed.DuringWrite = job.Cancel;
+        bed.Seams.DuringWrite = job.Cancel;
 
         _ = Assert.Throws<OperationCanceledException>(() => bed.Set("attempts", 1, job.Token));
-        bed.DuringWrite = null;
+        bed.Seams.DuringWrite = null;
         bed.Set("fixes", 1, Cancellation);
 
         Assert.IsFalse(bed.OnDisk().ContainsKey("attempts"));

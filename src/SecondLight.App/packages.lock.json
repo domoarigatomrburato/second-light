@@ -248,8 +248,8 @@
       "secondlight.viewmodels": {
         "type": "Project",
         "dependencies": {
-          "SecondLight.Core": "[1.0.0, )",
-          "CommunityToolkit.Mvvm": "[8.4.2, )"
+          "CommunityToolkit.Mvvm": "[8.4.2, )",
+          "SecondLight.Core": "[1.0.0, )"
         }
       },
       "AngleSharp": {
@@ -541,8 +541,8 @@
       "secondlight.viewmodels": {
         "type": "Project",
         "dependencies": {
-          "SecondLight.Core": "[1.0.0, )",
-          "CommunityToolkit.Mvvm": "[8.4.2, )"
+          "CommunityToolkit.Mvvm": "[8.4.2, )",
+          "SecondLight.Core": "[1.0.0, )"
         }
       },
       "secondlight.windows": {

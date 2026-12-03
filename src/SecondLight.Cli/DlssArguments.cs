@@ -19,9 +19,23 @@ internal sealed class DlssArguments
         CustomParser = CliValues.Family,
     };
 
-    public Option<bool> AntiCheatAnyway { get; } = new("--anticheat-anyway") { Arity = ArgumentArity.Zero, Description = "with --dlss-update, update a game that ships an anti-cheat" };
+    /// <summary>
+    /// The refusals an option updates anyway, anti-cheat first: each row names its option, which the parser builds, the hint a
+    /// refusal of its kind prints and the note when it is given with another action say.
+    /// </summary>
+    public static readonly IReadOnlyList<AnywayRow> AnywayRows =
+    [
+        new(DlssRefusalKind.AntiCheat, "--anticheat-anyway", "with --dlss-update, update a game that ships an anti-cheat", request => request.AntiCheatAnyway),
+        new(DlssRefusalKind.Kept, "--kept-anyway", "with --dlss-update, update a game marked \"keep its own\"", request => request.KeptAnyway),
+    ];
 
-    public Option<bool> KeptAnyway { get; } = new("--kept-anyway") { Arity = ArgumentArity.Zero, Description = "with --dlss-update, update a game marked \"keep its own\"" };
+    /// <summary>The options of <see cref="AnywayRows"/>, in its order.</summary>
+    public IReadOnlyList<Option<bool>> Anyway { get; } =
+        [.. AnywayRows.Select(row => new Option<bool>(row.Name) { Arity = ArgumentArity.Zero, Description = row.Description })];
+
+    /// <summary>Whether the option allowing <paramref name="kind"/> was given.</summary>
+    public static bool Allows(ParseResult result, DlssRefusalKind kind) =>
+        result.GetValue<bool>(AnywayRows.Single(row => row.Kind == kind).Name);
 
     /// <summary>The DLSS action asked; null for none.</summary>
     public CliAction? ActionOf(ParseResult result) =>
@@ -54,3 +68,10 @@ internal sealed class DlssArguments
         }
     }
 }
+
+/// <summary>An option that updates a game a refusal of <paramref name="Kind"/> would stop.</summary>
+/// <param name="Kind">The refusal it allows.</param>
+/// <param name="Name">The option's name.</param>
+/// <param name="Description">The option's help.</param>
+/// <param name="Given">Whether a request was given the option.</param>
+internal sealed record AnywayRow(DlssRefusalKind Kind, string Name, string Description, Func<CliRequest, bool> Given);

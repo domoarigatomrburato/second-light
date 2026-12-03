@@ -1,6 +1,7 @@
 using System.Reflection;
 using SecondLight.Core.Games;
 using SecondLight.Core.Install;
+using SecondLight.Core.Net;
 
 namespace SecondLight.Cli;
 
@@ -25,6 +26,9 @@ internal static class CliRunner
     /// <summary>The tool's version, as <c>--version</c> prints it and records name it.</summary>
     public static string Version { get; } =
         typeof(CliRunner).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0";
+
+    /// <summary>The one transport every request of the process goes through.</summary>
+    public static SocketsHttpHandler Http() => NetHandler.Create(new NetOptions(Version));
 
     /// <summary>Runs <paramref name="arguments"/>.</summary>
     /// <param name="arguments">The arguments, the program's name left out.</param>

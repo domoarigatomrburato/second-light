@@ -47,6 +47,7 @@ internal sealed class FakeProcesses : IProcesses
 internal sealed class FakeFolderAccess : IFolderAccess
 {
     private readonly Dictionary<string, FolderAccess> _set = [with(StringComparer.OrdinalIgnoreCase)];
+    private readonly HashSet<string> _failing = [with(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>The current user may not write into <paramref name="folder"/> (an Xbox-like folder).</summary>
     public FakeFolderAccess Deny(string folder)
@@ -55,8 +56,16 @@ internal sealed class FakeFolderAccess : IFolderAccess
         return this;
     }
 
+    /// <summary>Checking <paramref name="folder"/> fails, as when Windows refuses to read its access list.</summary>
+    public FakeFolderAccess Fail(string folder)
+    {
+        _ = _failing.Add(Path.TrimEndingDirectorySeparator(folder));
+        return this;
+    }
+
     public FolderAccess CanWrite(string folder) =>
-        _set.TryGetValue(Path.TrimEndingDirectorySeparator(folder), out FolderAccess access) ? access
+        _failing.Contains(Path.TrimEndingDirectorySeparator(folder)) ? throw new UnauthorizedAccessException($"Access to the path '{folder}' is denied.")
+        : _set.TryGetValue(Path.TrimEndingDirectorySeparator(folder), out FolderAccess access) ? access
         : Directory.Exists(folder) ? FolderAccess.Writable
         : FolderAccess.Missing;
 }

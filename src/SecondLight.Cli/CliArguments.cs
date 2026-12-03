@@ -111,7 +111,7 @@ internal sealed class CliArguments
         [
             with("Second Light for NVIDIA RTX: installs, checks or removes DLSS 5 neural rendering in one game folder."),
             _folder, _check, _remove, .. _installOnly,
-            _dlss.Update, _dlss.Restore, _dlss.Family, _dlss.AntiCheatAnyway, _dlss.KeptAnyway,
+            _dlss.Update, _dlss.Restore, _dlss.Family, .. _dlss.Anyway,
             _version,
         ];
 
@@ -173,8 +173,8 @@ internal sealed class CliArguments
         FeedHelper = result.GetValue(_feedHelper),
         OwnFrameGeneration = result.GetValue(_ownFrameGeneration),
         Families = _dlss.Families(result),
-        AntiCheatAnyway = result.GetValue(_dlss.AntiCheatAnyway),
-        KeptAnyway = result.GetValue(_dlss.KeptAnyway),
+        AntiCheatAnyway = DlssArguments.Allows(result, DlssRefusalKind.AntiCheat),
+        KeptAnyway = DlssArguments.Allows(result, DlssRefusalKind.Kept),
     };
 
     private CliAction ActionOf(ParseResult result) =>

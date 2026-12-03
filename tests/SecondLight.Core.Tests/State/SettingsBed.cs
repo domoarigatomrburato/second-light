@@ -9,9 +9,6 @@ namespace SecondLight.Core.Tests.State;
 /// <summary>A settings store on a throwaway data folder, two game folders, a clock whose waits are instant, and a drive that can fill up.</summary>
 internal sealed class SettingsBed : IDisposable
 {
-    /// <summary>The settings' mutex, the same in every process.</summary>
-    public const string MutexName = @"Local\second-light-settings";
-
     private readonly GameTree _data = new("second-light");
     private readonly GameTree _games = new GameTree("Games").Folder("Alpha").Folder("Bravo");
 
@@ -35,19 +32,14 @@ internal sealed class SettingsBed : IDisposable
     /// <summary>The game in the bed's folder <paramref name="name"/>.</summary>
     public GameIdentity Game(string name) => GameIdentity.Of(Folder(name));
 
-    /// <summary>While set, every write finds the drive full.</summary>
-    public bool DriveFull { get; set; }
+    /// <summary>The drive, the mutex and the points to act at, shared by every store of the bed.</summary>
+    public StoreSeams Seams { get; } = new();
 
-    /// <summary>While set, opening the mutex is refused, as an elevated CLI's mutex refuses the app.</summary>
-    public bool MutexRefused { get; set; }
+    /// <summary>The settings' mutex, the same in every process.</summary>
+    public string MutexName => SettingsStore.MutexNameOf(File);
 
     /// <summary>Another store on the same data folder, as another process has.</summary>
-    public SettingsStore NewStore() => new(
-        Root,
-        Time,
-        Logger,
-        file => new FullDriveStream(file, () => DriveFull, FullDriveStream.HostError),
-        name => MutexRefused ? throw new UnauthorizedAccessException($"Access to the mutex {name} is denied.") : NamedMutex.Open(name));
+    public SettingsStore NewStore() => new(Root, Time, Logger, Seams.Through, Seams.Open);
 
     public void Plant(string json) => TestFiles.Plant(File, json);
 

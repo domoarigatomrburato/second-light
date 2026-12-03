@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Logging;
+using SecondLight.Core.Library;
+using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 
@@ -66,6 +68,17 @@ public static class RuntimeLabels
 /// </summary>
 internal static class RuntimeStateReader
 {
+    /// <summary>
+    /// The runtimes of <paramref name="game"/>, its record read first, and whether it is among the games <paramref name="held"/>:
+    /// the page's read of a game, and update all's.
+    /// </summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public static async Task<GameRuntimeStates> ReadAsync(InstallRecords records, GameEntry game, IReadOnlySet<GameIdentity> held, ILogger logger, CancellationToken cancellationToken) =>
+        await ReadAsync(game.Folder, game.RecordFolder, await records.FindAsync(game.RecordFolder, cancellationToken), logger, cancellationToken) with
+        {
+            Kept = held.Contains(GameIdentity.Of(game.Folder)),
+        };
+
     /// <summary>The runtimes of the game in <paramref name="gameFolder"/>, read with <paramref name="recorded"/>, the record in <paramref name="installFolder"/>.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<GameRuntimeStates> ReadAsync(string gameFolder, string installFolder, RecordedInstall? recorded, ILogger logger, CancellationToken cancellationToken)

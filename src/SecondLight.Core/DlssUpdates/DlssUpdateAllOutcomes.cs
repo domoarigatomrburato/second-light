@@ -19,15 +19,34 @@ public enum DlssUpdateAllResult
 
 /// <summary>One game update all took, and how its update ended.</summary>
 /// <param name="Game">The game.</param>
-/// <param name="Result">How it ended.</param>
 /// <param name="Outcome">Its update's outcome: the files replaced, or the refusal.</param>
-public sealed record DlssUpdateAllGame(GameEntry Game, DlssUpdateAllResult Result, DlssUpdateOutcome Outcome);
+public sealed record DlssUpdateAllGame(GameEntry Game, DlssUpdateOutcome Outcome)
+{
+    /// <summary>How the turn ended, as its refusal says.</summary>
+    public DlssUpdateAllResult Result => Outcome.Refusal switch
+    {
+        null => DlssUpdateAllResult.Updated,
+        { Kind: DlssRefusalKind.Nothing } => DlssUpdateAllResult.Nothing,
+        _ => DlssUpdateAllResult.Failed,
+    };
+}
 
 /// <summary>Where update all stands: a game's turn starting, a step of its transaction, or its end.</summary>
 /// <param name="Game">The game whose turn it is.</param>
-/// <param name="Step">A step of its transaction; null as the turn starts and as it ends.</param>
-/// <param name="Ended">How the turn ended, told once the job lock is released; null until then.</param>
-public sealed record DlssUpdateAllProgress(GameEntry Game, InstallProgress? Step, DlssUpdateAllGame? Ended);
+public abstract record DlssUpdateAllProgress(GameEntry Game);
+
+/// <summary>A game's turn starts.</summary>
+/// <param name="Game">The game.</param>
+public sealed record DlssTurnStarted(GameEntry Game) : DlssUpdateAllProgress(Game);
+
+/// <summary>A step of the game's transaction.</summary>
+/// <param name="Game">The game.</param>
+/// <param name="Step">The step.</param>
+public sealed record DlssTurnStep(GameEntry Game, InstallProgress Step) : DlssUpdateAllProgress(Game);
+
+/// <summary>A game's turn ended, told once the job lock is released.</summary>
+/// <param name="Ended">The game and how its update ended.</param>
+public sealed record DlssTurnEnded(DlssUpdateAllGame Ended) : DlssUpdateAllProgress(Ended.Game);
 
 /// <summary>How update all ended: each game taken, in the order they were updated.</summary>
 /// <param name="Games">Every game taken, with how its turn ended.</param>
@@ -59,5 +78,19 @@ public sealed class DlssUpdateAllCancelledException : OperationCanceledException
         : base(cancelled.Message, cancelled, cancelled.CancellationToken) => Done = done;
 
     /// <summary>The games whose turn ended before the cancellation.</summary>
+    public DlssUpdateAllOutcome Done { get; }
+}
+
+/// <summary>
+/// Update all stopped before its next game: the job lock could not be taken (another copy of the tool running as administrator
+/// holds it), or the pass failed between turns. The game in progress, if any, ended as its update does; the games after it were
+/// not started. The cause is <see cref="Exception.InnerException"/>; <see cref="Done"/> lists the games whose turn had ended.
+/// </summary>
+public sealed class DlssUpdateAllStoppedException : Exception
+{
+    internal DlssUpdateAllStoppedException(DlssUpdateAllOutcome done, Exception stopped)
+        : base(stopped.Message, stopped) => Done = done;
+
+    /// <summary>The games whose turn ended before the pass stopped.</summary>
     public DlssUpdateAllOutcome Done { get; }
 }

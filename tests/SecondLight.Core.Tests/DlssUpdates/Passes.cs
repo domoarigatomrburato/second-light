@@ -15,16 +15,19 @@ internal static class Passes
     /// </summary>
     public static string Ends(DlssUpdateAllOutcome outcome) => string.Join("|", outcome.Games.Select(game => $"{game.Game.Name}: {End(game.Outcome)}"));
 
+    /// <summary>Each game's refusal text, empty for none, joined by <c>|</c>.</summary>
+    public static string Said(DlssUpdateAllOutcome outcome) => string.Join("|", outcome.Games.Select(game => game.Outcome.Refusal?.Text ?? ""));
+
     public static string Named(IEnumerable<GameEntry> games) => string.Join("|", games.Select(game => game.Name));
 
     /// <summary>The games the pass took, joined by <c>|</c>.</summary>
     public static string Taken(DlssUpdateAllOutcome outcome) => Named(outcome.Games.Select(game => game.Game));
 
     /// <summary>Progress that runs <paramref name="act"/> once <paramref name="game"/>'s turn has ended.</summary>
-    public static PassPoint AfterTurn(string game, Action act) => new(step => step is { Ended: not null } && step.Game.Name == game, act);
+    public static PassPoint AfterTurn(string game, Action act) => new(step => step is DlssTurnEnded && step.Game.Name == game, act);
 
     /// <summary>Progress that runs <paramref name="act"/> at step <paramref name="number"/> of <paramref name="game"/>'s transaction.</summary>
-    public static PassPoint AtStep(string game, int number, Action act) => new(step => step.Step?.Step == number && step.Game.Name == game, act);
+    public static PassPoint AtStep(string game, int number, Action act) => new(step => step is DlssTurnStep { Step.Step: var at } && at == number && step.Game.Name == game, act);
 
     /// <summary>Progress that only remembers.</summary>
     public static PassPoint Listening() => new(_ => false, () => { });
@@ -48,7 +51,12 @@ internal sealed class PassPoint(Func<DlssUpdateAllProgress, bool> at, Action act
 
     public void Report(DlssUpdateAllProgress value)
     {
-        _said.Add(value.Game.Name + (value.Ended is { } ended ? $" {ended.Result}" : value.Step is null ? "" : " step"));
+        _said.Add(value.Game.Name + value switch
+        {
+            DlssTurnEnded { Ended: var ended } => $" {ended.Result}",
+            DlssTurnStep => " step",
+            _ => "",
+        });
         if (!_done && at(value))
         {
             _done = true;

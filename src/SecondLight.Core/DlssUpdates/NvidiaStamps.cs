@@ -39,14 +39,17 @@ public sealed partial class NvidiaStamps
     private readonly ComponentFiles _files;
     private readonly KeptStampsFile _kept;
     private readonly ILogger<NvidiaStamps> _logger;
+    private readonly ResolutionMemory<bool, NewestRuntimes> _answer;
 
     /// <param name="runtimes">The run's list of NVIDIA's runtimes.</param>
     /// <param name="files">Fetches a build into the download cache, checked.</param>
     /// <param name="stampsFile">The full path of the file the stamps are kept in, in the per-user cache.</param>
     /// <param name="time">The clock the kept file's write retries run on.</param>
     /// <param name="logger">Where a refused file and a file that could not be kept are said.</param>
-    internal NvidiaStamps(NvidiaRuntimes runtimes, ComponentFiles files, string stampsFile, TimeProvider time, ILogger<NvidiaStamps> logger)
+    /// <param name="run">The run's token, which the one check runs under.</param>
+    internal NvidiaStamps(NvidiaRuntimes runtimes, ComponentFiles files, string stampsFile, TimeProvider time, ILogger<NvidiaStamps> logger, CancellationToken run)
     {
+        _answer = new(run);
         _runtimes = runtimes;
         _files = files;
         _kept = new(stampsFile, time, logger);
@@ -57,8 +60,14 @@ public sealed partial class NvidiaStamps
     /// The stamps at NVIDIA's newest tag; with no answer from NVIDIA, no newest and the stamps kept from an earlier check.
     /// A family whose file fails its checks has no newest this time, and the reason is logged.
     /// </summary>
+    /// <remarks>
+    /// Asked once per instance, a new run's being "check again": every later call gets the same answer, so a pass decides each
+    /// game against the newest it started with. A failed or cancelled check is forgotten and asked again.
+    /// </remarks>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public async Task<NewestRuntimes> GetAsync(CancellationToken cancellationToken)
+    public Task<NewestRuntimes> GetAsync(CancellationToken cancellationToken) => _answer.GetAsync(true, ResolveAsync, cancellationToken);
+
+    private async Task<NewestRuntimes> ResolveAsync(CancellationToken cancellationToken)
     {
         IReadOnlyList<BuildEntry> entries = await _runtimes.GetAsync(cancellationToken);
         RuntimeStamps? kept = await _kept.ReadAsync(cancellationToken);

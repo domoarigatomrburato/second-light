@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Logging;
 using SecondLight.Core.Install;
+using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
+using SecondLight.Core.State;
 
 namespace SecondLight.Core.DlssUpdates;
 
@@ -12,7 +14,9 @@ namespace SecondLight.Core.DlssUpdates;
 /// <param name="TakeBack">Install's taking back of a layer.</param>
 /// <param name="Logger">Where the jobs log.</param>
 /// <param name="ToolVersion">The build running, as the record names it.</param>
-internal sealed record DlssJobParts(InstallRecords Records, InstallRefusals Refusals, InstallTransaction Transaction, LayerTakeBack TakeBack, ILogger Logger, string ToolVersion)
+/// <param name="Processes">The running programs, listed live at each guard.</param>
+/// <param name="Settings">The person's settings: the games marked "keep its own".</param>
+internal sealed record DlssJobParts(InstallRecords Records, InstallRefusals Refusals, InstallTransaction Transaction, LayerTakeBack TakeBack, ILogger Logger, string ToolVersion, IProcesses Processes, SettingsStore Settings)
 {
     /// <summary>
     /// A job that rolled back, as <paramref name="note"/> says, in its words: a full drive or a held file in install's own; a change

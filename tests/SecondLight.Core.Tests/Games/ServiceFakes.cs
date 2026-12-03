@@ -6,6 +6,7 @@ using SecondLight.Core.Graphics;
 using SecondLight.Core.Library;
 using SecondLight.Core.Net;
 using SecondLight.Core.Platform;
+using SecondLight.Core.State;
 using SecondLight.Core.Storage;
 using SecondLight.Core.Tests.Gpu;
 using SecondLight.Core.Tests.Library.Stores;
@@ -17,7 +18,6 @@ namespace SecondLight.Core.Tests.Games;
 /// <summary>Windows as the service reads and changes it: the registries, the running programs, the card.</summary>
 internal sealed class ServiceFakes
 {
-    private readonly IFolderAccess _access = new FakeFolderAccess();
     private readonly ISignatureVerifier _signatures = new FakeSigner();
     private readonly IFreeSpace _space = new FakeFreeSpace(("", new DriveSpace("G:", 1L << 40)));
     private readonly ApiSearch _apiSearch = new([]);
@@ -28,6 +28,12 @@ internal sealed class ServiceFakes
     public FakeRegistry Machine { get; } = new();
 
     public FakeProcesses Processes { get; } = new();
+
+    /// <summary>Which folders the current user may write into.</summary>
+    public FakeFolderAccess Access { get; } = new();
+
+    // The access as the host takes it.
+    private IFolderAccess WriteAccess => Access;
 
     /// <summary>The card Windows reports: an RTX 4070 alone.</summary>
     public FakeGpu Card { get; } = new(GpuReadings.Card("NVIDIA GeForce RTX 4070"));
@@ -53,7 +59,7 @@ internal sealed class ServiceFakes
             Loggers = _loggers,
             Gpu = gpu,
             Processes = processes,
-            Access = _access,
+            Access = WriteAccess,
             Machine = machine,
             User = user,
             Folders = new HostFolders(null, Path.GetDirectoryName(data), null, null, null),
@@ -62,10 +68,14 @@ internal sealed class ServiceFakes
             Choices = choices,
             ApiSearch = _apiSearch,
             DataFolder = data,
+            Settings = Settings(data, time),
             SystemFolder = system,
             ToolVersion = "1.0.0-test",
         };
     }
+
+    // The process's one settings store, in the tool's data folder.
+    private SettingsStore Settings(string data, TimeProvider time) => new(data, time, _loggers.CreateLogger<SettingsStore>());
 }
 
 /// <summary>The card and driver Windows reports, as the test sets them.</summary>

@@ -148,7 +148,7 @@ public sealed class StoreTroubleTests(TestContext testContext)
     public void A_full_drive_keeps_the_value_in_memory_says_so_once_and_saves_it_once_there_is_room()
     {
         using StateBed bed = new();
-        bed.DriveFull = true;
+        bed.Seams.DriveFull = true;
 
         bed.Set("attempts", 1, Cancellation);
         bed.Set("attempts", 2, Cancellation);
@@ -161,7 +161,7 @@ public sealed class StoreTroubleTests(TestContext testContext)
             bed.Store.TakeNotices().Single().Text);
         Assert.IsEmpty(Directory.GetFiles(Path.GetDirectoryName(bed.File)!), "no temporary file left");
 
-        bed.DriveFull = false;
+        bed.Seams.DriveFull = false;
         bed.Set("fixes", 1, Cancellation);
 
         Assert.AreEqual(2, (int)bed.OnDisk()["attempts"]!);
@@ -173,10 +173,10 @@ public sealed class StoreTroubleTests(TestContext testContext)
     {
         using StateBed bed = new();
         bed.Set("attempts", 1, Cancellation);
-        bed.DriveFull = true;
+        bed.Seams.DriveFull = true;
 
         bed.Store.Update(bed.Game, state => state.Remove("attempts"), Cancellation);
-        bed.DriveFull = false;
+        bed.Seams.DriveFull = false;
         bed.NewStore().Update(bed.Game, state => state.Set("cli", 7, StateJson.Default.Int32), Cancellation);
 
         Assert.AreEqual(1, (int)bed.OnDisk()["attempts"]!, "the other process wrote back what it read");
@@ -196,10 +196,10 @@ public sealed class StoreTroubleTests(TestContext testContext)
     {
         using StateBed bed = new();
         bed.Set("attempts", 1, Cancellation);
-        bed.DriveFull = true;
+        bed.Seams.DriveFull = true;
 
         bed.Set("fixes", 1, Cancellation);
-        bed.DriveFull = false;
+        bed.Seams.DriveFull = false;
         bed.NewStore().Update(bed.Game, state => state.Set("attempts", 5, StateJson.Default.Int32), Cancellation);
 
         Assert.AreEqual(5, bed.Get("attempts"), "the value this process read before is not laid over");

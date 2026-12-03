@@ -3,6 +3,9 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <NeutralLanguage>en</NeutralLanguage>
+    <!-- The tests run with JSON reflection on, so a call that needs it (JsonArray.Add<T>) passes them and fails in the tool: the analyzers flag it at build time. -->
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
   </PropertyGroup>
 
   <ItemGroup>

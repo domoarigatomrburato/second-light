@@ -30,25 +30,11 @@ internal sealed class StateBed : IDisposable
     /// <summary>The game's file, <c>games\&lt;key&gt;.json</c>.</summary>
     public string File => Path.Join(Root, "games", Game.Key + ".json");
 
-    /// <summary>While set, every write finds the drive full.</summary>
-    public bool DriveFull { get; set; }
-
-    /// <summary>Runs as each write opens its temporary file.</summary>
-    public Action? DuringWrite { get; set; }
-
-    /// <summary>While set, opening a game's mutex is refused, as an elevated CLI's mutex refuses the app.</summary>
-    public bool MutexRefused { get; set; }
+    /// <summary>The drive, the mutexes and the points to act at, shared by every store of the bed.</summary>
+    public StoreSeams Seams { get; } = new();
 
     /// <summary>Another store on the same data folder, as another process (or a second instance) has.</summary>
-    public GameStateStore NewStore() => new(
-        Root,
-        Time,
-        file =>
-        {
-            DuringWrite?.Invoke();
-            return new FullDriveStream(file, () => DriveFull, FullDriveStream.HostError);
-        },
-        name => MutexRefused ? throw new UnauthorizedAccessException($"Access to the mutex {name} is denied.") : NamedMutex.Open(name));
+    public GameStateStore NewStore() => new(Root, Time, Seams.Through, Seams.Open);
 
     public void Plant(string json) => TestFiles.Plant(File, json);
 

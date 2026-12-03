@@ -4,6 +4,7 @@ using SecondLight.Core.Graphics;
 using SecondLight.Core.Library;
 using SecondLight.Core.Net;
 using SecondLight.Core.Platform;
+using SecondLight.Core.State;
 using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.Games;
@@ -49,6 +50,9 @@ public sealed record ServiceHost
 
     /// <summary>The person's choices per game folder: the executable, the API and the architecture set by hand.</summary>
     public required IGameChoices Choices { get; init; }
+
+    /// <summary>The person's settings, one store per process: the games marked "keep its own".</summary>
+    public required SettingsStore Settings { get; init; }
 
     /// <summary>Where the graphics API decision may look beyond a game's folder.</summary>
     public required ApiSearch ApiSearch { get; init; }

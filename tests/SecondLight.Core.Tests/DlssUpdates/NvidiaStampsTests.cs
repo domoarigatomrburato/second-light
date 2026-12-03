@@ -61,6 +61,23 @@ public sealed class NvidiaStampsTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task One_run_checks_once_and_answers_the_same_newest_every_time()
+    {
+        using StampsBed bed = new(testContext);
+        _ = bed.Usual();
+        NvidiaStamps stamps = bed.Stamps();
+        NewestRuntimes first = await stamps.GetAsync(testContext.CancellationToken);
+        File.Delete(bed.StampsFile);
+
+        NewestRuntimes again = await stamps.GetAsync(testContext.CancellationToken);
+
+        Assert.AreSame(first, again);
+        Assert.IsFalse(File.Exists(bed.StampsFile), "the kept stamps not read or written again");
+        _ = await bed.Check();
+        Assert.IsTrue(File.Exists(bed.StampsFile), "a new run checks again");
+    }
+
+    [TestMethod]
     public async Task A_failed_redirect_gives_no_newest_and_the_stamps_an_earlier_check_kept()
     {
         using StampsBed bed = new(testContext);
@@ -307,10 +324,13 @@ public sealed class NvidiaStampsTests(TestContext testContext)
         public int RawRequests(string tag) => Server.RawRequests(tag);
 
         /// <summary>One check, in a run of its own.</summary>
-        public Task<NewestRuntimes> Check()
+        public Task<NewestRuntimes> Check() => Stamps().GetAsync(_cancellation);
+
+        /// <summary>The stamps of a run of their own, which a test may ask more than once.</summary>
+        public NvidiaStamps Stamps()
         {
             ComponentRun run = new(Net.Client, _cache, Net.Time, _loggers, _cancellation);
-            return new NvidiaStamps(run.Nvidia, new ComponentFiles(_cache), StampsFile, Net.Time, Log).GetAsync(_cancellation);
+            return new NvidiaStamps(run.Nvidia, new ComponentFiles(_cache), StampsFile, Net.Time, Log, _cancellation);
         }
 
         public void Dispose()

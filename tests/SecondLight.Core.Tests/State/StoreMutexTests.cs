@@ -12,7 +12,7 @@ public sealed class StoreMutexTests(TestContext testContext)
     public void A_change_is_kept_in_memory_said_once_and_written_once_the_mutex_opens()
     {
         using StateBed bed = new();
-        bed.MutexRefused = true;
+        bed.Seams.MutexRefused = true;
 
         bed.Set("attempts", 1, Cancellation);
         bed.Set("fixes", 1, Cancellation);
@@ -21,7 +21,7 @@ public sealed class StoreMutexTests(TestContext testContext)
         Assert.AreEqual(1, bed.Get("attempts"));
         CollectionAssert.AreEqual(new[] { StoreNoticeKind.NotSaved }, bed.Notices());
 
-        bed.MutexRefused = false;
+        bed.Seams.MutexRefused = false;
         bed.Set("cli", 1, Cancellation);
 
         Assert.AreEqual(1, (int)bed.OnDisk()["attempts"]!);
@@ -33,7 +33,7 @@ public sealed class StoreMutexTests(TestContext testContext)
     {
         using StateBed bed = new();
         bed.Set("attempts", 1, Cancellation);
-        bed.MutexRefused = true;
+        bed.Seams.MutexRefused = true;
 
         bed.Store.Drop(bed.Game, Cancellation);
 
@@ -41,7 +41,7 @@ public sealed class StoreMutexTests(TestContext testContext)
         Assert.AreEqual(0, bed.Get("attempts"));
         CollectionAssert.AreEqual(new[] { StoreNoticeKind.NotSaved }, bed.Notices());
 
-        bed.MutexRefused = false;
+        bed.Seams.MutexRefused = false;
         bed.Set("cli", 1, Cancellation);
 
         Assert.IsFalse(bed.OnDisk().ContainsKey("attempts"));
@@ -54,7 +54,7 @@ public sealed class StoreMutexTests(TestContext testContext)
     {
         using StateBed bed = new();
         bed.Plant("{not json");
-        bed.MutexRefused = true;
+        bed.Seams.MutexRefused = true;
 
         Assert.AreEqual(0, bed.Get("attempts"));
 

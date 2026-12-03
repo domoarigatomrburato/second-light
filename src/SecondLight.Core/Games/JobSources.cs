@@ -53,7 +53,14 @@ internal sealed class JobSources : IDisposable
     public (NvidiaStamps Stamps, NvidiaRuntimes Runtimes) Nvidia(CancellationToken cancellationToken)
     {
         ComponentRun run = Run(cancellationToken);
-        return (new NvidiaStamps(run.Nvidia, Files(), _stampsFile, _host.Time, _host.Loggers.CreateLogger<NvidiaStamps>()), run.Nvidia);
+        return (new NvidiaStamps(run.Nvidia, Files(), _stampsFile, _host.Time, _host.Loggers.CreateLogger<NvidiaStamps>(), cancellationToken), run.Nvidia);
+    }
+
+    /// <summary>The DLSS update of one game over <paramref name="parts"/>, in a new run of NVIDIA's stamps and list under <paramref name="cancellationToken"/>.</summary>
+    public (NvidiaStamps Stamps, DlssUpdate Update) DlssUpdate(DlssJobParts parts, CancellationToken cancellationToken)
+    {
+        (NvidiaStamps stamps, NvidiaRuntimes runtimes) = Nvidia(cancellationToken);
+        return (stamps, new(parts, stamps, runtimes, Files()));
     }
 
     /// <summary>Fetches a build into the download cache, checked.</summary>

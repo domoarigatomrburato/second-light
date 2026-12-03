@@ -18,7 +18,7 @@ public sealed class SettingsStoreTests(TestContext testContext)
         using SettingsBed bed = new();
 
         Assert.IsEmpty(bed.Held());
-        Assert.IsFalse(bed.Store.IsHeld(bed.Game("Alpha")));
+        Assert.IsFalse(bed.Store.DlssHold().Contains(bed.Game("Alpha")));
         Assert.IsFalse(File.Exists(bed.File));
         Assert.IsEmpty(bed.Notices());
     }
@@ -32,7 +32,7 @@ public sealed class SettingsStoreTests(TestContext testContext)
 
         Assert.AreEqual(1, (int)bed.OnDisk()["schema"]!);
         Assert.AreEqual(new JsonArray(bed.Game("Alpha").Folder, bed.Game("Bravo").Folder).ToJsonString(), bed.HoldOnDisk(), "each once");
-        Assert.IsTrue(bed.NewStore().IsHeld(bed.Game("Bravo")));
+        Assert.IsTrue(bed.NewStore().DlssHold().Contains(bed.Game("Bravo")));
 
         bed.NewStore().SetDlssHold(bed.Game("Alpha"), held: false, Cancellation);
         bed.Store.SetDlssHold(bed.Game("Alpha"), held: false, Cancellation);
@@ -93,11 +93,11 @@ public sealed class SettingsStoreTests(TestContext testContext)
         string folder = bed.Folder("Alpha");
         bed.PlantHold(folder + Path.DirectorySeparatorChar);
 
-        Assert.IsTrue(bed.Store.IsHeld(GameIdentity.Of(folder)), "a trailing separator");
-        Assert.IsTrue(bed.Store.IsHeld(GameIdentity.Of(Path.Join(Path.GetDirectoryName(folder), "ALPHA"))), "another case");
+        Assert.IsTrue(bed.Store.DlssHold().Contains(GameIdentity.Of(folder)), "a trailing separator");
+        Assert.IsTrue(bed.Store.DlssHold().Contains(GameIdentity.Of(Path.Join(Path.GetDirectoryName(folder), "ALPHA"))), "another case");
         string link = bed.Folder("Link");
         TestFiles.LinkOrSkip(link, folder);
-        Assert.IsTrue(bed.Store.IsHeld(GameIdentity.Of(link)), "through a link");
+        Assert.IsTrue(bed.Store.DlssHold().Contains(GameIdentity.Of(link)), "through a link");
 
         bed.Store.SetDlssHold(GameIdentity.Of(link), held: false, Cancellation);
 

@@ -29,7 +29,7 @@ public sealed class GameStateStore
     private readonly Func<Stream, Stream> _through;
     private readonly Func<string, Mutex> _openMutex;
     private readonly ConcurrentDictionary<GameIdentity, StoreFile> _files = new();
-    private readonly ConcurrentQueue<StoreNotice> _notices = new();
+    private readonly StoreNotices _notices = new();
 
     /// <param name="root">The tool's data folder, <c>%LOCALAPPDATA%\second-light</c>.</param>
     /// <param name="time">Times the waits between reads of a locked file.</param>
@@ -96,16 +96,7 @@ public sealed class GameStateStore
     }
 
     /// <summary>The notices queued since the last call, oldest first; each kind is queued once per game per process.</summary>
-    public IReadOnlyList<StoreNotice> TakeNotices()
-    {
-        List<StoreNotice> taken = [];
-        while (_notices.TryDequeue(out StoreNotice? notice))
-        {
-            taken.Add(notice);
-        }
-
-        return taken;
-    }
+    public IReadOnlyList<StoreNotice> TakeNotices() => _notices.Take();
 
     private StoreFile FileOf(GameIdentity game)
     {
@@ -118,7 +109,7 @@ public sealed class GameStateStore
             Schema,
             document => document[GameState.FolderKey] = identity.Folder,
             _time,
-            kind => _notices.Enqueue(new(kind, identity.Folder, Explain(kind, identity.Folder, identity.Key))),
+            kind => _notices.Add(new(kind, identity.Folder, Explain(kind, identity.Folder, identity.Key))),
             _through));
     }
 

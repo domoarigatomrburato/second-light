@@ -17,14 +17,9 @@ internal static class DlssReports
             output.Error.WriteLine("note: --family applies to --dlss-update and --dlss-restore only; ignored here");
         }
 
-        if (request.AntiCheatAnyway && request.Action != CliAction.DlssUpdate)
+        foreach (AnywayRow row in DlssArguments.AnywayRows.Where(row => row.Given(request) && request.Action != CliAction.DlssUpdate))
         {
-            output.Error.WriteLine("note: --anticheat-anyway applies to --dlss-update only; ignored here");
-        }
-
-        if (request.KeptAnyway && request.Action != CliAction.DlssUpdate)
-        {
-            output.Error.WriteLine("note: --kept-anyway applies to --dlss-update only; ignored here");
+            output.Error.WriteLine($"note: {row.Name} applies to --dlss-update only; ignored here");
         }
     }
 
@@ -41,7 +36,7 @@ internal static class DlssReports
 
         output.Line("game", game.Name);
         IReadOnlyList<RuntimeFamily> families = request.Families.Count == 0 ? RuntimeFamilies.All : request.Families;
-        DlssUpdateOutcome outcome = await service.Dlss.UpdateAsync(new(game, families, request.AntiCheatAnyway, request.KeptAnyway), null, cancellationToken);
+        DlssUpdateOutcome outcome = await service.Dlss.UpdateAsync(new(game, families) { AllowAntiCheat = request.AntiCheatAnyway, AllowKept = request.KeptAnyway }, null, cancellationToken);
         return Updated(output, outcome, families);
     }
 
@@ -60,10 +55,10 @@ internal static class DlssReports
         }
 
         Notes(output, outcome.Notes);
-        if (outcome.Refusal is { Kind: DlssRefusalKind.AntiCheat or DlssRefusalKind.Kept } refused)
+        if (outcome.Refusal is { } refused && DlssArguments.AnywayRows.FirstOrDefault(row => row.Kind == refused.Kind) is { } anyway)
         {
             output.Fail(refused.Text);
-            output.Line("hint", refused.Kind == DlssRefusalKind.AntiCheat ? "--anticheat-anyway updates it anyway" : "--kept-anyway updates it anyway");
+            output.Line("hint", $"{anyway.Name} updates it anyway");
             return CliRunner.Failed;
         }
 

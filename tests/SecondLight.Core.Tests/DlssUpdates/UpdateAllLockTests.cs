@@ -14,13 +14,14 @@ public sealed class UpdateAllLockTests(TestContext testContext)
 {
     private static readonly string[] _alphaGolf = ["Alpha", "Golf"];
     private static readonly string[] _alpha = ["Alpha"];
+    private static readonly string[] _alphaBravo = ["Alpha", "Bravo"];
 
     private CancellationToken Ct => testContext.CancellationToken;
 
     [TestMethod]
     public async Task A_job_that_takes_the_lock_between_two_games_runs_and_the_pass_waits_saying_so()
     {
-        using LibraryBed library = await LibraryBed.NewAsync(testContext);
+        using LibraryBed library = await LibraryBed.NewAsync(testContext, _alphaGolf);
         OtherJob other = new(library.Bed.Service, Ct);
 
         DlssUpdateAllOutcome outcome = await library.UpdateAllAsync(_alphaGolf, Passes.AfterTurn("Alpha", other.Take), other);
@@ -32,7 +33,7 @@ public sealed class UpdateAllLockTests(TestContext testContext)
     [TestMethod]
     public async Task A_job_waiting_for_update_all_is_told_update_all_on_the_game()
     {
-        using LibraryBed library = await LibraryBed.NewAsync(testContext);
+        using LibraryBed library = await LibraryBed.NewAsync(testContext, _alphaBravo);
         WaitingRestore restore = new(library.Bed.Service, await library.GameAsync("Bravo"), Ct);
 
         _ = await library.UpdateAllAsync(_alpha, Passes.AtStep("Alpha", 1, restore.Start));

@@ -1,4 +1,5 @@
 using SecondLight.Core.DlssUpdates;
+using SecondLight.Core.Games;
 using SecondLight.Core.Tests.TestBeds;
 using static SecondLight.Core.Tests.DlssUpdates.UpdateBed;
 
@@ -16,7 +17,7 @@ public sealed class UpdateAllTurnTests(TestContext testContext)
     [TestMethod]
     public async Task A_game_current_by_its_turn_ends_with_nothing_and_is_not_counted()
     {
-        using LibraryBed library = await LibraryBed.NewAsync(testContext);
+        using LibraryBed library = await LibraryBed.NewAsync(testContext, _alphaGolf);
         IProgress<DlssUpdateAllProgress> golfMadeCurrent = Passes.AfterTurn("Alpha", () =>
         {
             File.WriteAllBytes(library.Bed.PathOf("Golf/Storage/nvngx_dlss.dll"), Dll("310.9.1"));
@@ -32,7 +33,7 @@ public sealed class UpdateAllTurnTests(TestContext testContext)
     [TestMethod]
     public async Task A_game_started_after_the_listing_is_refused_at_its_turn_and_counted_as_failed()
     {
-        using LibraryBed library = await LibraryBed.NewAsync(testContext);
+        using LibraryBed library = await LibraryBed.NewAsync(testContext, _alphaGolf);
         TreeSnapshot golf = library.Folder("Golf");
 
         DlssUpdateAllOutcome outcome = await library.UpdateAllAsync(_alphaGolf, Passes.AfterTurn("Alpha", () => library.Start("Golf")));
@@ -44,9 +45,36 @@ public sealed class UpdateAllTurnTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task A_game_whose_turn_fails_before_its_transaction_is_counted_as_failed_and_the_next_goes_on()
+    {
+        using LibraryBed library = await LibraryBed.NewAsync(testContext, _alphaGolf);
+        TreeSnapshot alpha = library.Folder("Alpha");
+        library.AccessFails("Alpha");
+
+        DlssUpdateAllOutcome outcome = await library.UpdateAllAsync(_alphaGolf);
+
+        Assert.AreEqual("Alpha Failed|Golf Updated", Passes.Results(outcome));
+        Assert.AreEqual("dlss: 1 updated, 1 failed - Alpha", outcome.Summary);
+        StringAssert.Contains(Passes.Said(outcome), "is denied", StringComparison.Ordinal);
+        alpha.AssertSame(library.Folder("Alpha"));
+    }
+
+    [TestMethod]
+    public async Task A_job_lock_refused_between_two_games_stops_the_pass_and_says_which_were_done()
+    {
+        using LibraryBed library = await LibraryBed.NewAsync(testContext, _alphaGolf);
+        TreeSnapshot golf = library.Folder("Golf");
+        DlssUpdateAllStoppedException stopped = await library.LockRefusedAfterAsync(_alphaGolf, "Alpha");
+
+        Assert.IsInstanceOfType<JobLockRefusedException>(stopped.InnerException);
+        Assert.AreEqual("Alpha Updated", Passes.Results(stopped.Done));
+        golf.AssertSame(library.Folder("Golf"));
+    }
+
+    [TestMethod]
     public async Task A_cancel_between_two_games_starts_no_other_and_says_which_were_done()
     {
-        using LibraryBed library = await LibraryBed.NewAsync(testContext);
+        using LibraryBed library = await LibraryBed.NewAsync(testContext, _alphaGolf);
         TreeSnapshot golf = library.Folder("Golf");
 
         DlssUpdateAllCancelledException cancelled = await library.CancelledAsync(_alphaGolf, cancel => Passes.AfterTurn("Alpha", cancel.Cancel));
@@ -58,7 +86,7 @@ public sealed class UpdateAllTurnTests(TestContext testContext)
     [TestMethod]
     public async Task A_cancel_during_a_game_rolls_it_back_and_says_which_were_done()
     {
-        using LibraryBed library = await LibraryBed.NewAsync(testContext);
+        using LibraryBed library = await LibraryBed.NewAsync(testContext, _alphaGolf);
         TreeSnapshot golf = library.Folder("Golf");
 
         DlssUpdateAllCancelledException cancelled = await library.CancelledAsync(_alphaGolf, cancel => Passes.AtStep("Golf", 2, cancel.Cancel));
@@ -71,7 +99,7 @@ public sealed class UpdateAllTurnTests(TestContext testContext)
     [TestMethod]
     public async Task A_cancel_before_the_pass_starts_says_nothing_was_done()
     {
-        using LibraryBed library = await LibraryBed.NewAsync(testContext);
+        using LibraryBed library = await LibraryBed.NewAsync(testContext, _alphaGolf);
         using CancellationTokenSource cancel = new();
         await cancel.CancelAsync();
 

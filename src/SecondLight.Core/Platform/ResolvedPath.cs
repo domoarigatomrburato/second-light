@@ -12,6 +12,27 @@ internal static class ResolvedPath
     /// </summary>
     public static string Of(string path) => Of(path, MaxLinks);
 
+    /// <summary>
+    /// As <see cref="Of(string)"/>, for a path that is untrusted input (a record's, one written by hand); null when it is
+    /// empty, not a full path, or not a path at all.
+    /// </summary>
+    public static string? TryOf(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            return Of(path);
+        }
+        catch (Exception unusable) when (unusable is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return null;
+        }
+    }
+
     private static string Of(string path, int linksLeft)
     {
         string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));

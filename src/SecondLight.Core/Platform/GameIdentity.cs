@@ -43,24 +43,8 @@ public sealed record GameIdentity
     /// The game whose install folder is <paramref name="installFolder"/>, a folder written by hand; null when it does not
     /// normalise: empty, not a full path, or not a path at all.
     /// </summary>
-    public static GameIdentity? TryOf(string? installFolder)
-    {
-        string? spelled = string.IsNullOrWhiteSpace(installFolder) ? null : Spelled(installFolder);
-        if (spelled is null || !Path.IsPathFullyQualified(spelled))
-        {
-            return null;
-        }
-
-        try
-        {
-            return new(ResolvedPath.Of(spelled));
-        }
-        catch (ArgumentException)
-        {
-            // A character no path may hold.
-            return null;
-        }
-    }
+    public static GameIdentity? TryOf(string? installFolder) =>
+        installFolder is not null && ResolvedPath.TryOf(Spelled(installFolder)) is { } resolved ? new(resolved) : null;
 
     /// <summary>Two identities are one game when their folders are equal, ordinal, ignoring case.</summary>
     public bool Equals(GameIdentity? other) => other is not null && string.Equals(Folder, other.Folder, StringComparison.OrdinalIgnoreCase);

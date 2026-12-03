@@ -8,13 +8,14 @@ namespace SecondLight.Core.Games;
 internal delegate Task<IDisposable> JobLockTaker(string job, GameEntry game, CancellationToken cancellationToken);
 
 /// <summary>
-/// The games service's DLSS update (dlss-updates.md): reading a game's runtimes writes nothing, takes no lock and asks nothing of
-/// the network; NVIDIA's newest is asked apart; the update and restore original each hold the job lock for their whole run, and
+/// The games service's DLSS update (dlss-updates.md): reading a game's runtimes writes nothing into its folder, takes no lock and
+/// asks nothing of the network; NVIDIA's newest is asked apart; the update and restore original each hold the job lock for their whole run, and
 /// update all for each game's turn. "Keep its own" lives in the person's settings, whose own lock guards it: setting it is no job.
 /// </summary>
 public sealed class GameDlss
 {
-    private readonly DlssWork _work;
+    private readonly JobParts _parts;
+    private readonly DlssReads _reads;
     private readonly UpdateAllWork _all;
     private readonly JobLockTaker _take;
 
@@ -22,27 +23,29 @@ public sealed class GameDlss
     /// <param name="take">Takes the service's job lock for a job on a game.</param>
     internal GameDlss(JobParts parts, JobLockTaker take)
     {
-        _work = new(parts);
-        _all = new(parts, _work, take);
+        _parts = parts;
+        _reads = new(parts);
+        _all = new(parts, take);
         _take = take;
     }
 
     /// <summary>
     /// The DLSS runtimes of <paramref name="game"/>, each with its state, read from the record and the disk, and whether the game
-    /// is marked "keep its own". Writes nothing, hashes nothing, takes no lock and asks nothing of the network: whether a file is
-    /// behind is <see cref="GameRuntime.IsBehind"/> against <see cref="NewestRuntimesAsync"/>'s answer, asked apart.
+    /// is marked "keep its own". Writes nothing into the folder, hashes nothing, takes no lock and asks nothing of the network
+    /// (reading the settings, as any read of them does, may set a damaged settings file aside): whether a file is behind is
+    /// <see cref="GameRuntime.IsBehind"/> against <see cref="NewestRuntimesAsync"/>'s answer, asked apart.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<GameRuntimeStates> ReadRuntimesAsync(GameEntry game, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(game);
-        return Task.Run(() => _work.ReadAsync(game, cancellationToken), cancellationToken);
+        return Task.Run(() => _reads.RuntimesAsync(game, cancellationToken), cancellationToken);
     }
 
     /// <summary>NVIDIA's newest DLSS runtimes, by the versions stamped in its files at its newest tag. Asks the network; takes no lock.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<NewestRuntimes> NewestRuntimesAsync(CancellationToken cancellationToken) =>
-        Task.Run(() => _work.Nvidia(cancellationToken).Stamps.GetAsync(cancellationToken), cancellationToken);
+        Task.Run(() => _parts.Sources.Nvidia(cancellationToken).Stamps.GetAsync(cancellationToken), cancellationToken);
 
     /// <summary>
     /// Updates <paramref name="request"/>'s game's DLSS runtimes to NVIDIA's newest as one job, under the job lock: one transaction
@@ -59,7 +62,7 @@ public sealed class GameDlss
         ArgumentNullException.ThrowIfNull(request.Game, nameof(request));
         ArgumentNullException.ThrowIfNull(request.Families, nameof(request));
         DlssUpdateRequest named = request with { Families = Named(request.Families) };
-        return LockedAsync(GameService.Jobs.DlssUpdate, request.Game, () => _work.UpdateAsync(named, progress, cancellationToken), cancellationToken);
+        return LockedAsync(GameService.Jobs.DlssUpdate, request.Game, () => _parts.Sources.DlssUpdate(_parts.Folders.Dlss(), cancellationToken).Update.RunAsync(named, progress, cancellationToken), cancellationToken);
     }
 
     /// <summary>
@@ -73,15 +76,7 @@ public sealed class GameDlss
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(families);
         IReadOnlyCollection<RuntimeFamily> named = Named(families);
-        return LockedAsync(GameService.Jobs.DlssRestore, game, () => _work.RestoreAsync(game, named, cancellationToken), cancellationToken);
-    }
-
-    /// <summary>Whether the person marked <paramref name="game"/> "keep its own", by its folder however spelled. Takes no lock.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public Task<bool> IsKeptAsync(GameEntry game, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(game);
-        return Task.Run(() => _work.IsKept(game), cancellationToken);
+        return LockedAsync(GameService.Jobs.DlssRestore, game, () => new DlssRestore(_parts.Folders.Dlss()).RunAsync(game, named, cancellationToken), cancellationToken);
     }
 
     /// <summary>
@@ -93,14 +88,15 @@ public sealed class GameDlss
     public Task SetKeptAsync(GameEntry game, bool kept, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(game);
-        return Task.Run(() => _work.SetKept(game, kept, cancellationToken), cancellationToken);
+        return Task.Run(() => _reads.SetKept(game, kept, cancellationToken), cancellationToken);
     }
 
     /// <summary>
     /// The games of <paramref name="games"/> update all would take now against <paramref name="newest"/>: the page's "update all
-    /// (N)". Each is read fresh: 64-bit, not marked "keep its own", not running as of one process listing for all of them, no
-    /// anti-cheat (a folder that cannot be read counts as one), and some file behind. None without a newest. Writes nothing,
-    /// takes no lock and asks nothing of the network.
+    /// (N)". Each is read fresh: some file behind, then 64-bit, not running as of one process listing for all of them, no
+    /// anti-cheat (a folder that cannot be read counts as one) and not marked "keep its own". None without a newest. Writes
+    /// nothing into the games' folders, takes no lock and asks nothing of the network; reading the settings, as any read of them
+    /// does, may set a damaged settings file aside.
     /// </summary>
     /// <param name="games">The library's games, hidden ones already left out.</param>
     /// <param name="newest">NVIDIA's newest, as <see cref="NewestRuntimesAsync"/> answered.</param>
@@ -116,13 +112,16 @@ public sealed class GameDlss
     /// Update all: asks NVIDIA's newest once, takes the games of <paramref name="games"/> as <see cref="UpdateAllTakesAsync"/>
     /// does, then updates them one after another, each as its update by hand with nothing allowed, under the job lock for its
     /// turn alone, so a job waiting between two games runs between them. A refused or failed game rolls back whole and the next
-    /// goes on.
+    /// goes on, a failure outside its transaction told in install's words.
     /// </summary>
     /// <param name="games">The library's games, hidden ones already left out.</param>
     /// <param name="progress">Told each game's turn as it starts, its transaction's steps, and how it ended.</param>
     /// <param name="cancellationToken">Stops the pass: the game in progress rolls back, and no other starts.</param>
     /// <exception cref="DlssUpdateAllCancelledException">The token was cancelled; the games whose turn had ended are listed.</exception>
-    /// <exception cref="JobLockRefusedException">Another copy of the tool running as administrator holds the job lock.</exception>
+    /// <exception cref="DlssUpdateAllStoppedException">
+    /// The pass stopped before its next game, its cause inside: a <see cref="JobLockRefusedException"/> when another copy of the tool
+    /// running as administrator holds the job lock. The games whose turn had ended are listed.
+    /// </exception>
     public Task<DlssUpdateAllOutcome> UpdateAllAsync(IReadOnlyList<GameEntry> games, IProgress<DlssUpdateAllProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(games);

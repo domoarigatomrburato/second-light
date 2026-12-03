@@ -44,7 +44,7 @@ public sealed class SettingsTroubleTests(TestContext testContext)
     public void A_full_drive_keeps_the_change_in_memory_and_says_so_once()
     {
         using SettingsBed bed = new();
-        bed.DriveFull = true;
+        bed.Seams.DriveFull = true;
 
         bed.Hold(Cancellation, "Alpha", "Bravo");
 
@@ -59,11 +59,11 @@ public sealed class SettingsTroubleTests(TestContext testContext)
     public void A_mutex_that_cannot_be_opened_keeps_the_change_and_says_it_was_not_saved()
     {
         using SettingsBed bed = new();
-        bed.MutexRefused = true;
+        bed.Seams.MutexRefused = true;
 
         bed.Hold(Cancellation, "Alpha");
 
-        Assert.IsTrue(bed.Store.IsHeld(bed.Game("Alpha")));
+        Assert.IsTrue(bed.Store.DlssHold().Contains(bed.Game("Alpha")));
         StoreNotice notice = bed.Notice();
         Assert.AreEqual(StoreNoticeKind.NotSaved, notice.Kind);
         StringAssert.StartsWith(notice.Text, "Your settings could not be saved", StringComparison.Ordinal);
@@ -93,11 +93,13 @@ public sealed class SettingsTroubleTests(TestContext testContext)
     public async Task A_write_waits_for_the_writer_holding_the_file_then_keeps_what_it_wrote()
     {
         using SettingsBed bed = new();
+        using ManualResetEventSlim waiting = new();
+        bed.Seams.Opening = waiting.Set;
         Task writer;
-        using (HeldMutex.Take(SettingsBed.MutexName))
+        using (HeldMutex.Take(bed.MutexName))
         {
             writer = Task.Run(() => bed.Hold(Cancellation, "Alpha"), Cancellation);
-            await Task.Delay(TimeSpan.FromMilliseconds(200), Cancellation);
+            waiting.Wait(Cancellation);
             Assert.IsFalse(writer.IsCompleted, "waiting");
 
             // The holder writes, as another process does inside the lock.
@@ -113,10 +115,13 @@ public sealed class SettingsTroubleTests(TestContext testContext)
     {
         using SettingsBed bed = new();
         using CancellationTokenSource impatient = new();
-        using var held = HeldMutex.Take(SettingsBed.MutexName);
+        using var held = HeldMutex.Take(bed.MutexName);
+        using ManualResetEventSlim waiting = new();
+        bed.Seams.Opening = waiting.Set;
 
         var writer = Task.Run(() => bed.Hold(impatient.Token, "Alpha"), Cancellation);
-        impatient.CancelAfter(TimeSpan.FromMilliseconds(250));
+        waiting.Wait(Cancellation);
+        await impatient.CancelAsync();
 
         _ = await Assert.ThrowsAsync<OperationCanceledException>(() => writer);
         Assert.IsFalse(File.Exists(bed.File));

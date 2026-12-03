@@ -137,24 +137,11 @@ internal static class GraphicsPreferences
 internal static class SharedPaths
 {
     /// <summary>Whether <paramref name="first"/> and <paramref name="second"/> name one place once links are followed; a name that is no path is no match.</summary>
-    public static bool Same(string first, string second) => Resolved(first) is { } resolved && Is(second, resolved);
+    public static bool Same(string first, string second) => ResolvedPath.TryOf(first) is { } resolved && Is(second, resolved);
 
     /// <summary>The names among <paramref name="names"/> that name <paramref name="path"/> once links are followed, the path resolved once.</summary>
     public static IEnumerable<string> Naming(IEnumerable<string> names, string path) =>
-        Resolved(path) is { } resolved ? names.Where(name => Is(name, resolved)) : [];
+        ResolvedPath.TryOf(path) is { } resolved ? names.Where(name => Is(name, resolved)) : [];
 
-    private static bool Is(string name, string resolved) => string.Equals(Resolved(name), resolved, StringComparison.OrdinalIgnoreCase);
-
-    // The place a fully qualified path names once links are followed; null for a name that is no path.
-    private static string? Resolved(string path)
-    {
-        try
-        {
-            return Path.IsPathFullyQualified(path) ? ResolvedPath.Of(path) : null;
-        }
-        catch (Exception unusable) when (unusable is ArgumentException or NotSupportedException or PathTooLongException)
-        {
-            return null;
-        }
-    }
+    private static bool Is(string name, string resolved) => string.Equals(ResolvedPath.TryOf(name), resolved, StringComparison.OrdinalIgnoreCase);
 }
