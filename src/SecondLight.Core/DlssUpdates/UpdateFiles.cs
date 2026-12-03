@@ -1,4 +1,3 @@
-using SecondLight.Core.Archives;
 using SecondLight.Core.Components;
 using SecondLight.Core.Components.Fetch;
 using SecondLight.Core.Components.Mirror;
@@ -33,18 +32,20 @@ internal sealed class UpdateFiles(NvidiaRuntimes runtimes, ComponentFiles files)
     {
         if (entries.FirstOrDefault(build => RuntimeFamilies.Of(build.Family) == family) is not { } entry)
         {
-            return (null, new(DlssRefusalKind.Offline, Texts.Text("DlssUpdateOffline")));
+            return (null, Unlisted());
         }
 
         try
         {
             return (await files.FetchBuildAsync(entry, entry.FileName, null, null, cancellationToken), null);
         }
-        catch (Exception failure) when (failure is NetException or ComponentException or ArchiveException or IOException or UnauthorizedAccessException)
+        catch (Exception failure) when (ComponentFailures.IsFetchFailure(failure))
         {
             return (null, Failed(RuntimeFamilies.FileNameOf(family), failure));
         }
     }
+
+    private static DlssRefusal Unlisted() => new(DlssRefusalKind.Offline, Texts.Text("DlssUpdateOffline"));
 
     // A fetch that failed: NVIDIA's signature missing or not NVIDIA's, else the download failure with its cause's first line,
     // a network failure in the words a person reads for it.

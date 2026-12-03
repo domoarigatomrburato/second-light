@@ -13,4 +13,8 @@ internal static class ComponentFailures
     /// </summary>
     public static bool IsSourceFailure(Exception failure) =>
         failure is ComponentException or NetException or ReleaseDataException or ArchiveException;
+
+    /// <summary>Whether a fetch into the download cache failed: the source, or the disk on the tool's own side.</summary>
+    public static bool IsFetchFailure(Exception failure) =>
+        IsSourceFailure(failure) || failure is IOException or UnauthorizedAccessException;
 }

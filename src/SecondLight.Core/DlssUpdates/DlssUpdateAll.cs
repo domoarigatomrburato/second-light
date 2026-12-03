@@ -46,14 +46,9 @@ internal sealed class UpdateAllChoice(InstallRecords records, IProcesses process
         return taken;
     }
 
-    // Whether game passes an update by hand's guards with nothing allowed and some file of it is behind newest: the guards that
-    // cost nothing first (64-bit, not kept, not running as of the listing), then the walk, then the anti-cheat scan.
-    private async Task<bool> TakesAsync(GameEntry game, RuntimeStamps newest, IProcesses listed, IReadOnlySet<GameIdentity> held, CancellationToken cancellationToken) =>
-        UpdateEligibility.Architecture(game) is null
-        && UpdateEligibility.Kept(game, held) is null
-        && DlssRefusals.Running(game, listed, JobWording.Update) is null
-        && await BehindAsync(game, newest, cancellationToken)
-        && UpdateEligibility.AntiCheat(game, cancellationToken) is null;
+    // Whether game passes an update by hand's guards with nothing allowed and some file of it is behind newest.
+    private Task<bool> TakesAsync(GameEntry game, RuntimeStamps newest, IProcesses listed, IReadOnlySet<GameIdentity> held, CancellationToken cancellationToken) =>
+        UpdateEligibility.PassesAsync(UpdateEligibility.Guards, new(game, listed, () => held, cancellationToken), () => BehindAsync(game, newest, cancellationToken));
 
     private async Task<bool> BehindAsync(GameEntry game, RuntimeStamps newest, CancellationToken cancellationToken) =>
         (await RuntimeStateReader.ReadAsync(records, game, logger, cancellationToken)).Files.Any(file => file.IsBehind(newest));

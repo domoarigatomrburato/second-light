@@ -1,6 +1,7 @@
 using SecondLight.Core.Executables;
 using SecondLight.Core.Install;
 using SecondLight.Core.Library;
+using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 
@@ -94,7 +95,7 @@ internal sealed record RestoreRow(RecordEntry Entry, RuntimeFamily Family, strin
         List<RestoreRow> rows = [];
         foreach ((RecordEntry entry, string? full) in placed.Where(at => at.Entry.Original is not null))
         {
-            if (RuntimeFamilies.Of(Path.GetFileName(entry.Path)) is { } family && families.Contains(family))
+            if (RuntimeFamilies.Of(PathParts.FileName(entry.Path)) is { } family && families.Contains(family))
             {
                 rows.Add(await RowAsync(entry, family, full, cancellationToken));
             }

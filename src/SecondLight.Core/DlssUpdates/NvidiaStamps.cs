@@ -3,7 +3,6 @@ using SecondLight.Core.Components;
 using SecondLight.Core.Components.Fetch;
 using SecondLight.Core.Components.Mirror;
 using SecondLight.Core.Executables;
-using SecondLight.Core.Net;
 
 namespace SecondLight.Core.DlssUpdates;
 
@@ -17,6 +16,11 @@ public sealed record RuntimeStamps(string Tag, IReadOnlyDictionary<RuntimeFamily
 
     /// <summary>The family's stamped version; <see langword="null"/> when there is none.</summary>
     public string? VersionOf(RuntimeFamily family) => Versions.TryGetValue(family, out string? version) ? version : null;
+
+    // Whether these stamps may replace the kept ones: the same tag, or every family the kept ones had, so a new tag's
+    // partial set never takes away a family an earlier check knew.
+    internal bool Covers(RuntimeStamps? kept) =>
+        kept is null || kept.Tag == Tag || kept.Versions.Keys.All(Versions.ContainsKey);
 }
 
 /// <param name="Newest">The stamps at the tag NVIDIA named now; <see langword="null"/> when NVIDIA did not answer.</param>
@@ -79,7 +83,7 @@ public sealed partial class NvidiaStamps
         Dictionary<RuntimeFamily, string> versions = kept?.Tag == tag ? new(kept.Versions) : [];
         bool learned = await LearnAsync(entries, versions, cancellationToken);
         RuntimeStamps newest = new(tag, versions);
-        if (learned && Covers(newest, kept))
+        if (learned && newest.Covers(kept))
         {
             await _kept.WriteAsync(newest, cancellationToken);
         }
@@ -87,11 +91,6 @@ public sealed partial class NvidiaStamps
         // A tag whose files all failed says nothing to compare with: the stamps an earlier check kept still do.
         return new(newest, versions.Count == 0 ? kept : null);
     }
-
-    // Whether the stamps may replace the kept ones: the same tag, or every family the kept ones had, so a new tag's
-    // partial set never takes away a family an earlier check knew.
-    private static bool Covers(RuntimeStamps stamps, RuntimeStamps? kept) =>
-        kept is null || kept.Tag == stamps.Tag || kept.Versions.Keys.All(stamps.Versions.ContainsKey);
 
     // Adds the stamps of the families missing from versions, their files fetched together; whether any was learned.
     private async Task<bool> LearnAsync(IReadOnlyList<BuildEntry> entries, Dictionary<RuntimeFamily, string> versions, CancellationToken cancellationToken)
@@ -129,7 +128,7 @@ public sealed partial class NvidiaStamps
         {
             path = await _files.FetchBuildAsync(entry, entry.FileName, null, null, cancellationToken);
         }
-        catch (Exception failure) when (failure is NetException or ComponentException or IOException or UnauthorizedAccessException)
+        catch (Exception failure) when (ComponentFailures.IsFetchFailure(failure))
         {
             if (_logger.IsEnabled(LogLevel.Warning))
             {

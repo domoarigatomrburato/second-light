@@ -143,6 +143,18 @@ public sealed class RestoreGameTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task An_entry_recorded_with_a_backslash_is_taken_back_on_every_host()
+    {
+        using UpdateBed bed = await UpdateJobs.UpdatedBedAsync(testContext, At("sub/" + Dlss, "3.7.20"));
+        await bed.EditRecordAsync(record => record with { Entries = [.. record.Entries.Select(entry => entry.Path == "sub/" + Dlss ? entry with { Path = @"sub\" + Dlss } : entry)] });
+
+        DlssRestoreOutcome outcome = await bed.RestoreAsync();
+
+        Assert.AreEqual(@"SuperResolution sub\nvngx_dlss.dll: 310.4.0 -> 3.7.20", outcome.Restored());
+        Assert.AreEqual("3.7.20", await bed.VersionAsync("sub/" + Dlss));
+    }
+
+    [TestMethod]
     public async Task No_entry_for_the_families_asked_does_nothing()
     {
         using UpdateBed bed = await UpdateJobs.UpdatedBedAsync(testContext, At(Dlss, "3.7.20"));

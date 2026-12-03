@@ -14,18 +14,41 @@ namespace SecondLight.Core.DlssUpdates;
 internal static class UpdateEligibility
 {
     /// <summary>
-    /// The first guard that refuses <paramref name="request"/>'s game, in the order an update by hand says them, against what
-    /// <paramref name="processes"/> lists and the games <paramref name="held"/>; null when none does.
+    /// Every guard, in the order an update by hand says them; update all walks the same list, so a guard added here reaches
+    /// both.
+    /// </summary>
+    public static IReadOnlyList<UpdateGuard> Guards { get; } =
+    [
+        new(null, Cheap: true, subject => Architecture(subject.Game)),
+        new(null, Cheap: true, subject => DlssRefusals.Running(subject.Game, subject.Processes, JobWording.Update)),
+        new(DlssRefusalKind.AntiCheat, Cheap: false, subject => AntiCheat(subject.Game, subject.Cancellation)),
+        new(DlssRefusalKind.Kept, Cheap: true, subject => Kept(subject.Game, subject.Held())),
+    ];
+
+    /// <summary>An update by hand: the first of <paramref name="guards"/> that refuses, a kind <paramref name="allowed"/> skipped; null when none does.</summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled during the anti-cheat scan.</exception>
+    public static DlssRefusal? Refusal(IReadOnlyList<UpdateGuard> guards, IReadOnlySet<DlssRefusalKind> allowed, GuardSubject subject)
+    {
+        foreach (UpdateGuard guard in guards)
+        {
+            if ((guard.Kind is not { } kind || !allowed.Contains(kind)) && guard.Check(subject) is { } refusal)
+            {
+                return refusal;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Update all: none of <paramref name="guards"/> refuses, with nothing allowed, and <paramref name="behind"/> holds. The cheap
+    /// guards go first, then <paramref name="behind"/>, then the costly ones, so only a game behind is scanned for an anti-cheat.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled during the anti-cheat scan.</exception>
-    public static DlssRefusal? Refusal(DlssUpdateRequest request, IProcesses processes, IReadOnlySet<GameIdentity> held, CancellationToken cancellationToken)
-    {
-        GameEntry game = request.Game;
-        return Architecture(game)
-            ?? DlssRefusals.Running(game, processes, JobWording.Update)
-            ?? (request.Allowed.Contains(DlssRefusalKind.AntiCheat) ? null : AntiCheat(game, cancellationToken))
-            ?? (request.Allowed.Contains(DlssRefusalKind.Kept) ? null : Kept(game, held));
-    }
+    public static async Task<bool> PassesAsync(IReadOnlyList<UpdateGuard> guards, GuardSubject subject, Func<Task<bool>> behind) =>
+        guards.All(guard => !guard.Cheap || guard.Check(subject) is null)
+        && await behind()
+        && guards.All(guard => guard.Cheap || guard.Check(subject) is null);
 
     /// <summary>The game not known to be 64-bit; null when it is.</summary>
     public static DlssRefusal? Architecture(GameEntry game) => game.Bitness switch
@@ -52,6 +75,12 @@ internal static class UpdateEligibility
     public static DlssRefusal? Kept(GameEntry game, IReadOnlySet<GameIdentity> held) =>
         KeptGames.IsKept(held, game) ? new(DlssRefusalKind.Kept, Texts.Format("DlssUpdateKept", game.Name)) : null;
 }
+
+/// <summary>One guard: the kind a caller may allow, which skips it (null when none may), and whether it runs without walking the game's folders.</summary>
+internal sealed record UpdateGuard(DlssRefusalKind? Kind, bool Cheap, Func<GuardSubject, DlssRefusal?> Check);
+
+/// <summary>What the guards read of one game; the games kept are read only when the guard that needs them runs.</summary>
+internal readonly record struct GuardSubject(GameEntry Game, IProcesses Processes, Func<IReadOnlySet<GameIdentity>> Held, CancellationToken Cancellation);
 
 /// <summary>
 /// The key "keep its own" marks a game under in the person's settings: its game folder's identity, on purpose not its install

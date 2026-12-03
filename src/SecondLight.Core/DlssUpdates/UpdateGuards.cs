@@ -1,7 +1,5 @@
-using System.Collections.Frozen;
 using SecondLight.Core.Install;
 using SecondLight.Core.Library;
-using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
 
 namespace SecondLight.Core.DlssUpdates;
@@ -17,7 +15,8 @@ internal sealed class UpdateGuards(DlssJobParts parts)
     /// <summary>The folder's record past the guards, or the first guard that refuses.</summary>
     public async Task<(RecordedInstall? Recorded, DlssRefusal? Refusal)> CheckAsync(DlssUpdateRequest request, string gameFolder, string installFolder, CancellationToken cancellationToken)
     {
-        if (UpdateEligibility.Refusal(request, parts.Processes, Held(request), cancellationToken) is { } guarded)
+        GuardSubject subject = new(request.Game, parts.Processes, parts.Settings.DlssHold, cancellationToken);
+        if (UpdateEligibility.Refusal(UpdateEligibility.Guards, request.Allowed, subject) is { } guarded)
         {
             return (null, guarded);
         }
@@ -26,9 +25,6 @@ internal sealed class UpdateGuards(DlssJobParts parts)
         (FinishedRecord finished, DlssRefusal? refusal) = await parts.FinishedRecordAsync(gameFolder, installFolder, JobWording.Update, cancellationToken);
         return (finished.Recorded, refusal ?? Access(request.Game, installFolder));
     }
-
-    // The games kept, read only when keeping one would refuse the update.
-    private IReadOnlySet<GameIdentity> Held(DlssUpdateRequest request) => request.Allowed.Contains(DlssRefusalKind.Kept) ? FrozenSet<GameIdentity>.Empty : parts.Settings.DlssHold();
 
     // The install folder writable, in install's words for Xbox and Game Pass folders.
     private DlssRefusal? Access(GameEntry game, string installFolder) =>

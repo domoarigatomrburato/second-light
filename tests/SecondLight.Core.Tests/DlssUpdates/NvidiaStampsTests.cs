@@ -162,6 +162,19 @@ public sealed class NvidiaStampsTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task A_file_served_as_an_archive_is_refused_as_not_a_runtime_never_unpacked()
+    {
+        using StampsBed bed = new(testContext);
+        _ = bed.Tag("v310.9.1").Serve("v310.9.1", KnownFiles.Dlss, StampsFixtures.Dll("310.4.0.0")).Serve("v310.9.1", KnownFiles.RayReconstruction, StampsFixtures.Dll("310.3.0.0"))
+            .Serve("v310.9.1", KnownFiles.FrameGeneration, GatherFiles.Zip((KnownFiles.FrameGeneration, StampsFixtures.Dll("310.5.2.0"))));
+
+        NewestRuntimes newest = await bed.Check();
+
+        Assert.AreEqual("v310.9.1 310.9.1 (NVIDIA SDK): SuperResolution 310.4.0, RayReconstruction 310.3.0", StampsFixtures.Text(newest.Newest));
+        StringAssert.Contains(bed.Log.LatestRecord.Message, "nvngx_dlssg.dll at v310.9.1 was refused", StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public async Task A_file_with_no_version_leaves_its_family_without_a_newest_and_says_why()
     {
         using StampsBed bed = new(testContext);
