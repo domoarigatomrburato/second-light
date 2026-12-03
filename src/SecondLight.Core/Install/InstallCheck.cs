@@ -82,7 +82,11 @@ public enum BlockerKind
 /// <summary>One reason an install cannot go ahead, ending with what to do.</summary>
 /// <param name="Kind">Which check refused.</param>
 /// <param name="Text">The reason in words, ending with what to do.</param>
-public sealed record InstallBlocker(BlockerKind Kind, string Text);
+public sealed record InstallBlocker(BlockerKind Kind, string Text)
+{
+    /// <summary>For <see cref="BlockerKind.GameRunning"/>, the running program's full path, which another job words in its own way.</summary>
+    internal string? Program { get; init; }
+}
 
 /// <summary>
 /// The first phase of an install, read-only: every blocker found (not only the first) and the warnings.

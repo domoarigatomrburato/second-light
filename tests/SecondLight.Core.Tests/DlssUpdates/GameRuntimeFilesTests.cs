@@ -22,7 +22,7 @@ public sealed class GameRuntimeFilesTests(TestContext testContext)
         GameRuntimeFiles read = await Read(tree, ExeFolder);
 
         Assert.AreEqual(
-            $"SuperResolution {Rel(NestedDlss)} 3.7.20 | FrameGeneration {Rel(ExeFolder + "/nvngx_dlssg.dll")} 3.5.0",
+            $"SuperResolution {NestedDlss} 3.7.20 | FrameGeneration {ExeFolder}/nvngx_dlssg.dll 3.5.0",
             Lines(read));
         Assert.IsFalse(read.SearchStoppedEarly);
     }
@@ -34,7 +34,7 @@ public sealed class GameRuntimeFilesTests(TestContext testContext)
 
         GameRuntimeFiles read = await Read(tree, "Golf/bin");
 
-        Assert.AreEqual($"SuperResolution {Rel("Golf/bin/nvngx_dlss.dll")} 310.2.1 | SuperResolution {Rel("Golf/storage/bin/nvngx_dlss.dll")} 310.2.1", Lines(read));
+        Assert.AreEqual("SuperResolution Golf/bin/nvngx_dlss.dll 310.2.1 | SuperResolution Golf/storage/bin/nvngx_dlss.dll 310.2.1", Lines(read));
     }
 
     [TestMethod]
@@ -78,7 +78,7 @@ public sealed class GameRuntimeFilesTests(TestContext testContext)
         GameRuntimeFiles named = await Read(tree, "", "1/2/3/4/5/6/7/8/9/10/nvngx_dlssd.dll", "gone/nvngx_dlss.dll");
 
         Assert.IsEmpty(walked.Files);
-        Assert.AreEqual($"RayReconstruction {Rel("1/2/3/4/5/6/7/8/9/10/nvngx_dlssd.dll")} 310.3.0", Lines(named));
+        Assert.AreEqual("RayReconstruction 1/2/3/4/5/6/7/8/9/10/nvngx_dlssd.dll 310.3.0", Lines(named));
     }
 
     [TestMethod]
@@ -150,7 +150,7 @@ public sealed class GameRuntimeFilesTests(TestContext testContext)
     {
         using var tree = GameTree.Of(Runtime("NVNGX_DLSSD.DLL", "1.0.0.0"), Runtime("Nvngx_Dlssg.dll", "2.0.0.0"), Runtime("a/nvngx_dlss.dll", "3.0.0.1"));
 
-        Assert.AreEqual($"SuperResolution {Rel("a/nvngx_dlss.dll")} 3.0.0.1 | FrameGeneration Nvngx_Dlssg.dll 2.0.0 | RayReconstruction NVNGX_DLSSD.DLL 1.0.0", Lines(await Read(tree, "")));
+        Assert.AreEqual("SuperResolution a/nvngx_dlss.dll 3.0.0.1 | FrameGeneration Nvngx_Dlssg.dll 2.0.0 | RayReconstruction NVNGX_DLSSD.DLL 1.0.0", Lines(await Read(tree, "")));
     }
 
     [TestMethod]
@@ -166,9 +166,9 @@ public sealed class GameRuntimeFilesTests(TestContext testContext)
         GameRuntimeFiles stopped = await Read(tree, "zz");
 
         Assert.IsFalse(whole.SearchStoppedEarly);
-        Assert.AreEqual($"SuperResolution {Rel("zz/nvngx_dlss.dll")} 310.2.1", Lines(whole));
+        Assert.AreEqual("SuperResolution zz/nvngx_dlss.dll 310.2.1", Lines(whole));
         Assert.IsTrue(stopped.SearchStoppedEarly);
-        Assert.AreEqual($"SuperResolution {Rel("zz/nvngx_dlss.dll")} 310.2.1", Lines(stopped), "the install folder is looked in directly");
+        Assert.AreEqual("SuperResolution zz/nvngx_dlss.dll 310.2.1", Lines(stopped), "the install folder is looked in directly");
     }
 
     private static TreeFile Runtime(string path, string version) =>
@@ -185,9 +185,6 @@ public sealed class GameRuntimeFilesTests(TestContext testContext)
 
         return tree;
     }
-
-    // A path relative to the game folder as the host spells it.
-    private static string Rel(string path) => TestFiles.Under("", path);
 
     private static string Lines(GameRuntimeFiles read) => string.Join(" | ", read.Files.Select(file => $"{file.Family} {file.Path} {file.Version}"));
 

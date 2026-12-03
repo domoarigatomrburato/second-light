@@ -1,5 +1,7 @@
+using SecondLight.Core.DlssUpdates;
 using SecondLight.Core.Install;
 using SecondLight.Core.Records;
+using SecondLight.Core.Tests.DlssUpdates;
 using SecondLight.Core.Tests.TestBeds;
 using static SecondLight.Core.Tests.Install.UpdateLayerBed;
 
@@ -172,9 +174,9 @@ public sealed class LayerRestoreTests(TestContext testContext)
         using TransactionBed bed = await InstalledAsync(route: false, Ct);
         _ = bed.Processes.Run(bed.Tree.PathOf(Program));
 
-        UninstallOutcome outcome = await bed.TakeBackAsync(RecordLayer.DlssUpdate, Ct);
+        DlssRestoreOutcome outcome = await bed.RestoreAsync(Ct);
 
-        Assert.IsTrue(outcome is UninstallRefused { Reason: UninstallRefusal.GameRunning }, outcome.ToString());
+        Assert.AreEqual(DlssRefusalKind.Running, outcome.Refusal?.Kind, outcome.Refusal?.Text);
         Assert.IsTrue(bed.Holds(Dlss, NvidiaDlss));
     }
 

@@ -88,7 +88,7 @@ internal sealed class RecordRemoval(InstallDisk disk, IOutsideChanges outside, I
         public InstallRecord Current => _walk.Current;
 
         /// <summary>What the removal came to; set once it finished.</summary>
-        public UninstallFinished Finished { get; private set; } = new(0, [], 0);
+        public UninstallFinished Finished { get; private set; } = UninstallFinished.Nothing;
 
         /// <summary>The first file that could not be removed or put back, or an entry left on the record; null while there is none.</summary>
         public RollbackStop? Stop { get; private set; }

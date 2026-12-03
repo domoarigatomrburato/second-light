@@ -19,18 +19,19 @@ namespace SecondLight.Core.DlssUpdates;
 internal sealed record DlssJobParts(InstallRecords Records, InstallRefusals Refusals, InstallTransaction Transaction, LayerTakeBack TakeBack, ILogger Logger, string ToolVersion, IProcesses Processes, SettingsStore Settings)
 {
     /// <summary>
-    /// A job that rolled back, as <paramref name="note"/> says, in its words: a full drive or a held file in install's own; a change
-    /// Windows refused in <paramref name="refusedTextId"/>'s, naming the file; anything else as install's note says it. "Nothing was
-    /// changed" only when the rollback was whole.
+    /// A job that rolled back, as <paramref name="failed"/> says, in its words: a full drive or a held file in install's own; a
+    /// change Windows refused in <paramref name="refusedTextId"/>'s, naming the file; anything else as install's cause says it.
+    /// "Nothing was changed" only when the rollback was whole.
     /// </summary>
-    public static DlssRefusal Failure(FailureNote note, string gameFolder, string refusedTextId)
+    public static DlssRefusal Failure(InstallFailed failed, string gameFolder, string refusedTextId)
     {
+        FailureNote note = failed.Note;
         if (note.Outcome == FailureOutcome.RollbackIncomplete)
         {
             return new(DlssRefusalKind.ReadOnly, note.OneLine);
         }
 
-        string nothingChanged = note.CauseParagraph + " " + Texts.Text("DlssNothingChanged");
+        string nothingChanged = (failed.Cause?.Text ?? note.OneLine) + " " + Texts.Text("DlssNothingChanged");
         return note switch
         {
             { Kind: FailureKind.DiskFull } => new(DlssRefusalKind.Space, nothingChanged),
@@ -41,32 +42,25 @@ internal sealed record DlssJobParts(InstallRecords Records, InstallRefusals Refu
     }
 
     /// <summary>
-    /// The record in <paramref name="installFolder"/>, one an earlier run left open finished first and read again; the refusal, in
-    /// install's words, when it could not be finished, and in <paramref name="runningTextId"/>'s (when given) while a program
-    /// from the game's folders runs.
+    /// The record in <paramref name="installFolder"/> past one an earlier run left open (<see cref="InstallTransaction.FinishedRecordAsync"/>),
+    /// and, when it could not be finished, why, in install's words; the record's own refusal stays on the record for the job to word.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled before the record was read.</exception>
-    public async Task<(RecordedInstall? Recorded, DlssRefusal? Refusal)> FinishedRecordAsync(string gameFolder, string installFolder, string? runningTextId, CancellationToken cancellationToken)
+    public async Task<(FinishedRecord Finished, DlssRefusal? Stopped)> FinishedRecordAsync(string gameFolder, string installFolder, CancellationToken cancellationToken)
     {
-        RecordedInstall? recorded = await Records.FindAsync(installFolder, cancellationToken);
-        if (recorded?.State is not (InstallState.Installing or InstallState.Removing))
+        FinishedRecord finished = await Transaction.FinishedRecordAsync(gameFolder, installFolder, ToolVersion, await Records.FindAsync(installFolder, cancellationToken), cancellationToken);
+        return finished.Stopped switch
         {
-            return (recorded, null);
-        }
-
-        if (runningTextId is not null && Refusals.GameRunning(gameFolder, installFolder, runningTextId) is { } running)
-        {
-            return (recorded, new(DlssRefusalKind.Running, running.Text));
-        }
-
-        return await Transaction.RecoverAsync(gameFolder, installFolder, ToolVersion, cancellationToken) switch
-        {
-            InstallFailed failed => (recorded, new(DlssRefusalKind.Record, failed.Note.OneLine)),
-            InstallRefused refused => (recorded, Refused(refused)),
-            _ => (await Records.FindAsync(installFolder, cancellationToken), null),
+            InstallFailed failed => (finished, new(DlssRefusalKind.Record, failed.Note.OneLine)),
+            InstallRefused refused => (finished, Refused(refused)),
+            _ => (finished, null),
         };
     }
 
     /// <summary>A refusal of the record or the plan before anything was written, in install's words.</summary>
     public static DlssRefusal Refused(InstallRefused refused) => new(DlssRefusalKind.Record, refused.Text);
+
+    /// <summary>The game running, as <paramref name="running"/> found it, in <paramref name="textId"/>'s words naming the program.</summary>
+    public static DlssRefusal Running(InstallBlocker running, string textId) =>
+        new(DlssRefusalKind.Running, Texts.Format(textId, Path.GetFileName(running.Program)));
 }

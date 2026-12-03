@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using SecondLight.Core.Components;
 using SecondLight.Core.Components.Fetch;
 using SecondLight.Core.Components.Mirror;
+using SecondLight.Core.Executables;
 using SecondLight.Core.Net;
 
 namespace SecondLight.Core.DlssUpdates;
@@ -140,7 +141,7 @@ public sealed partial class NvidiaStamps
             return null;
         }
 
-        string? version = await RuntimeVersions.ReadX64Async(path, cancellationToken);
+        string? version = await Executable.X64VersionAsync(path, cancellationToken);
         if (string.IsNullOrEmpty(version))
         {
             if (_logger.IsEnabled(LogLevel.Warning))

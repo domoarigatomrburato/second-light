@@ -32,17 +32,6 @@ public sealed class FailureNoteTests(TestContext testContext)
     private CancellationToken Ct => testContext.CancellationToken;
 
     [TestMethod]
-    public void A_note_splits_at_its_first_paragraph_break_and_without_one_its_cause_is_the_whole_note()
-    {
-        FailureNote twoParagraphs = _note with { Text = "Nothing was changed.\n\nWindows refused to write a file:\nx\n\nClose it." };
-
-        Assert.AreEqual("Nothing was changed.", twoParagraphs.Opening);
-        Assert.AreEqual("Windows refused to write a file:\nx\n\nClose it.", twoParagraphs.CauseParagraph);
-        Assert.AreEqual(_note.Text, _note.Opening);
-        Assert.AreEqual(_note.Text, _note.CauseParagraph);
-    }
-
-    [TestMethod]
     public void A_kept_note_reads_back_and_clearing_it_leaves_none()
     {
         using StateBed bed = new();

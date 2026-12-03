@@ -1,3 +1,4 @@
+using SecondLight.Core.Executables;
 using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 using SecondLight.Core.Routes;
@@ -118,13 +119,14 @@ internal sealed record ReplaceOurs(string Path, EntryClass Class, FileFacts Fact
     public string? TakesOver { get; init; }
 
     /// <summary>
-    /// What a plan of <paramref name="layer"/> placing over <paramref name="previous"/>'s file at <paramref name="full"/> takes
-    /// over: the DLSS update's build, by its version or its file name when it carries none; null for the plan's own layer.
+    /// What a plan that takes the DLSS update's build over (<see cref="PlanKind.TakesOverUpdate"/>), placing over
+    /// <paramref name="previous"/>'s file at <paramref name="full"/>, takes over: the DLSS update's build, by its version or its
+    /// file name when it carries none; null when the previous entry is no DLSS update's.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public static async Task<string?> TakesOverAsync(RecordEntry previous, RecordLayer layer, string full, CancellationToken cancellationToken) =>
-        previous.Layer == RecordLayer.DlssUpdate && layer == RecordLayer.Dlss5
-            ? await Plans.SurveyedFile.VersionAsync(full, cancellationToken) ?? System.IO.Path.GetFileName(full)
+    public static async Task<string?> TakesOverAsync(RecordEntry previous, string full, CancellationToken cancellationToken) =>
+        previous.Layer == RecordLayer.DlssUpdate
+            ? await Executable.X64VersionAsync(full, cancellationToken) is { Length: > 0 } version ? version : System.IO.Path.GetFileName(full)
             : null;
 
     public override string? PreviewNote => TakesOver is { } build ? Texts.Format("PreviewTakesOver", System.IO.Path.GetFileName(Path), build) : null;

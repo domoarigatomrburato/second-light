@@ -66,7 +66,7 @@ internal static class InstallChecks
     /// that leaves no DLSS 5 install (a DLSS update's, which carries the replay unread; the DLSS 5 install taken back) is not.
     /// </summary>
     private static InstallRefused? ReplayRefusal(InstallPlan plan, RecordedInstall? recorded) =>
-        plan.LeavesDlss5 || InstallReplay.UnknownBeneath(recorded) is null ? null : new(InstallRefusal.ReplayUnknown);
+        !plan.Kind.InstallsDlss5 || InstallReplay.UnknownBeneath(recorded) is null ? null : new(InstallRefusal.ReplayUnknown);
 
     /// <summary>
     /// Why the plan cannot run with <paramref name="shared"/>: it registers a layer with no registry or layer folder, or sets
@@ -121,7 +121,7 @@ internal static class InstallChecks
             }
 
             string full = step.FullIn(paths);
-            if (!named.Add(full) || (step is RecordedEntryStep && prior.At(full) is null) || (plan.Layer == RecordLayer.DlssUpdate && UpdateConflicts(step, full, prior)))
+            if (!named.Add(full) || (step is RecordedEntryStep && prior.At(full) is null) || (plan.Kind.ChecksUpdateConflicts && UpdateConflicts(step, full, prior)))
             {
                 return true;
             }

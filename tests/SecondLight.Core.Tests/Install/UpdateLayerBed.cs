@@ -65,7 +65,7 @@ internal static class UpdateLayerBed
         new PlanHeader("1.0.0-update", ["Game.exe"], null, new Dictionary<string, string>(), ["updated"], [], []),
         [new PlanGroup("DLSS", steps)])
     {
-        Layer = RecordLayer.DlssUpdate,
+        Kind = PlanKind.DlssUpdate,
     };
 
     /// <summary>The update of both runtimes to NVIDIA's newest.</summary>
@@ -91,12 +91,26 @@ internal static class UpdateLayerBed
 internal static class TakeBacks
 {
     /// <summary>A take-back over the bed.</summary>
-    public static LayerTakeBack TakeBack(this TransactionBed bed, IProgress<string>? lines = null) =>
-        new(bed.Records(), bed.Store, FakeFreeSpace.OneDrive, bed.Processes, bed.Time, bed.Log, bed.Steps, bed.Seam) { Shared = bed.Shared, Lines = lines };
+    public static LayerTakeBack TakeBack(this TransactionBed bed, IProgress<string>? lines = null) => new(bed.Parts()) { Lines = lines };
 
-    /// <summary>Takes <paramref name="layer"/> back, all of it or the entries at <paramref name="paths"/>.</summary>
-    public static Task<UninstallOutcome> TakeBackAsync(this TransactionBed bed, RecordLayer layer, CancellationToken cancellationToken, params string[] paths) =>
-        bed.TakeBack().RunAsync(bed.Tree.Root, bed.Tree.PathOf(bed.InstallFolder), "1.0.0-test", layer, paths.Length == 0 ? null : paths, cancellationToken);
+    /// <summary>
+    /// Takes <paramref name="layer"/> back, all of it or the entries at <paramref name="paths"/>, said as the uninstall says it: the
+    /// DLSS 5 install removed as the service removes it; the DLSS update's layer over the record as it is, as restore original
+    /// takes it back once the record is finished.
+    /// </summary>
+    public static async Task<UninstallOutcome> TakeBackAsync(this TransactionBed bed, RecordLayer layer, CancellationToken cancellationToken, params string[] paths)
+    {
+        string installFolder = bed.Tree.PathOf(bed.InstallFolder);
+        if (layer == RecordLayer.Dlss5)
+        {
+            Assert.IsEmpty(paths, "the DLSS 5 install is removed whole");
+            return await bed.TakeBack().RemoveDlss5Async(bed.Tree.Root, installFolder, "1.0.0-test", cancellationToken);
+        }
+
+        RecordedInstall? recorded = await bed.Records().FindAsync(installFolder, cancellationToken);
+        TakeBackOutcome taken = await bed.TakeBack().TakeBackAsync(installFolder, "1.0.0-test", recorded, PlanKind.TakeBack(layer, "cancelled"), paths.Length == 0 ? null : paths, cancellationToken);
+        return new TakeBackReport(bed.Log, null).Said(taken);
+    }
 
     /// <summary>Takes <paramref name="layer"/> back, which the test expects to run to its end.</summary>
     public static async Task<UninstallFinished> TookBackAsync(this TransactionBed bed, RecordLayer layer, CancellationToken cancellationToken, params string[] paths)

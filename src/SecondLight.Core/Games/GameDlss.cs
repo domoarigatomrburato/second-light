@@ -62,7 +62,7 @@ public sealed class GameDlss
         ArgumentNullException.ThrowIfNull(request.Game, nameof(request));
         ArgumentNullException.ThrowIfNull(request.Families, nameof(request));
         DlssUpdateRequest named = request with { Families = Named(request.Families) };
-        return LockedAsync(GameService.Jobs.DlssUpdate, request.Game, () => _parts.Sources.DlssUpdate(_parts.Folders.Dlss(), cancellationToken).Update.RunAsync(named, progress, cancellationToken), cancellationToken);
+        return LockedAsync(GameService.Jobs.DlssUpdate, request.Game, () => _parts.Sources.DlssUpdate(_parts.Folders.Dlss<DlssUpdate>(), cancellationToken).Update.RunAsync(named, progress, cancellationToken), cancellationToken);
     }
 
     /// <summary>
@@ -76,7 +76,7 @@ public sealed class GameDlss
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(families);
         IReadOnlyCollection<RuntimeFamily> named = Named(families);
-        return LockedAsync(GameService.Jobs.DlssRestore, game, () => new DlssRestore(_parts.Folders.Dlss()).RunAsync(game, named, cancellationToken), cancellationToken);
+        return LockedAsync(GameService.Jobs.DlssRestore, game, () => new DlssRestore(_parts.Folders.Dlss<DlssRestore>()).RunAsync(game, named, cancellationToken), cancellationToken);
     }
 
     /// <summary>

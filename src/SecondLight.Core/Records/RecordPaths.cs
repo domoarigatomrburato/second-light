@@ -35,6 +35,9 @@ internal static class RecordPaths
     /// <summary>The form a recorded path is compared in: <c>/</c> separators, to compare ignoring case.</summary>
     public static string Key(string relative) => relative.Replace('\\', '/');
 
+    /// <summary>Compares recorded paths as <see cref="Key"/> forms them, ignoring case.</summary>
+    public static IEqualityComparer<string> Comparer { get; } = new KeyComparer();
+
     /// <summary>
     /// The game folder of the record in <paramref name="installFolder"/>, which says the install folder is
     /// <paramref name="recorded"/> below it: that many trailing parts are taken off. Null when
@@ -76,4 +79,12 @@ internal static class RecordPaths
 
     /// <summary>The name <paramref name="kind"/> keeps a game's original at <paramref name="full"/> under, beside it.</summary>
     public static string BackupOf(string full, BackupKind kind) => full + OriginalFile.SuffixOf(kind);
+
+    private sealed class KeyComparer : IEqualityComparer<string>
+    {
+        public bool Equals(string? x, string? y) =>
+            StringComparer.OrdinalIgnoreCase.Equals(x is null ? null : Key(x), y is null ? null : Key(y));
+
+        public int GetHashCode(string obj) => StringComparer.OrdinalIgnoreCase.GetHashCode(Key(obj));
+    }
 }

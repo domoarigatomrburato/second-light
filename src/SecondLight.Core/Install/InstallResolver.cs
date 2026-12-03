@@ -48,7 +48,8 @@ internal sealed partial class InstallResolver(ILogger logger)
         private readonly InstallPlan _plan = plan;
         private readonly InstallPaths _paths = paths;
         private readonly PriorInstall _prior = prior;
-        private readonly FileSteps _files = new(paths, prior, new PriorReleases(paths, prior, plan, logger), plan.Layer);
+        private readonly FileSteps _files = new(paths, prior, new PriorReleases(paths, prior, plan.Kind, logger), plan.Kind);
+        private readonly RecordLayer _layer = plan.Kind.Layer;
         private readonly ConfigSteps _configs = new(paths, prior);
         private readonly SharedSteps? _shared = shared;
         private readonly HashSet<string> _named = [with(StringComparer.OrdinalIgnoreCase)];
@@ -65,7 +66,7 @@ internal sealed partial class InstallResolver(ILogger logger)
                     actions.AddRange(await StepAsync(step, cancellationToken));
                 }
 
-                groups.Add(new(group.Name, ResolvedGroup.Layered(actions, _plan.Layer)));
+                groups.Add(new(group.Name, ResolvedGroup.Layered(actions, _layer)));
             }
 
             await ReleaseFirstAsync(groups, cancellationToken);
@@ -76,7 +77,7 @@ internal sealed partial class InstallResolver(ILogger logger)
         private async Task ReleaseFirstAsync(List<ResolvedGroup> groups, CancellationToken cancellationToken)
         {
             _files.CarryOtherLayer(_named);
-            IReadOnlyList<InstallAction> released = ResolvedGroup.Layered(await _files.Releases.ReleasedAsync(_named, cancellationToken), _plan.Layer);
+            IReadOnlyList<InstallAction> released = ResolvedGroup.Layered(await _files.Releases.ReleasedAsync(_named, cancellationToken), _layer);
             if (released.Count > 0)
             {
                 groups.Insert(0, new(Texts.Text("InstallStepSetAside"), released));

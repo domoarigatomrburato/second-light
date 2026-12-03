@@ -16,12 +16,12 @@ internal static class JournalOpening
     {
         string installFolder = Path.GetFullPath(plan.InstallFolder);
         InstallRecord opening = Of(plan, prior, paths.Relative(installFolder), steps);
-        bool route = plan.Layer == RecordLayer.Dlss5;
+        bool saysRecord = plan.Kind.SaysRecord;
         return new(paths, installFolder, opening, steps.Configs.Rewritten(groups))
         {
-            Layer = plan.Layer,
-            Notes = route ? opening.Notes : [.. plan.Header.Notes, .. steps.Files.BackupNotes],
-            Warnings = route ? opening.Warnings : plan.Header.Warnings,
+            Kind = plan.Kind,
+            Notes = saysRecord ? opening.Notes : [.. plan.Header.Notes, .. steps.Files.BackupNotes],
+            Warnings = saysRecord ? opening.Warnings : plan.Header.Warnings,
             Released = steps.Files.Releases.Released,
         };
     }
@@ -33,14 +33,14 @@ internal static class JournalOpening
     private static InstallRecord Of(InstallPlan plan, PriorInstall prior, string installFolder, ResolvedSteps steps)
     {
         IReadOnlyList<RecordEntry> carried = steps.Files.Carried;
-        if (plan.Layer == RecordLayer.DlssUpdate)
+        if (plan.Kind.KeepsRecordParts)
         {
             return prior.Record is { } record ? Updated(record, prior, plan.Header, installFolder, carried) : Fresh(plan.Header, installFolder, carried, []) with { Notes = [], Warnings = [], Skipped = [] };
         }
 
         PlanHeader header = plan.Header;
-        InstallRecord opening = Fresh(header, installFolder, carried, plan.LeavesDlss5 ? [] : prior.CreatedRelative) with { Previous = prior.Record };
-        if (plan.LeavesDlss5)
+        InstallRecord opening = Fresh(header, installFolder, carried, plan.Kind.InstallsDlss5 ? prior.CreatedRelative : []) with { Previous = prior.Record };
+        if (!plan.Kind.InstallsDlss5)
         {
             return opening;
         }

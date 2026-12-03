@@ -1,4 +1,5 @@
 using SecondLight.Core.DlssUpdates;
+using SecondLight.Core.Records;
 using SecondLight.Core.Tests.TestBeds;
 using static SecondLight.Core.Tests.DlssUpdates.UpdateBed;
 
@@ -91,6 +92,24 @@ public sealed class RuntimeStateTests(TestContext testContext)
         Assert.IsEmpty(states.Files.Where(file => file.Path == "other.dll"));
         Assert.AreEqual("nvngx_dlss.dll Original", string.Join("|", states.Files.Select(file => $"{file.Path} {file.State}")));
     }
+
+    [TestMethod]
+    public async Task An_update_entry_leaving_the_game_folder_through_a_link_is_not_listed()
+    {
+        using UpdateBed bed = new(testContext, At(Dlss, "3.7.20"));
+        _ = await bed.UpdatedAsync();
+        using var outside = GameTree.Of(At(Dlss + RecordNames.BackupSuffix, "3.7.20"));
+        TestFiles.LinkOrSkip(bed.PathOf("out"), outside.Root);
+        await RenameEntryAsync(bed, "out/" + Dlss);
+
+        Assert.AreEqual("nvngx_dlss.dll Original", States(await bed.ReadAsync()));
+    }
+
+    // The record's entry for the game's runtime renamed to path.
+    private static Task RenameEntryAsync(UpdateBed bed, string path) =>
+        bed.EditRecordAsync(record => record with { Entries = [.. record.Entries.Select(entry => entry.Path == Dlss ? entry with { Path = path } : entry)] });
+
+    private static string States(GameRuntimeStates states) => string.Join("|", states.Files.Select(file => $"{file.Path} {file.State}"));
 
     private static string Text(GameRuntimeStates states, RuntimeStamps? newest) =>
         string.Join("|", states.Files.Select(file => $"{file.Family} {file.Path} {file.Version} {file.State} own: {file.OwnVersion ?? "none"} {(file.IsBehind(newest) ? "behind" : "current")}"));

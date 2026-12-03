@@ -33,16 +33,8 @@ internal sealed class UpdateGuards(DlssJobParts parts)
     // The record, an open one recovered first; a damaged, newer or foreign one, or a removal left part way, refused in install's words.
     private async Task<(RecordedInstall? Recorded, DlssRefusal? Refusal)> RecordAsync(string gameFolder, string installFolder, CancellationToken cancellationToken)
     {
-        (RecordedInstall? recorded, DlssRefusal? stopped) = await parts.FinishedRecordAsync(gameFolder, installFolder, runningTextId: null, cancellationToken);
-        if (stopped is not null)
-        {
-            return (recorded, stopped);
-        }
-
-        DlssRefusal? refusal = InstallChecks.RecordRefusal(new(gameFolder), recorded) is { } refusedRecord ? DlssJobParts.Refused(refusedRecord)
-            : recorded?.State == InstallState.Removing ? DlssJobParts.Refused(new(InstallRefusal.RemovalUnfinished))
-            : null;
-        return (recorded, refusal);
+        (FinishedRecord finished, DlssRefusal? stopped) = await parts.FinishedRecordAsync(gameFolder, installFolder, cancellationToken);
+        return (finished.Recorded, stopped ?? (finished.Refused is { } refused ? DlssJobParts.Refused(refused) : null));
     }
 
     // The install folder writable, in install's words for Xbox and Game Pass folders.

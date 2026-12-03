@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
 using System.Text.RegularExpressions;
 using SecondLight.Core.Install;
+using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
 using SecondLight.Core.Tests.Install;
 using SecondLight.Core.Tests.Net;
@@ -354,7 +355,7 @@ internal static class CaseRuns
         DateTime started = DateTime.UtcNow;
         string outcome = recovery
             ? Outcome(await bed.Transaction.RecoverAsync(cancellationToken))
-            : Outcome(await bed.Transaction.UninstallAsync(cancellationToken));
+            : Outcome(await WholeRecordUninstall.RunAsync(bed.Transaction, cancellationToken));
         return bed.Tokens.Tokened(
             CaseText.RunLine(recovery)
             + outcome
@@ -460,4 +461,27 @@ internal static class CaseTrees
     }
 
     private sealed record Found(List<string> Folders, List<string> Files, List<string> Links);
+}
+
+/// <summary>
+/// The uninstall of the whole record, the internal <see cref="Uninstaller"/>: what a format-1 case pins, and what removing the
+/// DLSS 5 install runs when it leaves nothing of the record.
+/// </summary>
+internal static class WholeRecordUninstall
+{
+    /// <summary>Uninstalls the bed's install folder whole, past the refusals <see cref="LayerTakeBack"/> applies.</summary>
+    public static async Task<UninstallOutcome> RunAsync(TransactionBed bed, CancellationToken cancellationToken)
+    {
+        string gameFolder = bed.Tree.Root;
+        string installFolder = bed.Tree.PathOf(bed.InstallFolder);
+        RecordedInstall? recorded = await bed.Records().FindAsync(installFolder, cancellationToken);
+        if (Uninstaller.RecordRefusal(gameFolder, recorded) is { } refused)
+        {
+            return refused;
+        }
+
+        return RunningGames.Of(bed.Processes, gameFolder, installFolder) is { } running
+            ? new UninstallRefused(UninstallRefusal.GameRunning) { Program = running.ImagePath }
+            : await new Uninstaller(bed.Parts()).RunAsync(gameFolder, installFolder, "1.0.0-test", recorded, cancellationToken);
+    }
 }

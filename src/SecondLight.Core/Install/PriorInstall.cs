@@ -62,7 +62,7 @@ internal sealed class PriorInstall
 
     /// <summary>The paths, relative to the game folder, the record lists, or only those it keeps moved aside.</summary>
     public IReadOnlySet<string> Keys(bool movedAsideOnly) =>
-        new HashSet<string>(Entries.Select(entry => entry.Value.Entry).Where(entry => !movedAsideOnly || entry.State == EntryState.MovedAside).Select(entry => RecordPaths.Key(entry.Path)), StringComparer.OrdinalIgnoreCase);
+        new HashSet<string>(Entries.Select(entry => entry.Value.Entry).Where(entry => !movedAsideOnly || entry.State == EntryState.MovedAside).Select(entry => entry.Path), RecordPaths.Comparer);
 
     /// <summary>The previous install's config edits, their files relative to the new install's game folder.</summary>
     public IReadOnlyList<ConfigEdit> ConfigEdits { get; } = [];
@@ -115,9 +115,9 @@ internal sealed class PriorInstall
     // Once: each entry rebased to the new install's game folder, spelled as recorded; one outside it is logged and set apart.
     private void Index(InstallPaths paths, ILogger logger)
     {
-        foreach ((string full, RecordEntry entry) in _owned.Entries)
+        foreach ((RecordEntry entry, string? full) in PlacedEntries.Of(_owned, paths))
         {
-            if (paths.Contains(full))
+            if (full is not null)
             {
                 _entries[entry] = KeyValuePair.Create(full, new Prior(entry with { Path = Rebased(entry.Path) }, entry));
             }

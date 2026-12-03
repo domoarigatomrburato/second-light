@@ -10,14 +10,14 @@ namespace SecondLight.Core.Games;
 internal sealed class UpdateAllWork(JobParts parts, JobLockTaker take)
 {
     /// <summary>Which games update all takes.</summary>
-    public UpdateAllChoice Choice() => new(parts.Folders.Dlss());
+    public UpdateAllChoice Choice() => new(parts.Folders.Dlss<UpdateAllChoice>());
 
     /// <summary>Update all in one run of NVIDIA's stamps and list, the newest asked once.</summary>
     /// <exception cref="DlssUpdateAllCancelledException">The token was cancelled.</exception>
     /// <exception cref="DlssUpdateAllStoppedException">The job lock was refused between two games.</exception>
     public Task<DlssUpdateAllOutcome> RunAsync(IReadOnlyList<GameEntry> games, IProgress<DlssUpdateAllProgress>? progress, CancellationToken cancellationToken)
     {
-        (NvidiaStamps stamps, DlssUpdate update) = parts.Sources.DlssUpdate(parts.Folders.Dlss(), cancellationToken);
+        (NvidiaStamps stamps, DlssUpdate update) = parts.Sources.DlssUpdate(parts.Folders.Dlss<DlssUpdate>(), cancellationToken);
         return Pass(update).RunAsync(stamps, games, progress, cancellationToken);
     }
 

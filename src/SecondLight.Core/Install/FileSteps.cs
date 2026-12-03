@@ -9,11 +9,11 @@ namespace SecondLight.Core.Install;
 /// <param name="paths">The game folder.</param>
 /// <param name="prior">The previous install.</param>
 /// <param name="releases">The previous install's entries of the plan's layer released, and the backup decisions they share.</param>
-/// <param name="layer">The plan's layer.</param>
-internal sealed class FileSteps(InstallPaths paths, PriorInstall prior, PriorReleases releases, RecordLayer layer)
+/// <param name="kind">What the plan is: its layer, and whether it takes the DLSS update's build over.</param>
+internal sealed class FileSteps(InstallPaths paths, PriorInstall prior, PriorReleases releases, PlanKind kind)
 {
     private readonly BackupDecisions _backups = releases.Backups;
-    private readonly RecordLayer _layer = layer;
+    private readonly RecordLayer _layer = kind.Layer;
     private readonly List<RecordEntry> _carried = [];
 
     /// <summary>What the backups said: each one superseded.</summary>
@@ -119,7 +119,7 @@ internal sealed class FileSteps(InstallPaths paths, PriorInstall prior, PriorRel
         bool ours = prior.IsOurs(before, full, current);
         if (ours || await _backups.IsOriginalAgainAsync(before, current, cancellationToken))
         {
-            return [new ReplaceOurs(paths.Relative(full), place.Class, place.Facts, place.Source, before!.Entry) { TakesOver = ours ? await ReplaceOurs.TakesOverAsync(before.Entry, _layer, full, cancellationToken) : null }];
+            return [new ReplaceOurs(paths.Relative(full), place.Class, place.Facts, place.Source, before!.Entry) { TakesOver = ours && kind.TakesOverUpdate ? await ReplaceOurs.TakesOverAsync(before.Entry, full, cancellationToken) : null }];
         }
 
         return await _backups.BackUpThenWriteAsync(place, full, InstallPaths.Original(full, current, BackupKind.Backup), before, cancellationToken);

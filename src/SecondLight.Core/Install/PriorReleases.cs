@@ -9,9 +9,9 @@ namespace SecondLight.Core.Install;
 /// </summary>
 /// <param name="paths">The game folder.</param>
 /// <param name="prior">The previous install.</param>
-/// <param name="plan">The plan: its layer, and whether it takes the layer back.</param>
+/// <param name="kind">What the plan is: its layer, and whether it takes the layer back.</param>
 /// <param name="logger">Where originals that cannot come back are logged.</param>
-internal sealed partial class PriorReleases(InstallPaths paths, PriorInstall prior, InstallPlan plan, ILogger logger)
+internal sealed partial class PriorReleases(InstallPaths paths, PriorInstall prior, PlanKind kind, ILogger logger)
 {
     /// <summary>The backup decisions of the whole resolution, which releases and placed files share.</summary>
     public BackupDecisions Backups { get; } = new(paths, prior);
@@ -25,7 +25,7 @@ internal sealed partial class PriorReleases(InstallPaths paths, PriorInstall pri
     public async Task<List<InstallAction>> ReleasedAsync(IReadOnlySet<string> named, CancellationToken cancellationToken)
     {
         List<InstallAction> released = [];
-        foreach ((string full, Prior before) in prior.Own(plan.Layer).Where(entry => !named.Contains(entry.Key)))
+        foreach ((string full, Prior before) in prior.Own(kind.Layer).Where(entry => !named.Contains(entry.Key)))
         {
             released.AddRange(await ReleaseAsync(full, before, disowned: false, cancellationToken));
         }
@@ -79,7 +79,7 @@ internal sealed partial class PriorReleases(InstallPaths paths, PriorInstall pri
     // A take-back stops before the journal at a backup there but changed, beside a file not the game's original again.
     private void Refuse(string full, RecordEntry entry, OriginalFile original, FileFacts? current)
     {
-        if (plan.TakesBack && File.Exists(RecordPaths.BackupOf(full, original.Backup)) && !original.Facts.Matches(current))
+        if (kind.TakesBack && File.Exists(RecordPaths.BackupOf(full, original.Backup)) && !original.Facts.Matches(current))
         {
             throw new BackupChangedException(entry.Path);
         }

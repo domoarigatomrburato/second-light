@@ -11,14 +11,17 @@ namespace SecondLight.Core.Install;
 /// <param name="places">The registry and the layer folder a plan's shared steps are resolved against; null when the transaction has none.</param>
 internal sealed class InstallRun(Func<InstallDisk> newDisk, IOutsideWork outside, ILogger logger, Failures failures, SharedPlaces? places = null)
 {
-    /// <summary>Resolves and applies <paramref name="plan"/> over <paramref name="recorded"/>; on a failure, rolls back and keeps the note.</summary>
+    /// <summary>
+    /// Applies <paramref name="plan"/> over <paramref name="recorded"/>, as <paramref name="resolved"/> made it concrete over that
+    /// record, or resolved here when null; on a failure, rolls back and keeps the note.
+    /// </summary>
     /// <exception cref="InstallCancelledException">The token was cancelled: rolled back, and the note kept.</exception>
-    public async Task<InstallOutcome> RunAsync(InstallPlan plan, RecordedInstall? recorded, IProgress<InstallProgress>? progress, CancellationToken cancellationToken)
+    public async Task<InstallOutcome> RunAsync(InstallPlan plan, RecordedInstall? recorded, ResolvedInstall? resolved, IProgress<InstallProgress>? progress, CancellationToken cancellationToken)
     {
         TransactionApply apply = NewApply();
         try
         {
-            ResolvedInstall resolved = await Resolver().ResolveAsync(plan, recorded, cancellationToken);
+            resolved ??= await Resolver().ResolveAsync(plan, recorded, cancellationToken);
             return await apply.RunAsync(resolved, progress, cancellationToken);
         }
         catch (OperationCanceledException cancelled)
@@ -52,6 +55,6 @@ internal sealed class InstallRun(Func<InstallDisk> newDisk, IOutsideWork outside
                 : FailureOutcome.NothingWritten;
         }
 
-        return plan.TakesBack ? failures.TakeBackFailed(failure, outcome, plan.Layer) : failures.Failed(FailureOperation.Install, failure, outcome);
+        return plan.Kind.Failed(failures, failure, outcome);
     }
 }

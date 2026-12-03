@@ -25,8 +25,8 @@ public sealed record UninstallFinished(int Removed, IReadOnlyList<string> Lines,
     /// <summary>Whether the record stays, still naming changes outside the folder's files that are not undone yet.</summary>
     public bool OutsideKept { get; init; }
 
-    /// <summary>What became of each entry a layer's taking back released; empty for the uninstall.</summary>
-    internal IReadOnlyList<Undone> Released { get; init; } = [];
+    /// <summary>An uninstall that found nothing to remove.</summary>
+    internal static UninstallFinished Nothing { get; } = new(0, [], 0);
 
     /// <summary>Whether nothing of the install is left.</summary>
     public bool Complete => Left == 0 && !OutsideKept;

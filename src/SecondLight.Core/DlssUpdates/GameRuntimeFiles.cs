@@ -1,3 +1,4 @@
+using SecondLight.Core.Executables;
 using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
@@ -6,7 +7,7 @@ namespace SecondLight.Core.DlssUpdates;
 
 /// <summary>One 64-bit DLSS runtime of a game.</summary>
 /// <param name="Family">Which of the three runtimes it is.</param>
-/// <param name="Path">Its path relative to the game folder.</param>
+/// <param name="Path">Its path relative to the game folder, <c>/</c> separated.</param>
 /// <param name="FullPath">Its full path as found.</param>
 /// <param name="Version">Its stamped version; empty when none is readable.</param>
 public sealed record RuntimeFile(RuntimeFamily Family, string Path, string FullPath, string Version);
@@ -48,9 +49,9 @@ public static class GameRuntimeFilesReader
         List<RuntimeFile> files = [];
         foreach (string path in paths)
         {
-            if (RuntimeFamilies.Of(Path.GetFileName(path)) is { } family && await RuntimeVersions.ReadX64Async(path, cancellationToken) is { } version)
+            if (RuntimeFamilies.Of(Path.GetFileName(path)) is { } family && await Executable.X64VersionAsync(path, cancellationToken) is { } version)
             {
-                files.Add(new(family, Path.GetRelativePath(game, path), path, version));
+                files.Add(new(family, RecordPaths.Key(Path.GetRelativePath(game, path)), path, version));
             }
         }
 

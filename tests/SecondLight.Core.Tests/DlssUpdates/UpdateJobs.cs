@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using SecondLight.Core.DlssUpdates;
+using SecondLight.Core.Executables;
 using SecondLight.Core.Install;
 using SecondLight.Core.Library;
 using SecondLight.Core.Platform;
@@ -66,7 +67,7 @@ internal static class UpdateJobs
 internal static class UpdateReads
 {
     /// <summary>The version stamped in the game's file at <paramref name="path"/>; null when it is gone.</summary>
-    public static Task<string?> VersionAsync(this UpdateBed bed, string path) => RuntimeVersions.ReadX64Async(bed.PathOf(path), bed.Context.CancellationToken);
+    public static Task<string?> VersionAsync(this UpdateBed bed, string path) => Executable.X64VersionAsync(bed.PathOf(path), bed.Context.CancellationToken);
 
     /// <summary>The records of the bed's folders, as the service reads and saves them.</summary>
     public static InstallRecords Records() => new(NullLogger<InstallRecords>.Instance, TimeProvider.System);

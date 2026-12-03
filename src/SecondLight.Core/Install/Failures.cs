@@ -56,18 +56,17 @@ internal sealed partial class Failures(GameStateStore store, IFreeSpace space, T
     }
 
     /// <summary>
-    /// Keeps the note for <paramref name="layer"/>'s taking back <paramref name="failure"/> stopped, as an uninstall's, and gives the
+    /// Keeps the note for a layer's taking back <paramref name="failure"/> stopped, as an uninstall's, and gives the
     /// result: it opens with "Nothing was changed" unless its rollback stopped part way, then gives the cause in Windows' words,
-    /// never an install's advice, and a cancellation as restore original's (the DLSS update's layer) or the uninstall's.
+    /// never an install's advice, and a cancellation as <paramref name="cancelled"/> (restore original's words, or the uninstall's).
     /// </summary>
-    public InstallFailed TakeBackFailed(Exception failure, FailureOutcome outcome, RecordLayer layer)
+    public InstallFailed TakeBackFailed(Exception failure, FailureOutcome outcome, string cancelled)
     {
         NoteCause cause = NoteCauses.Describe(failure, subject.GameFolder, space);
         cause = cause with
         {
             Text = cause.Kind != FailureKind.Cancelled ? Texts.Format("UninstallError", ExceptionChain.Of(failure).Last().Message)
-                : layer == RecordLayer.DlssUpdate ? Texts.Text("DlssRestoreCancelled")
-                : Texts.Text("UninstallCancelled"),
+                : cancelled,
         };
 
         string opening = outcome == FailureOutcome.RollbackIncomplete ? Opening(FailureOperation.Uninstall, outcome) : Texts.Text("TakeBackOpeningNothingChanged");
@@ -83,19 +82,20 @@ internal sealed partial class Failures(GameStateStore store, IFreeSpace space, T
     private InstallFailed Keep(FailureOperation operation, NoteCause cause, FailureOutcome outcome, Exception? failure, string? opening = null)
     {
         Log(operation, failure, cause.Kind, outcome);
+        opening ??= Opening(operation, outcome);
         FailureNote note = new(
             time.GetUtcNow(),
             operation,
             cause.Kind,
             cause.Detail,
-            (opening ?? Opening(operation, outcome)) + FailureNote.ParagraphBreak + cause.Text,
+            opening + FailureNote.ParagraphBreak + cause.Text,
             outcome,
             subject.Route,
             subject.ToolVersion,
             cause.Kind == FailureKind.Unexpected ? failure?.ToString() : null);
         // Kept even after a cancellation: the note is what the next start reads.
         FailureNotes.Keep(store, subject.Game, note, CancellationToken.None);
-        return new InstallFailed(note);
+        return new InstallFailed(note) { Opening = opening, Cause = cause };
     }
 
     // A cancellation is never logged as an error.

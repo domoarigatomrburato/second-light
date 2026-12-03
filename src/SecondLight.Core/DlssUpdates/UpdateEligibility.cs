@@ -31,7 +31,7 @@ internal static class UpdateEligibility
         }
 
         string installFolder = request.Game.RecordFolder;
-        return (FolderRefusals.GameRunning(processes, gameFolder, installFolder, "DlssUpdateRunning") is { } running ? new DlssRefusal(DlssRefusalKind.Running, running.Text) : null)
+        return (FolderRefusals.GameRunning(processes, gameFolder, installFolder) is { } running ? DlssJobParts.Running(running, "DlssUpdateRunning") : null)
             ?? (request.AllowAntiCheat ? null : AntiCheat(AntiCheatScan.Run(installFolder, gameFolder, cancellationToken)))
             ?? (request.AllowKept || !held.Contains(GameIdentity.Of(request.Game.Folder)) ? null : new(DlssRefusalKind.Kept, Texts.Format("DlssUpdateKept", request.Game.Name)));
     }

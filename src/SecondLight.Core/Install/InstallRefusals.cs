@@ -34,20 +34,20 @@ internal sealed class InstallRefusals(IFolderAccess access, IProcesses processes
         var prior = PriorInstall.Of(planRefusal is null ? recorded : null, paths, logger);
         Task<IReadOnlyList<string>> warnings = InstallWarnings.ForAsync(request, prior, cancellationToken);
         List<InstallBlocker> blockers = await RouteBlockersAsync(request, prior, cancellationToken);
-        ResolvedInstall? resolved = await FolderAndPlanAsync(blockers, Planned(request, prior, planRefusal), "RefusalGameRunning", cancellationToken);
+        ResolvedInstall? resolved = await FolderAndPlanAsync(blockers, Planned(request, prior, planRefusal), cancellationToken);
         return new(blockers, [.. Unfinished(recorded), .. await warnings]) { Resolved = resolved };
     }
 
     /// <summary>
     /// The checks every plan meets whatever its route, each blocker added to <paramref name="blockers"/>: the folder missing or
-    /// not writable, a program from it running (in <paramref name="runningTextId"/>'s words), the plan's refusal by the record;
+    /// not writable, a program from it running, the plan's refusal by the record;
     /// then the plan made concrete and what it meets: a file it must read and cannot, files held, too little room.
     /// </summary>
     /// <returns>The plan made concrete; null when the record refused it or a file could not be read.</returns>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    internal async Task<ResolvedInstall?> FolderAndPlanAsync(List<InstallBlocker> blockers, PlanChecked planned, string runningTextId, CancellationToken cancellationToken)
+    internal async Task<ResolvedInstall?> FolderAndPlanAsync(List<InstallBlocker> blockers, PlanChecked planned, CancellationToken cancellationToken)
     {
-        blockers.AddRange(FolderBlockers(planned.Game, planned.GameFolder, planned.InstallFolder, runningTextId));
+        blockers.AddRange(FolderBlockers(planned.Game, planned.GameFolder, planned.InstallFolder));
         if (planned.Refusal is { } refused)
         {
             blockers.Add(new(refused.ByRecord ? BlockerKind.Record : BlockerKind.Plan, refused.Text));
@@ -88,15 +88,15 @@ internal sealed class InstallRefusals(IFolderAccess access, IProcesses processes
     /// Why the install cannot go ahead while the game runs; null when nothing from its folders runs. Part of
     /// <see cref="CheckAsync"/>, and asked again just before the transaction, since gathering can take minutes.
     /// </summary>
-    public InstallBlocker? GameRunning(string gameFolder, string installFolder, string textId = "RefusalGameRunning") =>
-        FolderRefusals.GameRunning(processes, gameFolder, installFolder, textId);
+    public InstallBlocker? GameRunning(string gameFolder, string installFolder) =>
+        FolderRefusals.GameRunning(processes, gameFolder, installFolder);
 
     /// <summary>Why <paramref name="installFolder"/> cannot be written: missing, or not writable, worded for a store folder; null when it can.</summary>
     internal InstallBlocker? Access(GameEntry game, string installFolder) => FolderRefusals.Access(access, game, installFolder);
 
-    // The folder missing or not writable, then a program from it running, in runningTextId's words.
-    private IEnumerable<InstallBlocker> FolderBlockers(GameEntry game, string gameFolder, string installFolder, string runningTextId = "RefusalGameRunning") =>
-        new[] { Access(game, installFolder), GameRunning(gameFolder, installFolder, runningTextId) }.OfType<InstallBlocker>();
+    // The folder missing or not writable, then a program from it running.
+    private IEnumerable<InstallBlocker> FolderBlockers(GameEntry game, string gameFolder, string installFolder) =>
+        new[] { Access(game, installFolder), GameRunning(gameFolder, installFolder) }.OfType<InstallBlocker>();
 
     // The plan made concrete, and what it meets: a file it must read and cannot, files held, too little room. An
     // unwritable folder answers every lock check as held, so its own refusal says it, once.

@@ -1,90 +1,38 @@
 using System.Runtime.ExceptionServices;
-using Microsoft.Extensions.Logging;
-using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
-using SecondLight.Core.State;
-using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.Install;
 
 /// <summary>
 /// Uninstalls a game: from its install record when there is one (what the record names removed, what it replaced
 /// put back, and nothing else), or by known file names when the record is missing, damaged or the wrong shape.
-/// Refused while the game runs. Idempotent and resumable: what could not be removed stays on the record, and
+/// Its caller refuses it while the game runs (<see cref="LayerTakeBack"/>). Idempotent and resumable: what could not be removed stays on the record, and
 /// the next uninstall finishes the job.
 /// </summary>
-public sealed class Uninstaller
+/// <param name="parts">What it runs on.</param>
+internal sealed class Uninstaller(TransactionParts parts)
 {
-    private readonly InstallRecords _records;
-    private readonly GameStateStore _store;
-    private readonly IFreeSpace _space;
-    private readonly IProcesses _processes;
-    private readonly TimeProvider _time;
-    private readonly ILogger _logger;
-    private readonly IWriteSteps _steps;
-    private readonly DiskSeam _seam;
-
-    /// <param name="records">Reads and saves the record.</param>
-    /// <param name="store">The per-game state: the failure note, dropped with the rest once nothing is left.</param>
-    /// <param name="space">Names the drives of a full-drive failure.</param>
-    /// <param name="processes">The running programs, to refuse while the game runs.</param>
-    /// <param name="time">The clock of the note and of the retries.</param>
-    /// <param name="logger">Where the uninstall's lines go.</param>
-    public Uninstaller(InstallRecords records, GameStateStore store, IFreeSpace space, IProcesses processes, TimeProvider time, ILogger<Uninstaller> logger)
-        : this(records, store, space, processes, time, logger, NoWriteSteps.Instance, DiskSeam.Real)
-    {
-    }
-
-    /// <summary>The uninstall with every change told to <paramref name="steps"/> first and made through <paramref name="seam"/>: the tests' crash and lock points.</summary>
-    internal Uninstaller(InstallRecords records, GameStateStore store, IFreeSpace space, IProcesses processes, TimeProvider time, ILogger logger, IWriteSteps steps, DiskSeam seam)
-    {
-        _records = records;
-        _store = store;
-        _space = space;
-        _processes = processes;
-        _time = time;
-        _logger = logger;
-        _steps = steps;
-        _seam = seam;
-    }
-
-    /// <summary>
-    /// The registry and the layer folder whose registrations and graphics preferences the uninstall undoes; null when there are
-    /// none, and those stay on the record.
-    /// </summary>
-    internal SharedPlaces? Shared { get; init; }
-
     /// <summary>Where each line of the report is said as it is reached, so a cancelled uninstall has already said what it did; null for nowhere.</summary>
-    internal IProgress<string>? Lines { get; init; }
+    public IProgress<string>? Lines { get; init; }
 
-    // Built once, at first use: after Shared is set.
-    private TransactionDisks Disks => field ??= new(_records, _steps, _time, _seam, _store, _logger, Shared);
+    private TransactionParts Parts => parts;
+
+    // Built once, at first use.
+    private TransactionDisks Disks => field ??= parts.Disks();
 
     /// <summary>
-    /// Uninstalls what was installed in <paramref name="installFolder"/>. Refused, changing nothing, while a program
-    /// from the install or game folder runs, when the record is newer than this build or cannot be read right now,
-    /// and when it names a game folder outside <paramref name="gameFolder"/>. A transaction an earlier run left open
-    /// is finished first. The folder's failure note is cleared as it starts.
+    /// Uninstalls what <paramref name="recorded"/>, the record of the full <paramref name="installFolder"/> as just read, names,
+    /// past the refusals (<see cref="RecordRefusal"/>, and the game running), which the caller asked. A transaction an earlier run
+    /// left open is finished first. The folder's failure note is cleared as it starts.
     /// </summary>
     /// <param name="gameFolder">The game folder: nothing outside it is touched.</param>
     /// <param name="installFolder">The folder holding the executable and the record.</param>
     /// <param name="toolVersion">The build running, for the failure note.</param>
+    /// <param name="recorded">The folder's record, as just read.</param>
     /// <param name="cancellationToken">Stops between two paths of the record; what was not reached stays on it.</param>
     /// <exception cref="OperationCanceledException">The token was cancelled: the record lists what is left.</exception>
-    public async Task<UninstallOutcome> RunAsync(string gameFolder, string installFolder, string toolVersion, CancellationToken cancellationToken)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(gameFolder);
-        ArgumentException.ThrowIfNullOrWhiteSpace(installFolder);
-        installFolder = Path.GetFullPath(installFolder);
-        return await RunAsync(gameFolder, installFolder, toolVersion, await _records.FindAsync(installFolder, cancellationToken), cancellationToken);
-    }
-
-    /// <summary>Uninstalls what <paramref name="recorded"/>, the record of the full <paramref name="installFolder"/> as just read, names, as <see cref="RunAsync(string, string, string, CancellationToken)"/> does.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled: the record lists what is left.</exception>
-    internal async Task<UninstallOutcome> RunAsync(string gameFolder, string installFolder, string toolVersion, RecordedInstall? recorded, CancellationToken cancellationToken) =>
-        (RecordRefusal(gameFolder, recorded) ?? (RunningGames.Of(_processes, gameFolder, installFolder) is not null ? new UninstallRefused(UninstallRefusal.GameRunning) : null)) is { } refused
-            ? refused
-            : await new Run(this, gameFolder, installFolder, toolVersion, recorded).RunAsync(cancellationToken);
+    public Task<UninstallOutcome> RunAsync(string gameFolder, string installFolder, string toolVersion, RecordedInstall? recorded, CancellationToken cancellationToken) =>
+        new Run(this, gameFolder, installFolder, toolVersion, recorded).RunAsync(cancellationToken);
 
     /// <summary>
     /// Why the record <paramref name="recorded"/> refuses its removal from <paramref name="gameFolder"/>: newer than this build, or
@@ -107,7 +55,7 @@ public sealed class Uninstaller
     private sealed class Run(Uninstaller owner, string gameFolder, string installFolder, string toolVersion, RecordedInstall? recorded)
     {
         private readonly InstallDisk _disk = owner.Disks.Removal();
-        private readonly Failures _failures = new(owner._store, owner._space, owner._time, owner._logger, FailureSubject.Of(gameFolder, installFolder, recorded, toolVersion));
+        private readonly Failures _failures = owner.Parts.Failures(FailureSubject.Of(gameFolder, installFolder, recorded, toolVersion));
 
         // The note cleared first; an error that stops the uninstall is kept as the note; nothing left drops the per-game state.
         public async Task<UninstallOutcome> RunAsync(CancellationToken cancellationToken)
@@ -116,7 +64,7 @@ public sealed class Uninstaller
             try
             {
                 UninstallOutcome outcome = recorded?.Record is null
-                    ? await new KnownNamesCleanup(_disk, owner._logger, owner.Lines).RunAsync(recorded?.Problem, gameFolder, installFolder, cancellationToken)
+                    ? await new KnownNamesCleanup(_disk, owner.Parts.Logger, owner.Lines).RunAsync(recorded?.Problem, gameFolder, installFolder, cancellationToken)
                     : await FromRecordAsync(cancellationToken);
                 if (outcome is UninstallFinished { Complete: true })
                 {
@@ -154,10 +102,10 @@ public sealed class Uninstaller
             }
 
             // An open install rolled back whole leaves nothing to remove.
-            RecordedInstall? found = recovery.Ran ? await owner._records.FindAsync(installFolder, cancellationToken) : recorded;
+            RecordedInstall? found = recovery.Ran ? await owner.Parts.Records.FindAsync(installFolder, cancellationToken) : recorded;
             UninstallFinished finished = found is { Record: { } record, GameFolder: { } recordGameFolder }
                 ? await removal.RunAsync(record, recordGameFolder, installFolder, cancellationToken)
-                : new(0, [], 0);
+                : UninstallFinished.Nothing;
             return finished with { Recovered = recovery.Recovered };
         }
 

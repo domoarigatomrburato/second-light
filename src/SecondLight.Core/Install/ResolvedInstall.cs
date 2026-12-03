@@ -17,8 +17,8 @@ namespace SecondLight.Core.Install;
 /// <param name="Groups">The groups, in order: the previous install's files set aside first, when any, then the plan's.</param>
 internal sealed record ResolvedInstall(InstallPaths Paths, string InstallFolder, InstallRecord Opening, IReadOnlyList<ResolvedGroup> Groups)
 {
-    /// <summary>The plan's layer.</summary>
-    public RecordLayer Layer { get; init; }
+    /// <summary>What the plan is.</summary>
+    public PlanKind Kind { get; init; } = PlanKind.Route;
 
     /// <summary>What the install says, for the report: the opening record's notes for a route plan, its own for a DLSS update's.</summary>
     public IReadOnlyList<string> Notes { get; init; } = [];
@@ -35,7 +35,7 @@ internal sealed record ResolvedInstall(InstallPaths Paths, string InstallFolder,
     /// </summary>
     public InstallRecord Committed(InstallRecord committed, IReadOnlyList<string> quarantined) => committed with
     {
-        Warnings = Layer == RecordLayer.Dlss5 ? [.. committed.Warnings, .. quarantined] : committed.Warnings,
+        Warnings = Kind.SaysRecord ? [.. committed.Warnings, .. quarantined] : committed.Warnings,
         Entries = [.. committed.Entries.Where(entry => entry.State != EntryState.Restored)],
     };
 
@@ -44,9 +44,10 @@ internal sealed record ResolvedInstall(InstallPaths Paths, string InstallFolder,
     /// a route plan's warnings are its record's, which a step it tolerated added to; a DLSS update's its own.
     /// </summary>
     public InstallCommitted Outcome(InstallRecord record, IReadOnlyList<string> quarantined, CommitTail told) =>
-        new(Notes, Layer == RecordLayer.Dlss5 ? record.Warnings : [.. Warnings, .. quarantined])
+        new(Notes, Kind.SaysRecord ? record.Warnings : [.. Warnings, .. quarantined])
         {
             FilesWritten = record.Entries.Count(entry => entry.State == EntryState.Written),
+            Record = record,
             Released = Released,
             Tail = told,
         };
@@ -104,7 +105,7 @@ internal sealed record ResolvedGroup(string Name, IReadOnlyList<InstallAction> A
 {
     /// <summary><paramref name="actions"/>, each the action of a plan of <paramref name="layer"/>: as they are for the DLSS 5 install's, the default.</summary>
     public static IReadOnlyList<InstallAction> Layered(IReadOnlyList<InstallAction> actions, RecordLayer layer) =>
-        layer == RecordLayer.Dlss5 ? actions : [.. actions.Select(action => action with { Layer = layer })];
+        [.. actions.Select(action => action.Layer == layer ? action : action with { Layer = layer })];
 
     /// <summary><paramref name="record"/> with what this group's actions journal added: entries, created folders, config edits, registrations and graphics preferences.</summary>
     public InstallRecord JournaledOnto(InstallRecord record) => record with

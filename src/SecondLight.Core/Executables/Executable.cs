@@ -39,6 +39,29 @@ internal static class Executable
         return await VersionResource.ReadAsync(image, cancellationToken);
     }
 
+    /// <summary>
+    /// The version of the x64 image at <paramref name="path"/>, as <see cref="FileVersionAsync"/> reads it: the empty version when
+    /// it has none or cannot be read; null when the file reads as another kind of image, or is gone. The one reader of a DLSS
+    /// runtime's version.
+    /// </summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public static async Task<string?> X64VersionAsync(string path, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using PeImage image = await PeImage.OpenAsync(path, cancellationToken);
+            return image.Bitness == Bitness.Bits64 ? await VersionResource.ReadAsync(image, cancellationToken) : null;
+        }
+        catch (PeException e) when (e.Reason != PeFailure.Unreadable)
+        {
+            return null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return File.Exists(path) ? "" : null;
+        }
+    }
+
     /// <summary>The Agility SDK the file asks for, or null when it does not export <c>D3D12SDKVersion</c>.</summary>
     /// <exception cref="PeException">The file is not an x86 or x64 executable, or cannot be read.</exception>
     public static async Task<AgilityRequest?> AgilityRequestAsync(string path, CancellationToken cancellationToken)

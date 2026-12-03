@@ -84,8 +84,11 @@ internal sealed class TransactionBed : IDisposable
     /// <summary>The records over the bed's clock.</summary>
     public InstallRecords Records() => new(NullLogger<InstallRecords>.Instance, Time);
 
-    public InstallTransaction Transaction() =>
+    /// <summary>What the next transaction, uninstall or take-back runs on: the bed's state, clock, programs, log, steps, seam and shared places.</summary>
+    public TransactionParts Parts() =>
         new(Records(), Store, FakeFreeSpace.OneDrive, Processes, Time, Log, Steps, Seam) { Shared = Shared };
+
+    public InstallTransaction Transaction() => new(Parts());
 
     public Task<InstallOutcome> InstallAsync(InstallPlan plan, CancellationToken cancellationToken) =>
         Transaction().RunAsync(plan, Progress, cancellationToken);

@@ -43,7 +43,7 @@ internal static class UpdatePlans
             new PlanHeader(toolVersion, executables, null, new Dictionary<string, string>(), [], [], []),
             [new PlanGroup(Texts.Text("DlssUpdateStep"), steps)])
         {
-            Layer = RecordLayer.DlssUpdate,
+            Kind = PlanKind.DlssUpdate,
         };
     }
 
@@ -76,7 +76,7 @@ internal static class KeptEntries
         foreach ((string full, Prior prior) in PriorInstall.Of(target.Recorded, new(target.GameFolder), logger).Own(RecordLayer.DlssUpdate))
         {
             RecordEntry entry = prior.Entry;
-            if (replaced.Contains(RecordPaths.Key(entry.Path)))
+            if (replaced.Contains(entry.Path))
             {
                 continue;
             }
@@ -94,7 +94,7 @@ internal static class KeptEntries
         return (kept, dropped);
     }
 
-    private static HashSet<string> Replaced(UpdateTarget target) => [with(StringComparer.OrdinalIgnoreCase), .. target.Replaced.Select(file => RecordPaths.Key(file.Path))];
+    private static HashSet<string> Replaced(UpdateTarget target) => [with(RecordPaths.Comparer), .. target.Replaced.Select(file => file.Path)];
 
     // An entry whose file and backup are both gone: nothing of the game's is left to keep.
     private static bool BothGone(string full, RecordEntry entry) =>

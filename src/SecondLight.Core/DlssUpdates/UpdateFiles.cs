@@ -2,6 +2,7 @@ using SecondLight.Core.Archives;
 using SecondLight.Core.Components;
 using SecondLight.Core.Components.Fetch;
 using SecondLight.Core.Components.Mirror;
+using SecondLight.Core.Executables;
 using SecondLight.Core.Net;
 using SecondLight.Core.Resources;
 
@@ -69,7 +70,7 @@ internal sealed class UpdateFiles(NvidiaRuntimes runtimes, ComponentFiles files)
     {
         foreach (GameRuntime file in replaced)
         {
-            string? now = await RuntimeVersions.ReadX64Async(file.FullPath, cancellationToken);
+            string? now = await Executable.X64VersionAsync(file.FullPath, cancellationToken);
             if (now != file.Version)
             {
                 string shown = now is null ? Texts.Text("DlssGone") : Shown(now);

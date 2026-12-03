@@ -31,7 +31,7 @@ internal static class Releases
     private static InstallLeftovers? Dlss5Leftovers(InstallRecord record, PriorInstall prior) =>
         prior.Record is { } previous && InstallReplay.HoldsDlss5Parts(previous) && !InstallReplay.HoldsDlss5Parts(record)
             ? new InstallLeftovers(
-                [.. prior.Entries.Select(entry => entry.Value.Entry).Where(entry => entry.Layer == RecordLayer.Dlss5).Select(entry => entry.Path)],
+                [.. prior.Own(RecordLayer.Dlss5).Select(entry => entry.Value.Entry.Path)],
                 [.. previous.Components.Keys],
                 prior.CreatedRelative)
             : null;

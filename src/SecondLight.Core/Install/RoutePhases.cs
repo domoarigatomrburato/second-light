@@ -135,17 +135,17 @@ internal sealed class RoutePhases(InstallRecords records, InstallRefusals refusa
     public Task<GatheredPlan> GatherAsync(RouteInstallRequest request, FolderRead read, IProgress<DownloadProgress>? downloads, CancellationToken cancellationToken) =>
         GatheredPlan.GatherAsync(gather, request, read, downloads, cancellationToken);
 
-    // The check after the gather over gathered's plan and the record read again after the downloads, then, when it says yes,
-    // the transaction.
+    // The check after the gather over gathered's plan and the record read again after the downloads (minutes of them may have
+    // changed it), then, when it says yes, the transaction over that record, applying the plan as the check made it concrete.
     private async Task<RouteInstallOutcome> AfterGatherAsync(RouteInstallRequest request, FolderRead read, GatheredPlan gathered, IProgress<InstallProgress>? progress, CancellationToken cancellationToken)
     {
-        InstallCheck check = await CheckGatheredAsync(read.Refusal(request, gathered.Plan), gathered.Files, cancellationToken);
-        return check.CanInstall
-            ? new RouteTransactionRan(await transaction.RunAsync(gathered.Plan, progress, cancellationToken))
-            : new RouteRefused(check, AfterGather: true);
+        RefusalRequest refusal = read.Refusal(request, gathered.Plan);
+        RecordedInstall? recorded = await records.FindAsync(refusal.InstallFolder, cancellationToken);
+        InstallCheck check = await refusals.CheckGatheredAsync(refusal, recorded, gathered.Files, cancellationToken);
+        return check.CanInstall ? await RunAsync(gathered.Plan, recorded, check, progress, cancellationToken) : new RouteRefused(check, AfterGather: true);
     }
 
-    // The check after the gather over request, with the record read again: minutes of downloads may have changed it.
-    private async Task<InstallCheck> CheckGatheredAsync(RefusalRequest request, GatheredFiles gathered, CancellationToken cancellationToken) =>
-        await refusals.CheckGatheredAsync(request, await records.FindAsync(request.InstallFolder, cancellationToken), gathered, cancellationToken);
+    // The transaction over recorded, applying the plan as check made it concrete.
+    private async Task<RouteInstallOutcome> RunAsync(InstallPlan plan, RecordedInstall? recorded, InstallCheck check, IProgress<InstallProgress>? progress, CancellationToken cancellationToken) =>
+        new RouteTransactionRan(await transaction.RunAsync(plan, recorded, check.Resolved, progress, cancellationToken));
 }

@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Logging;
+using SecondLight.Core.Executables;
+using SecondLight.Core.Install;
 using SecondLight.Core.Library;
 using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
@@ -111,7 +113,7 @@ internal sealed partial class RecordedRuntimes
     public RecordedRuntimes(RecordedInstall? recorded, ILogger logger)
     {
         _owned = new(recorded);
-        _updates = [.. _owned.Entries.Where(at => at.Entry.Layer == RecordLayer.DlssUpdate && RecordPaths.IsInside(at.Entry.Path))];
+        _updates = [.. PlacedEntries.Of(recorded, RecordLayer.DlssUpdate).Where(at => at.Full is not null).Select(at => (at.Full!, at.Entry))];
         foreach ((_, RecordEntry entry) in _updates.Where(at => RuntimeFamilies.Of(Path.GetFileName(at.Entry.Path)) is null))
         {
             LogNotARuntime(logger, entry.Path);
@@ -124,13 +126,12 @@ internal sealed partial class RecordedRuntimes
     /// <summary>The file found with its state; null for a DLSS 5 install's runtime placed where the game had none.</summary>
     public async Task<GameRuntime?> StateOfAsync(RuntimeFile file, CancellationToken cancellationToken)
     {
-        string path = RecordPaths.Key(file.Path);
         RecordEntry? entry = _owned.EntryAt(file.FullPath);
         return entry switch
         {
-            null => new(file.Family, path, file.FullPath, file.Version, RuntimeState.Original, null),
-            { Layer: RecordLayer.DlssUpdate } => new(file.Family, path, file.FullPath, file.Version, RuntimeState.Updated, await OwnVersionAsync(entry, cancellationToken)),
-            { Original: not null } => new(file.Family, path, file.FullPath, file.Version, RuntimeState.Install, null),
+            null => new(file.Family, file.Path, file.FullPath, file.Version, RuntimeState.Original, null),
+            { Layer: RecordLayer.DlssUpdate } => new(file.Family, file.Path, file.FullPath, file.Version, RuntimeState.Updated, await OwnVersionAsync(entry, cancellationToken)),
+            { Original: not null } => new(file.Family, file.Path, file.FullPath, file.Version, RuntimeState.Install, null),
             _ => null,
         };
     }
@@ -138,9 +139,9 @@ internal sealed partial class RecordedRuntimes
     /// <summary>The DLSS update's entries the reader did not find whose file is gone and whose backup is there.</summary>
     public async Task<IReadOnlyList<GameRuntime>> MissingAsync(IReadOnlyList<RuntimeFile> found, CancellationToken cancellationToken)
     {
-        HashSet<string> listed = [with(StringComparer.OrdinalIgnoreCase), .. found.Select(file => RecordPaths.Key(file.Path))];
+        HashSet<string> listed = [with(RecordPaths.Comparer), .. found.Select(file => file.Path)];
         List<GameRuntime> missing = [];
-        foreach ((string full, RecordEntry entry) in _updates.Where(at => !listed.Contains(RecordPaths.Key(at.Entry.Path))))
+        foreach ((string full, RecordEntry entry) in _updates.Where(at => !listed.Contains(at.Entry.Path)))
         {
             if (IsMissing(full, entry) is { } family)
             {
@@ -157,7 +158,7 @@ internal sealed partial class RecordedRuntimes
 
     // The game's own version, read from its backup; empty when unreadable.
     private async Task<string> OwnVersionAsync(RecordEntry entry, CancellationToken cancellationToken) =>
-        _owned.BackupOf(entry) is { } backup ? await RuntimeVersions.ReadX64Async(backup, cancellationToken) ?? "" : "";
+        _owned.BackupOf(entry) is { } backup ? await Executable.X64VersionAsync(backup, cancellationToken) ?? "" : "";
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The DLSS update entry {Path} names no runtime: it is not listed (the uninstall still handles it)")]
     private static partial void LogNotARuntime(ILogger logger, string path);

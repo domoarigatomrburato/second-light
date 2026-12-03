@@ -71,10 +71,10 @@ internal sealed class DlssUpdate(DlssJobParts parts, NvidiaStamps stamps, Nvidia
         }
 
         (InstallPlan plan, IReadOnlyList<string> dropped) = await UpdatePlans.PlanAsync(target, gathered, parts.ToolVersion, parts.Logger, cancellationToken);
-        (RecordedInstall? recorded, DlssRefusal? blocked) = await new UpdateChecks(parts).CheckAsync(target, plan, cancellationToken);
-        return blocked is not null
+        CheckedUpdate checkedUpdate = await new UpdateChecks(parts).CheckAsync(target, plan, cancellationToken);
+        return checkedUpdate.Refusal is { } blocked
             ? decided with { Refusal = blocked }
-            : await new UpdateTransaction(parts).RunAsync(new(target, plan, dropped), recorded, decided, progress, cancellationToken);
+            : await new UpdateTransaction(parts).RunAsync(new(target, plan, dropped), checkedUpdate, decided, progress, cancellationToken);
     }
 
     // Steps 6 and 7: NVIDIA's files in the cache, then each target read again.
@@ -89,21 +89,24 @@ internal sealed class DlssUpdate(DlssJobParts parts, NvidiaStamps stamps, Nvidia
 /// <param name="parts">Install's pieces over the process's seams.</param>
 internal sealed class UpdateTransaction(DlssJobParts parts)
 {
-    /// <summary>Runs <paramref name="planned"/>'s plan over <paramref name="recorded"/>, the record just checked; <paramref name="decided"/> with what it replaced, or why it stopped.</summary>
+    /// <summary>
+    /// Runs <paramref name="planned"/>'s plan over the record <paramref name="checkedUpdate"/> read, as it made the plan concrete;
+    /// <paramref name="decided"/> with what it replaced, or why it stopped.
+    /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled: the game was rolled back.</exception>
-    public async Task<DlssUpdateOutcome> RunAsync(PlannedUpdate planned, RecordedInstall? recorded, DlssUpdateOutcome decided, IProgress<InstallProgress>? progress, CancellationToken cancellationToken) =>
-        await parts.Transaction.RunAsync(planned.Plan, recorded, progress, cancellationToken) switch
+    public async Task<DlssUpdateOutcome> RunAsync(PlannedUpdate planned, CheckedUpdate checkedUpdate, DlssUpdateOutcome decided, IProgress<InstallProgress>? progress, CancellationToken cancellationToken) =>
+        await parts.Transaction.RunAsync(planned.Plan, checkedUpdate.Recorded, checkedUpdate.Resolved, progress, cancellationToken) switch
         {
-            InstallCommitted committed => await CommittedAsync(planned, decided, committed, cancellationToken),
-            InstallFailed failure => decided with { Refusal = DlssJobParts.Failure(failure.Note, planned.Target.GameFolder, "DlssUpdateReplaceRefused") },
+            InstallCommitted committed => CommittedOutcome(planned, decided, committed),
+            InstallFailed failure => decided with { Refusal = DlssJobParts.Failure(failure, planned.Target.GameFolder, "DlssUpdateReplaceRefused") },
             InstallRefused refusedPlan => decided with { Refusal = DlssJobParts.Refused(refusedPlan) },
             var other => throw new InvalidOperationException($"an update does not end as {other}"),
         };
 
     // The entries the plan dropped are said only once the commit dropped them.
-    private async Task<DlssUpdateOutcome> CommittedAsync(PlannedUpdate planned, DlssUpdateOutcome decided, InstallCommitted committed, CancellationToken cancellationToken) => decided with
+    private static DlssUpdateOutcome CommittedOutcome(PlannedUpdate planned, DlssUpdateOutcome decided, InstallCommitted committed) => decided with
     {
-        Replaced = await UpdateDecisions.ReplacedAsync(parts.Records, planned.Target, cancellationToken),
+        Replaced = UpdateDecisions.Replaced(planned.Target, committed.Record),
         Notes = [.. planned.Dropped, .. committed.Notes, .. committed.Warnings],
     };
 }
@@ -157,11 +160,12 @@ internal static class UpdateDecisions
     /// Each file replaced, old and new, and whether this run backed up the game's own: the committed record's original is not the
     /// one the record had.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public static async Task<IReadOnlyList<ReplacedRuntime>> ReplacedAsync(InstallRecords records, UpdateTarget target, CancellationToken cancellationToken)
+    /// <param name="target">The game updated, its record as the update read it.</param>
+    /// <param name="committed">The record the commit saved.</param>
+    public static IReadOnlyList<ReplacedRuntime> Replaced(UpdateTarget target, InstallRecord? committed)
     {
         OwnedFiles before = new(target.Recorded);
-        OwnedFiles after = new(await records.FindAsync(target.InstallFolder, cancellationToken));
+        OwnedFiles after = committed is null ? new(null) : new(committed, target.GameFolder);
         return [.. target.Replaced.Select(file => new ReplacedRuntime(file.Family, file.Path, file.Version, target.Newest.VersionOf(file.Family)!, BackedUp(before, after, file.FullPath)))];
     }
 

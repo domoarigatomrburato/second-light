@@ -25,6 +25,9 @@ public sealed record InstallCommitted(IReadOnlyList<string> Notes, IReadOnlyList
     /// <summary>What became of each previous entry of its layer the install no longer names, as the uninstall says it.</summary>
     internal IReadOnlyList<Undone> Released { get; init; } = [];
 
+    /// <summary>The record the commit saved, before its tail deleted the held files and released what it releases.</summary>
+    internal InstallRecord? Record { get; init; }
+
     /// <summary>What the commit's tail did and left: the graphics preferences put back, the logs removed, the held files and changes outside the files kept.</summary>
     internal CommitTail? Tail { get; init; }
 }
@@ -34,7 +37,10 @@ public sealed record InstallCommitted(IReadOnlyList<string> Notes, IReadOnlyList
 public sealed record InstallFailed(FailureNote Note) : InstallOutcome
 {
     /// <summary>The result card's opening sentence: what became of the folder.</summary>
-    public string Opening => Note.Opening;
+    public string Opening { get; internal init; } = "";
+
+    /// <summary>The cause the note's text gives after <see cref="Opening"/>: its kind, detail and paragraph.</summary>
+    internal NoteCause? Cause { get; init; }
 }
 
 /// <summary>The install was refused before anything was written.</summary>
