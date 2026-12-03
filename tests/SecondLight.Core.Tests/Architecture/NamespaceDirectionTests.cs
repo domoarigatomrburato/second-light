@@ -7,6 +7,9 @@ namespace SecondLight.Core.Tests.Architecture;
 [TestClass]
 public sealed class NamespaceDirectionTests
 {
+    // The namespaces the diagnosis's evidence readers read the machine, the record and the state through, besides the diagnosis and its texts.
+    private static readonly string[] _evidenceMayReference = ["Diagnosis", "Resources", "Platform", "Records", "State", "Library"];
+
     private static readonly Lazy<IReadOnlyList<NamespaceReference>> _references = new(CoreReferences.Read);
 
     /// <summary>Each rule: its name, the namespaces it holds, and the namespaces they reference none of; each with its children.</summary>
@@ -29,11 +32,19 @@ public sealed class NamespaceDirectionTests
     }
 
     [TestMethod]
-    public void The_diagnosis_references_nothing_of_ours_but_its_texts()
+    public void The_diagnosis_references_nothing_of_ours_but_its_texts_and_its_evidence_readers()
     {
-        string[] violations = Violations(["Diagnosis"], reference => !IsIn(reference.To, "Diagnosis") && !IsIn(reference.To, "Resources"));
+        string[] violations = Violations(["Diagnosis"], reference => !IsIn(reference.From, "Diagnosis.Evidence") && !IsIn(reference.To, "Diagnosis") && !IsIn(reference.To, "Resources"));
 
         Assert.IsEmpty(violations, $"The diagnosis references outside itself and the resources:\n{string.Join('\n', violations)}");
+    }
+
+    [TestMethod]
+    public void The_evidence_readers_reference_the_diagnosis_the_texts_the_platform_the_record_the_state_and_the_library_only()
+    {
+        string[] violations = Violations(["Diagnosis.Evidence"], reference => !_evidenceMayReference.Any(space => IsIn(reference.To, space)));
+
+        Assert.IsEmpty(violations, $"The evidence readers reference outside their allowance:\n{string.Join('\n', violations)}");
     }
 
     // Every reference out of the namespaces from (and their children) that broken says breaks the rule, by type; each of
