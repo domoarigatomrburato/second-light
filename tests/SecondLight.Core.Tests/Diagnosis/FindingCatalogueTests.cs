@@ -7,33 +7,24 @@ namespace SecondLight.Core.Tests.Diagnosis;
 public sealed class FindingCatalogueTests
 {
     [TestMethod]
-    public void Ids_are_unique_and_well_formed()
+    public void Ids_are_unique_well_formed_and_found_by_id()
     {
-        string[] ids = [.. FindingCatalogue.All.Select(kind => kind.Id)];
-
-        Assert.HasCount(ids.Length, ids.Distinct(StringComparer.Ordinal), "an id is listed twice");
-        foreach (string id in ids)
-        {
-            Assert.IsTrue(CatalogueTexts.IsWellFormedId(id), $"{id} is not lowercase words joined by '-' in parts joined by '.'");
-            Assert.AreSame(FindingCatalogue.Get(id), FindingCatalogue.All.Single(kind => kind.Id == id));
-        }
+        CatalogueTexts.AssertIds(FindingCatalogue.All.Select(kind => kind.Id));
+        CollectionAssert.AreEqual(FindingCatalogue.All.ToArray(), FindingCatalogue.All.Select(kind => FindingCatalogue.Get(kind.Id)).ToArray());
     }
 
     [TestMethod]
-    public void Every_finding_has_a_text_numbered_from_zero()
-    {
-        foreach (FindingKind kind in FindingCatalogue.All)
-        {
-            CatalogueTexts.AssertSentence(kind.TextId);
-        }
-    }
+    public void Every_finding_has_its_own_text_numbered_from_zero() =>
+        CatalogueTexts.AssertTextsMatch(FindingCatalogue.All.Select(kind => kind.TextId), "Finding.");
 
     [TestMethod]
-    public void Every_finding_text_belongs_to_a_finding() =>
-        CollectionAssert.AreEquivalent(
-            FindingCatalogue.All.Select(kind => kind.TextId).ToArray(),
-            CatalogueTexts.IdsStartingWith("Finding.").ToArray(),
-            "a Finding.* text with no finding, or a finding with no text");
+    public void A_title_is_filled_with_as_many_values_as_it_numbers()
+    {
+        FindingKind addon = FindingCatalogue.Get("reshade.addon-loaded");
+
+        Assert.AreEqual("ReShade loaded the add-on DLSS 5 Feed.", addon.Text("DLSS 5 Feed"));
+        Assert.ThrowsExactly<ArgumentException>(() => addon.Text());
+    }
 
     [TestMethod]
     public void An_unknown_id_is_refused() =>

@@ -14,4 +14,4 @@ PNGs = "PNGs"
 
 [files]
 # Format1 and the report corpus are third-party text kept byte for byte.
-extend-exclude = ["**/packages.lock.json", "tests/SecondLight.Core.Tests/Records/Format1/**", "tests/SecondLight.Core.Tests/Diagnosis/Corpus/**"]
+extend-exclude = ["**/packages.lock.json", "tests/SecondLight.Core.Tests/Records/Format1/**", "tests/SecondLight.Core.Tests/Diagnosis/Corpus/Reports/**", "tests/SecondLight.Core.Tests/Diagnosis/Corpus/Cases/**"]

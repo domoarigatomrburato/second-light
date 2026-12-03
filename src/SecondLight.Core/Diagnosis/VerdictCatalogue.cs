@@ -4,9 +4,8 @@ namespace SecondLight.Core.Diagnosis;
 
 /// <summary>
 /// Every verdict the diagnosis gives, by stable id (diagnosis.md, "The verdict catalogue"): the ones the report corpus
-/// exercises, and the ones a typed input produces whatever the corpus holds; the spec's other rows come as data in M8. A
-/// verdict's actor is its stage's and it is route-failed when its stage is, unless its row says otherwise; its text is the
-/// resource <c>Verdict.&lt;id&gt;</c>.
+/// exercises, and the ones a typed input produces whatever the corpus holds; the spec's other rows come as data in M8. Each row
+/// gives a verdict's id, stage and marks; <see cref="VerdictKind"/> derives the rest.
 /// </summary>
 public static class VerdictCatalogue
 {
@@ -60,11 +59,11 @@ public static class VerdictCatalogue
         Row("process.not-drawing-yet", VerdictStage.CannotSee),
 
         // The person said the game closed itself or never started (diagnosis.md, "The person's answer"): that answer is the outcome.
-        Row("answer.closed-itself", VerdictStage.CannotSee, Mark.PersonsAnswer),
-        Row("answer.ran-then-closed", VerdictStage.CannotSee, Mark.PersonsAnswer),
-        Row("answer.never-started", VerdictStage.CannotSee, Mark.PersonsAnswer),
-        Row("answer.ran-earlier-never-started", VerdictStage.CannotSee, Mark.PersonsAnswer),
-        Row("answer.fault-no-run", VerdictStage.CannotSee, Mark.PersonsAnswer),
+        Row("answer.closed-itself", VerdictStage.CannotSee, Mark.ProvesFailure),
+        Row("answer.ran-then-closed", VerdictStage.CannotSee, Mark.ProvesFailure),
+        Row("answer.never-started", VerdictStage.CannotSee, Mark.ProvesFailure),
+        Row("answer.ran-earlier-never-started", VerdictStage.CannotSee, Mark.ProvesFailure),
+        Row("answer.fault-no-run", VerdictStage.CannotSee, Mark.ProvesFailure),
 
         Row("crash.feed-recorded", VerdictStage.AddonCrashed),
         Row("crash.feed-stopped", VerdictStage.AddonCrashed),
@@ -85,7 +84,7 @@ public static class VerdictCatalogue
     {
         None = 0,
         NotARoute = 1,
-        PersonsAnswer = 2,
+        ProvesFailure = 2,
     }
 
     /// <summary>Every verdict, in the order of the chain.</summary>
@@ -96,23 +95,6 @@ public static class VerdictCatalogue
     public static VerdictKind Get(string id) =>
         _byId.TryGetValue(id, out VerdictKind? kind) ? kind : throw new KeyNotFoundException($"no verdict with id {id} in the catalogue");
 
-    private static VerdictKind Row(string id, VerdictStage stage, Mark marks = Mark.None)
-    {
-        bool notARoute = marks.HasFlag(Mark.NotARoute);
-        bool personsAnswer = marks.HasFlag(Mark.PersonsAnswer);
-        return new(id, stage, personsAnswer ? VerdictActor.Person : ActorAt(stage), RouteFailedAt(stage) && !notARoute, notARoute, personsAnswer);
-    }
-
-    private static bool RouteFailedAt(VerdictStage stage) =>
-        stage is VerdictStage.NothingLoaded or VerdictStage.HookRefused or VerdictStage.FeedNeverStarted or VerdictStage.AddonCrashed or VerdictStage.ModelRefused;
-
-    private static VerdictActor ActorAt(VerdictStage stage) => stage switch
-    {
-        VerdictStage.Working => VerdictActor.None,
-        VerdictStage.FileMissing => VerdictActor.Antivirus,
-        VerdictStage.HookRefused or VerdictStage.FeedNeverStarted or VerdictStage.AddonCrashed or VerdictStage.ModelRefused => VerdictActor.Upstream,
-        VerdictStage.NotSwitchedOn or VerdictStage.SecondHook => VerdictActor.Person,
-        VerdictStage.DriverRuntime => VerdictActor.Nvidia,
-        _ => VerdictActor.Us,
-    };
+    private static VerdictKind Row(string id, VerdictStage stage, Mark marks = Mark.None) =>
+        new(id, stage, marks.HasFlag(Mark.NotARoute), marks.HasFlag(Mark.ProvesFailure));
 }

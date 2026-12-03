@@ -1732,9 +1732,12 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="Verdict.missing.layer" xml:space="preserve">
     <value>ReShade's Vulkan layer is not registered any more. Install again.</value>
   </data>
-  <!-- {0} is the recorded executable; {1} names a likely executable that draws, or is empty -->
+  <!-- {0} is the recorded executable; in the .named text, {1} is a likely executable that draws, found in the folder -->
   <data name="Verdict.install.beside-launcher" xml:space="preserve">
-    <value>{0} looks like a launcher, not the game. Pick the executable that draws{1}, then install again.</value>
+    <value>{0} looks like a launcher, not the game. Pick the executable that draws, then install again.</value>
+  </data>
+  <data name="Verdict.install.beside-launcher.named" xml:space="preserve">
+    <value>{0} looks like a launcher, not the game. Pick the executable that draws, most likely {1}, then install again.</value>
   </data>
   <data name="Verdict.loaded.not-started" xml:space="preserve">
     <value>The game has not been started since the install. Run it once, then check again.</value>
@@ -1768,9 +1771,12 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="Verdict.process.elsewhere" xml:space="preserve">
     <value>The game loaded {0} from another folder, so ours is never reached. Remove the other copy, or install again under another name.</value>
   </data>
-  <!-- {0} is the process; {1} names a likely executable that draws, or is empty -->
+  <!-- {0} is the process; in the .named text, {1} is a likely executable that draws, found in the folder -->
   <data name="Verdict.process.starter" xml:space="preserve">
-    <value>{0} looked like a starter: it loaded no graphics DLL. Install beside the executable that draws{1}.</value>
+    <value>{0} looked like a starter: it loaded no graphics DLL. Install beside the executable that draws.</value>
+  </data>
+  <data name="Verdict.process.starter.named" xml:space="preserve">
+    <value>{0} looked like a starter: it loaded no graphics DLL. Install beside the executable that draws, most likely {1}.</value>
   </data>
   <!-- {0} is the process -->
   <data name="Verdict.process.not-drawing-yet" xml:space="preserve">

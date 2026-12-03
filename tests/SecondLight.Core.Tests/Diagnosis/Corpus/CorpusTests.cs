@@ -16,14 +16,12 @@ public sealed class CorpusTests
 
     [TestMethod]
     public void Every_report_has_its_case() =>
-        CollectionAssert.AreEqual(
-            ReportCorpus.Reports().Select(row => row[0]).ToArray(),
-            ReportCorpus.Cases().Select(row => row[0]).ToArray());
+        CollectionAssert.AreEqual(ReportCorpus.Names.ToArray(), ReportCorpus.CaseNames.ToArray());
 
     [TestMethod]
     public void The_catalogue_holds_the_verdicts_the_corpus_expects_and_the_typed_ones()
     {
-        string[] expected = [.. ReportCorpus.Cases().Select(row => CorpusCase.Named((string)row[0]).Expected.VerdictId)];
+        string[] expected = [.. ReportCorpus.CaseNames.Select(name => ReportCorpus.Case(name).Expected.VerdictId)];
 
         CollectionAssert.AreEquivalent(
             expected.Concat(_typedInput).Distinct(StringComparer.Ordinal).ToArray(),

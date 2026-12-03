@@ -1,4 +1,5 @@
 using SecondLight.Core.Diagnosis;
+using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Tests.Diagnosis;
 
@@ -15,7 +16,7 @@ public sealed class VerdictCatalogueTests
     ];
 
     // The verdicts the person's own answer produces: failed whatever their stage.
-    private static readonly string[] _failedWhateverTheStage =
+    private static readonly string[] _provesFailure =
     [
         "answer.closed-itself", "answer.ran-then-closed", "answer.never-started", "answer.ran-earlier-never-started", "answer.fault-no-run",
     ];
@@ -37,34 +38,31 @@ public sealed class VerdictCatalogueTests
     ];
 
     [TestMethod]
-    public void Ids_are_unique_and_well_formed()
-    {
-        string[] ids = [.. VerdictCatalogue.All.Select(kind => kind.Id)];
-
-        Assert.HasCount(ids.Length, ids.Distinct(StringComparer.Ordinal), "an id is listed twice");
-        foreach (string id in ids)
-        {
-            Assert.IsTrue(CatalogueTexts.IsWellFormedId(id), $"{id} is not lowercase words joined by '-' in parts joined by '.'");
-        }
-    }
+    public void Ids_are_unique_and_well_formed() => CatalogueTexts.AssertIds(VerdictCatalogue.All.Select(kind => kind.Id));
 
     [TestMethod]
-    public void Every_verdict_has_a_stage_an_actor_and_a_text_numbered_from_zero()
+    public void Every_verdict_has_a_stage_an_actor_and_its_own_text_numbered_from_zero()
     {
         foreach (VerdictKind kind in VerdictCatalogue.All)
         {
             Assert.IsTrue(Enum.IsDefined(kind.Stage), kind.Id);
             Assert.IsTrue(Enum.IsDefined(kind.Actor), kind.Id);
-            CatalogueTexts.AssertSentence(kind.TextId);
         }
+
+        CatalogueTexts.AssertTextsMatch(VerdictCatalogue.All.Select(kind => kind.TextId), "Verdict.");
     }
 
     [TestMethod]
-    public void Every_verdict_text_belongs_to_a_verdict() =>
-        CollectionAssert.AreEquivalent(
-            VerdictCatalogue.All.Select(kind => kind.TextId).ToArray(),
-            CatalogueTexts.IdsStartingWith("Verdict.").ToArray(),
-            "a Verdict.* text with no verdict, or a verdict with no text");
+    public void A_text_is_filled_with_as_many_values_as_it_numbers()
+    {
+        VerdictKind launcher = VerdictCatalogue.Get("install.beside-launcher");
+
+        StringAssert.StartsWith(launcher.Text("Launcher.exe"), "Launcher.exe looks like a launcher", StringComparison.Ordinal);
+        StringAssert.Contains(launcher.NamedText("Launcher.exe", "Game.exe"), "most likely Game.exe", StringComparison.Ordinal);
+        Assert.AreEqual(VerdictCatalogue.Get("working").Text(), Texts.Text("Verdict.working"));
+        Assert.ThrowsExactly<ArgumentException>(() => launcher.Text());
+        Assert.ThrowsExactly<ArgumentException>(() => launcher.Text("Launcher.exe", "Game.exe"));
+    }
 
     [TestMethod]
     public void The_not_a_route_verdicts_are_the_spec_list() =>
@@ -76,22 +74,13 @@ public sealed class VerdictCatalogueTests
     [DynamicData(nameof(Stages))]
     public void A_stage_gives_its_actor_route_class_and_outcome(VerdictStage stage, VerdictActor actor, bool routeFailed, VerdictOutcome outcome)
     {
-        VerdictKind[] kinds = [.. VerdictCatalogue.All.Where(kind => kind.Stage == stage)];
+        VerdictKind[] kinds = [.. VerdictCatalogue.All.Where(kind => kind.Stage == stage && !kind.ProvesFailure)];
         Assert.IsNotEmpty(kinds);
 
-        foreach (VerdictKind kind in kinds.Where(kind => !kind.Id.StartsWith("answer.", StringComparison.Ordinal)))
+        foreach (VerdictKind kind in kinds)
         {
             Assert.AreEqual(actor, kind.Actor, kind.Id);
-        }
-
-        foreach (VerdictKind kind in kinds.Where(kind => !kind.NotARoute))
-        {
-            Assert.AreEqual(routeFailed, kind.RouteFailed, kind.Id);
-        }
-
-        foreach (VerdictKind kind in kinds.Where(kind => !_failedWhateverTheStage.Contains(kind.Id)))
-        {
-            Assert.IsFalse(kind.ProvesFailure, kind.Id);
+            Assert.AreEqual(routeFailed && !kind.NotARoute, kind.RouteFailed, kind.Id);
             Assert.AreEqual(outcome, kind.Outcome, kind.Id);
         }
     }
@@ -108,14 +97,14 @@ public sealed class VerdictCatalogueTests
     [TestMethod]
     public void The_persons_answer_is_a_failure()
     {
-        foreach (string id in _failedWhateverTheStage)
+        foreach (string id in _provesFailure)
         {
             VerdictKind kind = VerdictCatalogue.Get(id);
             Assert.IsTrue(kind.ProvesFailure, id);
             Assert.AreEqual(VerdictOutcome.Failed, kind.Outcome, id);
         }
 
-        CollectionAssert.AreEquivalent(_failedWhateverTheStage, VerdictCatalogue.All.Where(kind => kind.ProvesFailure).Select(kind => kind.Id).ToArray());
+        CollectionAssert.AreEquivalent(_provesFailure, VerdictCatalogue.All.Where(kind => kind.ProvesFailure).Select(kind => kind.Id).ToArray());
         foreach (VerdictKind kind in VerdictCatalogue.All.Where(kind => kind.Id.StartsWith("answer.", StringComparison.Ordinal)))
         {
             Assert.AreEqual((VerdictStage.CannotSee, VerdictActor.Person, false), (kind.Stage, kind.Actor, kind.RouteFailed), kind.Id);

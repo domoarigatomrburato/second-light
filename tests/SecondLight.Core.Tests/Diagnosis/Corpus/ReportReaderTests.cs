@@ -10,13 +10,13 @@ public sealed class ReportReaderTests
 {
     private static readonly string[] _levels = ["ok", "warn", "bad", "info"];
 
-    public static IEnumerable<object[]> Cases() => ReportCorpus.Cases();
+    public static IEnumerable<object[]> Cases() => ReportCorpus.CaseNames.Select(name => new object[] { name });
 
     [TestMethod]
     [DynamicData(nameof(Cases))]
     public void A_report_reads_as_its_case_inputs(string name)
     {
-        var corpusCase = CorpusCase.Named(name);
+        CorpusCase corpusCase = ReportCorpus.Case(name);
         string report = ReportCorpus.Report(name);
 
         JsonNode parsed = JsonSerializer.SerializeToNode(ReportReader.Parse(report), CaseInputs.Json)!;
@@ -32,7 +32,7 @@ public sealed class ReportReaderTests
     [DynamicData(nameof(Cases))]
     public void A_case_expects_a_catalogued_verdict_at_its_stage(string name)
     {
-        CaseExpected expected = CorpusCase.Named(name).Expected;
+        CaseExpected expected = ReportCorpus.Case(name).Expected;
 
         VerdictKind kind = VerdictCatalogue.Get(expected.VerdictId);
 
@@ -40,7 +40,7 @@ public sealed class ReportReaderTests
         foreach (CaseFinding finding in expected.Findings)
         {
             CollectionAssert.Contains(_levels, finding.Level, $"case {name}");
-            Assert.AreEqual(finding.Id, FindingCatalogue.Get(finding.Id).Id, $"case {name}");
+            _ = FindingCatalogue.Get(finding.Id);
         }
     }
 

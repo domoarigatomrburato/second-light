@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace SecondLight.Core.Tests.Diagnosis.Corpus;
@@ -13,12 +12,7 @@ namespace SecondLight.Core.Tests.Diagnosis.Corpus;
 /// <param name="Printed">The verdict sentence the person's machine printed, or null when the report carries none.</param>
 /// <param name="Inputs">The inputs, as checked in.</param>
 /// <param name="Expected">What the diagnosis answers.</param>
-internal sealed record CorpusCase(string Id, string Source, string? Printed, JsonObject Inputs, CaseExpected Expected)
-{
-    /// <summary>The case named <paramref name="name"/>.</summary>
-    public static CorpusCase Named(string name) =>
-        JsonSerializer.Deserialize<CorpusCase>(ReportCorpus.CaseText(name), CaseInputs.Json) ?? throw new InvalidDataException($"case {name} is empty");
-}
+internal sealed record CorpusCase(string Id, string Source, string? Printed, JsonObject Inputs, CaseExpected Expected);
 
 /// <param name="VerdictId">The verdict's id in the catalogue.</param>
 /// <param name="Stage">The verdict's stage, by name.</param>

@@ -23,36 +23,35 @@ public sealed class NamespaceDirectionTests
     [DynamicData(nameof(Rules))]
     public void A_namespace_references_no_type_its_rule_puts_above_it(string rule, string[] from, string[] above)
     {
-        foreach (string held in from)
-        {
-            Assert.IsTrue(_references.Value.Any(reference => IsIn(reference.From, held)), $"{CoreReferences.Root}.{held} references nothing: the rule would read nothing");
-        }
-
-        string[] violations =
-        [
-            .. _references.Value
-                .Where(reference => from.Any(held => IsIn(reference.From, held)) && above.Any(space => IsIn(reference.To, space)))
-                .Select(reference => $"{reference.FromType} references {reference.ToType}")
-                .Order(StringComparer.Ordinal),
-        ];
+        string[] violations = Violations(from, reference => above.Any(space => IsIn(reference.To, space)));
 
         Assert.IsEmpty(violations, $"Rule \"{rule}\" is broken:\n{string.Join('\n', violations)}");
     }
 
     [TestMethod]
-    public void The_diagnosis_is_a_leaf_referencing_nothing_of_ours_outside_it()
+    public void The_diagnosis_references_nothing_of_ours_but_its_texts()
     {
-        Assert.IsTrue(_references.Value.Any(reference => IsIn(reference.From, "Diagnosis")), $"{CoreReferences.Root}.Diagnosis references nothing: the rule would read nothing");
+        string[] violations = Violations(["Diagnosis"], reference => !IsIn(reference.To, "Diagnosis") && !IsIn(reference.To, "Resources"));
 
-        string[] violations =
+        Assert.IsEmpty(violations, $"The diagnosis references outside itself and the resources:\n{string.Join('\n', violations)}");
+    }
+
+    // Every reference out of the namespaces from (and their children) that broken says breaks the rule, by type; each of
+    // from must reference something, or the rule would read nothing.
+    private static string[] Violations(string[] from, Func<NamespaceReference, bool> broken)
+    {
+        foreach (string held in from)
+        {
+            Assert.IsTrue(_references.Value.Any(reference => IsIn(reference.From, held)), $"{CoreReferences.Root}.{held} references nothing: the rule would read nothing");
+        }
+
+        return
         [
             .. _references.Value
-                .Where(reference => IsIn(reference.From, "Diagnosis") && !IsIn(reference.To, "Diagnosis"))
+                .Where(reference => from.Any(held => IsIn(reference.From, held)) && broken(reference))
                 .Select(reference => $"{reference.FromType} references {reference.ToType}")
                 .Order(StringComparer.Ordinal),
         ];
-
-        Assert.IsEmpty(violations, $"The diagnosis references outside itself:\n{string.Join('\n', violations)}");
     }
 
     // Whether the namespace space is Root.relative or below it.

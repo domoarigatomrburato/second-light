@@ -9,23 +9,16 @@ namespace SecondLight.Core.Tests.Diagnosis.Corpus;
 [TestClass]
 public sealed partial class ReportPrivacyTests
 {
-    public static IEnumerable<object[]> Reports() => ReportCorpus.Reports();
+    public static IEnumerable<object[]> Reports() => ReportCorpus.Names.Select(name => new object[] { name });
 
     [TestMethod]
-    public void The_corpus_holds_every_report() => Assert.HasCount(184, ReportCorpus.Reports());
+    public void The_corpus_holds_every_report() => Assert.HasCount(184, ReportCorpus.Names);
 
     [TestMethod]
     [DynamicData(nameof(Reports))]
     public void A_report_names_no_account_no_share_host_and_no_steam_id(string name)
     {
-        string report = ReportCorpus.Report(name);
-
-        string[] leaks =
-        [
-            .. ProfilePath().Matches(report).Where(match => match.Groups["name"].Value != "<user>").Select(match => match.Value),
-            .. ShareHost().Matches(report).Where(match => match.Groups["host"].Value != "<host>").Select(match => match.Value),
-            .. SteamId().Matches(report).Select(match => match.Value),
-        ];
+        string[] leaks = Leaks(ReportCorpus.Report(name));
 
         Assert.IsEmpty(leaks, $"report {name} leaks: {string.Join(", ", leaks)}");
     }
@@ -36,20 +29,22 @@ public sealed partial class ReportPrivacyTests
     [DataRow("/Users/said/Library/x")]
     [DataRow(@"open \\nas\games\x.exe")]
     [DataRow(@"D:\Steam\userdata\12345678\config")]
-    public void The_scan_finds_each_kind_of_leak(string text) =>
-        Assert.IsTrue(ProfilePath().IsMatch(text) || ShareHost().IsMatch(text) || SteamId().IsMatch(text), text);
+    public void The_scan_finds_each_kind_of_leak(string text) => Assert.IsNotEmpty(Leaks(text), text);
 
     [TestMethod]
     [DataRow(@"C:\Users\<user>\AppData\x.zip")]
     [DataRow(@"open \\<host>\games\x.exe")]
     [DataRow(@"'D:\\Games\\Street Fighter 6'")]
     [DataRow(@"'C:\\Users\\<user>\\AppData'")]
-    public void The_scan_passes_redacted_text(string text)
-    {
-        bool profile = ProfilePath().Matches(text).Any(match => match.Groups["name"].Value != "<user>");
-        bool share = ShareHost().Matches(text).Any(match => match.Groups["host"].Value != "<host>");
-        Assert.IsFalse(profile || share || SteamId().IsMatch(text), text);
-    }
+    public void The_scan_passes_redacted_text(string text) => Assert.IsEmpty(Leaks(text), text);
+
+    // What the text must not publish: a profile path naming anyone but <user>, a share host but <host>, a Steam account id.
+    private static string[] Leaks(string text) =>
+    [
+        .. ProfilePath().Matches(text).Where(match => match.Groups["name"].Value != "<user>").Select(match => match.Value),
+        .. ShareHost().Matches(text).Where(match => match.Groups["host"].Value != "<host>").Select(match => match.Value),
+        .. SteamId().Matches(text).Select(match => match.Value),
+    ];
 
     // A path segment after Users, in either slash style, doubled as a Python repr doubles them.
     [GeneratedRegex(@"[\\/]+Users[\\/]+(?<name>[^\\/\s'""`]+)[\\/]", RegexOptions.IgnoreCase)]

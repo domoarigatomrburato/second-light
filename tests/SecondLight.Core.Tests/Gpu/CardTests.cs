@@ -1,17 +1,22 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using SecondLight.Core.Gpu;
+using SecondLight.Core.Tests.Diagnosis.Corpus;
 using static SecondLight.Core.Tests.Gpu.GpuReadings;
 
 namespace SecondLight.Core.Tests.Gpu;
 
 /// <summary>The card's name says its architecture and whether DLSS can run on it.</summary>
 [TestClass]
-public sealed class CardTests
+public sealed partial class CardTests
 {
+    // The distinct cards of the report corpus, each with the sm its report printed ("NVIDIA GeForce RTX 4070 Ti (sm_89), driver 616.92").
     public static IEnumerable<object[]> ReportedCards() =>
-        File.ReadLines(Path.Join(AppContext.BaseDirectory, "Gpu", "report-cards.txt"))
-            .Where(line => !line.StartsWith('#', StringComparison.Ordinal))
-            .Select(line => line.Split('|'))
-            .Select(fields => new object[] { fields[0], int.Parse(fields[1], System.Globalization.CultureInfo.InvariantCulture) });
+        ReportCorpus.Names
+            .Select(name => ReportedCard().Match(ReportReader.Parse(ReportCorpus.Report(name)).Header.Gpu ?? ""))
+            .Where(match => match.Success)
+            .DistinctBy(match => match.Groups["name"].Value, StringComparer.Ordinal)
+            .Select(match => new object[] { match.Groups["name"].Value, int.Parse(match.Groups["sm"].Value, CultureInfo.InvariantCulture) });
 
     [TestMethod]
     public void The_report_corpus_is_read() => Assert.HasCount(33, ReportedCards().ToList());
@@ -117,4 +122,7 @@ public sealed class CardTests
     [TestMethod]
     public void A_pascal_card_has_an_architecture_but_no_family() =>
         Assert.IsNull(Facts(Card("NVIDIA GeForce GTX 1080 Ti")).Card!.Family);
+
+    [GeneratedRegex(@"^(?<name>.+) \(sm_(?<sm>\d+)\)")]
+    private static partial Regex ReportedCard();
 }

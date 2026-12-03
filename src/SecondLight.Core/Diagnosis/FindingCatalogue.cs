@@ -3,8 +3,8 @@ using System.Collections.Frozen;
 namespace SecondLight.Core.Diagnosis;
 
 /// <summary>
-/// Every finding the diagnosis can list under a verdict, by stable id (diagnosis.md, "The answer"): the evidence, with its
-/// level given where it is found. Its text is the resource <c>Finding.&lt;id&gt;</c>.
+/// Every finding the diagnosis can list under a verdict, by stable id (diagnosis.md, "The answer"). Its text is the resource
+/// <c>Finding.&lt;id&gt;</c>.
 /// </summary>
 public static class FindingCatalogue
 {
@@ -111,10 +111,12 @@ public static class FindingCatalogue
         "upstream.set-up-never-ran",
     ];
 
-    private static readonly FrozenDictionary<string, FindingKind> _byId = _ids.ToFrozenDictionary(id => id, id => new FindingKind(id), StringComparer.Ordinal);
+    private static readonly FindingKind[] _all = [.. _ids.Select(id => new FindingKind(id))];
+
+    private static readonly FrozenDictionary<string, FindingKind> _byId = _all.ToFrozenDictionary(kind => kind.Id, StringComparer.Ordinal);
 
     /// <summary>Every finding, by id.</summary>
-    public static IReadOnlyList<FindingKind> All { get; } = [.. _ids.Select(id => _byId[id])];
+    public static IReadOnlyList<FindingKind> All => _all;
 
     /// <summary>The finding with the id <paramref name="id"/>.</summary>
     /// <exception cref="KeyNotFoundException">No finding has that id.</exception>

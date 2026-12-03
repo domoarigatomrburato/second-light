@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using SecondLight.Core.Platform;
 
 namespace SecondLight.Core.Tests.Diagnosis.Corpus;
 
@@ -20,11 +21,16 @@ internal static partial class ReportReader
     /// <summary>When a Windows fault is dated: after the fresh logs and past the 30 s closing-fault window, as a report prints only a fault that counted.</summary>
     public const int FaultAfter = Fresh + 60;
 
-    private static readonly (string Heading, string Key)[] _blocks =
-    [
-        ("ReShade.log", "reshade"), ("dlss5-feed.log", "feed"), ("dlss5-feed-host.log", "host"), ("OptiScaler.log", "opti"),
-        ("standalone-dlssnr.log", "standalone"), ("remix-dxvk.log", "remix"), ("dlss5-bridge.log", "bridge"),
-    ];
+    // The names a proxy is written under; the files list names a recorded install by one of them, or by nvngx.dll.
+    private const string ProxyNames = "dxgi|d3d9|d3d10|d3d11|d3d12|opengl32|winmm|version|dinput8";
+
+    private static readonly Regex _reshadeLog = LogBlock("ReShade.log");
+    private static readonly Regex _feedLog = LogBlock("dlss5-feed.log");
+    private static readonly Regex _hostLog = LogBlock("dlss5-feed-host.log");
+    private static readonly Regex _optiLog = LogBlock("OptiScaler.log");
+    private static readonly Regex _standaloneLog = LogBlock("standalone-dlssnr.log");
+    private static readonly Regex _remixLog = LogBlock("remix-dxvk.log");
+    private static readonly Regex _bridgeLog = LogBlock("dlss5-bridge.log");
 
     // The printed verdicts only the "install did not finish" branch gives (replay_report.UNFINISHED, the network ones included).
     private static readonly string[] _unfinished =
@@ -47,70 +53,67 @@ internal static partial class ReportReader
     public static CaseInputs Parse(string reportText)
     {
         string text = reportText.Replace("\r\n", "\n", StringComparison.Ordinal);
-        string printed = Printed(text);
+        string printed = PrintedIn(text);
         ReportHeader header = Header(text);
-        ReportFolder? folder = Folder(text, header, printed, out bool recordPresent, out string? proxy);
+        FolderLines? folder = Folder(text, header, printed);
         return new(
-            Answers(text),
+            new(First(Started(), text), First(WhatHappened(), text), First(WhatIExpected(), text)),
             header,
-            new(recordPresent, Finished(text, printed), proxy),
-            folder,
+            new(folder?.RecordPresent ?? true, Finished(text, printed), folder?.Proxy),
+            folder?.ToFolder(),
             Sighting(text),
-            Logs(text),
-            Block(LastError(), text),
-            Block(LastErrorElsewhere(), text));
+            new(
+                Log(text, _reshadeLog, stale: false),
+                Log(text, _feedLog, stale: false),
+                Log(text, _hostLog, stale: false),
+                Log(text, _optiLog, stale: false),
+                Log(text, _standaloneLog, StandaloneBeforeInstall().IsMatch(text)),
+                Log(text, _remixLog, text.Contains("The Remix log predates the current install", StringComparison.Ordinal)),
+                Log(text, _bridgeLog, stale: false)),
+            First(LastError(), text),
+            First(LastErrorElsewhere(), text));
     }
 
     /// <summary>The verdict the person's machine printed, or empty.</summary>
-    public static string Printed(string reportText)
-    {
-        Match match = Diagnosis().Match(reportText.Replace("\r\n", "\n", StringComparison.Ordinal));
-        return match.Success ? match.Groups[1].Value.Trim() : "";
-    }
+    public static string Printed(string reportText) => PrintedIn(reportText.Replace("\r\n", "\n", StringComparison.Ordinal));
 
-    private static ReportAnswers Answers(string text)
-    {
-        Match started = Started().Match(text);
-        return new(started.Success ? started.Groups[1].Value.Trim() : null, Paragraph(text, "What happened"), Paragraph(text, "What I expected"));
-    }
+    private static string PrintedIn(string text) => First(Diagnosis(), text) ?? "";
 
-    // The text under a bold heading, up to the next bold line or the --- before the key list.
-    private static string? Paragraph(string text, string heading)
+    // The first match's first group, trimmed, or null when nothing matches.
+    private static string? First(Regex regex, string text)
     {
-        Match match = Regex.Match(text, @"\*\*" + Regex.Escape(heading) + @"\*\*(.*?)(?=^\*\*|^---|\z)", RegexOptions.Singleline | RegexOptions.Multiline, TimeSpan.FromSeconds(1));
+        Match match = regex.Match(text);
         return match.Success ? match.Groups[1].Value.Trim() : null;
     }
 
     private static ReportHeader Header(string text)
     {
-        string? gpu = Key(text, "gpu");
-        string? archApi = Key(text, "arch/api");
-        Match driver = Driver().Match(gpu ?? "");
-        Match api = Api().Match(archApi ?? "");
-        return new(
-            Key(text, "version"),
-            gpu,
-            driver.Success ? driver.Groups[1].Value : null,
-            Key(text, "game"),
-            Key(text, "exe"),
-            archApi,
-            api.Success ? api.Groups[1].Value : null,
-            archApi?.Contains("32-bit", StringComparison.Ordinal) == true ? 32 : 64,
-            Key(text, "route"),
-            Key(text, "work area"),
-            Key(text, "bridge contract"),
-            Key(text, "anti-cheat"),
-            Key(text, "starts as administrator"),
-            Key(text, "compatibility flags"),
-            Key(text, "this tool"),
-            Fault(Key(text, "windows event")));
-    }
+        // Every "- key: value" line, the first of a key winning; as in the reference, an empty value reads the next line.
+        Dictionary<string, string> keys = [];
+        foreach (Match line in HeaderLine().Matches(text))
+        {
+            _ = keys.TryAdd(line.Groups["key"].Value, line.Groups["value"].Value.Trim());
+        }
 
-    // The first "- key: value" line; as in the reference, an empty value reads the next line.
-    private static string? Key(string text, string key)
-    {
-        Match match = Regex.Match(text, "^- " + Regex.Escape(key) + @":\s*(.+)$", RegexOptions.Multiline, TimeSpan.FromSeconds(1));
-        return match.Success ? match.Groups[1].Value.Trim() : null;
+        string? Key(string key) => keys.GetValueOrDefault(key);
+        string? archApi = Key("arch/api");
+        return new(
+            Key("version"),
+            Key("gpu"),
+            First(Driver(), Key("gpu") ?? ""),
+            Key("game"),
+            Key("exe"),
+            archApi,
+            First(Api(), archApi ?? ""),
+            archApi?.Contains("32-bit", StringComparison.Ordinal) == true ? 32 : 64,
+            Key("route"),
+            Key("work area"),
+            Key("bridge contract"),
+            Key("anti-cheat"),
+            Key("starts as administrator"),
+            Key("compatibility flags"),
+            Key("this tool"),
+            Fault(Key("windows event")));
     }
 
     private static WindowsFault? Fault(string? line)
@@ -137,10 +140,8 @@ internal static partial class ReportReader
         return !(LastErrorAnywhere().IsMatch(text) && text.Contains("installer.py", StringComparison.Ordinal));
     }
 
-    private static ReportFolder? Folder(string text, ReportHeader header, string printed, out bool recordPresent, out string? proxy)
+    private static FolderLines? Folder(string text, ReportHeader header, string printed)
     {
-        recordPresent = true;
-        proxy = null;
         Match list = FilesList().Match(text);
         if (!list.Success)
         {
@@ -159,17 +160,13 @@ internal static partial class ReportReader
             lines.DxvkLogs.Add(new(InferredDxvkLog(header), "inferred from the printed verdict", Fresh));
         }
 
-        recordPresent = lines.RecordPresent;
-        proxy = lines.Proxy;
-        return new(lines.Files, lines.RecordMissing, lines.Layers, lines.DxvkLogs, lines.AddonSwitch, lines.OptiscalerBuild, lines.Settings);
+        return lines;
     }
 
     // DXVK's log named after the report's exe and API, as the tool looked for it.
     private static string InferredDxvkLog(ReportHeader header)
     {
-        string exe = (header.Exe ?? "Game.exe").Split('\\', '/')[^1];
-        int dot = exe.LastIndexOf('.', StringComparison.Ordinal);
-        string stem = dot >= 0 ? exe[..dot] : exe;
+        string stem = Path.GetFileNameWithoutExtension(PathParts.Split(header.Exe ?? "Game.exe")[^1]);
         string archApi = header.ArchApi ?? "";
         string kind = archApi.Contains("DX9", StringComparison.Ordinal) ? "d3d9" : archApi.Contains("DX8", StringComparison.Ordinal) ? "d3d8" : "d3d11";
         return $"{stem}_{kind}.log";
@@ -183,7 +180,6 @@ internal static partial class ReportReader
             return null;
         }
 
-        Match seen = SeenAt().Match(text);
         SightingLines lines = new();
         foreach (string line in block.Groups[1].Value.Split('\n'))
         {
@@ -192,7 +188,7 @@ internal static partial class ReportReader
 
         return new(
             Fresh,
-            seen.Success ? seen.Groups[1].Value : null,
+            First(SeenAt(), text),
             lines.Process,
             lines.RanFrom,
             lines.Refused,
@@ -205,33 +201,17 @@ internal static partial class ReportReader
             lines.Other);
     }
 
-    private static ReportLogs Logs(string text)
-    {
-        Dictionary<string, ReportLog?> logs = _blocks.ToDictionary(block => block.Key, block => Log(text, block.Heading, block.Key));
-        return new(logs["reshade"], logs["feed"], logs["host"], logs["opti"], logs["standalone"], logs["remix"], logs["bridge"]);
-    }
+    // The fenced block under a log's bold heading; a heading may carry more after the name ("(last written ..., before ...)").
+    private static Regex LogBlock(string heading) =>
+        new(@"\*\*" + Regex.Escape(heading) + @"[^\n]*\*\*\s*\n```[^\n]*\n(.*?)```", RegexOptions.Singleline | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
-    private static ReportLog? Log(string text, string heading, string key)
+    // The log's block, or null when the report has none or prints (none); dated before the install when the report says so.
+    private static ReportLog? Log(string text, Regex block, bool stale)
     {
-        Match match = Regex.Match(text, @"\*\*" + Regex.Escape(heading) + @"[^\n]*\*\*\s*\n```[^\n]*\n(.*?)```", RegexOptions.Singleline, TimeSpan.FromSeconds(1));
-        if (!match.Success || match.Groups[1].Value.Trim() is "(none)" or "")
-        {
-            return null;
-        }
-
-        bool stale = key switch
-        {
-            "standalone" => StandaloneBeforeInstall().IsMatch(text),
-            "remix" => text.Contains("The Remix log predates the current install", StringComparison.Ordinal),
-            _ => false,
-        };
-        return new(match.Groups[1].Value, stale ? BeforeInstall : Fresh);
-    }
-
-    private static string? Block(Regex heading, string text)
-    {
-        Match match = heading.Match(text);
-        return match.Success ? match.Groups[1].Value.Trim() : null;
+        Match match = block.Match(text);
+        return !match.Success || match.Groups[1].Value.Trim() is "(none)" or ""
+            ? null
+            : new(match.Groups[1].Value, stale ? BeforeInstall : Fresh);
     }
 
     [GeneratedRegex(@"^\*\*Diagnosis\*\*:\s*(.+)$", RegexOptions.Multiline)]
@@ -239,6 +219,17 @@ internal static partial class ReportReader
 
     [GeneratedRegex(@"\*\*Did the game start\?\*\*[ \t]*(.*)")]
     private static partial Regex Started();
+
+    // The text under a bold heading, up to the next bold line or the --- before the key list.
+    [GeneratedRegex(@"\*\*What happened\*\*(.*?)(?=^\*\*|^---|\z)", RegexOptions.Singleline | RegexOptions.Multiline)]
+    private static partial Regex WhatHappened();
+
+    [GeneratedRegex(@"\*\*What I expected\*\*(.*?)(?=^\*\*|^---|\z)", RegexOptions.Singleline | RegexOptions.Multiline)]
+    private static partial Regex WhatIExpected();
+
+    // A "- key:" line, its value read ahead without taking it, so an empty value reads the next line and that line is a key too.
+    [GeneratedRegex(@"^- (?<key>[^:\n]+):(?=\s*(?<value>.+)$)", RegexOptions.Multiline)]
+    private static partial Regex HeaderLine();
 
     [GeneratedRegex(@"driver\s+([\d.]+)")]
     private static partial Regex Driver();
@@ -264,7 +255,7 @@ internal static partial class ReportReader
     [GeneratedRegex(@"\*\*Files in the folder\*\*\s*\n(.*?)(?:\n\*\*|\z)", RegexOptions.Singleline)]
     private static partial Regex FilesList();
 
-    [GeneratedRegex(@"^(dxgi|d3d9|d3d10|d3d11|d3d12|opengl32|winmm|version|dinput8)\.dll$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("^(" + ProxyNames + @")\.dll$", RegexOptions.IgnoreCase)]
     private static partial Regex ProxyName();
 
     [GeneratedRegex(@"\*\*What ran, and what it loaded\*\*[^\n]*\n(.*?)(?:\n\s*\n|\z)", RegexOptions.Singleline)]
@@ -304,6 +295,9 @@ internal static partial class ReportReader
         public string? Proxy => !RecordPresent
             ? null
             : Files.Select(file => file.Name).FirstOrDefault(name => ProxyName().IsMatch(name)) ?? (Layers.Count > 0 ? "(vulkan layer)" : null);
+
+        /// <summary>The folder as the case records it.</summary>
+        public ReportFolder ToFolder() => new(Files, RecordMissing, Layers, DxvkLogs, AddonSwitch, OptiscalerBuild, Settings);
 
         public void Read(string line)
         {
@@ -382,11 +376,10 @@ internal static partial class ReportReader
             return true;
         }
 
-        // ReShade's layer lines, and its other registrations.
+        // ReShade's layer lines ("ReShade 32-bit Vulkan layer"), and its other registrations (OpenXR, the game's own upscaler).
         private bool ReadReShade(string name, string state)
         {
-            if (!name.StartsWith("reshade openxr", StringComparison.OrdinalIgnoreCase)
-                && !name.StartsWith("reshade ", StringComparison.OrdinalIgnoreCase)
+            if (!name.StartsWith("reshade ", StringComparison.OrdinalIgnoreCase)
                 && !name.StartsWith("the game's own upscaler", StringComparison.OrdinalIgnoreCase))
             {
                 return false;
@@ -415,7 +408,7 @@ internal static partial class ReportReader
         [GeneratedRegex(@"_(d3d8|d3d9|d3d10|d3d11|dxgi)\.log$", RegexOptions.IgnoreCase)]
         private static partial Regex DxvkLogName();
 
-        [GeneratedRegex(@"^(dxgi|d3d9|d3d10|d3d11|d3d12|opengl32|winmm|version|dinput8|nvngx)\.dll$", RegexOptions.IgnoreCase)]
+        [GeneratedRegex("^(" + ProxyNames + @"|nvngx)\.dll$", RegexOptions.IgnoreCase)]
         private static partial Regex RecordedName();
     }
 
