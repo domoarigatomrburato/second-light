@@ -8,7 +8,6 @@ namespace SecondLight.Core.Tests.Install.Plans;
 /// <summary>Games the RTX 40 multi-frame generation unlock goes onto.</summary>
 internal static class MfgBeds
 {
-    /// <summary>The unlock's group's name.</summary>
     public const string Group = "Placing the RTX 40 multi-frame generation unlock";
 
     /// <summary>The unlock's own three files: two in <c>plugins</c>, the add-on beside the executable.</summary>

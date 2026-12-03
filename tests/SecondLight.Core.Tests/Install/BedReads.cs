@@ -43,13 +43,11 @@ internal static class BedReads
     public static async Task<int> CommitStepAsync(this TransactionBed bed, InstallPlan plan, CancellationToken cancellationToken) =>
         TransactionSteps.CommitStep(await bed.MadeStepsAsync(plan, cancellationToken));
 
-    /// <summary>Whether the file at <paramref name="relative"/> holds exactly <paramref name="content"/>.</summary>
     public static bool Holds(this TransactionBed bed, string relative, byte[] content) =>
         File.Exists(bed.Tree.PathOf(relative)) && File.ReadAllBytes(bed.Tree.PathOf(relative)).SequenceEqual(content);
 
     public static bool Exists(this TransactionBed bed, string relative) => File.Exists(bed.Tree.PathOf(relative));
 
-    /// <summary>The bytes of the file at <paramref name="relative"/>.</summary>
     public static byte[] Bytes(this TransactionBed bed, string relative) => File.ReadAllBytes(bed.Tree.PathOf(relative));
 
     /// <summary>The held files' names, sorted and joined by <c>|</c>.</summary>
@@ -68,10 +66,8 @@ internal static class BedReads
     /// <summary>The archive bit of the file at <paramref name="relative"/>: Windows gives it every new file, other hosts never do.</summary>
     public static FileAttributes ArchiveBit(this TransactionBed bed, string relative) => File.GetAttributes(bed.Tree.PathOf(relative)) & FileAttributes.Archive;
 
-    /// <summary>Whether a folder is at <paramref name="relative"/>.</summary>
     public static bool HasFolder(this TransactionBed bed, string relative) => Directory.Exists(bed.Tree.PathOf(relative));
 
-    /// <summary>The file at <paramref name="relative"/>, read whole.</summary>
     public static string Read(this TransactionBed bed, string relative) => File.ReadAllText(bed.Tree.PathOf(relative));
 }
 

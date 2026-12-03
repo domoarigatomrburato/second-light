@@ -512,7 +512,6 @@ internal static class PlanBedFolder
     /// Installs <paramref name="route"/>, reads the folder with <paramref name="whileIn"/>, uninstalls, and asserts the folder is
     /// byte for byte as it was before.
     /// </summary>
-    /// <returns>What <paramref name="whileIn"/> read.</returns>
     public static async Task<T> RoundTripAsync<T>(this PlanBed bed, RouteId route, Func<PlanBed, T> whileIn, CancellationToken cancellationToken)
     {
         TreeSnapshot before = bed.Bed.Snapshot();

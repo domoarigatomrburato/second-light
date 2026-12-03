@@ -36,7 +36,6 @@ internal sealed class FakeRegistry : IRegistry
         return this;
     }
 
-    /// <summary>Whether no key holds a value.</summary>
     public bool IsEmpty => _keys.Values.All(values => values.Count == 0);
 
     public IReadOnlyList<string> SubKeyNames(RegistryRoot root, RegistryView view, string path)

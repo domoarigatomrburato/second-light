@@ -19,13 +19,11 @@ internal static class ReportCorpus
     /// <summary>Every report's name (its issue number as the file is named, such as <c>063</c>), in order.</summary>
     public static IEnumerable<string> Names => _reports.Value.Keys.Order(StringComparer.Ordinal);
 
-    /// <summary>Every case's name, in order.</summary>
     public static IEnumerable<string> CaseNames => _cases.Value.Keys.Order(StringComparer.Ordinal);
 
     /// <summary>The report named <paramref name="name"/>, as checked in.</summary>
     public static string Report(string name) => _reports.Value[name];
 
-    /// <summary>The case named <paramref name="name"/>.</summary>
     public static CorpusCase Case(string name) => _cases.Value[name];
 
     private static FrozenDictionary<string, T> Load<T>(string folder, string pattern, Func<string, T> read) =>

@@ -270,7 +270,6 @@ internal static partial class ReportReader
         // record, and a list that names nothing at all reads as no list.
         private bool _named;
 
-        /// <summary>Whether the folder has an install record.</summary>
         public bool RecordPresent => (Files.Count == 0 && !_named) || (_named && !RecordMissing);
 
         /// <summary>The record's proxy: the first proxy name the list prints, else the layer, when there is a record.</summary>

@@ -18,7 +18,6 @@ internal sealed class RecordBed(params IEnumerable<TreeFile> files) : IDisposabl
 
     public InstallRecords Records => Recorded.Reader(Log);
 
-    /// <summary>The lines logged so far.</summary>
     public string[] LogLines => [.. Log.Collector.GetSnapshot().Select(record => record.Message)];
 
     /// <summary>The names of the files directly in the game folder, sorted.</summary>

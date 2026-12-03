@@ -87,7 +87,6 @@ internal sealed class CliBed : IDisposable
         .Replace(Environment.NewLine, "\n", StringComparison.Ordinal);
 }
 
-/// <summary>How a test runs the command line.</summary>
 internal sealed record CliRunOptions
 {
     /// <summary>Whether standard output is a terminal.</summary>

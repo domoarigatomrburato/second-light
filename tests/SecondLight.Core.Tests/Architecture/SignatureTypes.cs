@@ -6,7 +6,6 @@ namespace SecondLight.Core.Tests.Architecture;
 /// <summary>Collects the type definitions a signature names, generic arguments, arrays and pointers included; the decoded value is unused.</summary>
 internal sealed class SignatureTypes : ISignatureTypeProvider<bool, object?>
 {
-    /// <summary>Every type definition found so far.</summary>
     public HashSet<TypeDefinitionHandle> Found { get; } = [];
 
     public bool GetTypeFromDefinition(MetadataReader reader, TypeDefinitionHandle handle, byte rawTypeKind) => Found.Add(handle);

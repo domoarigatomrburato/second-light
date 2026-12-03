@@ -39,7 +39,6 @@ internal sealed class Format1Case
     /// <summary>The folder holding every case, in the test output.</summary>
     public static string Root => Path.Join(AppContext.BaseDirectory, "Records", "Format1");
 
-    /// <summary>The case's folder.</summary>
     public string Folder { get; }
 
     /// <summary>The record file's text, as checked in.</summary>
@@ -55,7 +54,6 @@ internal sealed class Format1Case
     public static IEnumerable<object[]> All() =>
         Directory.GetDirectories(Root).Select(Path.GetFileName).Order(StringComparer.Ordinal).Select(name => new object[] { name! });
 
-    /// <summary>The case named <paramref name="name"/>.</summary>
     public static Format1Case Named(string name) => new(Path.Join(Root, name));
 
     /// <summary>A bed holding the case's record and its links, and nothing else: what reading and saving it need.</summary>

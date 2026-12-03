@@ -104,7 +104,6 @@ internal sealed class ComponentsBed : IDisposable
     /// <summary>A later run under <paramref name="cancellation"/>, the job's own token.</summary>
     public ComponentRun NextRun(CancellationToken cancellation) => Runs.Next(cancellation);
 
-    /// <summary>Moves the clock on by <paramref name="hours"/>.</summary>
     public void Advance(double hours) => Net.Time.Advance(TimeSpan.FromHours(hours));
 
     /// <summary>Resolves <paramref name="id"/> through the sources, as an install would.</summary>

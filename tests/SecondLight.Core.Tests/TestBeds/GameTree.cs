@@ -45,7 +45,6 @@ internal sealed class GameTree : IDisposable
     /// <summary>The game folder.</summary>
     public string Root { get; }
 
-    /// <summary>A tree holding <paramref name="files"/>.</summary>
     public static GameTree Of(params IEnumerable<TreeFile> files) => new GameTree().Add(files);
 
     /// <summary>The full path of <paramref name="relative"/>, spelled with either slash.</summary>
@@ -62,7 +61,6 @@ internal sealed class GameTree : IDisposable
         return this;
     }
 
-    /// <summary>An empty folder.</summary>
     public GameTree Folder(string relative)
     {
         _ = Directory.CreateDirectory(PathOf(relative));

@@ -16,7 +16,6 @@ namespace SecondLight.Core.Tests.DlssUpdates;
 /// </summary>
 internal sealed class UpdateBed : IDisposable
 {
-    /// <summary>The tag NVIDIA's redirect names.</summary>
     public const string Tag = "v310.9.1";
 
     /// <summary>The versions stamped in NVIDIA's runtimes at <see cref="Tag"/>, each lower than the tag, as NVIDIA numbers them.</summary>

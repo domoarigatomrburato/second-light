@@ -90,7 +90,6 @@ internal sealed class FakeFolderAccess : IFolderAccess
         : FolderAccess.Missing;
 }
 
-/// <summary>An elevation switch.</summary>
 internal sealed class FakeElevation : IElevation
 {
     public bool IsElevated { get; set; }
@@ -134,7 +133,6 @@ internal sealed class FakeUserRegistry : IUserRegistry
         return this;
     }
 
-    /// <summary>Whether no key holds a value.</summary>
     public bool IsEmpty => _keys.Values.All(values => values.Count == 0);
 
     /// <summary>Lets every write and read through again.</summary>

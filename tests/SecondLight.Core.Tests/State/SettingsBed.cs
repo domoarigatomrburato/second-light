@@ -23,7 +23,6 @@ internal sealed class SettingsBed : IDisposable
 
     public SettingsStore Store { get; }
 
-    /// <summary>The settings file.</summary>
     public string File => Path.Join(Root, SettingsStore.FileName);
 
     /// <summary>A game folder of the bed, by name, as spelled.</summary>

@@ -11,10 +11,8 @@ internal sealed class WaitRecorder : IProgress<JobWaiting>
     private readonly TaskCompletionSource<JobWaiting> _told = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int _count;
 
-    /// <summary>The first thing told.</summary>
     public Task<JobWaiting> Told => _told.Task;
 
-    /// <summary>How many times it was told.</summary>
     public int Count => _count;
 
     public void Report(JobWaiting value)

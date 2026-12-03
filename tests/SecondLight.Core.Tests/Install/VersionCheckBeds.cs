@@ -43,10 +43,8 @@ internal sealed class VersionBed : IDisposable
     /// <summary>The requests made for each of <paramref name="urls"/>, joined by <c>, </c>.</summary>
     public string Requests(params string[] urls) => string.Join(", ", urls.Select(Sources.Components.Server.RequestsTo));
 
-    /// <summary>Whether no request at all was made.</summary>
     public bool NothingAsked => Sources.Components.Server.Requests.Count == 0;
 
-    /// <summary>The last line logged.</summary>
     public string LastLogged => Log.LatestRecord.Message;
 
     /// <summary>A game folder holding a record that is not JSON; its path.</summary>

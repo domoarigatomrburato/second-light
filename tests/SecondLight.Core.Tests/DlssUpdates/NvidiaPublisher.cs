@@ -12,7 +12,6 @@ internal sealed class NvidiaPublisher
 {
     private readonly Dictionary<string, (byte[] Bytes, long? Declared)> _files = [];
 
-    /// <param name="time">The server's clock.</param>
     public NvidiaPublisher(TimeProvider time)
     {
         Server = new(time);
@@ -26,7 +25,6 @@ internal sealed class NvidiaPublisher
     /// <summary>Whether NVIDIA's redirect cannot be reached.</summary>
     public bool Offline { get; set; }
 
-    /// <summary>The tag NVIDIA's redirect names now.</summary>
     public string CurrentTag { get; private set; } = UpdateBed.Tag;
 
     /// <summary>Told the URL of each request for one of NVIDIA's raw runtimes, before it is answered.</summary>
