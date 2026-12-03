@@ -531,10 +531,11 @@ Replacement, in order of what is known:
    run → "Windows recorded the game faulting"; closed itself → "nothing here
    recorded why"; never started → "never started with this install in".
 
-The verdict ids of step 4, all stage 7, actor the person, outcome `failed`
-(the person's-answer exception above): `crash.windows-recorded` (ran, closed
-itself, a Windows fault), `answer.ran-then-closed`, `answer.ran-earlier-never-started`,
-`answer.fault-no-run`, `answer.closed-itself`, `answer.never-started`.
+The verdict ids of step 4: `crash.windows-recorded` (ran, closed itself, a
+Windows fault; stage 8), then, all stage 7, actor the person, outcome `failed`
+(the person's-answer exception above): `answer.ran-then-closed`,
+`answer.ran-earlier-never-started`, `answer.fault-no-run`,
+`answer.closed-itself`, `answer.never-started`.
 
 The findings that told the person to look in the overlay are removed. The
 "never ran" findings are removed whenever proof the game ran exists (a
