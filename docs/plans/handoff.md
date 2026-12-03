@@ -283,7 +283,12 @@ questions". Carried into later briefs from a's review:
   installing, installed, removing; 438 and 956 settled in the reader) into
   what `Analyse` takes, and moves `WindowsFault.Utc` out of `inputs`; the
   cases are regenerated. Each rule resolves its verdict and finding kinds
-  once, in `static readonly` fields, so an id typo fails on first use.
+  once, in `static readonly` fields, so an id typo fails on first use. No
+  text takes an English fragment chosen by code as a placeholder: the six
+  left after a (`install.disk-full`, `install.stopped-by-reason`,
+  `install.net-stopped`, `driver.616-64-fault`, `remix.neural-never-started`,
+  `unseen.addons-loaded-confirm`) are split by kind as their rules land, as
+  a split `install.beside-launcher` and `process.starter` into `.named`.
 - **e:** the built report prints facts, not sentences to infer them from (an
   `install record: unfinished | removing` line, the verdict id on the
   `**Diagnosis**` line); `ReportReader` keeps sentence matching only for the

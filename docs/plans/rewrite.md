@@ -248,7 +248,7 @@ specified.
       text. "Try another route", the cost measurement and the report's
       delivery (clipboard, browser, zip) come with the app in M7. Sub-tasks,
       each reviewed on its own diff:
-  - [ ] a. the catalogue and the corpus: verdict ids as data (stage, actor,
+  - [x] a. the catalogue and the corpus: verdict ids as data (stage, actor,
         flags, text in resources, a test that every id has a class), the case
         format, the 184 reports checked in under the Core tests with a
         redaction check, the `ReportReader` that makes a case from a report,
