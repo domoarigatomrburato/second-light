@@ -140,7 +140,7 @@ another route, and a shared result never counts them against the route
 ("did not get far enough"), `layer.runs-as-admin`, `api.not-dxgi-rescan`,
 `api.renderer-unreachable`, `process.no-dxgi`, `process.only-ddraw`,
 `api.d3d9-device-on-dx11-install`, `process.other-exe-ran`, `process.starter`,
-`addon.third-party-asi-fault`, `opti.proxy-not-loaded` (stage 3: another
+`crash.third-party-asi`, `opti.proxy-not-loaded` (stage 3: another
 "loads as" name on the same route), `reshade.ran-wrote-no-log`,
 `hook.protected-by-anticheat` (stage 4, but about the game: no route gets
 in).
@@ -237,7 +237,8 @@ that is gone is named, since the log may predate the quarantine.
 | `layer.name-clash-32bit` | 32-bit DXVK game; the 32-bit and 64-bit ReShade layer manifests share a layer name so the loader keeps one | install again (it gives the 32-bit layer its own name) |
 | `layer.loaded-no-log` | our DXVK/other files in the process, no add-on, layer registered | install again; close overlays that bring a Vulkan layer; run the exe directly |
 | `layer.not-reached` | native Vulkan install, nothing of ours in the process | same as above |
-| `process.proxy-not-loaded` | process ran and held none of our files (or Windows' copy of the proxy name was loaded instead) | another "reshade loads as" name; on OptiScaler another "loads as" name |
+| `process.proxy-not-loaded` | process ran and held none of our files (or Windows' copy of the proxy name was loaded instead) | another "reshade loads as" name |
+| `opti.proxy-not-loaded` NR | the same on the OptiScaler route | another "loads as" name on the same route |
 | `process.other-exe-ran` NR | the process that ran is not the recorded exe, and not the same folder | pick that exe, install again |
 | `process.other-folder` | the same exe name ran from another folder | pick that one, install again |
 | `process.elsewhere` | the same DLL name loaded from a folder other than ours (not an NVIDIA runtime copy; only System32's can stand in front) | remove the other, or install under another name |
