@@ -245,7 +245,35 @@ specified.
   - [x] e. one cross-cutting `/simplify` over M5.
 - [ ] **M6. Diagnosis.** Logs to a verdict and a next step, driven by the
       report corpus: only the verdicts the corpus exercises; the bug-report
-      text.
+      text. "Try another route", the cost measurement and the report's
+      delivery (clipboard, browser, zip) come with the app in M7. Sub-tasks,
+      each reviewed on its own diff:
+  - [ ] a. the catalogue and the corpus: verdict ids as data (stage, actor,
+        flags, text in resources, a test that every id has a class), the case
+        format, the 184 reports checked in under the Core tests with a
+        redaction check, the `ReportReader` that makes a case from a report,
+        and the one-off migration of each baseline sentence to its id (a
+        sentence with no id is a hole, reported). In two steps: a1 (catalogue,
+        case format, reader) then a2 (the 184 cases and their expected ids);
+  - [ ] b. the evidence: each log read from its tail, cut to its last
+        session, with a golden log per line kind and its negative; the
+        folder's evidence (the record through install's reader, files present,
+        the game's own writes since the install, the configs' switches, the
+        machine's facts behind Core interfaces). b1 (ReShade, feed, helper,
+        bridge) beside b2 (OptiScaler, standalone, Remix, DXVK, configs, the
+        folder walk, the machine);
+  - [ ] c. the ladder: rules as named, ordered objects; `Analyse` with the
+        post-pass, the person's answer and Windows' fault correction as
+        inputs; the corpus test (verdict id, `Ran`, `NeverRan`, route,
+        findings by id and level) and the ordering pairs;
+  - [ ] d. Windows' crash record: the description, the session attribution
+        and the closing-fault exemption in Core, over event fixtures (DST
+        included), beside the Windows reader (the .NET event log reader, a
+        hard timeout, one answer per executable and install time);
+  - [ ] e. the bug report: sections with budgets, the keep-list derived from
+        the rules, the redaction pass, the issue link and its cut; a built
+        report read back by `ReportReader` reaches the same verdict;
+  - [ ] f. one cross-cutting `/simplify` over M6.
 - [ ] **M7. The app and autopilot.** Library (with cover art and search), game page, DLSS page,
       settings; the game watcher, the "did it work?" answer after a
       session, "try another route", and autopilot

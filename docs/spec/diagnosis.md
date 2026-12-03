@@ -260,7 +260,7 @@ that is gone is named, since the log may predate the quarantine.
 | `hook.opti-swapchain-refused` R | OptiScaler: last `Original present result` non-zero and no model work after it | another "loads as" name (winmm.dll), another build, or the feeder route |
 | `hook.upstream-no-ngx-call` R | neural-upstream: no hook line on the game's DLSS call | the optiscaler route also works on DirectX 11 |
 | `hook.d3d12-redist` | `D3D12CreateDevice failed 0x887e0003`; not on a helper-mode install | the game asks for an Agility SDK it does not ship; try the feeder's helper mode. Names the unmet requirement read from the exe's PE when it can |
-| `hook.protected-by-anticheat` | person said "never started" and the process was protected, or an anti-cheat sits beside the game | uninstall; no route gets past it |
+| `hook.protected-by-anticheat` | person said "never started" and the process was protected, or an anti-cheat sits beside the game | said plainly, without a warning tone: an anti-cheat protects this game, so no route can load into it; uninstall to play as before |
 
 **Loaded, the feed never got going (stage 5)**
 
@@ -312,6 +312,7 @@ overlay" is replaced.
 | `unseen.dlss-called-no-frame` | upstream: DLSS was called and no frame followed |
 | `unseen.log-off` | OptiScaler's log is off (LogToFile not true) |
 | `unseen.process-protected-ran` | a sighting says the process was protected |
+| `unseen.bordered-window` | frames delivered, and the window was bordered (the finding under "Logs present"): the frames may not reach the screen; switch to borderless or full screen and look in the panel |
 | `unseen.opti-loaded-no-log` | the proxy was in the process, logging is on, no log |
 | `unseen.standalone-attached-no-contract` | the add-on attached and built nothing |
 
@@ -365,7 +366,9 @@ mean the driver is too old: on a driver that carries DLSS 5 it is a finding
 | --- | --- |
 | `working` | frames delivered by the feeder/standalone (frames in the log, and none of the rules above fired, no stop line after the last frame); OptiScaler model work with no failure after it; Remix feature created or an evaluated frame; neural-upstream with valid heartbeats (and not ending on a device re-creation); GITC-Uplift `NR ran on the game's frame (...)` |
 
-Working must never be said over: a stop line after the last frame, a Windows
+Working must never be said over: a bordered window (`unseen.bordered-window`,
+stage 7: frames in a log do not prove the picture changed), a stop line after
+the last frame, a Windows
 crash of this session, a too-old `d3dcompiler_47.dll` (frames flow, the pass
 does nothing: that is `feed.old-compiler`, stage 5: rename the game's compiler
 aside; the next install does it), or the person saying the game closed itself.
@@ -1119,7 +1122,7 @@ Linux: the 28 are the first cross-platform regression test.
 
 **How they enter the fixture**: for the 27, the expected result has **no**
 `Another DLSS hook` finding (the baseline; `host64\` files are ours). For #328
-the expected verdict is decided by hand from the report: **open question 1**.
+the expected verdict is decided by hand from the report: see "Decided questions", 1.
 Do not copy the current drifted answers as truths; the stop rule applies.
 
 ### Other fixtures to build
@@ -1154,25 +1157,24 @@ Do not copy the current drifted answers as truths; the stop rule applies.
   and a clock: user-data folders, a container climb that stops at the game's
   root, the entry and time caps.
 
-## Open questions
+## Decided questions
 
-1. **#328**: which is the right verdict, the baseline's "loads d3d9.dll from
-   another folder" or the replay's "layer did not reach it"? Decide from the
-   report (a DXVK Vulkan-layer install where d3d9.dll came from elsewhere):
-   Ale or the orchestrator reads the report.
-2. **Run the reference on Windows** to confirm the 28 are path-parsing
-   artefacts and not drift. Needs a Windows machine (or the work PC).
-3. **The classes of the currently unmapped verdicts** are proposed in the
-   catalogue by their evidence; confirm (in particular `crash.in-game-code`,
-   proposed route-failed no, and `uplift.*`), for those the corpus exercises.
-4. **Is `Working` allowed for a route that logs frames but where "the picture
-   changed" is in no log?** The reference says Working for the feeder on frames
-   delivered, but the "bordered window" case (frames delivered, nothing on
-   screen) is a warn under a `Working.` verdict; should that be stage 7?
-5. **The "report a bug" two questions**: keep exactly two required answers?
-   (They were added because four of nine first-day reports arrived blank.)
-6. **Anti-cheat answer wording**: it says "no route gets past it" and "do not
-   use this in an online game". Is that the tone Ale wants in a published
-   tool?
-7. **Where the repository for reports points**: `<repo>/issues/new`; the
-   repository name moves with the rewrite.
+1. **#328** takes the baseline's verdict, `process.elsewhere`: the process held
+   System32's `d3d9.dll` and not the install's, so DXVK and the layer were
+   never reached; the "same DLL name loaded from elsewhere" rule comes before
+   "layer route not reached" in the ladder (step 6.7).
+2. **The 28 are taken as path-parsing artefacts**: their expected results are
+   the baseline's. Running the reference on Windows to confirm it is not
+   needed: the C# readers split Windows paths on every host, and the corpus
+   test runs on macOS and Windows alike.
+3. **The classes the catalogue proposes for the reference's unmapped
+   verdicts stand**, `crash.in-game-code` (route failed: no) and `uplift.*`
+   included.
+4. **A bordered window is not Working**: it is `unseen.bordered-window`,
+   stage 7.
+5. **The two required questions stay** ("did the game start", "what
+   happened", at least 3 words).
+6. **The anti-cheat answer is said plainly**: what the anti-cheat does and
+   what to do, with no warning tone (`hook.protected-by-anticheat`).
+7. **Reports go to** `domoarigatomrburato/second-light`'s new-issue page,
+   kept in one place so a rename is one change.
