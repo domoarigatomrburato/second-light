@@ -1,0 +1,60 @@
+{
+  "id": "110",
+  "source": "Reports/110.md",
+  "printed": "Not run yet, or OptiScaler never loaded.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "very good fps"
+    },
+    "header": {
+      "version": "1.8.0",
+      "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER (sm_89), driver 616.64",
+      "driver": "616.64",
+      "game": "The Blood of Dawnwalker",
+      "exe": "Dawnwalker.exe",
+      "archApi": "64-bit / DX12 (imports dxgi.dll (DX11/DX12; proxy is dxgi.dll either way))",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "optiscaler"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "optiscalerBuild": "y4my4my4m",
+      "settings": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "loaded.opti-not-run",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": true,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "opti.no-log-yet"
+      }
+    ]
+  }
+}

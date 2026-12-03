@@ -1,0 +1,76 @@
+{
+  "id": "438",
+  "source": "Reports/438.md",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "glitches in shaders"
+    },
+    "header": {
+      "version": "2.0.5",
+      "gpu": "NVIDIA GeForce RTX 4080 (sm_89), driver 616.56",
+      "driver": "616.56",
+      "game": "ACII",
+      "exe": "AssassinsCreedIIGame.exe",
+      "archApi": "32-bit / DX9 (imports d3d9.dll, no DXGI)",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "feeder"
+    },
+    "record": {
+      "present": false,
+      "finished": false
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "ReShade.ini",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": false,
+          "state": "MISSING"
+        }
+      ],
+      "installRecordMissing": true,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "23 Sep 12:29",
+      "process": "AssassinsCreedIIGame.exe",
+      "modules": 111,
+      "ours": [
+        "d3d9.dll"
+      ],
+      "elsewhere": [],
+      "oursNotLoaded": [],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {},
+    "lastInstallError": "File \"ssl.py\", line 455, in wrap_socket\n  File \"ssl.py\", line 1041, in _create\n  File \"ssl.py\", line 1319, in do_handshake\nssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1010)\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"core\\installer.py\", line 3110, in install\n  File \"core\\installer.py\", line 2673, in dl\n  File \"core\\net.py\", line 279, in download\n  File \"urllib\\request.py\", line 215, in urlopen\n  File \"urllib\\request.py\", line 515, in open\n  File \"urllib\\request.py\", line 532, in _open\n  File \"urllib\\request.py\", line 492, in _call_chain\n  File \"urllib\\request.py\", line 1392, in https_open\n  File \"urllib\\request.py\", line 1347, in do_open\nurllib.error.URLError: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1010)>"
+  },
+  "expected": {
+    "verdictId": "install.net-stopped",
+    "stage": "InstallStopped",
+    "ran": false,
+    "neverRan": false,
+    "route": "",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "install.stopped-nothing-here"
+      }
+    ]
+  }
+}

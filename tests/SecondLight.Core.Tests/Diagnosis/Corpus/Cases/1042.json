@@ -1,0 +1,47 @@
+{
+  "id": "1042",
+  "source": "Reports/1042.md",
+  "inputs": {
+    "answers": {
+      "started": "it never started",
+      "happened": "i say ssomething went wrong when i tried to reneder a file though dlss5"
+    },
+    "header": {
+      "version": "2.1.0",
+      "gpu": "NVIDIA GeForce RTX 5080 (sm_120), driver 621.14",
+      "driver": "621.14",
+      "game": "-",
+      "exe": "-",
+      "archApi": "- / -",
+      "bitness": 64,
+      "route": "-"
+    },
+    "record": {
+      "present": true,
+      "finished": true
+    },
+    "logs": {},
+    "lastErrorElsewhere": "ceback (most recent call last):\n  File \"core\\ui\\ctl_video.py\", line 214, in work\n  File \"core\\video.py\", line 475, in process\nRuntimeError: processing failed: video: 1440x960 -> 2880x1920, style 0, intensity 1.00, detail 1.00 (pipelined) | ERROR: could not load forwarder nvngx.dll_dlssnr.dll (err 127) | [rawvideo @ 000001ece6933180] Packet too small (274)\n[vist#0:0/rawvideo @ 000001ece345af80] [dec:rawvideo @ 000001ece6933000] Error submitting packet to decoder: Invalid data found when processing input\n[vist#0:0/rawvideo @ 000001ece345af80] [dec:rawvideo @ 000001ece6933000] Decode error rate 1 exceeds maximum 0.666667\n[vist#0:0/rawvideo @ 000001ece345af80] [dec:rawvideo @ 000001ece6933000] Task finished with error: Error number -1145393733 occurred\n[vist#0:0/rawvideo @ 000001ece345af80] [dec:rawvideo @ 000001ece6933000] Terminating thread with error: Error number -1145393733 occurred"
+  },
+  "expected": {
+    "verdictId": "loaded.not-started",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": true,
+    "route": "-",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "loaded.not-started"
+      },
+      {
+        "level": "info",
+        "id": "guess.other-exe"
+      },
+      {
+        "level": "info",
+        "id": "guess.proxy-ignored"
+      }
+    ]
+  }
+}

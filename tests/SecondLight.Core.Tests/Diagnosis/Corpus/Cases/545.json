@@ -1,0 +1,112 @@
+{
+  "id": "545",
+  "source": "Reports/545.md",
+  "printed": "The game never started with this install in - see below for what to take out first.",
+  "inputs": {
+    "answers": {
+      "started": "it never started",
+      "happened": "No supported DirectX version found"
+    },
+    "header": {
+      "version": "2.0.6",
+      "gpu": "NVIDIA GeForce RTX 5080 (sm_120), driver 617.14",
+      "driver": "617.14",
+      "game": "Star Wars Outlaws",
+      "exe": "Outlaws.exe",
+      "archApi": "64-bit / DX12 (imports dxgi.dll (DX11/DX12; proxy is dxgi.dll either way))",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "upstream",
+      "thisTool": "running as administrator"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx.dll.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "d3dcompiler_47.dll",
+          "present": false,
+          "state": "renamed aside"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "27 Sep 13:56",
+      "process": "Outlaws.exe",
+      "modules": 74,
+      "ours": [],
+      "elsewhere": [
+        "C:\\WINDOWS\\SYSTEM32\\dxgi.dll"
+      ],
+      "oursNotLoaded": [
+        "nvngx.dll.addon64",
+        "nvngx_dlssnr.dll"
+      ],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "13:57:06:010 [ 9436] | INFO  | Exiting ...\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "answer.never-started",
+    "stage": "CannotSee",
+    "ran": true,
+    "neverRan": false,
+    "route": "upstream",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "answer.never-started"
+      },
+      {
+        "level": "bad",
+        "id": "reshade.no-addons"
+      },
+      {
+        "level": "info",
+        "id": "addon.darker-picture"
+      },
+      {
+        "level": "warn",
+        "id": "process.ours-not-loaded"
+      },
+      {
+        "level": "info",
+        "id": "process.runtime-not-loaded-yet"
+      }
+    ]
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "id": "039",
+  "source": "Reports/039.md",
+  "printed": "Add-ons loaded. Confirm in the 'NR Pre-Upscale' tab (neural-upstream) - this route does not log frames.",
+  "inputs": {
+    "answers": {
+      "started": "yes / no / it closed itself",
+      "happened": "Nothing changed when activating NR. 0 visual difference and 0 FPS loss.\nMind you, with Optiscaler it works.",
+      "expected": "To work"
+    },
+    "header": {
+      "version": "1.7.1",
+      "gpu": "NVIDIA GeForce RTX 5080 (sm_120), driver 616.86",
+      "driver": "616.86",
+      "game": "The First Descendant",
+      "exe": "M1-Win64-Shipping.exe",
+      "archApi": "64-bit / DX12",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "upstream"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx.dll.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "...\n08:57:52:037 [17608] | INFO  | Redirecting IDXGIFactory::CreateSwapChain(this = 000000000CC2CB50, pDevice = 0000000139437E50, pDesc = 000000006DC0D460, ppSwapChain = 0000000000F7F288) ...\n08:57:52:134 [17608] | WARN  | Ignoring LoadLibrary('DBGHELP.DLL') call to avoid possible deadlock.\n08:57:55:567 [17608] | WARN  | Ignoring LoadLibrary('kernel32') call to avoid possible deadlock.\n08:57:55:569 [ 3356] | WARN  | Ignoring LoadLibrary('F:\\Games\\SteamLibrary\\steamapps\\common\\The First Descendant\\M1\\Plugins\\NexonJYP\\ThirdPartyLibraries\\Win64\\jypc.dll') call to avoid possible deadloc\n08:57:55:584 [21136] | WARN  | Ignoring LoadLibrary('api-ms-win-core-winrt-l1-1-0.dll') call to avoid possible deadlock.\n08:57:55:585 [ 3356] | WARN  | Ignoring LoadLibrary('F:\\Games\\SteamLibrary\\steamapps\\common\\The First Descendant\\M1\\Plugins\\NexonJYP\\ThirdPartyLibraries\\Win64\\jypc.dll') call to avoid possible deadloc\n08:57:55:600 [ 3356] | WARN  | Ignoring LoadLibrary('F:\\Games\\SteamLibrary\\steamapps\\common\\The First Descendant\\M1\\Plugins\\NexonJYP\\ThirdPartyLibraries\\Win64\\jypc.dll') call to avoid possible deadloc\n09:01:39:765 [ 9388] | WARN  | Reference count for ID3D12CommandQueue0 object 0000000139437E50 (00000001398B4530) is inconsistent (11).\n09:01:39:765 [ 9388] | WARN  | Reference count for IDXGISwapChain4 object 000000012075E310 (000000011F9B03C0) is inconsistent (1).\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "unseen.addons-loaded-confirm",
+    "stage": "CannotSee",
+    "ran": true,
+    "neverRan": false,
+    "route": "upstream",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "reshade.no-addons"
+      },
+      {
+        "level": "info",
+        "id": "route.no-frame-log"
+      },
+      {
+        "level": "info",
+        "id": "addon.darker-picture"
+      }
+    ]
+  }
+}

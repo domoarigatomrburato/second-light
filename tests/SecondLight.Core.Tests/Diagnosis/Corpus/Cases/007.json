@@ -1,0 +1,58 @@
+{
+  "id": "007",
+  "source": "Reports/007.md",
+  "inputs": {
+    "answers": {
+      "happened": "",
+      "expected": ""
+    },
+    "header": {
+      "version": "1.6.0",
+      "gpu": "NVIDIA GeForce RTX 3060 (sm_86), driver 610.88",
+      "driver": "610.88",
+      "game": "Shadow of the Tomb Raider",
+      "exe": "SOTTR.exe",
+      "archApi": "64-bit / Unknown",
+      "bitness": 64,
+      "route": "optiscaler"
+    },
+    "record": {
+      "present": true,
+      "finished": false,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": false,
+          "state": "MISSING"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {},
+    "lastInstallError": "installing\nTraceback (most recent call last):\n  File \"core\\gui.py\", line 2172, in work\n  File \"core\\installer.py\", line 1904, in install\n  File \"core\\optiscaler.py\", line 201, in install\n  File \"core\\installer.py\", line 1737, in dl\n  File \"core\\net.py\", line 71, in download\n  File \"http\\client.py\", line 479, in read\n  File \"socket.py\", line 720, in readinto\n  File \"ssl.py\", line 1251, in recv_into\n  File \"ssl.py\", line 1103, in read\nssl.SSLError: [SSL: DECRYPTION_FAILED_OR_BAD_RECORD_MAC] decryption failed or bad record mac (_ssl.c:2580)"
+  },
+  "expected": {
+    "verdictId": "install.unfinished",
+    "stage": "InstallStopped",
+    "ran": false,
+    "neverRan": false,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "install.not-finished"
+      }
+    ]
+  }
+}

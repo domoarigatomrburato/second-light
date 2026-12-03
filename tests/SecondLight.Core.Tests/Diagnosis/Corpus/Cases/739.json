@@ -1,0 +1,99 @@
+{
+  "id": "739",
+  "source": "Reports/739.md",
+  "printed": "Matrix3.exe is running and has loaded nothing from this folder - try another proxy name.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "> Matrix3.exe is running and has loaded nothing from this folder - try another proxy name.\n[fail] Matrix3.exe is running and has loaded none of the files here."
+    },
+    "header": {
+      "version": "2.0.2",
+      "gpu": "NVIDIA GeForce RTX 5070 (sm_120), driver 617.14",
+      "driver": "617.14",
+      "game": "The Matrix Path of Neo",
+      "exe": "Matrix3.exe",
+      "archApi": "32-bit / Unknown (graphics DLL loaded at runtime; assuming DX11/DX12 via dxgi.dll)",
+      "api": "DX11",
+      "bitness": 32,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "dlss5-feed.addon32",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64\\renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": true,
+          "state": "not written by this install - your own copy is at reshade-shaders/Shaders/LumeniteFX/lumenite_Kernel.fx"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "addonSwitch": "NeuralUplift=1",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "11 Oct 16:23",
+      "process": "Matrix3.exe",
+      "modules": 25,
+      "ours": [],
+      "elsewhere": [],
+      "oursNotLoaded": [
+        "dlss5-feed.addon32",
+        "dxgi.dll"
+      ],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "process.proxy-not-loaded",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "process.none-loaded"
+      }
+    ]
+  }
+}

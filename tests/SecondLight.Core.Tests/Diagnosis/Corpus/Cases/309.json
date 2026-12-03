@@ -1,0 +1,112 @@
+{
+  "id": "309",
+  "source": "Reports/309.md",
+  "printed": "Working.",
+  "inputs": {
+    "answers": {
+      "started": "it started, then closed itself",
+      "happened": "Skyrim crash on main menu."
+    },
+    "header": {
+      "version": "2.0.1",
+      "gpu": "NVIDIA GeForce RTX 3060 (sm_86), driver 616.92",
+      "driver": "616.92",
+      "game": "The Elder Scrolls V: Skyrim Special Edition",
+      "exe": "SkyrimSE.exe",
+      "archApi": "64-bit / DX11 (set by hand (detected DX12))",
+      "api": "DX11",
+      "bitness": 64,
+      "route": "standalone"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "standalone-dlssnr.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_AIO_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/vort_Motion.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "18 Sep 18:13",
+      "process": "SkyrimSE.exe",
+      "refused": "the process is protected (anti-cheat, or a store build) and will not be opened",
+      "ours": [],
+      "elsewhere": [],
+      "oursNotLoaded": [],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "18:14:27:667 [16028] | INFO  | Registered add-on \"Standalone DLSS-NR + SR 2.2.4\" v0.0.0.0 using ReShade API version 20.\n18:14:28:188 [16028] | INFO  | Calling IDXGIFactory::CreateSwapChain:\n18:14:28:191 [16028] | INFO  | Redirecting IDXGIFactory::CreateSwapChain(this = 000002B5F8EFA630, pDevice = 000002B5FC2D96D0, pDesc = 000000BDF33361A0, ppSwapChain = 00007FF685658830) ...\n18:14:58:534 [15300] | INFO  | Redirecting IDXGIFactory2::CreateSwapChainForComposition(this = 000002B7922607C0, pDevice = 000002B7006D1220, pDesc = 000000BDF78BF0D8, pRestrictToOutput = 0000000000000\n",
+        "lastWrite": 120
+      },
+      "standalone": {
+        "text": "...\n18:15:38.981 performance direct handoff: active=1 slots=5 neural_limit=2 submit->ready=91.390ms peak=169.784ms ready->present=0.001ms submit->present=91.390ms samples=401 output_deferrals=0 admission_\n18:15:38.981 performance capture mailbox: active=0 slots=3 submissions=0 consumed=0 stale_drops=0 no_slot=0 submit->GPU-ready=0.000ms peak=0.000ms capture->selected=0.000ms peak=0.000ms source_age=0 f\n18:15:38.982 performance neural dispatcher: active=0 submissions=0 completion->next-submit=0.000ms peak=0.000ms\n18:15:38.983 performance phase-scheduled FG: active=0 api=D3D11 common-post-capture=1 submissions=0 outstanding=0 dispatcher-waits=0 common-deferrals=0 completed-in-window=0 queue-pressure-bypasses=0 \n18:15:38.984 performance adaptive governor: enabled=1 active=0 target=0 real_FPS pacing_wait=45.412ms waits=553 pressure=0ms healthy=0ms\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "answer.closed-itself",
+    "stage": "CannotSee",
+    "ran": true,
+    "neverRan": false,
+    "route": "standalone",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "answer.closed-itself"
+      },
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "warn",
+        "id": "standalone.no-contract"
+      }
+    ]
+  }
+}

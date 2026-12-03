@@ -1,0 +1,62 @@
+{
+  "id": "031",
+  "source": "Reports/031.md",
+  "inputs": {
+    "answers": {
+      "started": "",
+      "happened": "Call of Juarez: Gunslinger is a 32-bit Direct3D 9.0c game, but Autopilot 1.7.0 detects CoJGunslinger.exe as \"32-bit / Unknown\". The install preview then plans to write dxgi.dll and use the feeder + host64 path, with no DXVK d3d9.dll step.",
+      "expected": "I expected the game to be detected as 32-bit / DX9 and to use the DirectX 9 route through DXVK (d3d9.dll -> Vulkan -> feeder + 32-bit Vulkan layer + host64 helper)."
+    },
+    "header": {
+      "version": "1.7.0",
+      "gpu": "NVIDIA GeForce RTX 5070 Ti (sm_120), driver 616.64",
+      "driver": "616.64",
+      "game": "Call of Juarez Gunslinger",
+      "exe": "CoJGunslinger.exe",
+      "archApi": "32-bit / Unknown",
+      "bitness": 32,
+      "route": "feeder"
+    },
+    "record": {
+      "present": false,
+      "finished": true
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "ReShade.ini",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": false,
+          "state": "MISSING"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "install.nothing",
+    "stage": "InstallStopped",
+    "ran": false,
+    "neverRan": true,
+    "route": "",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "install.nothing-of-ours"
+      }
+    ]
+  }
+}

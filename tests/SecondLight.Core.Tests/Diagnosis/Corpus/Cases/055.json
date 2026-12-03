@@ -1,0 +1,59 @@
+{
+  "id": "055",
+  "source": "Reports/055.md",
+  "printed": "Add-ons loaded. Confirm in the 'NR Pre-Upscale' tab (neural-upstream) - this route does not log frames.",
+  "inputs": {
+    "answers": {
+      "started": "it closed itself",
+      "happened": "the game crashed adter about 10 sec of luanch",
+      "expected": "i know my GPU is trash, but i used to play with DLSS 5 on 30 fps with the regular renodx method"
+    },
+    "header": {
+      "version": "1.7.1",
+      "gpu": "NVIDIA GeForce RTX 3070 (sm_86), driver 616.64",
+      "driver": "616.64",
+      "game": "Resident Evil Requiem",
+      "exe": "re9.exe",
+      "archApi": "64-bit / DX12",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "upstream"
+    },
+    "record": {
+      "present": false,
+      "finished": true
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "ReShade.ini",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": false,
+          "state": "MISSING"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "install.nothing",
+    "stage": "InstallStopped",
+    "ran": false,
+    "neverRan": true,
+    "route": "",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "install.nothing-of-ours"
+      }
+    ]
+  }
+}

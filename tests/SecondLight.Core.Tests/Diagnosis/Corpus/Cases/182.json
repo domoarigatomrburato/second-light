@@ -1,0 +1,92 @@
+{
+  "id": "182",
+  "source": "Reports/182.md",
+  "printed": "Inconclusive - the feed did not get far enough to tell.",
+  "inputs": {
+    "answers": {
+      "started": "it never started",
+      "happened": "dead at lunch"
+    },
+    "header": {
+      "version": "1.8.1",
+      "gpu": "NVIDIA GeForce RTX 5070 Ti (sm_120), driver 616.56",
+      "driver": "616.56",
+      "game": "Resident Evil 4",
+      "exe": "re4.exe",
+      "archApi": "64-bit / DX12 (imports d3d11.dll, but ships a D3D12 Agility SDK or DLSS Frame Generation/Ray Reconstruction - the real renderer is D3D12)",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "dlss5-feed.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "loaded.not-started",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": true,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "loaded.not-started"
+      },
+      {
+        "level": "info",
+        "id": "guess.other-exe"
+      },
+      {
+        "level": "info",
+        "id": "guess.proxy-ignored"
+      }
+    ]
+  }
+}

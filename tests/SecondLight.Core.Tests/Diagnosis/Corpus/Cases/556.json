@@ -1,0 +1,75 @@
+{
+  "id": "556",
+  "source": "Reports/556.md",
+  "printed": "Neural rendering ran, then the game closed itself - see below for what to take out first.",
+  "inputs": {
+    "answers": {
+      "started": "it started, then closed itself",
+      "happened": "game starts, black fullscreen, then closes and nothing shows in the Autopilot logs"
+    },
+    "header": {
+      "version": "2.0.6",
+      "gpu": "NVIDIA GeForce RTX 5090 (sm_120), driver 617.14",
+      "driver": "617.14",
+      "game": "CONTROL Resonant",
+      "exe": "CONTROLResonant.exe",
+      "archApi": "64-bit / DX12 (no graphics DLL imported statically, but ships a D3D12 Agility SDK or DLSS Frame Generation/Ray Reconstruction - the real renderer is D3D12)",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "optiscaler",
+      "workArea": "75%"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "optiscalerBuild": "Dagherbou (v0.2.0-dlssnr)",
+      "settings": []
+    },
+    "logs": {
+      "opti": {
+        "text": "[12:37:56.026887] [I] DlssNr.WorkingScale: 0.75\n[12:37:57.615098] [I] StreamlineHooks::streamlineLogCallback [12-37-57][streamline][info][tid:34648][1s:570ms:899us]pluginManager.cpp:883[mapPlugins] Loaded plugin 'sl.common' - version 2.12.128.26059\n[12:37:57.703491] [I] LibraryLoadHooks::LoadLibraryCheckW nvngx call: C:\\Program Files (x86)\\Steam\\steamapps\\common\\CONTROL Resonant\\nvngx.dll, returning this dll!\n[12:37:57.704264] [I] StreamlineHooks::streamlineLogCallback [12-37-57][streamline][info][tid:34648][1s:660ms:047us]commonEntry.cpp:999[getNGXFeatureRequirements] NGX feature 1 requirements - minOS 10\n[12:37:57.704307] [I] StreamlineHooks::streamlineLogCallback [12-37-57][streamline][info][tid:34648][1s:660ms:107us]commonEntry.cpp:1356[updateCommonEmbeddedJSONConfig] Registering required tag 'kBuff\n",
+        "lastWrite": 120
+      }
+    },
+    "lastErrorElsewhere": "rllib\\request.py\", line 1347, in do_open\nurllib.error.URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate is not yet valid (_ssl.c:1010)>\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"core\\ui\\ctl_game.py\", line 1067, in work\n  File \"core\\installer.py\", line 3432, in install\n  File \"core\\installer.py\", line 2979, in dl\n  File \"core\\net.py\", line 481, in download\nRuntimeError: reshade.me: the certificate is outside its dates as far as this PC is concerned (<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate is not yet valid (_ssl.c:1010)>). That is almost always the PC's own clock: check the date and time in Windows settings (turn 'Set time automatically' on), then install again. A wrong date makes every HTTPS site untrusted, not only this one."
+  },
+  "expected": {
+    "verdictId": "answer.closed-itself",
+    "stage": "CannotSee",
+    "ran": true,
+    "neverRan": false,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "answer.closed-itself"
+      },
+      {
+        "level": "bad",
+        "id": "opti.never-drew"
+      },
+      {
+        "level": "info",
+        "id": "opti.needs-game-upscaler"
+      }
+    ]
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "id": "562",
+  "source": "Reports/562.md",
+  "printed": "DXVK ran and ReShade did not - if anything starts the game as administrator, start it normally.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "ReShade didn't start"
+    },
+    "header": {
+      "version": "2.0.6",
+      "gpu": "NVIDIA GeForce RTX 5080 (sm_120), driver 617.14",
+      "driver": "617.14",
+      "game": "NFS ProStreet",
+      "exe": "nfs.exe",
+      "archApi": "32-bit / DX9 (imports d3d9.dll, no DXGI)",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "feeder",
+      "thisTool": "running as administrator"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "d3d9.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dlss5-feed.addon32",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64\\renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "d3d9.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "ReShade 32-bit Vulkan layer",
+          "state": "registered"
+        }
+      ],
+      "dxvkLogs": [
+        {
+          "name": "nfs_d3d9.log",
+          "state": "present (written since the install)",
+          "lastWrite": 120
+        }
+      ],
+      "addonSwitch": "NeuralUplift=1",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "27 Sep 23:48",
+      "process": "nfs.exe",
+      "modules": 141,
+      "ours": [
+        "d3d9.dll"
+      ],
+      "elsewhere": [],
+      "oursNotLoaded": [
+        "dlss5-feed.addon32"
+      ],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "layer.dxvk-ran-reshade-did-not",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "layer.dxvk-ran-reshade-did-not"
+      }
+    ]
+  }
+}

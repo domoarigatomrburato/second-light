@@ -1,0 +1,76 @@
+{
+  "id": "218",
+  "source": "Reports/218.md",
+  "printed": "Not run yet, or the Remix runtime never loaded.",
+  "inputs": {
+    "answers": {
+      "started": "it never started",
+      "happened": "it doesnt start"
+    },
+    "header": {
+      "version": "1.8.2",
+      "gpu": "NVIDIA GeForce RTX 4060 Ti (sm_89), driver 616.92",
+      "driver": "616.92",
+      "game": "Max Payne",
+      "exe": "MaxPayne.exe",
+      "archApi": "32-bit / DX9 (loads d3d9.dll at run time (d3d8to9.dll beside the exe imports it); no static graphics import)",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "remix"
+    },
+    "record": {
+      "present": true,
+      "finished": true
+    },
+    "folder": {
+      "files": [
+        {
+          "name": ".trex/d3d9.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": ".trex/nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": ".trex/remix_nvngx.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": [
+        {
+          "name": ".trex",
+          "state": "found at C:\\game zone\\Max Payne\\.trex"
+        },
+        {
+          "name": "runtime flavour",
+          "state": "neural"
+        },
+        {
+          "name": "rtx.neuralRendering.enable",
+          "state": "set"
+        }
+      ]
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "loaded.remix-not-run",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": true,
+    "route": "remix",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "remix.no-log"
+      }
+    ]
+  }
+}

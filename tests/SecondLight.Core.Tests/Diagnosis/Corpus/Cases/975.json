@@ -1,0 +1,88 @@
+{
+  "id": "975",
+  "source": "Reports/975.md",
+  "printed": "Wow.exe ran at 04 Nov 12:00 and loaded nothing from this folder - try another proxy name.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "but no DLSS5"
+    },
+    "header": {
+      "version": "2.1.0",
+      "gpu": "NVIDIA GeForce RTX 5080 (sm_120), driver 621.01",
+      "driver": "621.01",
+      "game": "World of Warcraft",
+      "exe": "Wow.exe",
+      "archApi": "64-bit / DX12 (no graphics DLL imported statically, but ships a D3D12 Agility SDK or DLSS Frame Generation/Ray Reconstruction - the real renderer is D3D12)",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "renodx"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "renodx-dlss.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "04 Nov 12:00",
+      "process": "Wow.exe",
+      "ranFrom": "Wow.exe",
+      "modules": 62,
+      "graphics": [],
+      "ours": [],
+      "elsewhere": [],
+      "oursNotLoaded": [
+        "dxgi.dll",
+        "nvngx_dlssnr.dll",
+        "renodx-dlss.addon64"
+      ],
+      "alsoWritten": [
+        "nvngx_dlss.dll"
+      ],
+      "other": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "process.not-drawing-yet",
+    "stage": "CannotSee",
+    "ran": false,
+    "neverRan": false,
+    "route": "renodx",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "process.not-drawing-yet"
+      }
+    ]
+  }
+}

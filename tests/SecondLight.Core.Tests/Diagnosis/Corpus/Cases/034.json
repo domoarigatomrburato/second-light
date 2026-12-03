@@ -1,0 +1,83 @@
+{
+  "id": "034",
+  "source": "Reports/034.md",
+  "printed": "Add-ons loaded. Confirm in the 'NR Pre-Upscale' tab (neural-upstream) - this route does not log frames.",
+  "inputs": {
+    "answers": {
+      "started": "yes / no / it closed itself",
+      "happened": "Game starts and everything seems to work but the only thing that occurs with DLSS-NR is that the game darkens. Adjusting settings make zero changes to the image, and increasing intensity just decreases the brightness of the screen.",
+      "expected": "Expected actual changes to the skin, structure of buildings and foliage."
+    },
+    "header": {
+      "version": "1.7.1",
+      "gpu": "NVIDIA GeForce RTX 5070 Ti (sm_120), driver 616.64",
+      "driver": "616.64",
+      "game": "Mafia: The Old Country",
+      "exe": "MafiaTheOldCountry.exe",
+      "archApi": "64-bit / DX12",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "upstream"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx.dll.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "12:37:44:178 [30492] | WARN  | Reference count for ID3D12CommandQueue0 object 000000007EC02980 (000000007EDBAC70) is inconsistent (7).\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "unseen.addons-loaded-confirm",
+    "stage": "CannotSee",
+    "ran": true,
+    "neverRan": false,
+    "route": "upstream",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "reshade.no-addons"
+      },
+      {
+        "level": "info",
+        "id": "route.no-frame-log"
+      },
+      {
+        "level": "info",
+        "id": "addon.darker-picture"
+      }
+    ]
+  }
+}

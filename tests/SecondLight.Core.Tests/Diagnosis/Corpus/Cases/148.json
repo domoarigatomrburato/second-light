@@ -1,0 +1,78 @@
+{
+  "id": "148",
+  "source": "Reports/148.md",
+  "printed": "The install never finished - install again.",
+  "inputs": {
+    "answers": {
+      "started": "it never started",
+      "happened": "\"tick to swap remix runtime\" box doesn't actually exist."
+    },
+    "header": {
+      "version": "1.8.0",
+      "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER (sm_89), driver 616.56",
+      "driver": "616.56",
+      "game": "Vampire: The Masquerade - Bloodlines",
+      "exe": "Vampire.exe",
+      "archApi": "32-bit / DX9 (set by hand (detected Unknown))",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "remix"
+    },
+    "record": {
+      "present": true,
+      "finished": false
+    },
+    "folder": {
+      "files": [
+        {
+          "name": ".trex/d3d9.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": ".trex/nvngx_dlssnr.dll",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": ".trex/remix_nvngx.dll",
+          "present": false,
+          "state": "MISSING"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": [
+        {
+          "name": ".trex",
+          "state": "found at C:\\Program Files (x86)\\GOG Galaxy\\Games\\VtMB\\.trex"
+        },
+        {
+          "name": "runtime flavour",
+          "state": "no DLSS 5 pass"
+        }
+      ]
+    },
+    "logs": {
+      "remix": {
+        "text": "[23:40:05.187] info:  [RTX info] Neural Radiance Cache: supported\n[23:40:05.200] info:  [RTX Neural Radiance Cache] Selected High preset mode.\n",
+        "lastWrite": 120
+      }
+    },
+    "lastInstallError": "saving the library cache\nTraceback (most recent call last):\n  File \"core\\library.py\", line 139, in save\n  File \"pathlib.py\", line 1048, in write_text\nOSError: [Errno 28] No space left on device"
+  },
+  "expected": {
+    "verdictId": "install.unfinished",
+    "stage": "InstallStopped",
+    "ran": false,
+    "neverRan": false,
+    "route": "remix",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "install.not-finished"
+      }
+    ]
+  }
+}

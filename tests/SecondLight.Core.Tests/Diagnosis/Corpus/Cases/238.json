@@ -1,0 +1,109 @@
+{
+  "id": "238",
+  "source": "Reports/238.md",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "autopilot says it loaded c:\\windows\\system32\\dxgi.dll, not ours. There were no reshade in the game"
+    },
+    "header": {
+      "version": "1.9.0",
+      "gpu": "NVIDIA GeForce RTX 4070 (sm_89), driver 616.92",
+      "driver": "616.92",
+      "game": "F.E.A.R. 3",
+      "exe": "F.E.A.R. 3.exe",
+      "archApi": "32-bit / DX9 (imports d3d9.dll, no DXGI)",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "d3d9.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dlss5-feed.addon32",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64\\renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "d3d9.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "ReShade 32-bit Vulkan layer",
+          "state": "registered"
+        }
+      ],
+      "dxvkLogs": [],
+      "addonSwitch": "NeuralUplift=1",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "15 Sep 20:12",
+      "process": "F.E.A.R. 3.exe",
+      "modules": 119,
+      "ours": [
+        "d3d9.dll"
+      ],
+      "elsewhere": [
+        "C:\\WINDOWS\\SYSTEM32\\dxgi.dll"
+      ],
+      "oursNotLoaded": [
+        "dlss5-feed.addon32",
+        "nvngx_dlss.dll",
+        "nvngx_dlssnr.dll",
+        "renodx-dlss5.addon64"
+      ],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "layer.loaded-no-log",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "layer.loaded-no-log"
+      }
+    ]
+  }
+}

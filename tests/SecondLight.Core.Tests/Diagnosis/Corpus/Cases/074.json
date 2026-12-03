@@ -1,0 +1,94 @@
+{
+  "id": "074",
+  "source": "Reports/074.md",
+  "printed": "Inconclusive - the feed did not get far enough to tell.",
+  "inputs": {
+    "answers": {
+      "started": "yes / no / it closed itself",
+      "happened": "",
+      "expected": ""
+    },
+    "header": {
+      "version": "1.7.2",
+      "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU (sm_120), driver 616.64",
+      "driver": "616.64",
+      "game": "Video player (MPC-HC)",
+      "exe": "mpc-hc64.exe",
+      "archApi": "64-bit / DX11 (imports d3d11.dll statically)",
+      "api": "DX11",
+      "bitness": 64,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "d3dcompiler_47.dll",
+          "present": false,
+          "state": "renamed aside"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "19:35:24:422 [59784] | INFO  | Registered add-on \"DLSS 5 Feed 0.14.0-beta.5\" v0.14.0.0 using ReShade API version 20.\n19:35:24:672 [59784] | INFO  | Redirecting IDXGIFactory2::CreateSwapChainForHwnd(this = 00000229B66DC910, pDevice = 0000022A3E9EC980, hWnd = 0000000000070CC2, pDesc = 000000A99EAFD5F0, pFullscreenDesc\n19:35:24:877 [59784] | INFO  | Redirecting IDXGIFactory2::CreateSwapChainForHwnd(this = 0000022A3ED1DEB0, pDevice = 0000022A43921E90, hWnd = 0000000000070CC2, pDesc = 000000A99EAFCA90, pFullscreenDesc\n19:35:25:136 [44720] | WARN  | [DLSS 5 Feed 0.14.0-beta.5] [DLSS 5 Feed] DLSS5_Feed.fx is not loaded (technique/textures missing) -- install it into reshade-shaders\\Shaders.\n19:35:25:144 [44720] | WARN  | Skipping device because the driver type is 'D3D_DRIVER_TYPE_WARP' or 'D3D_DRIVER_TYPE_REFERENCE'.\n19:36:28:478 [59784] | WARN  | Reference count for ID3D11Device1 object 0000022A43921E90 (0000022A3ECA88C0) is inconsistent (11).\n19:36:28:681 [44720] | INFO  | Exiting ...\n",
+        "lastWrite": 120
+      },
+      "feed": {
+        "text": "19:35:24.422  dlss5-feed 0.14.0-beta.5 (built Sep  7 2026 07:47:43) attached.\n19:35:24.422    host: C:\\Users\\<user>\\Videos\\DLSS5 Player\\mpc-hc64.exe\n19:35:24.422  [feed] config: enabled=1 mode=0 hdr=-1 depth_inverted=-1 flags=-1 reset_every=1 warmup_rebuild=180 rebuild=1 log_frames=3 create_delay=60 work_resolution=100% work_upscale=1 work_sharpne\n19:35:24.422  [feed] DLSS 5 add-on: renodx-dlss5*.addon64 not found next to this add-on\n19:35:24.422  [feed] Alex's Toolkit: not present -- DLSS 5 runs a single neural pass\n19:35:24.422  [feed] Deep Fried Chicken: not present\n19:35:25.136  [feed] effect runtime 0000022A43B86010 initialised (device 0000022A3ECA88C0, window class 'VRWindow'; 1 runtime in this process)\n19:35:25.136  [feed] effects: DLSS5_Feed.fx technique MISSING, ColorInput MISSING, DLSS5_MV MISSING, DLSS5_Depth MISSING, DLSS5_Mask absent (older shader: no bias mask), DLSS5_MV_PROVIDER=0 (texMotion\n19:35:25.136  DLSS5_Feed.fx is not loaded (technique/textures missing) -- install it into reshade-shaders\\Shaders.\n19:36:28.478  [feed] effect runtime 0000022A43B86010 destroyed -- it was the bound one (0 runtimes left)\n19:36:28.649  shut down cleanly.\n",
+        "lastWrite": 120
+      }
+    },
+    "lastInstallError": "= h.getresponse()\n  File \"D:\\python\\Lib\\http\\client.py\", line 1478, in getresponse\n    response.begin()\n    ~~~~~~~~~~~~~~^^\n  File \"D:\\python\\Lib\\http\\client.py\", line 343, in begin\n    version, status, reason = self._read_status()\n                              ~~~~~~~~~~~~~~~~~^^\n  File \"D:\\python\\Lib\\http\\client.py\", line 304, in _read_status\n    line = str(self.fp.readline(_MAXLINE + 1), \"iso-8859-1\")\n               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^\n  File \"D:\\python\\Lib\\socket.py\", line 729, in readinto\n    return self._sock.recv_into(b)\n           ~~~~~~~~~~~~~~~~~~~~^^^\n  File \"D:\\python\\Lib\\ssl.py\", line 1304, in recv_into\n    return self.read(nbytes, buffer)\n           ~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"D:\\python\\Lib\\ssl.py\", line 1138, in read\n    return self._sslobj.read(len, buffer)\n           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^\nConnectionResetError: [WinError 10054] 远程主机强迫关闭了一个现有的连接。"
+  },
+  "expected": {
+    "verdictId": "feed.inconclusive-early",
+    "stage": "FeedNeverStarted",
+    "ran": true,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "bad",
+        "id": "feed.shader-not-loaded"
+      }
+    ]
+  }
+}

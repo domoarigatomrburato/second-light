@@ -1,0 +1,46 @@
+{
+  "id": "009",
+  "source": "Reports/009.md",
+  "inputs": {
+    "answers": {
+      "happened": "",
+      "expected": ""
+    },
+    "header": {
+      "version": "1.6.0",
+      "gpu": "NVIDIA GeForce RTX 5060 (sm_120), driver 616.64",
+      "driver": "616.64",
+      "game": "-",
+      "exe": "-",
+      "archApi": "- / -",
+      "bitness": 64,
+      "route": "-"
+    },
+    "record": {
+      "present": true,
+      "finished": true
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "loaded.not-started",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": true,
+    "route": "-",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "loaded.not-started"
+      },
+      {
+        "level": "info",
+        "id": "guess.other-exe"
+      },
+      {
+        "level": "info",
+        "id": "guess.proxy-ignored"
+      }
+    ]
+  }
+}

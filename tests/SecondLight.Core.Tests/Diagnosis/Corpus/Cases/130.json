@@ -1,0 +1,60 @@
+{
+  "id": "130",
+  "source": "Reports/130.md",
+  "printed": "Not run yet, or OptiScaler never loaded.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "Game ran but autopilot detects it as DX12 when it's in fact Vulkan. Optiscaler never ran in game. Game just runs as before (built-in DLSS, etc) as if nothing changed."
+    },
+    "header": {
+      "version": "1.8.0",
+      "gpu": "NVIDIA GeForce RTX 5080 (sm_120), driver 616.64",
+      "driver": "616.64",
+      "game": "Enshrouded",
+      "exe": "enshrouded.exe",
+      "archApi": "64-bit / DX12 (loads d3d12.dll at run time (named in GFSDK_Aftermath_Lib.x64.dll beside the exe); no static graphics import)",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "optiscaler"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "optiscalerBuild": "Dagherbou",
+      "settings": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "loaded.opti-not-run",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": true,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "opti.no-log-yet"
+      }
+    ]
+  }
+}

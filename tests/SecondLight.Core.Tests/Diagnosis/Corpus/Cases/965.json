@@ -1,0 +1,116 @@
+{
+  "id": "965",
+  "source": "Reports/965.md",
+  "inputs": {
+    "answers": {
+      "started": "it never started",
+      "happened": "not started, dead space 2"
+    },
+    "header": {
+      "version": "2.1.0",
+      "gpu": "NVIDIA GeForce RTX 4060 Ti (sm_89), driver 621.01",
+      "driver": "621.01",
+      "game": "Dead Space 2",
+      "exe": "deadspace2.exe",
+      "archApi": "32-bit / DX9 (set by hand (detected DX9))",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "feeder",
+      "startsAsAdministrator": "RUNASADMIN HIGHDPIAWARE (per user)"
+    },
+    "record": {
+      "present": true,
+      "finished": false,
+      "proxy": "(vulkan layer)"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dlss5-feed.addon32",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "Cyberpunk 2077/bin/x64/nvngx_dlss.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.1.0 kept beside it)"
+        },
+        {
+          "name": "Cyberpunk 2077/bin/x64/nvngx_dlssg.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.1.0 kept beside it)"
+        },
+        {
+          "name": "Cyberpunk 2077/bin/x64/nvngx_dlssd.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.1.0 kept beside it)"
+        },
+        {
+          "name": "007 First Light (2026)/007 First Light/Retail/nvngx_dlss.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.16 (NVIDIA SDK); the game's own 310.7.128 kept beside it)"
+        },
+        {
+          "name": "007 First Light (2026)/007 First Light/Retail/nvngx_dlssg.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.16 (NVIDIA SDK); the game's own 310.7.128 kept beside it)"
+        },
+        {
+          "name": "007 First Light (2026)/007 First Light/Retail/nvngx_dlssd.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.16 (NVIDIA SDK); the game's own 310.7.128 kept beside it)"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "ReShade 32-bit Vulkan layer",
+          "state": "NOT REGISTERED"
+        }
+      ],
+      "dxvkLogs": [],
+      "addonSwitch": "NeuralUplift=1",
+      "settings": []
+    },
+    "logs": {},
+    "lastInstallError": "request.py\", line 515, in open\n  File \"urllib\\request.py\", line 532, in _open\n  File \"urllib\\request.py\", line 492, in _call_chain\n  File \"urllib\\request.py\", line 1392, in https_open\n  File \"urllib\\request.py\", line 1347, in do_open\nurllib.error.URLError: <urlopen error [Errno 11001] getaddrinfo failed>\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"core\\installer.py\", line 3272, in install\n  File \"core\\dxvk.py\", line 161, in install\n  File \"core\\dxvk.py\", line 114, in resolve\n  File \"core\\net.py\", line 644, in json_get\n  File \"core\\net.py\", line 603, in fetch_text\ncore.net.Unreachable: api.github.com: this PC could not look up api.github.com (<urlopen error [Errno 11001] getaddrinfo failed>). The internet connection or its DNS is not answering. Check that the PC is online, or set its DNS to 1.1.1.1, then install again."
+  },
+  "expected": {
+    "verdictId": "install.net-stopped",
+    "stage": "InstallStopped",
+    "ran": false,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "install.not-finished-network"
+      }
+    ]
+  }
+}

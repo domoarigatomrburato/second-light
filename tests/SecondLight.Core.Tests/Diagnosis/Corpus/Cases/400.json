@@ -1,0 +1,96 @@
+{
+  "id": "400",
+  "source": "Reports/400.md",
+  "printed": "DXVK ran and ReShade did not - install again to rewrite the 32-bit Vulkan layer.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "not open HOME panel, no DLSS5"
+    },
+    "header": {
+      "version": "2.0.4",
+      "gpu": "NVIDIA GeForce RTX 5070 (sm_120), driver 616.92",
+      "driver": "616.92",
+      "game": "Grand Theft Auto San Andreas",
+      "exe": "gta_sa.exe",
+      "archApi": "32-bit / DX9 (loads d3d9.dll at run time (named in the exe); no static graphics import)",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "d3d9.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dlss5-feed.addon32",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64\\renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "d3d9.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "ReShade 32-bit Vulkan layer",
+          "state": "registered"
+        }
+      ],
+      "dxvkLogs": [
+        {
+          "name": "gta_sa_d3d9.log",
+          "state": "inferred from the printed verdict",
+          "lastWrite": 120
+        }
+      ],
+      "addonSwitch": "NeuralUplift=1",
+      "settings": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "layer.dxvk-ran-reshade-did-not",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "layer.dxvk-ran-reshade-did-not"
+      }
+    ]
+  }
+}

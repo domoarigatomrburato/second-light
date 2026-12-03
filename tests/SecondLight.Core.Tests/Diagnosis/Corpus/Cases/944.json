@@ -1,0 +1,131 @@
+{
+  "id": "944",
+  "source": "Reports/944.md",
+  "printed": "The game never started with this install in - see below for what to take out first.",
+  "inputs": {
+    "answers": {
+      "started": "it never started",
+      "happened": "Error and close"
+    },
+    "header": {
+      "version": "2.0.9",
+      "gpu": "NVIDIA GeForce RTX 5090 (sm_120), driver 621.01",
+      "driver": "621.01",
+      "game": "Prey",
+      "exe": "Prey.exe",
+      "archApi": "64-bit / DX11 (loads d3d11.dll at run time (named in PreyDll.dll beside the exe); no static graphics import)",
+      "api": "DX11",
+      "bitness": 64,
+      "route": "standalone"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "standalone-dlssnr.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_AIO_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/vort_Motion.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "d3dcompiler_47.dll",
+          "present": false,
+          "state": "renamed aside"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "31 Oct 17:19",
+      "process": "Prey.exe",
+      "ranFrom": "Prey.exe",
+      "modules": 69,
+      "graphics": [],
+      "ours": [],
+      "elsewhere": [],
+      "oursNotLoaded": [
+        "dxgi.dll",
+        "nvngx_dlssnr.dll",
+        "standalone-dlssnr.addon64"
+      ],
+      "alsoWritten": [
+        "nvngx.dll",
+        "nvngx_dlss.dll",
+        "nvngx_dlssg.dll"
+      ],
+      "other": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "17:19:19:018 [ 2808] | WARN  | [Prey Luma] LoadCustomShaders(Unknown hash: 0x214945ff)\n17:19:19:018 [ 2808] | WARN  | [Prey Luma] LoadCustomShaders(Unknown hash: 0xcbc8c051)\n17:19:19:018 [ 2808] | WARN  | [Prey Luma] LoadCustomShaders(Unknown hash: 0xdb7c2f45)\n17:19:19:018 [ 2808] | WARN  | [Prey Luma] LoadCustomShaders(Unknown hash: 0x8530fbb2)\n17:19:19:018 [ 2808] | WARN  | [Prey Luma] LoadCustomShaders(Unknown hash: 0xb5b1c854)\n17:19:19:018 [ 2808] | WARN  | [Prey Luma] LoadCustomShaders(Unknown hash: 0xd4e64e5d)\n17:19:19:018 [ 2808] | WARN  | [Prey Luma] LoadCustomShaders(Unknown hash: 0x86495915)\n17:19:19:018 [ 2808] | WARN  | [Prey Luma] LoadCustomShaders(Unknown hash: 0x8b135192)\n17:19:19:018 [ 2808] | WARN  | [Prey Luma] LoadCustomShaders(Unknown hash: 0xdf9d2265)\n17:19:19:018 [ 2808] | WARN  | [Prey Luma] LoadCustomShaders(Unknown hash: 0xb969dc27)\n17:19:19:019 [ 2808] | WARN  | [Prey Luma] LoadCustomShaders(Unknown hash: 0x1023cd1b)\n17:19:19:019 [ 2808] | WARN  | [Prey Luma] LoadCustomShaders(Unknown hash: 0x0985e036)\n17:19:19:019 [ 2808] | WARN  | [Prey Luma] LoadCustomShaders(Unknown hash: 0x218ab78e)\n17:19:19:019 [ 2808] | WARN  | [Prey Luma] LoadCustomShaders(Unknown hash: 0x95b73ade)\n17:19:19:019 [ 2808] | WARN  | [Prey Luma] LoadCustomShaders(Unknown hash: 0xf190287f)\n17:19:19:019 [ 2808] | WARN  | [Prey Luma] LoadCustomShaders(Unknown hash: 0x04f3917c)\n17:19:26:314 [ 2808] | INFO  | Exiting ...\n",
+        "lastWrite": 120
+      },
+      "standalone": {
+        "text": "17:19:15.335 NVIDIA Optical Flow prototype: requested=enabled resolution=Auto (cap at 180p) consistency=3.0px cost=0.35 (default on)\n17:19:17.983 color profile resolved at init_swapchain: requested=Auto swapchain=extended sRGB linear / scRGB fmt=10 active=Linear BT.709 / scRGB\n17:19:17.984 adopted primary swapchain: render=3840x2160 client=3840x2160 monitor=3840x2160 hwnd=00000000001B0744 mode=borderless/native-client\n17:19:17.984 current-frame guide handles: VORT=MISSING feed=MISSING mv=MISSING depth=MISSING sr_mask=optional/missing nr_mask=optional/missing strength=optional/missing depth_reversed=1\n17:19:17.985 same-frame optical-flow path unavailable; internal zero-motion fallback will be used\n17:19:26.313 startup recovery marker cleared: clean process shutdown\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "answer.never-started",
+    "stage": "CannotSee",
+    "ran": true,
+    "neverRan": false,
+    "route": "standalone",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "answer.never-started"
+      },
+      {
+        "level": "warn",
+        "id": "reshade.other-addons"
+      },
+      {
+        "level": "warn",
+        "id": "standalone.zero-motion"
+      },
+      {
+        "level": "warn",
+        "id": "standalone.no-contract"
+      }
+    ]
+  }
+}

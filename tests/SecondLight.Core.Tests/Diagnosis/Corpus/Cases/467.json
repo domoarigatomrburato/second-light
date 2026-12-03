@@ -1,0 +1,118 @@
+{
+  "id": "467",
+  "source": "Reports/467.md",
+  "printed": "The feed crashed after starting - a feeder bug; try another feeder build.",
+  "inputs": {
+    "answers": {
+      "started": "it started, then closed itself",
+      "happened": "black screen it started"
+    },
+    "header": {
+      "version": "2.0.5",
+      "gpu": "NVIDIA GeForce RTX 4080 SUPER (sm_89), driver 617.14",
+      "driver": "617.14",
+      "game": "Call of Duty 2",
+      "exe": "CoD2MP_s.exe",
+      "archApi": "32-bit / DX9 (loads d3d9.dll at run time (gfx_d3d_mp_x86_s.dll beside the exe imports it); no static graphics import)",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "feeder",
+      "compatibilityFlags": "HIGHDPIAWARE (per user)"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "d3d9.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dlss5-feed.addon32",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64\\renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "d3d9.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "ReShade 32-bit Vulkan layer",
+          "state": "registered"
+        }
+      ],
+      "dxvkLogs": [],
+      "addonSwitch": "NeuralUplift=1",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "24 Sep 09:05",
+      "process": "CoD2SP_s.exe",
+      "modules": 140,
+      "ours": [
+        "d3d9.dll",
+        "dlss5-feed.addon32"
+      ],
+      "elsewhere": [],
+      "oursNotLoaded": [],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "09:06:19:689 [23184] | WARN  | No add-on was registered by 'E:\\Program Files (x86)\\Steam\\steamapps\\common\\Call of Duty 2\\.\\dlss5-feed.addon32'. Unloading again ...\n",
+        "lastWrite": 120
+      },
+      "feed": {
+        "text": "09:06:17.580  dlss5-feed32 0.15.1 (built Sep  9 2026 07:48:17) attached.\n09:06:17.580    host game: E:\\Program Files (x86)\\Steam\\steamapps\\common\\Call of Duty 2\\CoD2SP_s.exe\n09:06:17.580  [feed32] config: enabled=1 mode=2 hdr=-1 depth_inverted=-1 flags=-1 reset_every=0 log_frames=3 host_window=1 host_gpu_priority=0 work_resolution=100% work_upscale=0 work_sharpness=0.30 a\n09:06:17.580  [feed32] Deep Fried Chicken: not present in host64\\\n09:06:17.581  [feed32] OptiScaler: not present in host64\\\n09:06:17.628  [feed] vkCreateDevice hook installed on vulkan-1!vkCreateDevice (72A3CCB0): the KHR external-interop extensions will be appended to every device this game creates\n09:06:17.649  [feed] vkQueuePresentKHR hook installed (72A39760): counting presents against frames fed, to detect an external frame pacer (Smooth Motion is invisible to a module check on Vulkan)\n09:06:21.156  ### CRASH RECORDED ###  exception 0xC00000FD at 0A640827 in C:\\WINDOWS\\System32\\DriverStore\\FileRepository\\nvmdi.inf_amd64_3990df11758b8744\\nvoglv32.dll; this add-on was last doing: noth\n09:06:21.482  [feed32] crash dump written: E:\\Program Files (x86)\\Steam\\steamapps\\common\\Call of Duty 2\\dlss5-feed-crash.dmp -- attach it to the issue with this log\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "crash.feed-recorded",
+    "stage": "AddonCrashed",
+    "ran": true,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "ok",
+        "id": "addon.own-log"
+      },
+      {
+        "level": "bad",
+        "id": "feed.crash-recorded"
+      }
+    ]
+  }
+}

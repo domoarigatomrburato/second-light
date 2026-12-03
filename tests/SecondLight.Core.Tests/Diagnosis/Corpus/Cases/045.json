@@ -1,0 +1,130 @@
+{
+  "id": "045",
+  "source": "Reports/045.md",
+  "printed": "Working.",
+  "inputs": {
+    "answers": {
+      "started": "yes / no / it closed itself",
+      "happened": "Installed with no error.\nDLSS detected\nfeeder working but no options for neural rendering in the DLSS 5 panel"
+    },
+    "header": {
+      "version": "1.7.1",
+      "gpu": "NVIDIA GeForce RTX 4080 (sm_89), driver 616.64",
+      "driver": "616.64",
+      "game": "Far Cry 6",
+      "exe": "FarCry6.exe",
+      "archApi": "64-bit / DX12",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "dlss5-feed.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "d3dcompiler_47.dll",
+          "present": false,
+          "state": "renamed aside"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "...\n19:08:46:842 [30132] | INFO  | Registered add-on \"MFG Unlock\" v0.2026.903.310 using ReShade API version 18.\n19:08:47:390 [30132] | INFO  | Registered add-on \"DLSS 5 Feed 0.14.0-beta.5\" v0.14.0.0 using ReShade API version 20.\n19:08:47:415 [30132] | INFO  | Registered add-on \"MFG Unlock\" v0.2026.903.310 using ReShade API version 18.\n19:08:48:151 [35140] | INFO  | Registered add-on \"DLSS 5 Feed 0.14.0-beta.5\" v0.14.0.0 using ReShade API version 20.\n19:08:48:178 [35140] | INFO  | Registered add-on \"MFG Unlock\" v0.2026.903.310 using ReShade API version 18.\n19:08:52:043 [17476] | INFO  | Redirecting IDXGIFactory2::CreateSwapChainForHwnd(this = 000001980C2EC990, pDevice = 0000019810EB4EB0, hWnd = 00000000005F0DE2, pDesc = 0000008922CFE5F0, pFullscreenDesc\n19:08:52:199 [17476] | WARN  | [DLSS 5 Feed 0.14.0-beta.5] [DLSS 5 Feed] DLSS5_Feed.fx is not loaded (technique/textures missing) -- install it into reshade-shaders\\Shaders.\n19:08:53:939 [38112] | WARN  | Successfully compiled 'E:\\Far Cry 6\\bin\\reshade-shaders\\Shaders\\lumenite_Kernel.fx' in 0.958000 s with warnings:\n19:08:54:160 [30212] | WARN  | Successfully compiled 'E:\\Far Cry 6\\bin\\reshade-shaders\\Shaders\\DLSS5_Feed.fx' in 1.181000 s with warnings:\n19:09:06:974 [43668] | WARN  | [MFG Unlock] mfgunlock: bounded startup discovery ended without verifying every component; the load-time trigger remains armed for late modules.\n",
+        "lastWrite": 120
+      },
+      "feed": {
+        "text": "...\n19:12:51.751  [feed] DLSS5_Feed.fx handles gone during an effect reload; waiting for the recompile\n19:12:51.814  [feed] effects: DLSS5_Feed.fx technique found, ColorInput found, DLSS5_MV found, DLSS5_Depth found, DLSS5_Mask found, DLSS5_MV_PROVIDER=3 (LumeniteFX Kernel) -> Lumenite_Kernel (enabled)\n19:12:51.819  [feed] STALL frame 22818: interval 99.4 ms | feed 0.37 ms (of which NGX evaluate 0.15 ms) | outside the feed 99.0 ms -- most of it was OUTSIDE this add-on entirely (game, driver, or anot\n19:12:55.540  [feed] 600 frames: feed CPU 0.24 ms/frame | frame interval 13.33 ms (75.0 fps) | feed CPU is 2% of the frame | feed GPU 1.55 ms/frame (12% of the frame) | worst frame 99.4 ms (feed 8.43,\n19:12:59.513  [feed] frame 23400 delivered (3840x2160, reset=0, same-device)\n19:12:59.541  [feed] MV probe (centre 64x64, frame 23400): mean |mv| 0.000 px, max 0.00 px, 0% non-zero  <-- DLSS is getting (almost) no motion vectors\n19:12:59.546  [feed] Depth probe (4x 32x32, frame 23400): min 0, max 0, mean 0, variance 0, 100% finite  <-- sampled depth is flat; inspect the depth debug view / Generic Depth settings\n19:13:03.291  [feed] 600 frames: feed CPU 0.24 ms/frame | frame interval 12.92 ms (77.4 fps) | feed CPU is 2% of the frame | feed GPU 1.55 ms/frame (12% of the frame) | worst frame 24.9 ms (feed 8.40,\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "working",
+    "stage": "Working",
+    "ran": true,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "warn",
+        "id": "reshade.other-addons"
+      },
+      {
+        "level": "ok",
+        "id": "feed.shader-loaded"
+      },
+      {
+        "level": "ok",
+        "id": "motion-vectors.enabled"
+      },
+      {
+        "level": "warn",
+        "id": "motion-vectors.zero"
+      },
+      {
+        "level": "warn",
+        "id": "feed.no-depth"
+      },
+      {
+        "level": "ok",
+        "id": "feed.frames"
+      },
+      {
+        "level": "info",
+        "id": "feed.cost"
+      }
+    ]
+  }
+}

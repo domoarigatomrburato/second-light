@@ -1,0 +1,82 @@
+{
+  "id": "019",
+  "source": "Reports/019.md",
+  "printed": "Not started since the install - run the game once, then check again.",
+  "inputs": {
+    "answers": {
+      "happened": "",
+      "expected": ""
+    },
+    "header": {
+      "version": "1.6.1",
+      "gpu": "NVIDIA GeForce RTX 5060 Ti (sm_120), driver 616.64",
+      "driver": "616.64",
+      "game": "RPCS3 (PlayStation 3)",
+      "exe": "rpcs3.exe",
+      "archApi": "64-bit / Vulkan",
+      "api": "Vulkan",
+      "bitness": 64,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "(vulkan layer)"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dlss5-feed.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "ReShade 64-bit Vulkan layer",
+          "state": "registered"
+        }
+      ],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "loaded.not-started",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": true,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "loaded.not-started"
+      },
+      {
+        "level": "info",
+        "id": "guess.other-exe"
+      },
+      {
+        "level": "info",
+        "id": "guess.not-vulkan"
+      }
+    ]
+  }
+}

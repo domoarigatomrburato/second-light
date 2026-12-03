@@ -1,0 +1,63 @@
+{
+  "id": "194",
+  "source": "Reports/194.md",
+  "printed": "Not started since the install - run the game once, then check again.",
+  "inputs": {
+    "answers": {
+      "started": "it never started",
+      "happened": "ReShade ... all time"
+    },
+    "header": {
+      "version": "1.8.1",
+      "gpu": "NVIDIA GeForce RTX 4060 Ti (sm_89), driver 596.49",
+      "driver": "596.49",
+      "game": "GTA Vice City - Nextgen Edition",
+      "exe": "GTAIV.exe",
+      "archApi": "32-bit / DX9 (imports d3d9.dll, no DXGI)",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "feeder"
+    },
+    "record": {
+      "present": false,
+      "finished": true
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "ReShade.ini",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": false,
+          "state": "MISSING"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "install.nothing",
+    "stage": "InstallStopped",
+    "ran": false,
+    "neverRan": true,
+    "route": "",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "install.nothing-of-ours"
+      }
+    ]
+  }
+}

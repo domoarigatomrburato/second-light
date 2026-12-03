@@ -1,0 +1,155 @@
+{
+  "id": "987",
+  "source": "Reports/987.md",
+  "printed": "Windows recorded the game faulting - see below for what to take out first.",
+  "inputs": {
+    "answers": {
+      "started": "it started, then closed itself",
+      "happened": "=== diagnosis :: log 06 Nov 19:18 ===\n> Inconclusive - the feed did not get far enough to tell.\n[ok]   ReShade loaded add-on: DLSS 5 Feed (32-bit) 1.19.0 0.0.0.0\n[ok]   DLSS5_Feed.fx loaded and its textures were found.\n[ok]   Motion vectors: LumeniteFX Kernel is enabled.\n[ok]   The 32-bit helper process started.\n[fail] The helper started but never connected.\n[--]   On 32-bit the DLSS 5 page in the game's overlay drives the 64-bit helper; the helper's own window is there too, but do not alt-tab to it while playing - that minimizes the game and tears the feature down.\n\n> stuck? 'report a bug' is under help - the diagnosis above and the log tail go into the report, you post it.\n\n=== what Windows recorded ===\n[fail] Windows recorded Fahrenheit.exe faulting in ucrtbase.dll (0xC0000005).\n        That module is neither the game's executable nor anything this tool installs, at 2026-11-06 16:18:07 UTC - an overlay, a driver component or another mod. Close overlays (RivaTuner, Discord, GeForce Experience) and try again; if it persists, that module is the one to chase."
+    },
+    "header": {
+      "version": "2.1.0",
+      "gpu": "NVIDIA GeForce RTX 4070 Ti (sm_89), driver 621.14",
+      "driver": "621.14",
+      "game": "Fahrenheit: Indigo Prophecy Remastered",
+      "exe": "Fahrenheit.exe",
+      "archApi": "32-bit / DX9 (imports d3d9.dll, no DXGI)",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "feeder",
+      "compatibilityFlags": "HIGHDPIAWARE (per user); HIGHDPIAWARE (all users)",
+      "thisTool": "running as administrator",
+      "windowsEvent": {
+        "exe": "Fahrenheit.exe",
+        "module": "ucrtbase.dll",
+        "code": "0xC0000005",
+        "utc": "2026-11-06 16:18:07",
+        "at": 180
+      }
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "d3d9.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dlss5-feed.addon32",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64\\renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "d3d9.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "ReShade 32-bit Vulkan layer",
+          "state": "registered (for this user and on the machine's list)"
+        }
+      ],
+      "dxvkLogs": [
+        {
+          "name": "Fahrenheit_d3d9.log",
+          "state": "present (written since the install)",
+          "lastWrite": 120
+        }
+      ],
+      "addonSwitch": "NeuralUplift=1",
+      "settings": [
+        {
+          "name": "Windows graphics setting",
+          "state": "Fahrenheit.exe: High performance"
+        },
+        {
+          "name": "Windows graphics setting",
+          "state": "dlss5-feed-host64.exe: High performance"
+        }
+      ]
+    },
+    "logs": {
+      "reshade": {
+        "text": "19:17:57:937 [16292] | INFO  | Registered add-on \"DLSS 5 Feed (32-bit) 1.19.0\" v0.0.0.0 using ReShade API version 20.\n19:18:00:818 [16292] | ERROR | Failed to register add-on, because it provided an invalid module handle!\n19:18:06:743 [16292] | ERROR | Failed to register add-on, because it provided an invalid module handle!\n",
+        "lastWrite": 120
+      },
+      "feed": {
+        "text": "19:17:57.937  dlss5-feed32 1.19.0 commit 3c09eab (built Oct 11 2026 07:49:34) attached.\n19:18:02.482  [feed32] effects: technique found, DLSS5_MV found, DLSS5_Depth found, DLSS5_MV_PROVIDER=3 (LumeniteFX Kernel) -> Lumenite_Kernel (enabled), depth reversed=1\n19:18:02.489  [feed32] host spawned (pid 14432): \"F:\\Games\\Fahrenheit Remastered\\host64\\dlss5-feed-host64.exe\" 12600\n19:18:05.660  [feed32] game device destroyed; shutting down\n19:18:05.661  [feed32] the host had not connected yet; stopping it without the save grace\n19:18:06.745  [feed32] a new Vulkan device generation appeared, but ReShade rejected late add-on registration; will retry on the next device\n19:18:06.745  [feed] vkCreateDevice #3: app asked for 46 extension(s), added 5, timelineSemaphore already enabled by the app, graphics queue family 0\n19:18:06.746  [feed]   VK_KHR_external_memory                   ADDED\n19:18:06.746  [feed]   VK_KHR_external_memory_win32             (app)\n19:18:06.746  [feed]   VK_KHR_external_semaphore                ADDED\n19:18:06.746  [feed]   VK_KHR_external_semaphore_win32          (app)\n19:18:06.746  [feed]   VK_KHR_dedicated_allocation              ADDED\n19:18:06.746  [feed]   VK_KHR_get_memory_requirements2          ADDED\n19:18:06.746  [feed]   VK_KHR_timeline_semaphore                ADDED\n19:18:06.801  [feed] vkCreateDevice -> 0\n",
+        "lastWrite": 120
+      },
+      "host": {
+        "text": "19:18:02.503  [host] DLSS 5 add-on file: renodx-dlss5.addon64\n19:18:02.507  [host] DLSS 5 add-on: v4.1.5 (file version 0.2026.828.517) -- v4.6 (lazy adoption, global hotkeys, upscaling latch) engine\n19:18:02.507  [host] NeuralUplift=1 (user-set; leaving it alone)\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "answer.fault-no-run",
+    "stage": "CannotSee",
+    "ran": true,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "answer.closed-itself"
+      },
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "ok",
+        "id": "feed.shader-loaded"
+      },
+      {
+        "level": "ok",
+        "id": "motion-vectors.enabled"
+      },
+      {
+        "level": "ok",
+        "id": "helper.started"
+      },
+      {
+        "level": "bad",
+        "id": "helper.never-connected"
+      },
+      {
+        "level": "warn",
+        "id": "reshade.late-addon-refused"
+      },
+      {
+        "level": "info",
+        "id": "helper.overlay-drives-32-bit"
+      }
+    ]
+  }
+}

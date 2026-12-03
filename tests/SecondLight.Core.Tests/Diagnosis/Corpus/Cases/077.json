@@ -1,0 +1,78 @@
+{
+  "id": "077",
+  "source": "Reports/077.md",
+  "printed": "Not started since the install - run the game once, then check again.",
+  "inputs": {
+    "answers": {
+      "started": "yes / no / it closed itself",
+      "happened": "im install dlss5 autopilot for gta5 and start this game from rockstar games launcher and dlss5 is not working",
+      "expected": ""
+    },
+    "header": {
+      "version": "1.7.2",
+      "gpu": "NVIDIA GeForce RTX 5060 Ti (sm_120), driver 591.86",
+      "driver": "591.86",
+      "game": "Grand Theft Auto V",
+      "exe": "GTA5.exe",
+      "archApi": "64-bit / DX9 (detected from the executable)",
+      "api": "DX9",
+      "bitness": 64,
+      "route": "renodx"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "renodx-dlss.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "loaded.not-started",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": true,
+    "route": "renodx",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "loaded.not-started"
+      },
+      {
+        "level": "info",
+        "id": "guess.other-exe"
+      },
+      {
+        "level": "info",
+        "id": "guess.proxy-ignored"
+      }
+    ]
+  }
+}

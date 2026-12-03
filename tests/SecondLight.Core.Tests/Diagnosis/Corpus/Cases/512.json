@@ -1,0 +1,129 @@
+{
+  "id": "512",
+  "source": "Reports/512.md",
+  "printed": "Neural rendering never ran - the game's own upscaler has to be on for this route.",
+  "inputs": {
+    "answers": {
+      "started": "it never started",
+      "happened": "Exception: Parsing the JSON Document \"data\\appconfig\\locales_config.json\" failed on line 1: \"Value is invalid!\""
+    },
+    "header": {
+      "version": "2.0.4",
+      "gpu": "NVIDIA GeForce RTX 5090 (sm_120), driver 616.56",
+      "driver": "616.56",
+      "game": "Alan Wake 2",
+      "exe": "AlanWake2.exe",
+      "archApi": "64-bit / DX12 (no graphics DLL imported statically, but ships a D3D12 Agility SDK or DLSS Frame Generation/Ray Reconstruction - the real renderer is D3D12)",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "optiscaler",
+      "workArea": "75%"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlss.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.1.0 kept beside it)"
+        },
+        {
+          "name": "nvngx_dlssg.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.1.0 kept beside it)"
+        },
+        {
+          "name": "nvngx_dlssd.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.1.0 kept beside it)"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "optiscalerBuild": "Dagherbou (v0.2.0-dlssnr)",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "27 Sep 01:20",
+      "process": "AlanWake2.exe",
+      "modules": 116,
+      "ours": [
+        "amd_fidelityfx_framegeneration_dx12.dll",
+        "amd_fidelityfx_loader_dx12.dll",
+        "amd_fidelityfx_upscaler_dx12.dll",
+        "dxgi.dll",
+        "libxell.dll",
+        "libxess.dll",
+        "libxess_dx11.dll",
+        "libxess_fg.dll"
+      ],
+      "elsewhere": [],
+      "oursNotLoaded": [
+        "nvngx_dlssnr.dll"
+      ],
+      "alsoWritten": [
+        "nvngx.dll_dlssnr.dll"
+      ],
+      "other": []
+    },
+    "logs": {
+      "opti": {
+        "text": "...\n[01:20:35.290649] [I] HookFSR3ExeInputs Trying to hook FSR3 methods\n[01:20:35.290710] [I]\n[01:20:35.290718] [I] Init done\n[01:20:35.290724] [I] ---------------------------------------------\n[01:20:35.290730] [I]\n[01:20:35.334409] [I] LibraryLoadHooks::LoadLibraryCheckW Calling CreateDxgiFactory methods for overlay!\n[01:20:35.454086] [I] Detected GPUs:\n                      NVIDIA GeForce RTX 5090\n                          vendorId: 10DE, deviceId: 2B85, VRAM: 32187MB\n                          dxvk: false, vkd3d-proton: false\n                          Upscaler support - fsr4: false, dlss: true\n                      Microsoft Basic Render Driver\n                          vendorId: 1414, deviceId: 8C, VRAM: 0MB\n                          dxvk: false, vkd3d-proton: false\n                          Upscaler support - fsr4: false, dlss: false\n\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "answer.never-started",
+    "stage": "CannotSee",
+    "ran": true,
+    "neverRan": false,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "answer.never-started"
+      },
+      {
+        "level": "warn",
+        "id": "opti.not-asked"
+      },
+      {
+        "level": "info",
+        "id": "opti.ini-setting"
+      },
+      {
+        "level": "info",
+        "id": "opti.runtime-present"
+      },
+      {
+        "level": "info",
+        "id": "opti.forwarder-absent"
+      },
+      {
+        "level": "info",
+        "id": "opti.game-upscaler-recorded"
+      },
+      {
+        "level": "info",
+        "id": "driver.new-enough"
+      }
+    ]
+  }
+}

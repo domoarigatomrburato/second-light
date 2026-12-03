@@ -1,0 +1,81 @@
+{
+  "id": "211",
+  "source": "Reports/211.md",
+  "printed": "Remix ran; the neural pass was never even attempted.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "started nvidia remix console but not the game"
+    },
+    "header": {
+      "version": "1.8.2",
+      "gpu": "NVIDIA GeForce RTX 4060 Ti (sm_89), driver 616.92",
+      "driver": "616.92",
+      "game": "Need for Speed Carbon",
+      "exe": "NFSC.exe",
+      "archApi": "32-bit / DX9 (imports d3d9.dll, no DXGI)",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "remix"
+    },
+    "record": {
+      "present": true,
+      "finished": true
+    },
+    "folder": {
+      "files": [
+        {
+          "name": ".trex/d3d9.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": ".trex/nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": ".trex/remix_nvngx.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": [
+        {
+          "name": ".trex",
+          "state": "found at H:\\game zone\\NFS\\Need for Speed Carbon\\.trex"
+        },
+        {
+          "name": "runtime flavour",
+          "state": "neural"
+        },
+        {
+          "name": "rtx.neuralRendering.enable",
+          "state": "set"
+        }
+      ]
+    },
+    "logs": {
+      "remix": {
+        "text": "[17:39:19.493] info:  [RTX Neural Radiance Cache] Selected High preset mode.\n[17:39:19.833] info:  [RTX info] Neural Radiance Cache: supported\n[17:39:24.298] info:  [RTX Neural Radiance Cache] NRC SDK: Loading the default network config data.\n[17:39:24.327] info:  [RTX Neural Radiance Cache] NRC v0.13 (22 January 2025) Context successfully initialized.\n[17:39:24.330] info:  [RTX] Integrate Indirect Mode: Neural Radiance Cache - activated\n[17:39:59.028] info:  [RTX Neural Radiance Cache] NRC SDK: Loading the default network config data.\n[17:39:59.036] info:  [RTX Neural Radiance Cache] NRC v0.13 (22 January 2025) Context successfully initialized.\n[17:40:03.292] info:  [RTX Neural Radiance Cache] NRC SDK: Loading the default network config data.\n[17:40:03.294] info:  [RTX Neural Radiance Cache] NRC v0.13 (22 January 2025) Context successfully initialized.\n",
+        "lastWrite": -3600
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "loaded.remix-not-run",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": true,
+    "route": "remix",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "remix.log-stale"
+      }
+    ]
+  }
+}

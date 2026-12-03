@@ -1,0 +1,123 @@
+{
+  "id": "367",
+  "source": "Reports/367.md",
+  "printed": "Loaded into TheGreatCircle.exe at 20 Sep 17:46, and no log was written - ReShade's Vulkan layer is not reaching the game.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "still the same, no matter if feeder or bridge. The files are there."
+    },
+    "header": {
+      "version": "2.0.3",
+      "gpu": "NVIDIA GeForce RTX 5070 Ti (sm_120), driver 616.56",
+      "driver": "616.56",
+      "game": "Indiana Jones and the Great Circle",
+      "exe": "TheGreatCircle.exe",
+      "archApi": "64-bit / Vulkan (imports vulkan-1.dll, no DXGI)",
+      "api": "Vulkan",
+      "bitness": 64,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "(vulkan layer)"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dlss5-feed.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "streamline\\nvngx_dlssd.dll",
+          "present": true,
+          "state": "present (swapped to 310.9.1 (NVIDIA SDK); the game's own is backed up)"
+        },
+        {
+          "name": "streamline/nvngx_dlss.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.2.1 kept beside it)"
+        },
+        {
+          "name": "streamline/nvngx_dlssg.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.2.1 kept beside it)"
+        },
+        {
+          "name": "streamline/nvngx_dlssd.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.2.1 kept beside it)"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "ReShade 64-bit Vulkan layer",
+          "state": "registered"
+        }
+      ],
+      "dxvkLogs": [],
+      "addonSwitch": "NeuralUplift=1",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "20 Sep 17:46",
+      "process": "TheGreatCircle.exe",
+      "modules": 179,
+      "ours": [
+        "nvngx_dlss.dll",
+        "nvngx_dlssd.dll"
+      ],
+      "elsewhere": [],
+      "oursNotLoaded": [
+        "dlss5-feed.addon64",
+        "nvngx_dlssnr.dll",
+        "renodx-dlss5.addon64"
+      ],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "layer.loaded-no-log",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "layer.loaded-no-log"
+      }
+    ]
+  }
+}

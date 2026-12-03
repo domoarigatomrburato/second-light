@@ -1,0 +1,61 @@
+{
+  "id": "385",
+  "source": "Reports/385.md",
+  "printed": "OptiScaler is not in the game folder - install again.",
+  "inputs": {
+    "answers": {
+      "started": "it never started",
+      "happened": "Optiscaler wont install in game folder"
+    },
+    "header": {
+      "version": "2.0.3",
+      "gpu": "NVIDIA GeForce RTX 5090 (sm_120), driver 616.56",
+      "driver": "616.56",
+      "game": "Farming Simulator 25",
+      "exe": "FarmingSimulator2025.exe",
+      "archApi": "64-bit / Unknown (graphics DLL loaded at runtime; assuming DX11/DX12 via dxgi.dll)",
+      "api": "DX11",
+      "bitness": 64,
+      "route": "optiscaler",
+      "workArea": "75%"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "optiscalerBuild": "wilsjo2",
+      "settings": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "install.opti-no-proxy",
+    "stage": "InstallStopped",
+    "ran": false,
+    "neverRan": false,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "opti.no-log-no-proxy"
+      }
+    ]
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "id": "580",
+  "source": "Reports/580.md",
+  "printed": "It ran, and then the game crashed - Windows recorded the fault in afop.exe.",
+  "inputs": {
+    "answers": {
+      "started": "it started, then closed itself",
+      "happened": "Crashes after I changed graphics settings"
+    },
+    "header": {
+      "version": "2.0.7",
+      "gpu": "NVIDIA GeForce RTX 5080 (sm_120), driver 617.14",
+      "driver": "617.14",
+      "game": "Avatar Frontiers of Pandora",
+      "exe": "afop.exe",
+      "archApi": "64-bit / DX12 (imports dxgi.dll (DX11/DX12; proxy is dxgi.dll either way))",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "optiscaler",
+      "workArea": "75%",
+      "thisTool": "running as administrator",
+      "windowsEvent": {
+        "exe": "afop.exe",
+        "module": "afop.exe",
+        "code": "0xC0000005",
+        "utc": "2026-09-28 20:43:13",
+        "at": 180
+      }
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "d3dcompiler_47.dll",
+          "present": true,
+          "state": "present (the game's own)"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "optiscalerBuild": "janblade (v0.1.22-tune-for-this-scene-and-eye-adaptation)",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "28 Sep 23:42",
+      "process": "afop.exe",
+      "modules": 180,
+      "ours": [
+        "amd_fidelityfx_framegeneration_dx12.dll",
+        "amd_fidelityfx_loader_dx12.dll",
+        "amd_fidelityfx_upscaler_dx12.dll",
+        "dxgi.dll",
+        "libxell.dll",
+        "libxess.dll",
+        "libxess_dx11.dll",
+        "libxess_fg.dll",
+        "nvngx.dll_dlssnr.dll",
+        "nvngx_dlssnr.dll"
+      ],
+      "elsewhere": [],
+      "oursNotLoaded": [],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {
+      "opti": {
+        "text": "[23:43:13.645562] [E] StreamlineHooks::streamlineLogCallback [23-43-13][streamline][error][tid:16208][42s:109ms:734us]fenceHolder.cpp:52[updateCompletedValue] We've lost the Device\n[23:43:13.645709] [E] StreamlineHooks::streamlineLogCallback [23-43-13][streamline][error][tid:14272][42s:109ms:881us]d3d12.cpp:2627[mapResource] Failed to map buffer\n[23:43:13.645717] [E] StreamlineHooks::streamlineLogCallback [23-43-13][streamline][error][tid:16208][42s:109ms:888us]fenceHolder.cpp:52[updateCompletedValue] We've lost the Device\n[23:43:13.645862] [E] StreamlineHooks::streamlineLogCallback [23-43-13][streamline][error][tid:14272][42s:110ms:033us]d3d12.cpp:2627[mapResource] Failed to map buffer\n[23:43:13.645869] [E] StreamlineHooks::streamlineLogCallback [23-43-13][streamline][error][tid:16208][42s:110ms:041us]fenceHolder.cpp:52[updateCompletedValue] We've lost the Device\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "answer.fault-no-run",
+    "stage": "CannotSee",
+    "ran": true,
+    "neverRan": false,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "answer.closed-itself"
+      },
+      {
+        "level": "warn",
+        "id": "opti.not-asked"
+      },
+      {
+        "level": "info",
+        "id": "opti.ini-setting"
+      },
+      {
+        "level": "info",
+        "id": "opti.runtime-present"
+      },
+      {
+        "level": "info",
+        "id": "opti.forwarder-absent"
+      },
+      {
+        "level": "info",
+        "id": "opti.game-upscaler-recorded"
+      },
+      {
+        "level": "info",
+        "id": "driver.new-enough"
+      }
+    ]
+  }
+}

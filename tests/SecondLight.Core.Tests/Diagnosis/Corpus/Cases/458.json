@@ -1,0 +1,98 @@
+{
+  "id": "458",
+  "source": "Reports/458.md",
+  "printed": "Working.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "NR works in Mass Effect Andromeda, but enabling the required reduced-resolution swapchain causes heavy stuttering/flickering, like two presentation layers are conflicting."
+    },
+    "header": {
+      "version": "2.0.5",
+      "gpu": "NVIDIA GeForce RTX 5080 (sm_120), driver 617.14",
+      "driver": "617.14",
+      "game": "Mass Effect Andromeda",
+      "exe": "MassEffectAndromeda.exe",
+      "archApi": "64-bit / DX12 (imports d3d11.dll, but ships a D3D12 Agility SDK or DLSS Frame Generation/Ray Reconstruction - the real renderer is D3D12)",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "standalone",
+      "startsAsAdministrator": "RUNASADMIN HIGHDPIAWARE (per user)"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "standalone-dlssnr.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_AIO_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/vort_Motion.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "23:10:00:154 [10544] | INFO  | Registered add-on \"Standalone DLSS-NR + SR 2.2.4\" v0.0.0.0 using ReShade API version 20.\n23:10:00:404 [10544] | WARN  | IDirectInput8W::CreateDevice failed with error code E_FAIL.\n23:10:00:697 [10544] | INFO  | Redirecting IDXGIFactory::CreateSwapChain(this = 000000002E778170, pDevice = 00000000D021F070, pDesc = 000000002A42F2B0, ppSwapChain = 0000000038770728) ...\n23:10:23:078 [17884] | INFO  | Redirecting IDXGIFactory2::CreateSwapChainForComposition(this = 000000025BB23F70, pDevice = 00000000E5B61F10, pDesc = 0000000032A2E6C8, pRestrictToOutput = 0000000000000\n23:13:49:397 [10544] | WARN  | Reference count for ID3D11Device1 object 00000000D021F070 (0000000039DD6F50) is inconsistent (28).\n",
+        "lastWrite": 120
+      },
+      "standalone": {
+        "text": "...\n23:13:46.123 performance phase-scheduled FG: active=0 api=D3D11 common-post-capture=1 submissions=3049 outstanding=0 dispatcher-waits=9027 common-deferrals=0 completed-in-window=3049 queue-pressure-by\n23:13:46.123 performance adaptive governor: enabled=1 active=0 target=0 real_FPS pacing_wait=10.925ms waits=957 pressure=0ms healthy=0ms\n23:13:46.123 presentation compatibility: host=detached window_virtualization=inactive logical_client=disabled input_coordinates=native-client render=1280x720 output=2560x1440 resolution_intents=0 WM_S\n23:13:47.350 primary runtime teardown quiesced proxy presentation before backbuffer destruction: worker_state=0\n23:13:49.397 game legacy graphics device is being destroyed; standalone session ending\n23:13:49.614 startup recovery marker cleared: clean process shutdown\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "unseen.standalone-attached-no-contract",
+    "stage": "CannotSee",
+    "ran": true,
+    "neverRan": false,
+    "route": "standalone",
+    "findings": [
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "warn",
+        "id": "standalone.no-contract"
+      }
+    ]
+  }
+}

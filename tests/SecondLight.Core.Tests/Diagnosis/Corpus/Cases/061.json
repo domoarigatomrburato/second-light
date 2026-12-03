@@ -1,0 +1,76 @@
+{
+  "id": "061",
+  "source": "Reports/061.md",
+  "printed": "ReShade's dxgi.dll is missing from the folder - reinstall.",
+  "inputs": {
+    "answers": {
+      "started": "yes / no / it closed itself",
+      "happened": "",
+      "expected": ""
+    },
+    "header": {
+      "version": "1.7.1",
+      "gpu": "NVIDIA GeForce RTX 5080 (sm_120), driver 616.64",
+      "driver": "616.64",
+      "game": "The Evil Within",
+      "exe": "evilwithin.exe",
+      "archApi": "64-bit / DX11",
+      "api": "DX11",
+      "bitness": 64,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": false,
+          "state": "MISSING"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {},
+    "lastInstallError": "installing\nTraceback (most recent call last):\n  File \"core\\gui.py\", line 2319, in work\n  File \"core\\installer.py\", line 2109, in install\n  File \"core\\sources.py\", line 195, in resolve_reshade\n  File \"core\\sources.py\", line 118, in _get\n  File \"urllib\\request.py\", line 215, in urlopen\n  File \"urllib\\request.py\", line 521, in open\n  File \"urllib\\request.py\", line 630, in http_response\n  File \"urllib\\request.py\", line 559, in error\n  File \"urllib\\request.py\", line 492, in _call_chain\n  File \"urllib\\request.py\", line 639, in http_error_default\nurllib.error.HTTPError: HTTP Error 500: Internal Server Error"
+  },
+  "expected": {
+    "verdictId": "install.crashed",
+    "stage": "InstallStopped",
+    "ran": false,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "install.stopped-nothing-here"
+      }
+    ]
+  }
+}

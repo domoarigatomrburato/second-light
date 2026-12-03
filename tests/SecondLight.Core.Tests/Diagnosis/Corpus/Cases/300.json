@@ -1,0 +1,47 @@
+{
+  "id": "300",
+  "source": "Reports/300.md",
+  "inputs": {
+    "answers": {
+      "started": "it never started",
+      "happened": "I closed baldurs gete3 launcher after ran it with DLSS5 Autopilot"
+    },
+    "header": {
+      "version": "2.0.1",
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU (sm_89), driver 616.92",
+      "driver": "616.92",
+      "game": "-",
+      "exe": "-",
+      "archApi": "- / -",
+      "bitness": 64,
+      "route": "-"
+    },
+    "record": {
+      "present": true,
+      "finished": true
+    },
+    "logs": {},
+    "lastErrorElsewhere": "exception in a tkinter callback\nTraceback (most recent call last):\n  File \"tkinter\\__init__.py\", line 1968, in __call__\n  File \"tkinter\\__init__.py\", line 862, in callit\n  File \"core\\ui\\shell.py\", line 378, in go\n  File \"core\\ui\\shell.py\", line 140, in show\n  File \"core\\ui\\shell.py\", line 168, in redraw\n  File \"core\\ui\\vidpage.py\", line 110, in draw\n  File \"core\\ui\\kit.py\", line 832, in get\n  File \"tkinter\\__init__.py\", line 3145, in get\n_tkinter.TclError: invalid command name \".!frame.!canvas3.!entry13\""
+  },
+  "expected": {
+    "verdictId": "loaded.not-started",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": true,
+    "route": "-",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "loaded.not-started"
+      },
+      {
+        "level": "info",
+        "id": "guess.other-exe"
+      },
+      {
+        "level": "info",
+        "id": "guess.proxy-ignored"
+      }
+    ]
+  }
+}

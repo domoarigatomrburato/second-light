@@ -1,0 +1,63 @@
+{
+  "id": "043",
+  "source": "Reports/043.md",
+  "printed": "Not started since the install - run the game once, then check again.",
+  "inputs": {
+    "answers": {
+      "started": "yes",
+      "happened": "Games starts with good performance but the colour profile and brightness is off.\nMain character skin appears red by default and all faces are heavily shadowed even if facing the sun"
+    },
+    "header": {
+      "version": "1.7.1",
+      "gpu": "NVIDIA GeForce RTX 4080 (sm_89), driver 616.64",
+      "driver": "616.64",
+      "game": "Assassin's Creed Black Flag Resynced",
+      "exe": "ACBlackFlag.exe",
+      "archApi": "64-bit / DX12",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "feeder"
+    },
+    "record": {
+      "present": false,
+      "finished": true
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "ReShade.ini",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": false,
+          "state": "MISSING"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "install.nothing",
+    "stage": "InstallStopped",
+    "ran": false,
+    "neverRan": true,
+    "route": "",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "install.nothing-of-ours"
+      }
+    ]
+  }
+}

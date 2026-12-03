@@ -1,0 +1,99 @@
+{
+  "id": "403",
+  "source": "Reports/403.md",
+  "printed": "Postal2.exe ran at 22 Sep 00:39 and loaded nothing from this folder - try another proxy name.",
+  "inputs": {
+    "answers": {
+      "started": "it started, then closed itself",
+      "happened": "yj dfh tyhjk"
+    },
+    "header": {
+      "version": "2.0.4",
+      "gpu": "NVIDIA GeForce RTX 3080 Ti (sm_86), driver 616.92",
+      "driver": "616.92",
+      "game": "POSTAL 2",
+      "exe": "Postal2.exe",
+      "archApi": "32-bit / Unknown (graphics DLL loaded at runtime; assuming DX11/DX12 via dxgi.dll)",
+      "api": "DX11",
+      "bitness": 32,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "dlss5-feed.addon32",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64\\renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "addonSwitch": "NeuralUplift=1",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "22 Sep 00:39",
+      "process": "Postal2.exe",
+      "modules": 114,
+      "ours": [],
+      "elsewhere": [],
+      "oursNotLoaded": [
+        "dlss5-feed.addon32",
+        "dxgi.dll"
+      ],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "process.proxy-not-loaded",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "process.none-loaded"
+      }
+    ]
+  }
+}

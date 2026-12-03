@@ -1,0 +1,76 @@
+{
+  "id": "497",
+  "source": "Reports/497.md",
+  "printed": "Not run yet, or OptiScaler did not load.",
+  "inputs": {
+    "answers": {
+      "started": "it never started",
+      "happened": "not work the optiscaler"
+    },
+    "header": {
+      "version": "2.0.5",
+      "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU (sm_89), driver 617.14",
+      "driver": "617.14",
+      "game": "Halo Campaign Evolved",
+      "exe": "HCEDigitalExtrasApp-Win64-Shipping.exe",
+      "archApi": "64-bit / DX12 (imports dxgi.dll (DX11/DX12; proxy is dxgi.dll either way))",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "optiscaler",
+      "workArea": "75%"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "Engine/Plugins/Halo.External/DLSS/Binaries/ThirdParty/Win64/nvngx_dlss.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.2.1 kept beside it)"
+        },
+        {
+          "name": "Engine/Plugins/Halo.External/StreamlineCore/Binaries/ThirdParty/Win64/nvngx_dlssg.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.2.1 kept beside it)"
+        },
+        {
+          "name": "Engine/Plugins/Halo.External/DLSS/Binaries/ThirdParty/Win64/nvngx_dlssd.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.2.1 kept beside it)"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "optiscalerBuild": "Dagherbou (v0.2.0-dlssnr)",
+      "settings": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "loaded.opti-not-run",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": true,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "opti.no-log-yet"
+      }
+    ]
+  }
+}

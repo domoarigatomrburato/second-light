@@ -1,0 +1,136 @@
+{
+  "id": "1014",
+  "source": "Reports/1014.md",
+  "printed": "The bridge attached and delivered no frame - its log shows no DLSS Super Resolution call from the game. In the game's menu turn DLSS on and, if it has Ray Reconstruction, turn that off, then check the DLSS 5 Bridge panel in the overlay.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "It worked correctly.\nPress F6 to turn NR on and off."
+    },
+    "header": {
+      "version": "2.1.0",
+      "gpu": "NVIDIA GeForce RTX 5080 (sm_120), driver 621.14",
+      "driver": "621.14",
+      "game": "Atomic Heart",
+      "exe": "AtomicHeart-Win64-Shipping.exe",
+      "archApi": "64-bit / DX11 (imports d3d11.dll statically)",
+      "api": "DX11",
+      "bitness": 64,
+      "route": "bridge"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "dlss5-bridge.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "Engine/Plugins/Runtime/Nvidia/DLSS/Binaries/ThirdParty/Win64/nvngx_dlss.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.16 (NVIDIA SDK); the game's own 3.7.0 kept beside it)"
+        },
+        {
+          "name": "Engine/Plugins/Runtime/Nvidia/Streamline/Binaries/ThirdParty/Win64/nvngx_dlssg.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.16 (NVIDIA SDK); the game's own 3.7.0 kept beside it)"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "addonSwitch": "NeuralUplift=1",
+      "settings": [
+        {
+          "name": "Windows graphics setting",
+          "state": "AtomicHeart-Win64-Shipping.exe: High performance"
+        }
+      ]
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "12 Nov 13:20",
+      "process": "AtomicHeart-Win64-Shipping.exe",
+      "ranFrom": "AtomicHeart-Win64-Shipping.exe",
+      "modules": 211,
+      "graphics": [
+        "d3d12.dll",
+        "d3d11.dll",
+        "dxgi.dll",
+        "d3d9.dll",
+        "opengl32.dll",
+        "vulkan-1.dll"
+      ],
+      "ours": [
+        "dlss5-bridge.addon64",
+        "dxgi.dll",
+        "nvngx_dlssnr.dll",
+        "renodx-dlss5.addon64"
+      ],
+      "elsewhere": [],
+      "oursNotLoaded": [],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "13:20:09:530 [20508] | INFO  | Registered add-on \"DLSS 5 Neural Rendering\" v0.2026.828.517 using ReShade API version 18.\n13:20:10:323 [20508] | INFO  | Redirecting IDXGIFactory::CreateSwapChain(this = 000001B0DD8BE4F0, pDevice = 000001B0DDDB4790, pDesc = 00000045CF37DE50, ppSwapChain = 00000045CF37DE10) ...\n13:20:13:454 [  992] | ERROR | [DLSS 5 Neural Rendering] vtable::Hook(Failed to find NVSDK_NGX_D3D12_EvaluateFeature_C)\n13:20:14:652 [  992] | DEBUG | [DLSS 5 Neural Rendering] vtable::Hook(NVSDK_NGX_D3D12_EvaluateFeaturehooked (0x00007ffad8674470 ) (0x00007ffb10f8d8a8))\n13:20:14:652 [  992] | ERROR | [DLSS 5 Neural Rendering] vtable::Hook(Failed to find NVSDK_NGX_D3D12_EvaluateFeature_C)\n15:02:53:074 [20508] | INFO  | [DLSS 5 Neural Rendering] vtable::Unhook(NVSDK_NGX_D3D12_EvaluateFeature unhooked successfully)\n15:02:53:074 [20508] | WARN  | [DLSS 5 Neural Rendering] vtable::Unhook(NVSDK_NGX_D3D12_EvaluateFeature_C not hooked, skipping)\n15:02:53:074 [20508] | INFO  | [DLSS 5 Neural Rendering] vtable::Unhook(NVSDK_NGX_D3D12_EvaluateFeature unhooked successfully)\n15:02:53:074 [20508] | WARN  | [DLSS 5 Neural Rendering] vtable::Unhook(NVSDK_NGX_D3D12_EvaluateFeature_C not hooked, skipping)\n15:02:53:074 [20508] | INFO  | [DLSS 5 Neural Rendering] vtable::Unhook(NVSDK_NGX_D3D12_EvaluateFeature unhooked successfully)\n15:02:53:074 [20508] | WARN  | [DLSS 5 Neural Rendering] vtable::Unhook(NVSDK_NGX_D3D12_EvaluateFeature_C not hooked, skipping)\n",
+        "lastWrite": 120
+      },
+      "bridge": {
+        "text": "13:20:09.511  dlss5-bridge 1.4.12 (built Sep  5 2026 16:37:23) attached.\n13:37:43.124    CreateFeature calls: 0, EvaluateFeature calls: 0\n13:37:43.124    is how the Skyrim and Fallout mods work -- that is what a disabled TAA\n13:37:43.124    setting looks like from here. This add-on cannot read that setting; it can\n13:37:43.124    only say that the upscaler is idle.\n13:51:15.870  [vkmirror] ReShade created an effect runtime on D3D12. The mirror leaves it: only a Vulkan runtime can carry the import, and one may still arrive.\n15:02:19.304  [vkmirror] ReShade created an effect runtime on D3D12. The mirror leaves it: only a Vulkan runtime can carry the import, and one may still arrive.\n15:02:26.190  [vkmirror] ReShade created an effect runtime on D3D12. The mirror leaves it: only a Vulkan runtime can carry the import, and one may still arrive.\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "unseen.addons-loaded-confirm",
+    "stage": "CannotSee",
+    "ran": true,
+    "neverRan": false,
+    "route": "bridge",
+    "findings": [
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "ok",
+        "id": "switch.on"
+      },
+      {
+        "level": "info",
+        "id": "bridge.log-not-this-launch"
+      },
+      {
+        "level": "ok",
+        "id": "process.ours-loaded"
+      }
+    ]
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "id": "614",
+  "source": "Reports/614.md",
+  "printed": "Windows recorded the game faulting - see below for what to take out first.",
+  "inputs": {
+    "answers": {
+      "started": "it never started",
+      "happened": "dcs not started"
+    },
+    "header": {
+      "version": "2.0.7",
+      "gpu": "NVIDIA GeForce RTX 4090 Laptop GPU (sm_89), driver 616.56",
+      "driver": "616.56",
+      "game": "bin-mt",
+      "exe": "DCS.exe",
+      "archApi": "64-bit / DX11 (loads d3d11.dll at run time (dx11backend.dll beside the exe imports it); no static graphics import)",
+      "api": "DX11",
+      "bitness": 64,
+      "route": "optiscaler",
+      "workArea": "75%",
+      "thisTool": "running as administrator",
+      "windowsEvent": {
+        "exe": "DCS.exe",
+        "module": "sl.dlss_g.dll",
+        "code": "0xC0000005",
+        "utc": "2026-09-30 18:42:45",
+        "at": 180
+      }
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlss.dll",
+          "present": true,
+          "state": "present (swapped to 310.9.1 (NVIDIA SDK); the game's own is backed up)"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "optiscalerBuild": "y4my4my4m (v10.0.0-dev-fork-y4my4my4m-v4)",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "30 Sep 21:41",
+      "process": "DCS.exe",
+      "modules": 154,
+      "ours": [
+        "dxgi.dll"
+      ],
+      "elsewhere": [],
+      "oursNotLoaded": [
+        "nvngx_dlssnr.dll"
+      ],
+      "alsoWritten": [
+        "nvngx.dll_dlssnr.dll",
+        "nvngx_dlss.dll"
+      ],
+      "other": []
+    },
+    "logs": {
+      "opti": {
+        "text": "[21:42:32.946606] [I] Util::CheckForRealObject DxgiFactoryHooks::HookToDLSSGFactory Streamline proxy found!\n[21:42:32.946660] [I] SL Log: [21-42-32][streamline][info][tid:23952][4s:717ms:769us]sl.cpp:674[operator ()] Upgrading IDXGIFactory to use SL proxy ...\n[21:42:32.946939] [I] SL Log: [21-42-32][streamline][info][tid:23952][4s:718ms:048us]dxgiFactory.cpp:172[checkAndUpgradeInterface] Upgraded IDXGIFactory v0 to v7\n[21:42:32.947021] [W] SL Log: [21-42-32][streamline][warn][tid:23952][4s:718ms:140us]pluginManager.cpp:489[setFeatureEnabled] Feature 'kFeatureDLSS_G' not loaded\n[21:42:32.959103] [I] WrappedIDXGISwapChain4::WrappedIDXGISwapChain4 1 created, real: 17B8D2D2B50, refCount: 1\n[21:42:32.959229] [I] Util::CheckForRealObject DxgiFactoryHooks::DLSSGCreateSwapChain Streamline proxy found!\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "answer.fault-no-run",
+    "stage": "CannotSee",
+    "ran": true,
+    "neverRan": false,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "answer.never-started"
+      },
+      {
+        "level": "warn",
+        "id": "opti.not-asked"
+      },
+      {
+        "level": "info",
+        "id": "opti.ini-setting"
+      },
+      {
+        "level": "info",
+        "id": "opti.runtime-present"
+      },
+      {
+        "level": "info",
+        "id": "opti.forwarder-absent"
+      },
+      {
+        "level": "info",
+        "id": "opti.game-upscaler-recorded"
+      },
+      {
+        "level": "info",
+        "id": "driver.new-enough"
+      }
+    ]
+  }
+}

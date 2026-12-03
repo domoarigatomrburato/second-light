@@ -1,0 +1,135 @@
+{
+  "id": "480",
+  "source": "Reports/480.md",
+  "printed": "It ran, and then the game crashed - Windows recorded the fault in F:\\SteamLibrary\\steamapps\\common\\Marc Ecko's Getting Up 2\\_Bin\\GettingUp.exe.",
+  "inputs": {
+    "answers": {
+      "started": "it started, then closed itself",
+      "happened": "=== diagnosis :: log 25 Sep 00:51 ===\n> Working.\n[ok]   ReShade loaded add-on: DLSS 5 Feed (32-bit) 0.15.1 0.0.0.0\n[ok]   DLSS5_Feed.fx loaded and its textures were found.\n[ok]   Motion vectors: LumeniteFX Kernel is enabled.\n[ok]   The 32-bit helper process started.\n[ok]   The game and the helper are talking.\n[--]   On 32-bit the DLSS 5 page in the game's overlay drives the 64-bit helper; the helper's own window is there too, but do not alt-tab to it while playing - that minimizes the game and tears the feature down.\n[ok]   NGX initialised successfully.\n[ok]   The driver reports DLSS as available.\n[ok]   Frames are being processed (6 logged, last was frame 3).\n\n=== what Windows recorded ===\n[fail] Windows recorded GettingUp.exe faulting in F:\\SteamLibrary\\steamapps\\common\\Marc Ecko's Getting Up 2\\_Bin\\GettingUp.exe (no code).\n        That module is neither the game's executable nor anything this tool installs, at 2026-09-24 21:51:18 UTC - an overlay, a driver component or another mod. Close overlays (RivaTuner, Discord, GeForce Experience) and try again; if it persists, that module is the one to chase.\n\n> It ran, and then the game crashed - Windows recorded the fault in F:\\SteamLibrary\\steamapps\\common\\Marc Ecko's Getting Up 2\\_Bin\\GettingUp.exe.\n\n> the neural pass did run, so the install is right - but Windows recorded this game faulting afterwards, and a session that ends in a crash is not a working one.\n> the test that splits it in two: uninstall (the game's own files go back) and play the same spot again. Still crashes = the game or another mod, and this was never it. Survives = it is what we installed - say so in an issue with this report, and the module Windows named above says whose it is."
+    },
+    "header": {
+      "version": "2.0.5",
+      "gpu": "NVIDIA GeForce RTX 4070 Ti (sm_89), driver 617.14",
+      "driver": "617.14",
+      "game": "Marc Eckō's Getting Up: Contents Under Pressure",
+      "exe": "GettingUp.exe",
+      "archApi": "32-bit / DX9 (set by hand (detected DX8))",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "feeder",
+      "compatibilityFlags": "HIGHDPIAWARE (per user)",
+      "thisTool": "running as administrator",
+      "windowsEvent": {
+        "exe": "GettingUp.exe",
+        "module": "F:\\SteamLibrary\\steamapps\\common\\Marc Ecko's Getting Up 2\\_Bin\\GettingUp.exe",
+        "utc": "2026-09-24 21:51:18",
+        "at": 180
+      }
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "d3d9.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dlss5-feed.addon32",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64\\renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "d3d9.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "ReShade 32-bit Vulkan layer",
+          "state": "registered"
+        }
+      ],
+      "dxvkLogs": [
+        {
+          "name": "GettingUp_d3d9.log",
+          "state": "present (written since the install)",
+          "lastWrite": 120
+        }
+      ],
+      "addonSwitch": "NeuralUplift=1",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "25 Sep 00:51",
+      "process": "GettingUp.exe",
+      "modules": 148,
+      "ours": [
+        "d3d9.dll",
+        "dlss5-feed.addon32"
+      ],
+      "elsewhere": [],
+      "oursNotLoaded": [],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "00:50:58:031 [ 7228] | INFO  | Registered add-on \"DLSS 5 Feed (32-bit) 0.15.1\" v0.0.0.0 using ReShade API version 20.\n00:50:58:674 [16452] | WARN  | Ignoring LoadLibrary('api-ms-win-core-synch-l1-2-0') call to avoid possible deadlock.\n",
+        "lastWrite": 120
+      },
+      "feed": {
+        "text": "...\n00:51:02.105  [feed32] building: 2560x1440 backbuffer B8G8R8A8_TYPELESS (Vulkan, depth reversed=1, mode=2) -- handed to the host, the game keeps rendering\n00:51:02.971  [feed32] the host answered the build in 844 ms\n00:51:02.972  [feed32] D3D12 fence -> Vulkan timeline semaphore import: in=OK out=OK\n00:51:02.972  [feed32] cast: host panel texture imported (Vulkan, 900x1352)\n00:51:02.972  [feed32] copy home: raw vkCmdCopyImage (output B8G8R8A8_UNORM -> backbuffer B8G8R8A8_TYPELESS)\n00:51:02.972  [feed32] shared set ready (Vulkan): 2560x1440 color B8G8R8A8_UNORM output B8G8R8A8_UNORM (host ngx 0x00000001, DLSS)\n00:51:03.004  [feed32] frame 1 delivered (2560x1440, reset=0, Vulkan)\n00:51:03.038  [feed32] frame 2 delivered (2560x1440, reset=0, Vulkan)\n00:51:03.071  [feed32] frame 3 delivered (2560x1440, reset=0, Vulkan)\n00:51:03.654  [feed] present probe rebased: the feed was paused for 578 ms and the game kept presenting; those presents are not surplus\n00:51:07.042  [feed] present probe: 0 presents / 116 frames fed since the last rebase (0.00x), last swapchain image index 0\n00:51:11.046  [feed] present probe: 0 presents / 236 frames fed since the last rebase (0.00x), last swapchain image index 0\n00:51:15.050  [feed] present probe: 0 presents / 356 frames fed since the last rebase (0.00x), last swapchain image index 0\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "crash.windows-recorded",
+    "stage": "AddonCrashed",
+    "ran": true,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "answer.closed-itself"
+      },
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "ok",
+        "id": "feed.frames"
+      }
+    ]
+  }
+}

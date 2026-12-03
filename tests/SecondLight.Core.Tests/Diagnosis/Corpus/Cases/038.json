@@ -1,0 +1,64 @@
+{
+  "id": "038",
+  "source": "Reports/038.md",
+  "inputs": {
+    "answers": {
+      "happened": "",
+      "expected": ""
+    },
+    "header": {
+      "version": "1.4.1",
+      "gpu": "NVIDIA GeForce RTX 4070 SUPER (sm_89), driver 616.64",
+      "driver": "616.64",
+      "game": "BioShock Infinite",
+      "exe": "BioShockInfinite.exe",
+      "archApi": "32-bit / DX9",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": false,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": false,
+          "state": "MISSING"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {},
+    "lastInstallError": "installing\nTraceback (most recent call last):\n  File \"core\\gui.py\", line 1904, in work\n  File \"core\\installer.py\", line 1272, in install\n  File \"core\\dgvoodoo.py\", line 106, in install\n  File \"core\\net.py\", line 111, in extract_one\n  File \"zipfile\\__init__.py\", line 1336, in __init__\nOSError: [Errno 22] Invalid argument: 'C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\dlss5-autopilot\\\\cache\\\\dgVoodoo2_v2.87.4.zip'"
+  },
+  "expected": {
+    "verdictId": "install.unfinished",
+    "stage": "InstallStopped",
+    "ran": false,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "install.not-finished"
+      }
+    ]
+  }
+}

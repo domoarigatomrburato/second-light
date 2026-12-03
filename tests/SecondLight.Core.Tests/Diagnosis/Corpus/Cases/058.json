@@ -1,0 +1,65 @@
+{
+  "id": "058",
+  "source": "Reports/058.md",
+  "printed": "Inconclusive - open the overlay (Insert) and read the status under the Neural Rendering checkbox.",
+  "inputs": {
+    "answers": {
+      "started": "yes / no / it closed itself",
+      "happened": "it opens in task bar and closes",
+      "expected": "For the game to open"
+    },
+    "header": {
+      "version": "1.7.1",
+      "gpu": "NVIDIA GeForce RTX 5060 Ti (sm_120), driver 616.64",
+      "driver": "616.64",
+      "game": "Assetto Corsa EVO",
+      "exe": "AssettoCorsaEVO.exe",
+      "archApi": "64-bit / DX12",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "optiscaler"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {
+      "opti": {
+        "text": "...\n[14:58:08.089895] [I] OptiInput::InstallHooks Win32 HID hooks installed\n[14:58:08.089917] [I] OptiInput::InstallHooks Win32 raw input hooks installed\n[14:58:08.089942] [I] OptiInput::InstallHooks Win32 windows input hooks installed\n[14:58:08.090062] [I] OptiInput::InstallHooks Win32 position input hooks installed\n[14:58:08.090072] [I] OptiInput::Initialize Initialize completed hooksInstalled:1 target:0xf02f4 targetPid:20612 input:0xf02f4 inputPid:20612 externalTarget:0 subclassed:1\n[14:58:08.090118] [I] OptiInput::UpdateXInputIntegrationLocked XInput hooks installed module:0x7ffa731d0000 getState:1 getStateEx:1 getKeystroke:1 setState:1\n[14:58:08.090146] [I] OptiInput::`anonymous-namespace'::InstallDirectInputExportHookLocked DirectInput8Create hook installed module:0x7ffa69a00000\n[14:58:08.296170] [E] LocalPresent Original present result: 80004002\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "hook.opti-swapchain-refused",
+    "stage": "HookRefused",
+    "ran": true,
+    "neverRan": false,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "opti.swapchain-refused"
+      }
+    ]
+  }
+}

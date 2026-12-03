@@ -1,0 +1,81 @@
+{
+  "id": "103",
+  "source": "Reports/103.md",
+  "printed": "The install never finished - install again.",
+  "inputs": {
+    "answers": {
+      "started": "yes / no / it closed itself",
+      "happened": "",
+      "expected": ""
+    },
+    "header": {
+      "version": "1.7.3",
+      "gpu": "NVIDIA GeForce RTX 3050 (sm_86), driver 610.88",
+      "driver": "610.88",
+      "game": "NFSU2",
+      "exe": "SPEED2.EXE",
+      "archApi": "32-bit / DX9 (set by hand (detected DX9))",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": false,
+      "proxy": "d3d9.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "ReShade.ini",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "d3d9.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/nvngx_dlssnr.dll",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": false,
+          "state": "MISSING"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "ReShade 32-bit Vulkan layer",
+          "state": "registered"
+        }
+      ],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {},
+    "lastInstallError": "installing\nTraceback (most recent call last):\n  File \"core\\gui.py\", line 2665, in work\n  File \"core\\installer.py\", line 2248, in install\n  File \"core\\installer.py\", line 1175, in _install_feeder_parts\n  File \"core\\net.py\", line 223, in fetch_text\n  File \"urllib\\request.py\", line 215, in urlopen\n  File \"urllib\\request.py\", line 521, in open\n  File \"urllib\\request.py\", line 630, in http_response\n  File \"urllib\\request.py\", line 559, in error\n  File \"urllib\\request.py\", line 492, in _call_chain\n  File \"urllib\\request.py\", line 639, in http_error_default\nurllib.error.HTTPError: HTTP Error 503: Backend.max_conn reached"
+  },
+  "expected": {
+    "verdictId": "install.unfinished",
+    "stage": "InstallStopped",
+    "ran": false,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "install.not-finished"
+      }
+    ]
+  }
+}

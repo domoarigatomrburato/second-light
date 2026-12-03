@@ -1,0 +1,102 @@
+{
+  "id": "164",
+  "source": "Reports/164.md",
+  "printed": "Inconclusive - the feed did not get far enough to tell.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "ReSHADE says it cant find any addons"
+    },
+    "header": {
+      "version": "1.8.1",
+      "gpu": "NVIDIA GeForce RTX 4070 Ti (sm_89), driver 616.92",
+      "driver": "616.92",
+      "game": "Spider-Man - Web of Shadows",
+      "exe": "Spider-Man Web of Shadows.exe",
+      "archApi": "32-bit / DX9 (imports d3d9.dll, no DXGI)",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "d3d9.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dlss5-feed.addon32",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64\\renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "d3d9.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": false,
+          "state": "MISSING"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "ReShade 32-bit Vulkan layer",
+          "state": "registered"
+        }
+      ],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "21:11:43:914 [24200] | WARN  | Successfully compiled 'D:\\Spider-Man - Web of Shadows\\image\\pc\\reshade-shaders\\Shaders\\CShade\\cDots.fx' in 0.029000 s with warnings:\n21:11:44:173 [24200] | WARN  | Successfully compiled 'D:\\Spider-Man - Web of Shadows\\image\\pc\\reshade-shaders\\Shaders\\CShade\\cLetterBox.fx' in 0.030000 s with warnings:\n21:11:44:370 [24200] | WARN  | Successfully compiled 'D:\\Spider-Man - Web of Shadows\\image\\pc\\reshade-shaders\\Shaders\\CShade\\cMotionStabilization.fx' in 0.082000 s with warnings:\n21:11:44:538 [24200] | WARN  | Successfully compiled 'D:\\Spider-Man - Web of Shadows\\image\\pc\\reshade-shaders\\Shaders\\CShade\\cSpace.fx' in 0.028000 s with warnings:\n21:11:44:591 [24200] | WARN  | Successfully compiled 'D:\\Spider-Man - Web of Shadows\\image\\pc\\reshade-shaders\\Shaders\\CShade\\cTransform.fx' in 0.027000 s with warnings:\n21:11:44:787 [24200] | WARN  | Successfully compiled 'D:\\Spider-Man - Web of Shadows\\image\\pc\\reshade-shaders\\Shaders\\Daodan\\dev\\DrawOverlay.fx' in 0.021000 s with warnings:\n21:11:44:820 [24200] | WARN  | Successfully compiled 'D:\\Spider-Man - Web of Shadows\\image\\pc\\reshade-shaders\\Shaders\\Daodan\\RemoveTint.fx' in 0.013000 s with warnings:\n21:11:45:150 [24200] | WARN  | Successfully compiled 'D:\\Spider-Man - Web of Shadows\\image\\pc\\reshade-shaders\\Shaders\\DH\\dh_uber_rt.fx' in 0.051000 s with warnings:\n",
+        "lastWrite": 120
+      },
+      "feed": {
+        "text": "21:11:35.731  dlss5-feed32 0.15.1 (built Sep  9 2026 07:48:17) attached.\n21:11:35.731    host game: D:\\Spider-Man - Web of Shadows\\image\\pc\\Spider-Man Web of Shadows.exe\n21:11:35.731  [feed32] config: enabled=1 mode=2 hdr=-1 depth_inverted=-1 flags=-1 reset_every=0 log_frames=3 host_window=1 host_gpu_priority=0 work_resolution=100% work_upscale=0 work_sharpness=0.30 a\n21:11:35.731  [feed32] Deep Fried Chicken: not present in host64\\\n21:11:35.732  [feed32] OptiScaler: not present in host64\\\n21:11:35.759  [feed] vkCreateDevice hook installed on vulkan-1!vkCreateDevice (6482CCB0): the KHR external-interop extensions will be appended to every device this game creates\n21:11:35.783  [feed] vkQueuePresentKHR hook installed (64829760): counting presents against frames fed, to detect an external frame pacer (Smooth Motion is invisible to a module check on Vulkan)\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "feed.no-effect-runtime",
+    "stage": "FeedNeverStarted",
+    "ran": true,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "ok",
+        "id": "addon.own-log"
+      },
+      {
+        "level": "warn",
+        "id": "feed.no-effect-runtime"
+      }
+    ]
+  }
+}

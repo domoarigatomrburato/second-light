@@ -1,0 +1,100 @@
+{
+  "id": "874",
+  "source": "Reports/874.md",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "Tried optiscaler, renodx, upstream - nothing of yours ended up running in the game."
+    },
+    "header": {
+      "version": "2.0.9",
+      "gpu": "NVIDIA GeForce RTX 3060 (sm_86), driver 630.20",
+      "driver": "630.20",
+      "game": "Satisfactory",
+      "exe": "FactoryGameSteam.exe",
+      "archApi": "64-bit / Unknown (graphics DLL loaded at runtime; assuming DX11/DX12 via dxgi.dll)",
+      "api": "DX11",
+      "bitness": 64,
+      "route": "upstream"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx.dll.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "FactoryGame/Plugins/StreamlineCore/Binaries/ThirdParty/Win64/nvngx_dlssg.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.16 (NVIDIA SDK); the game's own 310.2.1 kept beside it)"
+        },
+        {
+          "name": "FactoryGame/Plugins/DLSS/Binaries/ThirdParty/Win64/nvngx_dlssd.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.16 (NVIDIA SDK); the game's own 310.2.1 kept beside it)"
+        },
+        {
+          "name": "FactoryGame/Plugins/DLSS/Binaries/ThirdParty/Win64/nvngx_dlss.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.16 (NVIDIA SDK); the game's own 310.9.1 kept beside it)"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "21 Oct 20:42",
+      "process": "FactoryGameSteam.exe",
+      "ranFrom": "FactoryGameSteam.exe",
+      "modules": 28,
+      "graphics": [],
+      "ours": [],
+      "elsewhere": [],
+      "oursNotLoaded": [
+        "dxgi.dll",
+        "nvngx.dll.addon64",
+        "nvngx_dlssnr.dll"
+      ],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "process.starter",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": false,
+    "route": "upstream",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "process.starter"
+      }
+    ]
+  }
+}

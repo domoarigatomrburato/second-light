@@ -1,0 +1,39 @@
+{
+  "id": "140",
+  "source": "Reports/140.md",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "Game launched and worked normally. But, reshade didn't launch."
+    },
+    "header": {
+      "version": "1.8.0",
+      "gpu": "NVIDIA GeForce RTX 5080 (sm_120), driver 616.92",
+      "driver": "616.92",
+      "game": "-",
+      "exe": "-",
+      "archApi": "- / -",
+      "bitness": 64,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": false
+    },
+    "logs": {},
+    "lastInstallError": "installing\nTraceback (most recent call last):\n  File \"core\\gui.py\", line 3425, in work\n  File \"core\\installer.py\", line 2631, in install\n  File \"core\\installer.py\", line 734, in _extract\n  File \"core\\net.py\", line 232, in extract_one\n  File \"zipfile\\__init__.py\", line 1354, in __init__\n  File \"zipfile\\__init__.py\", line 1421, in _RealGetContents\nzipfile.BadZipFile: File is not a zip file"
+  },
+  "expected": {
+    "verdictId": "install.unfinished",
+    "stage": "InstallStopped",
+    "ran": false,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "install.not-finished"
+      }
+    ]
+  }
+}

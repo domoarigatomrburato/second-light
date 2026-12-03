@@ -1,0 +1,88 @@
+{
+  "id": "215",
+  "source": "Reports/215.md",
+  "printed": "Inconclusive - the feed did not get far enough to tell.",
+  "inputs": {
+    "answers": {
+      "happened": "",
+      "expected": ""
+    },
+    "header": {
+      "version": "1.5.0",
+      "gpu": "NVIDIA GeForce RTX 4090 (sm_89), driver 591.74",
+      "driver": "591.74",
+      "game": "Dear Esther: Landmark Edition",
+      "exe": "DearEsther.exe",
+      "archApi": "32-bit / OpenGL",
+      "api": "OpenGL",
+      "bitness": 32,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "opengl32.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "opengl32.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "dlss5-feed.addon32",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64\\renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": false,
+          "state": "MISSING"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "12:55:59:171 [14280] | INFO  | Exiting ...\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "feed.inconclusive-early",
+    "stage": "FeedNeverStarted",
+    "ran": true,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "reshade.no-addons"
+      },
+      {
+        "level": "info",
+        "id": "reshade.log-maybe-foreign"
+      }
+    ]
+  }
+}

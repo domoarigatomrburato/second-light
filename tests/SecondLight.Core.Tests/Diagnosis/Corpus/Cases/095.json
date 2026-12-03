@@ -1,0 +1,106 @@
+{
+  "id": "095",
+  "source": "Reports/095.md",
+  "printed": "Inconclusive - the feed did not get far enough to tell.",
+  "inputs": {
+    "answers": {
+      "happened": "No reshade",
+      "expected": "Reshade working\n\nwow 1.12 client"
+    },
+    "header": {
+      "version": "1.7.3",
+      "gpu": "NVIDIA GeForce RTX 4090 (sm_89), driver 616.92",
+      "driver": "616.92",
+      "game": "turtle",
+      "exe": "WoW.exe",
+      "archApi": "32-bit / OpenGL (imports opengl32.dll, no DXGI)",
+      "api": "OpenGL",
+      "bitness": 32,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "opengl32.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "opengl32.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "dlss5-feed.addon32",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64\\renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/vort_Motion.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "18:34:31:832 [14640] | INFO  | Registered add-on \"DLSS 5 Feed (32-bit) 0.15.1\" v0.0.0.0 using ReShade API version 20.\n18:34:56:862 [14640] | INFO  | Exiting ...\n",
+        "lastWrite": 120
+      },
+      "feed": {
+        "text": "18:34:31.832  dlss5-feed32 0.15.1 (built Sep  9 2026 07:48:17) attached.\n18:34:31.832    host game: G:\\turtle\\WoW.exe\n18:34:31.833  [feed32] config: enabled=1 mode=2 hdr=-1 depth_inverted=-1 flags=-1 reset_every=0 log_frames=3 host_window=1 host_gpu_priority=0 work_resolution=100% work_upscale=0 work_sharpness=0.30 a\n18:34:31.833  [feed32] Deep Fried Chicken: not present in host64\\\n18:34:31.833  [feed32] OptiScaler: not present in host64\\\n18:34:31.833  shut down cleanly.\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "feed.no-effect-runtime",
+    "stage": "FeedNeverStarted",
+    "ran": true,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "bad",
+        "id": "reshade.closed-before-swapchain"
+      },
+      {
+        "level": "warn",
+        "id": "feed.no-effect-runtime"
+      }
+    ]
+  }
+}

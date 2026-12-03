@@ -1,0 +1,134 @@
+{
+  "id": "289",
+  "source": "Reports/289.md",
+  "printed": "Working.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "Open the game and played for a few seconds at a 100% area work. Game ran fine at around 78 FPS and then I closed the game manually, doesn't look like it crashed at all."
+    },
+    "header": {
+      "version": "2.0.1",
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU (sm_89), driver 616.92",
+      "driver": "616.92",
+      "game": "FINAL FANTASY VII REBIRTH",
+      "exe": "ff7rebirth_.exe",
+      "archApi": "64-bit / DX12 (imports d3d11.dll, but ships a D3D12 Agility SDK or DLSS Frame Generation/Ray Reconstruction - the real renderer is D3D12)",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "optiscaler",
+      "windowsEvent": {
+        "exe": "ff7rebirth_.exe",
+        "module": "ntdll.dll",
+        "code": "0xC0000374",
+        "utc": "2026-09-18 09:12:33",
+        "at": 180
+      }
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "Engine/Plugins/DLSSSubset/Binaries/ThirdParty/Win64/nvngx_dlss.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.3.0 kept beside it)"
+        },
+        {
+          "name": "Engine/Plugins/StreamlineSubset/Binaries/ThirdParty/Win64/nvngx_dlss.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.3.0 kept beside it)"
+        },
+        {
+          "name": "Engine/Plugins/StreamlineSubset/Binaries/ThirdParty/Win64/nvngx_dlssg.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.3.0 kept beside it)"
+        },
+        {
+          "name": "Engine/Plugins/StreamlineSubset/Binaries/ThirdParty/Win64/nvngx_dlssd.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.3.0 kept beside it)"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "optiscalerBuild": "Dagherbou",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "18 Sep 19:11",
+      "process": "ff7rebirth_.exe",
+      "modules": 151,
+      "ours": [
+        "amd_fidelityfx_framegeneration_dx12.dll",
+        "amd_fidelityfx_loader_dx12.dll",
+        "amd_fidelityfx_upscaler_dx12.dll",
+        "dxgi.dll",
+        "libxell.dll",
+        "libxess.dll",
+        "libxess_dx11.dll",
+        "libxess_fg.dll",
+        "nvngx.dll_dlssnr.dll",
+        "nvngx_dlssnr.dll"
+      ],
+      "elsewhere": [],
+      "oursNotLoaded": [],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {
+      "opti": {
+        "text": "...\n[19:12:31.425848] [I] StreamlineHooks::streamlineLogCallback [19-12-31][streamline][info][tid:7120][43s:167ms:917us]generic.cpp:917[collectGarbage] Destroyed 0x1bebfa97b60(sl.dlssg.fake-swapchain-buff\n[19:12:31.434129] [I] StreamlineHooks::streamlineLogCallback [19-12-31][streamline][info][tid:7120][43s:176ms:193us]dxgiSwapchain.cpp:207[Release] Destroyed DXGISwapChain proxy 0x1bdca44bee0 - native \n[19:12:32.341529] [I] NVSDK_NGX_D3D12_ReleaseFeature releasing feature with id 1000001\n[19:12:32.347156] [I] TryDestroyNGXParameters Calling NVFree\n[19:12:32.347199] [I] TryDestroyNGXParameters Calling NVFree result: 1\n[19:12:32.347205] [I] TryDestroyNGXParameters Calling NVFree\n[19:12:32.347230] [I] TryDestroyNGXParameters Calling NVFree result: 1\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "switch.opti-not-asked",
+    "stage": "NotSwitchedOn",
+    "ran": true,
+    "neverRan": false,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "opti.not-asked"
+      },
+      {
+        "level": "info",
+        "id": "opti.ini-setting"
+      },
+      {
+        "level": "info",
+        "id": "opti.runtime-present"
+      },
+      {
+        "level": "info",
+        "id": "opti.forwarder-absent"
+      },
+      {
+        "level": "info",
+        "id": "opti.game-upscaler-recorded"
+      },
+      {
+        "level": "info",
+        "id": "driver.new-enough"
+      }
+    ]
+  }
+}

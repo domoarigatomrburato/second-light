@@ -1,0 +1,114 @@
+{
+  "id": "156",
+  "source": "Reports/156.md",
+  "printed": "Driver 616.64+ faults inside NGX even with renodx-dlss5 4.55 - roll the driver back to 616.56.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": ""
+    },
+    "header": {
+      "version": "1.8.1",
+      "gpu": "NVIDIA GeForce RTX 5070 Ti (sm_120), driver 616.92",
+      "driver": "616.92",
+      "game": "Octowow",
+      "exe": "WoW.exe",
+      "archApi": "32-bit / OpenGL (imports opengl32.dll, no DXGI)",
+      "api": "OpenGL",
+      "bitness": 32,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "opengl32.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "opengl32.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "dlss5-feed.addon32",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64\\renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/vort_Motion.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "11:18:26:359 [25448] | INFO  | Registered add-on \"DLSS 5 Feed (32-bit) 0.15.1\" v0.0.0.0 using ReShade API version 20.\n11:18:26:887 [25448] | INFO  | Registered add-on \"DLSS 5 Feed (32-bit) 0.15.1\" v0.0.0.0 using ReShade API version 20.\n11:18:26:956 [25448] | INFO  | Registered add-on \"DLSS 5 Feed (32-bit) 0.15.1\" v0.0.0.0 using ReShade API version 20.\n11:18:26:964 [25448] | INFO  | Registered add-on \"DLSS 5 Feed (32-bit) 0.15.1\" v0.0.0.0 using ReShade API version 20.\n11:18:38:663 [25448] | WARN  | [DLSS 5 Feed (32-bit) 0.15.1] [DLSS 5 Feed 32] stopped: the 64-bit host went away -- its own dlss5-feed-host.log (in host64\\) names the reason. The game renders normally\n11:21:16:610 [25448] | INFO  | Exiting ...\n",
+        "lastWrite": 120
+      },
+      "feed": {
+        "text": "...\n11:18:35.043  [feed32] frame 2 delivered (3440x1440, reset=0, OpenGL)\n11:18:35.060  [feed32] frame 3 delivered (3440x1440, reset=0, OpenGL)\n11:18:38.625  [feed32] host lost: frame message failed (exit code 3765269347)\n11:18:38.663  stopped: the 64-bit host went away -- its own dlss5-feed-host.log (in host64\\) names the reason. The game renders normally. See dlss5-feed.log for the detail.\n11:18:49.767  [feed32] game device destroyed; shutting down\n11:18:49.767  [feed32] the GL context is not current here; the imported textures are left to the driver\n11:19:54.265  [feed32] effects: technique MISSING, DLSS5_MV MISSING, DLSS5_Depth MISSING, DLSS5_MV_PROVIDER=2 (VORT) -> none (not installed), depth reversed=1\n11:19:54.311  [feed32] effects: technique found, DLSS5_MV found, DLSS5_Depth found, DLSS5_MV_PROVIDER=2 (VORT) -> vort_MotionEffects (enabled), depth reversed=1\n11:20:13.575  [feed32] effects: technique MISSING, DLSS5_MV MISSING, DLSS5_Depth MISSING, DLSS5_MV_PROVIDER=2 (VORT) -> none (not installed), depth reversed=1\n11:20:13.615  [feed32] effects: technique found, DLSS5_MV found, DLSS5_Depth found, DLSS5_MV_PROVIDER=2 (VORT) -> vort_MotionEffects (enabled), depth reversed=1\n11:21:16.513  [feed32] effect runtime 0EFE7BA8 destroyed -- it was the bound one (0 runtimes left)\n11:21:16.514  [feed32] game device destroyed; shutting down\n11:21:16.514  shut down cleanly.\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "crash.feed-stopped",
+    "stage": "AddonCrashed",
+    "ran": true,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "ok",
+        "id": "feed.shader-loaded"
+      },
+      {
+        "level": "ok",
+        "id": "motion-vectors.enabled"
+      },
+      {
+        "level": "ok",
+        "id": "feed.frames"
+      },
+      {
+        "level": "bad",
+        "id": "feed.stopped"
+      }
+    ]
+  }
+}

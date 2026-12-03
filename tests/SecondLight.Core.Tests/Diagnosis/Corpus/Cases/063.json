@@ -1,0 +1,94 @@
+{
+  "id": "063",
+  "source": "Reports/063.md",
+  "printed": "The feed crashed after starting - a feeder bug; try another feeder build.",
+  "inputs": {
+    "answers": {
+      "started": "yes / no / it closed itself",
+      "happened": "",
+      "expected": ""
+    },
+    "header": {
+      "version": "1.7.2",
+      "gpu": "NVIDIA GeForce RTX 5090 (sm_120), driver 616.86",
+      "driver": "616.86",
+      "game": "Detroit: Become Human",
+      "exe": "DetroitBecomeHuman.exe",
+      "archApi": "64-bit / Vulkan (imports vulkan-1.dll, no DXGI)",
+      "api": "Vulkan",
+      "bitness": 64,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "(vulkan layer)"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dlss5-feed.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "ReShade 64-bit Vulkan layer",
+          "state": "registered"
+        }
+      ],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "...\n00:54:12:622 [14768] | WARN  | [DLSS 5 Feed 0.13.1-beta.1] [DLSS 5 Feed] DLSS5_Feed.fx is not loaded (technique/textures missing) -- install it into reshade-shaders\\Shaders.\n00:54:15:754 [21760] | WARN  | Ignoring LoadLibrary('api-ms-win-appmodel-runtime-l1-1-2') call to avoid possible deadlock.\n00:54:16:929 [25828] | WARN  | Ignoring LoadLibrary('api-ms-win-appmodel-runtime-l1-1-2') call to avoid possible deadlock.\n00:54:16:930 [14768] | WARN  | Ignoring LoadLibrary('cryptnet.dll') call to avoid possible deadlock.\n00:54:16:932 [ 5384] | WARN  | Ignoring LoadLibrary('msasn1.dll') call to avoid possible deadlock.\n00:54:16:932 [ 5384] | WARN  | Ignoring LoadLibrary('cryptnet.dll') call to avoid possible deadlock.\n00:54:16:933 [14768] | WARN  | Ignoring LoadLibrary('drvstore.dll') call to avoid possible deadlock.\n00:54:16:933 [14768] | WARN  | Ignoring LoadLibrary('devobj.dll') call to avoid possible deadlock.\n00:54:16:933 [14768] | WARN  | Ignoring LoadLibrary('Advapi32.dll') call to avoid possible deadlock.\n00:54:16:934 [ 5384] | WARN  | Ignoring LoadLibrary('drvstore.dll') call to avoid possible deadlock.\n00:54:16:934 [14768] | WARN  | Ignoring LoadLibrary('kernel32.dll') call to avoid possible deadlock.\n00:54:16:937 [14108] | WARN  | Ignoring LoadLibrary('api-ms-win-appmodel-runtime-l1-1-2') call to avoid possible deadlock.\n00:56:12:392 [14768] | WARN  | A depth-stencil resource was destroyed while still in use.\n",
+        "lastWrite": 120
+      },
+      "feed": {
+        "text": "...\n00:55:59.888  [feed] sync probe: n=6061 (waited out=6061) sig=1 wait=1 | d12 in=6060 out=6060 | vk in=6060 out=6060\n00:56:00.504  [feed] overlay: rebuilding the feature to apply a creation-time setting\n00:56:00.520  [feed] config: enabled=1 mode=0 hdr=-1 depth_inverted=-1 flags=-1 reset_every=0 warmup_rebuild=180 rebuild=0 log_frames=3 create_delay=60 work_resolution=100% work_upscale=0 work_sharpne\n00:56:26.703  [feed] an external frame pacer is presenting this swapchain: 7623 presents against 6098 frames fed since the first fed frame (1.25x). NVIDIA Smooth Motion does exactly this, and on Vulka\n00:56:49.958  ### CRASH RECORDED ###  exception 0xC0000005 (writing address 0000000000000000) at 00007FF6AD6D4067 in E:\\STEAM\\steamapps\\common\\Detroit Become Human\\DetroitBecomeHuman.exe; this add-on \n00:56:49.964  [feed] crash dump FAILED (E:\\STEAM\\steamapps\\common\\Detroit Become Human\\dlss5-feed-crash.dmp, error 2147943398)\n00:56:49.964  ### CRASH RECORDED ###  exception 0xC0000005 (writing address 0000000000000000) at 00007FF6AD6D4067 in E:\\STEAM\\steamapps\\common\\Detroit Become Human\\DetroitBecomeHuman.exe; this add-on \n00:56:49.964  [feed] crash stack, by module (innermost first): DetroitBecomeHuman.exe <- KERNEL32.DLL <- ntdll.dll\n00:56:49.970  [feed] crash dump FAILED (E:\\STEAM\\steamapps\\common\\Detroit Become Human\\dlss5-feed-crash.dmp, error 2147943398)\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "feed.inconclusive-early",
+    "stage": "FeedNeverStarted",
+    "ran": true,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "feed.external-pacer"
+      }
+    ]
+  }
+}

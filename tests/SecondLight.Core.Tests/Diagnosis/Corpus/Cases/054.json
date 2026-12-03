@@ -1,0 +1,60 @@
+{
+  "id": "054",
+  "source": "Reports/054.md",
+  "inputs": {
+    "answers": {
+      "started": "yes / no / it closed itself",
+      "happened": "Upon trying to install DLSS-autopilot, I'm presented with this error. This is a brand spanking new Windows 11 25H2 install (was acting up forcing a reinstall, would be lovely to get this working on linux at some point) and a brand new install (though launched once to have all preamble taken care of) Mortal Shell 2",
+      "expected": "Not an SSL error upon trying to install DLSS Auto-pilot for the game"
+    },
+    "header": {
+      "version": "1.7.1",
+      "gpu": "NVIDIA GeForce RTX 5080 (sm_120), driver 616.64",
+      "driver": "616.64",
+      "game": "Mortal Shell II",
+      "exe": "MortalShell2-Win64-Shipping.exe",
+      "archApi": "64-bit / DX12",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "optiscaler"
+    },
+    "record": {
+      "present": true,
+      "finished": false,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": false,
+          "state": "MISSING"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {},
+    "lastInstallError": "installing\nTraceback (most recent call last):\n2026-09-07 15:18:50 info  ======================================================================\n2026-09-07 15:18:50 info  DLSS 5 Autopilot 1.7.1 starting\n2026-09-07 15:18:50 info    windows : Windows-11-10.0.26200-SP0\n2026-09-07 15:18:50 info    python  : 3.12.10  frozen=True\n2026-09-07 15:18:50 info    exe     : C:\\Users\\<user>\\Downloads\\DLSS5-Autopilot-v1.7.1-win64\\dlss5-autopilot.exe\n2026-09-07 15:18:50 info    gpu     : NVIDIA GeForce RTX 5080  sm_120\n2026-09-07 15:19:28 info  scan Steam: 7 found\n2026-09-07 15:19:28 info  scan Epic: 0 found\n2026-09-07 15:19:28 info  scan GOG: 0 found\n2026-09-07 15:19:28 info  scan EA: 0 found\n2026-09-07 15:19:28 info  scan Ubisoft: 0 found\n2026-09-07 15:19:28 info  scan Battle.net: 0 found\n2026-09-07 15:19:28 info  scan Rockstar: 1 found\n2026-09-07 15:19:28 info  scan Amazon: 0 found\n2026-09-07 15:19:28 info  scan itch: 0 found\n2026-09-07 15:19:28 info  scan Heroic: 0 found\n2026-09-07 15:19:28 info  scan Xbox: 0 found\n2026-09-07 15:19:28 info  scan Folders: 3 found\n2026-09-07 15:19:28 info  scan Emulator: 0 found\n2026-09-07 15:20:17 warn  feeder release list: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)>\n2026-09-07 15:21:31 ERROR installing\nTraceback (most recent call last):\n  File \"core\\gui.py\", line 2319, in work\n  File \"core\\installer.py\", line 2008, in install\n  File \"core\\optiscaler.py\", line 95, in resolve\n  File \"core\\sources.py\", line 186, in _json\n  File \"core\\sources.py\", line 171, in _json\n  File \"core\\sources.py\", line 118, in _get\n  File \"urllib\\request.py\", line 215, in urlopen\n  File \"urllib\\request.py\", line 515, in open\n  File \"urllib\\request.py\", line 532, in _open\n  File \"urllib\\request.py\", line 492, in _call_chain\n  File \"urllib\\request.py\", line 1392, in https_open\n  File \"urllib\\request.py\", line 1347, in do_open\nurllib.error.URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)>\n2026-09-07 15:34:19 warn  feeder release list: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)>\n2026-09-07 15:34:19 warn  feeder release list: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)>\n2026-09-07 15:34:20 warn  feeder release list: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)>\n2026-09-07 15:34:29 warn  feeder release list: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)>\n2026-09-07 15:34:45 ERROR installing\nTraceback (most recent call last):\n  File \"core\\gui.py\", line 2319, in work\n  File \"core\\installer.py\", line 2008, in install\n  File \"core\\optiscaler.py\", line 95, in resolve\n  File \"core\\sources.py\", line 186, in _json\n  File \"core\\sources.py\", line 171, in _json\n  File \"core\\sources.py\", line 118, in _get\n  File \"urllib\\request.py\", line 215, in urlopen\n  File \"urllib\\request.py\", line 515, in open\n  File \"urllib\\request.py\", line 532, in _open\n  File \"urllib\\request.py\", line 492, in _call_chain\n  File \"urllib\\request.py\", line 1392, in https_open\n  File \"urllib\\request.py\", line 1347, in do_open\nurllib.error.URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)>"
+  },
+  "expected": {
+    "verdictId": "install.unfinished",
+    "stage": "InstallStopped",
+    "ran": false,
+    "neverRan": false,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "install.not-finished"
+      }
+    ]
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "id": "171",
+  "source": "Reports/171.md",
+  "printed": "Not started since the install - run the game once, then check again.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "I tried to launch DLSS5 again after fixing on version 1.7.3 (https://github.com/Kizzuwatnaa/DLSS5-Autopilot/issues/77) in 1.8.1, but I encountered the same issue. The game started but in logs his says me game not started after installation, and a new error message appears regarding a recording problem. I closed all my overlays, but the issue persists. I tried to change graphics api to DX11 but nothing change."
+    },
+    "header": {
+      "version": "1.8.1",
+      "gpu": "NVIDIA GeForce RTX 5060 Ti (sm_120), driver 591.86",
+      "driver": "591.86",
+      "game": "Grand Theft Auto V",
+      "exe": "GTA5.exe",
+      "archApi": "64-bit / DX9 (imports d3d9.dll, no DXGI)",
+      "api": "DX9",
+      "bitness": 64,
+      "route": "renodx",
+      "windowsEvent": {
+        "exe": "GTA5.exe",
+        "module": "C:\\Program Files\\Rockstar Games\\Grand Theft Auto V Legacy\\GTA5.exe",
+        "utc": "2026-09-12 00:54:33",
+        "at": 180
+      }
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "renodx-dlss.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "loaded.not-started",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": true,
+    "route": "renodx",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "loaded.not-started"
+      },
+      {
+        "level": "info",
+        "id": "guess.other-exe"
+      },
+      {
+        "level": "info",
+        "id": "guess.proxy-ignored"
+      }
+    ]
+  }
+}

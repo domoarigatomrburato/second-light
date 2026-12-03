@@ -1,0 +1,82 @@
+{
+  "id": "027",
+  "source": "Reports/027.md",
+  "inputs": {
+    "answers": {
+      "happened": "DLSS 5 doesn't work in Indiana Jones and the Great Circle (Steam version)",
+      "expected": ""
+    },
+    "header": {
+      "version": "1.6.1",
+      "gpu": "NVIDIA GeForce RTX 5090 (sm_120), driver 616.64",
+      "driver": "616.64",
+      "game": "Indiana Jones and the Great Circle",
+      "exe": "TheGreatCircle.exe",
+      "archApi": "64-bit / Vulkan",
+      "api": "Vulkan",
+      "bitness": 64,
+      "route": "bridge"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "(vulkan layer)"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dlss5-bridge.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "ReShade 64-bit Vulkan layer",
+          "state": "registered"
+        }
+      ],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "...\n12:47:25:775 [18200] | WARN  | Ignoring LoadLibrary('devobj.dll') call to avoid possible deadlock.\n12:47:25:781 [ 2424] | WARN  | Ignoring LoadLibrary('api-ms-win-appmodel-runtime-l1-1-2') call to avoid possible deadlock.\n12:47:25:795 [18200] | WARN  | Ignoring LoadLibrary('api-ms-win-core-synch-l1-2-0') call to avoid possible deadlock.\n12:47:25:799 [18200] | WARN  | Ignoring LoadLibrary('api-ms-win-core-synch-l1-2-0') call to avoid possible deadlock.\n12:47:25:800 [ 1684] | WARN  | Ignoring LoadLibrary('PSAPI.DLL') call to avoid possible deadlock.\n12:47:25:802 [18200] | WARN  | Ignoring LoadLibrary('kernel32') call to avoid possible deadlock.\n12:47:25:807 [ 1784] | WARN  | Ignoring LoadLibrary('api-ms-win-appmodel-runtime-l1-1-2') call to avoid possible deadlock.\n12:47:26:188 [ 1684] | WARN  | [DLSS 5 Neural Rendering] DLSS5 Generic: signed runtime sha256 6EB209E764F39872625DEBD6ABAF45E2BB6322F6F270F781F70C059AE30B3927 (custom runtime accepted; untested build,\n12:47:26:222 [ 6792] | WARN  | Ignoring LoadLibrary('api-ms-win-appmodel-runtime-l1-1-2') call to avoid possible deadlock.\n12:47:29:372 [17832] | WARN  | Ignoring LoadLibrary('api-ms-win-appmodel-runtime-l1-1-2') call to avoid possible deadlock.\n12:47:29:373 [15516] | WARN  | Ignoring LoadLibrary('api-ms-win-appmodel-runtime-l1-1-2') call to avoid possible deadlock.\n12:47:29:374 [18048] | WARN  | Ignoring LoadLibrary('api-ms-win-appmodel-runtime-l1-1-2') call to avoid possible deadlock.\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "unseen.addons-loaded-confirm",
+    "stage": "CannotSee",
+    "ran": true,
+    "neverRan": false,
+    "route": "bridge",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "addon.untested-runtime"
+      },
+      {
+        "level": "info",
+        "id": "bridge.log-not-this-launch"
+      }
+    ]
+  }
+}

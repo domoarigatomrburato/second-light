@@ -1,0 +1,122 @@
+{
+  "id": "322",
+  "source": "Reports/322.md",
+  "printed": "Inconclusive - the feed did not get far enough to tell.",
+  "inputs": {
+    "answers": {
+      "started": "it started, then closed itself",
+      "happened": "It closed itself."
+    },
+    "header": {
+      "version": "2.0.1",
+      "gpu": "NVIDIA GeForce RTX 4060 (sm_89), driver 616.92",
+      "driver": "616.92",
+      "game": "OMSI 2",
+      "exe": "Omsi.exe",
+      "archApi": "32-bit / DX9 (imports d3d9.dll, no DXGI)",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "d3d9.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dlss5-feed.addon32",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64\\renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "d3d9.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "ReShade 32-bit Vulkan layer",
+          "state": "registered"
+        }
+      ],
+      "dxvkLogs": [],
+      "addonSwitch": "NeuralUplift=1",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "19 Sep 19:07",
+      "process": "Omsi.exe",
+      "modules": 84,
+      "ours": [
+        "d3d9.dll"
+      ],
+      "elsewhere": [],
+      "oursNotLoaded": [
+        "dlss5-feed.addon32"
+      ],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "19:09:36:682 [ 9636] | INFO  | Registered add-on \"DLSS 5 Feed (32-bit) 1.16.0-beta.5\" v0.0.0.0 using ReShade API version 20.\n20:28:53:363 [14960] | WARN  | [DLSS 5 Feed (32-bit) 1.16.0-beta.5] [DLSS 5 Feed 32] MartysMods_Launchpad is enabled, but DLSS5_Feed.fx is compiled for provider 3 (LumeniteFX Kernel) and does not read\n20:29:59:852 [14960] | WARN  | [DLSS 5 Feed (32-bit) 1.16.0-beta.5] [DLSS 5 Feed 32] MartysMods_Launchpad is enabled, but DLSS5_Feed.fx is compiled for provider 3 (LumeniteFX Kernel) and does not read\n20:42:29:756 [ 9128] | ERROR | Failed to create upload buffer (width = 6279410240234688384)!\n20:42:35:778 [ 9128] | INFO  | Exiting ...\n",
+        "lastWrite": 120
+      },
+      "feed": {
+        "text": "...\n20:30:42.778  [feed] vkCreateDevice -> 0\n20:31:05.825  [feed32] effect runtime 2BFA9A10 initialised (device 119F8078, window class 'TPanel'; 2 runtimes in this process)\n20:42:11.374  [feed] vkCreateDevice #3: app asked for 46 extension(s), added 5, timelineSemaphore already enabled by the app, graphics queue family 0\n20:42:11.388  [feed]   VK_KHR_external_memory                   ADDED\n20:42:11.388  [feed]   VK_KHR_external_memory_win32             (app)\n20:42:11.388  [feed]   VK_KHR_external_semaphore                ADDED\n20:42:11.389  [feed]   VK_KHR_external_semaphore_win32          (app)\n20:42:11.389  [feed]   VK_KHR_dedicated_allocation              ADDED\n20:42:11.389  [feed]   VK_KHR_get_memory_requirements2          ADDED\n20:42:11.389  [feed]   VK_KHR_timeline_semaphore                ADDED\n20:42:11.485  [feed] vkCreateDevice -> 0\n20:42:26.478  [feed32] effect runtime 6A6245D0 initialised (device 15C28078, window class 'TPanel'; 3 runtimes in this process)\n20:42:29.791  ### EXCEPTION RECORDED ###  exception 0xE06D7363 (C++ exception: std::bad_alloc -- \"bad allocation\") at 7742B882 in C:\\Windows\\System32\\KERNELBASE.dll; this add-on was last doing: nothin\n20:42:29.798  [feed32] crash dump FAILED (D:\\SteamLibrary\\steamapps\\common\\OMSI 2\\dlss5-feed-crash.dmp, error 1)\n20:42:35.775  [feed] vkCreateDevice hook removed\n20:42:35.776  shut down cleanly.\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "crash.feed-recorded",
+    "stage": "AddonCrashed",
+    "ran": true,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "bad",
+        "id": "reshade.closed-before-swapchain"
+      },
+      {
+        "level": "bad",
+        "id": "feed.crash-recorded"
+      }
+    ]
+  }
+}

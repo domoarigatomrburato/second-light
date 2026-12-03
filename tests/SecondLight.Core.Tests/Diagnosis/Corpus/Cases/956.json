@@ -1,0 +1,79 @@
+{
+  "id": "956",
+  "source": "Reports/956.md",
+  "inputs": {
+    "answers": {
+      "started": "it never started",
+      "happened": "reshade.me: reshade.me refused the connection (<urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>). That is usually a proxy or VPN in the way rather than the server. Turn it off or try another network, then install again."
+    },
+    "header": {
+      "version": "2.0.9",
+      "gpu": "NVIDIA GeForce RTX 3090 (sm_86), driver 617.42",
+      "driver": "617.42",
+      "game": "BLACK-XBERecomp",
+      "exe": "BLACK.exe",
+      "archApi": "64-bit / DX12 (imports d3d12.dll statically)",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "standalone",
+      "thisTool": "running as administrator"
+    },
+    "record": {
+      "present": false,
+      "finished": false
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "nvngx.dll",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_AIO_Feed.fx",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "reshade-shaders/Shaders/vort_Motion.fx",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "d3dcompiler_47.dll",
+          "present": true,
+          "state": "present (the game's own)"
+        }
+      ],
+      "installRecordMissing": true,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {},
+    "lastInstallError": "line 532, in _open\n  File \"urllib\\request.py\", line 492, in _call_chain\n  File \"urllib\\request.py\", line 1392, in https_open\n  File \"urllib\\request.py\", line 1347, in do_open\nurllib.error.URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"core\\installer.py\", line 3576, in install\n  File \"core\\installer.py\", line 3114, in dl\n  File \"core\\net.py\", line 486, in download\ncore.net.Unreachable: reshade.me: reshade.me refused the connection (<urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>). That is usually a proxy or VPN in the way rather than the server. Turn it off or try another network, then install again."
+  },
+  "expected": {
+    "verdictId": "install.net-stopped",
+    "stage": "InstallStopped",
+    "ran": false,
+    "neverRan": false,
+    "route": "",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "install.stopped-nothing-here"
+      }
+    ]
+  }
+}

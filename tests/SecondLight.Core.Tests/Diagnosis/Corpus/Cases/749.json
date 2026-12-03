@@ -1,0 +1,130 @@
+{
+  "id": "749",
+  "source": "Reports/749.md",
+  "printed": "It ran, and then the game crashed - Windows recorded the fault in dxgi.dll.",
+  "inputs": {
+    "answers": {
+      "started": "it started, then closed itself",
+      "happened": "It crashed due to dxgi.dll"
+    },
+    "header": {
+      "version": "2.0.8",
+      "gpu": "NVIDIA GeForce RTX 3070 Ti Laptop GPU (sm_86), driver 617.42",
+      "driver": "617.42",
+      "game": "Game",
+      "exe": "eldenring.exe",
+      "archApi": "64-bit / DX12 (imports d3d12.dll statically)",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "standalone",
+      "startsAsAdministrator": "RUNASADMIN HIGHDPIAWARE (per user); RUNASADMIN (all users)",
+      "windowsEvent": {
+        "exe": "eldenring.exe",
+        "module": "dxgi.dll",
+        "code": "0x80000003",
+        "utc": "2026-10-12 07:51:55",
+        "at": 180
+      }
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "standalone-dlssnr.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_AIO_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/vort_Motion.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": [
+        {
+          "name": "Windows graphics setting",
+          "state": "eldenring.exe: High performance"
+        }
+      ]
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "12 Oct 13:21",
+      "process": "eldenring.exe",
+      "ranFrom": "eldenring.exe",
+      "refused": "the process is protected (anti-cheat, or a store build) and will not be opened",
+      "ours": [],
+      "elsewhere": [],
+      "oursNotLoaded": [],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "13:21:32:579 [ 9428] | INFO  | Registered add-on \"Standalone DLSS-NR + SR 2.2.4\" v0.0.0.0 using ReShade API version 20.\n13:21:32:960 [ 9428] | INFO  | Redirecting IDXGIFactory::CreateSwapChain(this = 000002843766D6A0, pDevice = 00000284DAFDD730, pDesc = 000000ED966FEA70, ppSwapChain = 0000028432369D38) ...\n13:21:53:684 [ 9428] | INFO  | Redirecting IDXGIFactory2::CreateSwapChainForComposition(this = 000002852D6A16C0, pDevice = 0000028438B6A910, pDesc = 000000ED966FED48, pRestrictToOutput = 0000000000000\n13:21:53:690 [ 9428] | WARN  | Skipping swap chain because it was created without a proxy Direct3D device.\n13:21:53:741 [ 9428] | WARN  | Reference count for IDXGIFactory4 object 000002852D6A16C0 (000002858E180290) is inconsistent (3).\n13:21:53:973 [25508] | WARN  | Skipping D3D11on12 device because it was created without a proxy Direct3D 12 device.\n",
+        "lastWrite": 120
+      },
+      "standalone": {
+        "text": "13:21:53.676 standalone contract ready: NR=feature 18 active passes=1 requested=1 at 2560x1600, DLAA (DLAA preset L) -> 2560x1600, DLSS-G=fallback-off, model=1 style=0, profile=sRGB\n13:21:55.518 source capture discontinuity observed without forcing an NGX history reset: previous=480 current=484 gap=3 count=7\n13:21:55.521 on-present frame 5: NR=Success passes=1 pass2_evals=0 pass3_evals=0, DLAA=Success, model=1, NR-reset=0, NR-guides=same-frame-motion, NR-control-mask=none strength=1.00, SR-history=tempora\n13:21:55.627 source capture discontinuity observed without forcing an NGX history reset: previous=484 current=496 gap=11 count=8\n13:21:55.630 on-present frame 6: NR=Success passes=1 pass2_evals=0 pass3_evals=0, DLAA=Success, model=1, NR-reset=0, NR-guides=same-frame-motion, NR-control-mask=none strength=1.00, SR-history=tempora\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "crash.windows-recorded",
+    "stage": "AddonCrashed",
+    "ran": true,
+    "neverRan": false,
+    "route": "standalone",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "answer.closed-itself"
+      },
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "ok",
+        "id": "standalone.frames"
+      },
+      {
+        "level": "info",
+        "id": "standalone.contract"
+      }
+    ]
+  }
+}

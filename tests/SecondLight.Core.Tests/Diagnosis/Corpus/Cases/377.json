@@ -1,0 +1,99 @@
+{
+  "id": "377",
+  "source": "Reports/377.md",
+  "printed": "Inconclusive - the feed did not get far enough to tell.",
+  "inputs": {
+    "answers": {
+      "started": "it never started",
+      "happened": "Nothing opens, nithing at all."
+    },
+    "header": {
+      "version": "2.0.3",
+      "gpu": "NVIDIA GeForce RTX 4060 Ti (sm_89), driver 560.94",
+      "driver": "560.94",
+      "game": "Spore",
+      "exe": "SporeApp.exe",
+      "archApi": "32-bit / DX9 (loads d3d9.dll at run time (named in the exe); no static graphics import)",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "d3d9.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dlss5-feed.addon32",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64\\renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "d3d9.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "ReShade 32-bit Vulkan layer",
+          "state": "registered"
+        }
+      ],
+      "dxvkLogs": [],
+      "addonSwitch": "NeuralUplift=1",
+      "settings": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "00:37:25:954 [ 4884] | INFO  | Registered add-on \"DLSS 5 Feed (32-bit) 1.16.0-beta.6\" v0.0.0.0 using ReShade API version 20.\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "answer.never-started",
+    "stage": "CannotSee",
+    "ran": true,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "answer.never-started"
+      },
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      }
+    ]
+  }
+}

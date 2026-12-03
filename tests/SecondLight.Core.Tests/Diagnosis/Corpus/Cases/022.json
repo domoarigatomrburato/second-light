@@ -1,0 +1,77 @@
+{
+  "id": "022",
+  "source": "Reports/022.md",
+  "printed": "Add-ons loaded. Confirm in the 'NR Pre-Upscale' tab (neural-upstream) - this route does not log frames.",
+  "inputs": {
+    "answers": {
+      "happened": "Using the tool with neural upstream and DLSS Quality enabled in Star Wars Zero company makes the game significantly darker, both with HDR on and off. Tweaking exposure values in optiscaler doesn't help.",
+      "expected": "For the game to remain the same brightness with DLSS5 enabled."
+    },
+    "header": {
+      "version": "1.6.1",
+      "gpu": "NVIDIA GeForce RTX 5080 (sm_120), driver 616.64",
+      "driver": "616.64",
+      "game": "STAR WARS Zero Company™",
+      "exe": "SWZeroCompany.exe",
+      "archApi": "64-bit / DX12",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "upstream"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx.dll.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "loaded.not-started",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": true,
+    "route": "upstream",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "loaded.not-started"
+      },
+      {
+        "level": "info",
+        "id": "guess.other-exe"
+      },
+      {
+        "level": "info",
+        "id": "guess.proxy-ignored"
+      }
+    ]
+  }
+}

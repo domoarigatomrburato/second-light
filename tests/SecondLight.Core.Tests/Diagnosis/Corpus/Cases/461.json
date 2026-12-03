@@ -1,0 +1,76 @@
+{
+  "id": "461",
+  "source": "Reports/461.md",
+  "printed": "The game closed itself and nothing here recorded why - see below for what to take out first.",
+  "inputs": {
+    "answers": {
+      "started": "it started, then closed itself",
+      "happened": "wilsjo2's fork crashes to desktop as soon as I enable any upscaler in the in-game menu"
+    },
+    "header": {
+      "version": "2.0.5",
+      "gpu": "NVIDIA GeForce RTX 5080 (sm_120), driver 616.56",
+      "driver": "616.56",
+      "game": "Uncharted 4 Legacy of Thieves Collection",
+      "exe": "u4.exe",
+      "archApi": "64-bit / DX12 (imports d3d12.dll statically)",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "optiscaler",
+      "workArea": "100%",
+      "startsAsAdministrator": "RUNASADMIN (per user)"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlss.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 2.4.12 kept beside it)"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "optiscalerBuild": "wilsjo2 (v0.8.91)",
+      "settings": []
+    },
+    "logs": {
+      "opti": {
+        "text": "...\n[01:01:04.168050] [I] DlssNr::NgxDiagnostics::`anonymous-namespace'::FileReport NR diagnostic driver dispatcher: C:\\WINDOWS\\System32\\DriverStore\\FileRepository\\nv_dispi.inf_amd64_a3944b54ff18b284\\_nvn\n[01:01:04.168059] [I] DlssNr::NgxDiagnostics::RuntimeReport NR diagnostic NGX search path: C:\\Games\\Uncharted 4 Legacy of Thieves Collection\\OptiScaler\n[01:01:04.168065] [I] DlssNr::NgxDiagnostics::RuntimeReport NR diagnostic NGX search path: C:\\Games\\Uncharted 4 Legacy of Thieves Collection\\\n[01:01:04.168070] [I] DlssNr::NgxDiagnostics::RuntimeReport NR diagnostic NGX search path: C:\\Games\\Uncharted 4 Legacy of Thieves Collection\n[01:01:04.168091] [I] DlssNr::NgxDiagnostics::`anonymous-namespace'::FileReport NR diagnostic runtime candidate: C:\\Games\\Uncharted 4 Legacy of Thieves Collection\\OptiScaler\\nvngx_dlssnr.dll [not foun\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "answer.closed-itself",
+    "stage": "CannotSee",
+    "ran": true,
+    "neverRan": false,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "answer.closed-itself"
+      },
+      {
+        "level": "warn",
+        "id": "opti.mentioned-not-running"
+      }
+    ]
+  }
+}

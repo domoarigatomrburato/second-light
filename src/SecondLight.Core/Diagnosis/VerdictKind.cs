@@ -30,8 +30,8 @@ public sealed class VerdictKind
     public bool NotARoute { get; }
 
     /// <summary>
-    /// Whether the verdict is a failure whatever its stage says: the person's own answer produced it, or a ReShade
-    /// <c>d3d9.dll</c> stood in front of DXVK, so the route's chain was not what the game ran.
+    /// Whether the verdict is a failure whatever its stage says: the person's own answer produced it (diagnosis.md gives a
+    /// ReShade <c>d3d9.dll</c> in front of DXVK the same outcome; that verdict comes with the M8 rows).
     /// </summary>
     public bool ProvesFailure { get; }
 

@@ -1,0 +1,47 @@
+{
+  "id": "325",
+  "source": "Reports/325.md",
+  "inputs": {
+    "answers": {
+      "started": "it started, then closed itself",
+      "happened": "Video -> Webcam and screen -> Screen -> Screen 1 or any selected -> Start -> Players oppens Then Crashes"
+    },
+    "header": {
+      "version": "2.0.1",
+      "gpu": "NVIDIA GeForce RTX 5070 Ti (sm_120), driver 616.56",
+      "driver": "616.56",
+      "game": "-mpc",
+      "exe": "-mpc-hc64.exe",
+      "archApi": "- / -",
+      "bitness": 64,
+      "route": "-feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true
+    },
+    "logs": {
+      "reshade": {
+        "text": "[ReShade.log](https://github.com/user-attachments/files/32416775/ReShade.log)\n",
+        "lastWrite": 120
+      },
+      "feed": {
+        "text": "[dlss5-feed.log](https://github.com/user-attachments/files/32416772/dlss5-feed.log)\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "feed.inconclusive-early",
+    "stage": "FeedNeverStarted",
+    "ran": true,
+    "neverRan": false,
+    "route": "-feeder",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "reshade.no-addons"
+      }
+    ]
+  }
+}

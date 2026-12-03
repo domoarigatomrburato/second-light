@@ -1,0 +1,46 @@
+{
+  "id": "641",
+  "source": "Reports/641.md",
+  "inputs": {
+    "answers": {
+      "started": "it never started",
+      "happened": "the problem is with the application itself and not a game. Every time I start the application it opens in full screen and on 32:9 it is quite annoying. Can anything be done so that the window opens again like it was last time?"
+    },
+    "header": {
+      "version": "2.0.8",
+      "gpu": "NVIDIA GeForce RTX 4090 (sm_89), driver 617.14",
+      "driver": "617.14",
+      "game": "-",
+      "exe": "-",
+      "archApi": "- / -",
+      "bitness": 64,
+      "route": "-"
+    },
+    "record": {
+      "present": true,
+      "finished": true
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "loaded.not-started",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": true,
+    "route": "-",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "loaded.not-started"
+      },
+      {
+        "level": "info",
+        "id": "guess.other-exe"
+      },
+      {
+        "level": "info",
+        "id": "guess.proxy-ignored"
+      }
+    ]
+  }
+}

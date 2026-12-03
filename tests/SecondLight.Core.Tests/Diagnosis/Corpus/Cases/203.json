@@ -1,0 +1,65 @@
+{
+  "id": "203",
+  "source": "Reports/203.md",
+  "printed": "It started, and nothing here recorded the session - Windows recorded the fault in TheGreatCircle.exe.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "The game runs, but no feeder, reshade or anything runs. In RDR 2 the overlay works, but nothing changes."
+    },
+    "header": {
+      "version": "1.8.2",
+      "gpu": "NVIDIA GeForce RTX 5070 Ti (sm_120), driver 616.56",
+      "driver": "616.56",
+      "game": "Indiana Jones and the Great Circle",
+      "exe": "TheGreatCircle.exe",
+      "archApi": "64-bit / Vulkan (imports vulkan-1.dll, no DXGI)",
+      "api": "Vulkan",
+      "bitness": 64,
+      "route": "bridge",
+      "windowsEvent": {
+        "exe": "TheGreatCircle.exe",
+        "module": "TheGreatCircle.exe",
+        "code": "0xC0000005",
+        "utc": "2026-09-09 18:00:59",
+        "at": 180
+      }
+    },
+    "record": {
+      "present": false,
+      "finished": true
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "ReShade.ini",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": false,
+          "state": "MISSING"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "install.nothing",
+    "stage": "InstallStopped",
+    "ran": false,
+    "neverRan": true,
+    "route": "",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "install.nothing-of-ours"
+      }
+    ]
+  }
+}

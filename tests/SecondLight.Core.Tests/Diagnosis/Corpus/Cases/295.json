@@ -1,0 +1,103 @@
+{
+  "id": "295",
+  "source": "Reports/295.md",
+  "printed": "Working.",
+  "inputs": {
+    "answers": {
+      "started": "it started, then closed itself",
+      "happened": "Changing the model resolution in the overlay caused a crash"
+    },
+    "header": {
+      "version": "2.0.1",
+      "gpu": "NVIDIA GeForce RTX 3080 (sm_86), driver 596.36",
+      "driver": "596.36",
+      "game": "Forza.Horizon.6.Premium.Edition",
+      "exe": "forzahorizon6.exe",
+      "archApi": "64-bit / DX12 (imports d3d12.dll statically)",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "optiscaler",
+      "workArea": "75%",
+      "windowsEvent": {
+        "exe": "forzahorizon6.exe",
+        "module": "forzahorizon6.exe",
+        "code": "0xC0000005",
+        "utc": "2026-09-18 11:49:03",
+        "at": 180
+      }
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "optiscalerBuild": "Dagherbou",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "18 Sep 12:45",
+      "process": "forzahorizon6.exe",
+      "modules": 171,
+      "ours": [
+        "amd_fidelityfx_framegeneration_dx12.dll",
+        "amd_fidelityfx_loader_dx12.dll",
+        "amd_fidelityfx_upscaler_dx12.dll",
+        "dxgi.dll",
+        "libxell.dll",
+        "libxess.dll",
+        "libxess_dx11.dll",
+        "libxess_fg.dll"
+      ],
+      "elsewhere": [
+        "C:\\Games\\Forza.Horizon.6.Premium.Edition\\D3D12\\D3D12Core.dll"
+      ],
+      "oursNotLoaded": [
+        "nvngx_dlssnr.dll"
+      ],
+      "alsoWritten": [
+        "nvngx.dll_dlssnr.dll"
+      ],
+      "other": []
+    },
+    "logs": {
+      "opti": {
+        "text": "...\n[12:48:54.795739] [I] Util::FindFilePath nvngx_dlssnr.dll found at C:\\Games\\Forza.Horizon.6.Premium.Edition\n[12:48:54.893871] [I] DlssNr_Dx12::Dispatch DLSS-NR running at 1920x1080, guides 1920x1080 (preset 0, intensity 2, style 0)\n[12:48:54.895704] [I] StreamlineHooks::streamlineLogCallback [12-48-54][streamline][info][tid:11248][242s:950ms:357us]commonInterface.cpp:626[presentCommon] Total VRAM used: 7.96 GB\n[12:48:54.895742] [W] StreamlineHooks::streamlineLogCallback [12-48-54][streamline][warn][tid:11248][242s:950ms:406us]dlfgPresent.cpp:1321[presentCommon] Frame rate over 100.00ms, reseting frame timer\n[12:48:54.906270] [I] DlssNr_Dx12::Dispatch DLSS-NR composition: paper white 1.00x, detail 2.00, colour 1.00, guard 2.0x, colour transform on (linear HDR), transfer matched residual, model 1344x756, d\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "crash.windows-recorded",
+    "stage": "AddonCrashed",
+    "ran": true,
+    "neverRan": false,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "answer.closed-itself"
+      },
+      {
+        "level": "ok",
+        "id": "opti.running"
+      }
+    ]
+  }
+}

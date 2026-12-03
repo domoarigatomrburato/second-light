@@ -6,7 +6,7 @@ namespace SecondLight.Core.Tests.Diagnosis;
 [TestClass]
 public sealed class VerdictCatalogueTests
 {
-    // diagnosis.md, "not-a-route", with the anti-cheat verdict decided after it.
+    // diagnosis.md, "not-a-route", with the anti-cheat verdict decided after it; the catalogue ships the ones the corpus exercises.
     private static readonly string[] _notARoute =
     [
         "install.beside-launcher", "feed.inconclusive-early", "layer.runs-as-admin", "api.not-dxgi-rescan", "api.renderer-unreachable",
@@ -14,15 +14,11 @@ public sealed class VerdictCatalogueTests
         "crash.third-party-asi", "opti.proxy-not-loaded", "reshade.ran-wrote-no-log", "hook.protected-by-anticheat",
     ];
 
-    // The verdicts the person's own answer produces, and the ReShade d3d9.dll in front of DXVK: failed whatever their stage.
+    // The verdicts the person's own answer produces: failed whatever their stage.
     private static readonly string[] _failedWhateverTheStage =
     [
         "answer.closed-itself", "answer.ran-then-closed", "answer.never-started", "answer.ran-earlier-never-started", "answer.fault-no-run",
-        "reshade.d3d9-before-dxvk",
     ];
-
-    // Inside a route-failed stage, and still no other route: "play once", and a crash in the game's own code.
-    private static readonly string[] _routeFailedStageNoRoute = ["loaded.installed-after-run", "crash.in-game-code"];
 
     public static IEnumerable<object[]> Stages =>
     [
@@ -35,7 +31,7 @@ public sealed class VerdictCatalogueTests
         [VerdictStage.NotSwitchedOn, VerdictActor.Person, false, VerdictOutcome.Unknown],
         [VerdictStage.CannotSee, VerdictActor.Us, false, VerdictOutcome.Unknown],
         [VerdictStage.AddonCrashed, VerdictActor.Upstream, true, VerdictOutcome.Failed],
-        [VerdictStage.ModelRefused, VerdictActor.Upstream, true, VerdictOutcome.Failed],
+        // The model refused: no verdict of that stage ships in v1.
         [VerdictStage.DriverRuntime, VerdictActor.Nvidia, false, VerdictOutcome.Failed],
         [VerdictStage.SecondHook, VerdictActor.Person, false, VerdictOutcome.Unknown],
     ];
@@ -72,7 +68,9 @@ public sealed class VerdictCatalogueTests
 
     [TestMethod]
     public void The_not_a_route_verdicts_are_the_spec_list() =>
-        CollectionAssert.AreEquivalent(_notARoute, VerdictCatalogue.All.Where(kind => kind.NotARoute).Select(kind => kind.Id).ToArray());
+        CollectionAssert.AreEquivalent(
+            VerdictCatalogue.All.Select(kind => kind.Id).Intersect(_notARoute, StringComparer.Ordinal).ToArray(),
+            VerdictCatalogue.All.Where(kind => kind.NotARoute).Select(kind => kind.Id).ToArray());
 
     [TestMethod]
     [DynamicData(nameof(Stages))]
@@ -86,7 +84,7 @@ public sealed class VerdictCatalogueTests
             Assert.AreEqual(actor, kind.Actor, kind.Id);
         }
 
-        foreach (VerdictKind kind in kinds.Where(kind => !kind.NotARoute && !_routeFailedStageNoRoute.Contains(kind.Id)))
+        foreach (VerdictKind kind in kinds.Where(kind => !kind.NotARoute))
         {
             Assert.AreEqual(routeFailed, kind.RouteFailed, kind.Id);
         }
@@ -99,18 +97,16 @@ public sealed class VerdictCatalogueTests
     }
 
     [TestMethod]
-    public void No_not_a_route_verdict_and_neither_exception_offers_another_route()
+    public void No_not_a_route_verdict_offers_another_route()
     {
-        foreach (string id in _notARoute.Concat(_routeFailedStageNoRoute))
+        foreach (VerdictKind kind in VerdictCatalogue.All.Where(kind => kind.NotARoute))
         {
-            Assert.IsFalse(VerdictCatalogue.Get(id).RouteFailed, id);
+            Assert.IsFalse(kind.RouteFailed, kind.Id);
         }
-
-        Assert.IsFalse(VerdictCatalogue.Get("crash.in-game-code").NotARoute, "a crash in the game's code still counts against the route");
     }
 
     [TestMethod]
-    public void The_persons_answer_and_a_reshade_d3d9_in_front_of_dxvk_are_failures()
+    public void The_persons_answer_is_a_failure()
     {
         foreach (string id in _failedWhateverTheStage)
         {
@@ -119,6 +115,7 @@ public sealed class VerdictCatalogueTests
             Assert.AreEqual(VerdictOutcome.Failed, kind.Outcome, id);
         }
 
+        CollectionAssert.AreEquivalent(_failedWhateverTheStage, VerdictCatalogue.All.Where(kind => kind.ProvesFailure).Select(kind => kind.Id).ToArray());
         foreach (VerdictKind kind in VerdictCatalogue.All.Where(kind => kind.Id.StartsWith("answer.", StringComparison.Ordinal)))
         {
             Assert.AreEqual((VerdictStage.CannotSee, VerdictActor.Person, false), (kind.Stage, kind.Actor, kind.RouteFailed), kind.Id);

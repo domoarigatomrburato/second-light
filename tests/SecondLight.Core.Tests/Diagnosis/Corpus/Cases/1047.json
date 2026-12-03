@@ -1,0 +1,78 @@
+{
+  "id": "1047",
+  "source": "Reports/1047.md",
+  "printed": "Not run yet, or OptiScaler did not load.",
+  "inputs": {
+    "answers": {
+      "started": "it never started",
+      "happened": "Anti cheat blocked the starting of the game"
+    },
+    "header": {
+      "version": "2.1.0",
+      "gpu": "NVIDIA GeForce RTX 4090 (sm_89), driver 621.01",
+      "driver": "621.01",
+      "game": "HELLDIVERS™ 2",
+      "exe": "helldivers2.exe",
+      "archApi": "64-bit / DX12 (loads d3d12.dll at run time (dstoragecore.dll beside the exe imports it); no static graphics import)",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "optiscaler",
+      "workArea": "75%"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "winmm.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "winmm.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "optiscalerBuild": "Dagherbou (v0.2.0-dlssnr)",
+      "settings": [
+        {
+          "name": "Windows graphics setting",
+          "state": "helldivers2.exe: High performance"
+        }
+      ]
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "17 Nov 15:32",
+      "process": "helldivers2.exe",
+      "ranFrom": "helldivers2.exe",
+      "refused": "the process was still starting - try again in a moment",
+      "ours": [],
+      "elsewhere": [],
+      "oursNotLoaded": [],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "loaded.opti-not-run",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": true,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "opti.no-log-yet"
+      }
+    ]
+  }
+}

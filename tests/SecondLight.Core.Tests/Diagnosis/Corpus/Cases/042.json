@@ -1,0 +1,69 @@
+{
+  "id": "042",
+  "source": "Reports/042.md",
+  "printed": "Working.",
+  "inputs": {
+    "answers": {
+      "started": "/ no / it closed itself",
+      "happened": "Black screen, optiscaler text, reframework text, then Insta crash.",
+      "expected": ""
+    },
+    "header": {
+      "version": "1.7.1",
+      "gpu": "NVIDIA GeForce RTX 5090 (sm_120), driver 616.64",
+      "driver": "616.64",
+      "game": "Onimusha: Way of the Sword",
+      "exe": "OnimushaWotS.exe",
+      "archApi": "64-bit / DX12",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "optiscaler"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {
+      "opti": {
+        "text": "...\n[02:16:40.508571] [I] Util::FindFilePath nvngx_dlssnr.dll found at F:\\SteamLibrary\\steamapps\\common\\OnimushaWotS\n[02:16:40.513445] [I] LibraryLoadHooks::LoadLibraryCheckW nvapi64.dll call!\n[02:16:40.615887] [I] LibraryLoadHooks::LoadLibraryCheckW dxgi.dll call, returning this dll!\n[02:16:40.771133] [I] DlssNr_Dx12::Dispatch DLSS-NR running at 3840x2160, guides 2560x1440 (preset 0, intensity 1, style 0)\n[02:16:40.786317] [I] DlssNr_Dx12::Dispatch DLSS-NR: the game's DLSS buffer is linear HDR so the colour transform is on\n[02:16:40.786955] [I] DlssNr_Dx12::Dispatch DLSS-NR exposure: option switched on, held reading discarded\n[02:16:40.788247] [I] DlssNr_Dx12::Dispatch DLSS-NR composition: paper white 1.00x, detail 1.00, colour 1.00, guard 2.0x, colour transform on (linear HDR), transfer matched residual, model 2880x1620, \n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "answer.ran-then-closed",
+    "stage": "CannotSee",
+    "ran": true,
+    "neverRan": false,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "answer.closed-itself"
+      },
+      {
+        "level": "ok",
+        "id": "opti.running"
+      }
+    ]
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "id": "682",
+  "source": "Reports/682.md",
+  "printed": "Soma.exe ran at 05 Oct 22:50 and loaded nothing from this folder - try another proxy name.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "Feeder not loaded"
+    },
+    "header": {
+      "version": "2.0.8",
+      "gpu": "NVIDIA GeForce RTX 5070 (sm_120), driver 616.56",
+      "driver": "616.56",
+      "game": "SOMA",
+      "exe": "Soma.exe",
+      "archApi": "64-bit / DX11 (Unity player beside the exe - Direct3D 11 on Windows unless the game is started with -force-d3d12, -force-vulkan or -force-glcore)",
+      "api": "DX11",
+      "bitness": 64,
+      "route": "bridge",
+      "thisTool": "running as administrator"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "dlss5-bridge.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "addonSwitch": "NeuralUplift=1",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "05 Oct 22:50",
+      "process": "Soma.exe",
+      "ranFrom": "Soma.exe",
+      "modules": 102,
+      "ours": [],
+      "elsewhere": [],
+      "oursNotLoaded": [
+        "dlss5-bridge.addon64",
+        "dxgi.dll",
+        "nvngx_dlssnr.dll",
+        "renodx-dlss5.addon64"
+      ],
+      "alsoWritten": [
+        "nvngx_dlss.dll"
+      ],
+      "other": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "process.proxy-not-loaded",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": false,
+    "route": "bridge",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "process.none-loaded"
+      }
+    ]
+  }
+}

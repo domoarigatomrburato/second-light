@@ -1,0 +1,136 @@
+{
+  "id": "862",
+  "source": "Reports/862.md",
+  "printed": "The bridge attached and delivered no frame from the driver's optical flow - the DLSS 5 Bridge panel in the overlay says why.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "Game (Motorstorm) ran. Whilst running, in the Reshade menu it reported something along the lines of DLSS could not load until it had a DLSS to replace."
+    },
+    "header": {
+      "version": "2.0.9",
+      "gpu": "NVIDIA GeForce RTX 5080 (sm_120), driver 617.42",
+      "driver": "617.42",
+      "game": "RPCS3 (PlayStation 3)",
+      "exe": "rpcs3.exe",
+      "archApi": "64-bit / Vulkan (imports vulkan-1.dll, no DXGI)",
+      "api": "Vulkan",
+      "bitness": 64,
+      "route": "bridge"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "(vulkan layer)"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dlss5-bridge.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "ReShade 64-bit Vulkan layer",
+          "state": "registered (for this user and on the machine's list)"
+        }
+      ],
+      "dxvkLogs": [],
+      "addonSwitch": "NeuralUplift=1",
+      "settings": [
+        {
+          "name": "Windows graphics setting",
+          "state": "rpcs3.exe: High performance"
+        }
+      ]
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "20 Oct 21:34",
+      "process": "rpcs3.exe",
+      "ranFrom": "rpcs3.exe",
+      "modules": 163,
+      "graphics": [
+        "d3d12.dll",
+        "d3d11.dll",
+        "dxgi.dll",
+        "d3d9.dll",
+        "opengl32.dll",
+        "vulkan-1.dll"
+      ],
+      "ours": [
+        "dlss5-bridge.addon64",
+        "renodx-dlss5.addon64"
+      ],
+      "elsewhere": [],
+      "oursNotLoaded": [
+        "nvngx_dlssnr.dll"
+      ],
+      "alsoWritten": [
+        "nvngx_dlss.dll"
+      ],
+      "other": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "21:34:01:525 [13792] | INFO  | Registered add-on \"DLSS 5 Neural Rendering\" v0.2026.828.517 using ReShade API version 18.\n21:34:01:525 [13792] | DEBUG | [DLSS 5 Neural Rendering] vtable::Hook(NVSDK_NGX_D3D12_EvaluateFeaturehooked (0x00007ffeaa9b8740 ) (0x00007ffeaa58d868))\n21:34:01:525 [13792] | ERROR | [DLSS 5 Neural Rendering] vtable::Hook(Failed to find NVSDK_NGX_D3D12_EvaluateFeature_C)\n21:34:01:573 [13792] | INFO  | [DLSS 5 Neural Rendering] vtable::Unhook(NVSDK_NGX_D3D12_EvaluateFeature unhooked successfully)\n21:34:01:573 [13792] | WARN  | [DLSS 5 Neural Rendering] vtable::Unhook(NVSDK_NGX_D3D12_EvaluateFeature_C not hooked, skipping)\n21:34:15:702 [13424] | INFO  | Registered add-on \"DLSS 5 Bridge 1.4.12\" v1.4.12.0 using ReShade API version 18.\n21:34:15:725 [13424] | INFO  | Registered add-on \"DLSS 5 Neural Rendering\" v0.2026.828.517 using ReShade API version 18.\n21:34:15:729 [13424] | DEBUG | [DLSS 5 Neural Rendering] vtable::Hook(NVSDK_NGX_D3D12_EvaluateFeaturehooked (0x00007ffeaa9b8740 ) (0x00007ffea671d868))\n21:34:15:729 [13424] | ERROR | [DLSS 5 Neural Rendering] vtable::Hook(Failed to find NVSDK_NGX_D3D12_EvaluateFeature_C)\n21:44:25:121 [13424] | INFO  | [DLSS 5 Neural Rendering] vtable::Unhook(NVSDK_NGX_D3D12_EvaluateFeature unhooked successfully)\n21:44:25:122 [13424] | WARN  | [DLSS 5 Neural Rendering] vtable::Unhook(NVSDK_NGX_D3D12_EvaluateFeature_C not hooked, skipping)\n",
+        "lastWrite": 120
+      },
+      "bridge": {
+        "text": "21:34:15.703  dlss5-bridge 1.4.12 (built Sep  5 2026 16:37:23) attached.\n21:44:17.978    CreateFeature calls: 0, EvaluateFeature calls: 0\n21:44:17.978    nvngx_dlss.dll is not loaded, so no DLSS model has been asked for yet.\n21:44:17.978    Something has to ask for upscaling before anything here can run: the\n21:44:17.979    game's own setting, a mod's setting, or the mod not having loaded.\n21:44:18.472  [vkmirror] ReShade created an effect runtime on Vulkan. The mirror takes it.\n21:44:25.120  shut down cleanly.\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "bridge.no-sr-call",
+    "stage": "FeedNeverStarted",
+    "ran": true,
+    "neverRan": false,
+    "route": "bridge",
+    "findings": [
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "ok",
+        "id": "switch.on"
+      },
+      {
+        "level": "ok",
+        "id": "process.ours-loaded"
+      },
+      {
+        "level": "info",
+        "id": "process.runtime-not-loaded-yet"
+      },
+      {
+        "level": "info",
+        "id": "bridge.attached-no-frame-line"
+      }
+    ]
+  }
+}

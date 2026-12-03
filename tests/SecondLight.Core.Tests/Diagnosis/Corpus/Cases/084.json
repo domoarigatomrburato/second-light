@@ -1,0 +1,70 @@
+{
+  "id": "084",
+  "source": "Reports/084.md",
+  "printed": "DXVK ran and ReShade did not - install again to rewrite the 32-bit Vulkan layer.",
+  "inputs": {
+    "answers": {
+      "started": "yes / no / it closed itself",
+      "happened": "",
+      "expected": ""
+    },
+    "header": {
+      "version": "1.7.3",
+      "gpu": "NVIDIA GeForce RTX 5090 (sm_120), driver 616.56",
+      "driver": "616.56",
+      "game": "Grand Theft Auto IV: The Complete Edition",
+      "exe": "GTAIV.exe",
+      "archApi": "32-bit / DX9 (imports d3d9.dll, no DXGI)",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "feeder"
+    },
+    "record": {
+      "present": false,
+      "finished": true
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "ReShade.ini",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": false,
+          "state": "MISSING"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [
+        {
+          "name": "GTAIV_d3d9.log",
+          "state": "inferred from the printed verdict",
+          "lastWrite": 120
+        }
+      ],
+      "settings": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "install.nothing",
+    "stage": "InstallStopped",
+    "ran": false,
+    "neverRan": true,
+    "route": "",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "install.nothing-of-ours"
+      }
+    ]
+  }
+}

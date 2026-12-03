@@ -1,0 +1,136 @@
+{
+  "id": "515",
+  "source": "Reports/515.md",
+  "printed": "Neural rendering never ran - the game's own upscaler has to be on for this route.",
+  "inputs": {
+    "answers": {
+      "started": "it started, then closed itself",
+      "happened": "it keeps saying to close overlays, which I did, and to activate the games own dlss which is already on.\nsort of getting despaired here"
+    },
+    "header": {
+      "version": "2.0.5",
+      "gpu": "NVIDIA GeForce RTX 5090 (sm_120), driver 617.14",
+      "driver": "617.14",
+      "game": "CONTROL Resonant",
+      "exe": "CONTROLResonant.exe",
+      "archApi": "64-bit / DX12 (no graphics DLL imported statically, but ships a D3D12 Agility SDK or DLSS Frame Generation/Ray Reconstruction - the real renderer is D3D12)",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "optiscaler",
+      "workArea": "75%",
+      "windowsEvent": {
+        "exe": "CONTROLResonant.exe",
+        "module": "sl.dlss.dll",
+        "code": "0xC0000005",
+        "utc": "2026-09-26 16:07:19",
+        "at": 180
+      }
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlss.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.7.128 kept beside it)"
+        },
+        {
+          "name": "nvngx_dlssg.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.7.128 kept beside it)"
+        },
+        {
+          "name": "nvngx_dlssd.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.7.128 kept beside it)"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "optiscalerBuild": "Dagherbou (v0.2.0-dlssnr)",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "26 Sep 19:07",
+      "process": "CONTROLResonant.exe",
+      "modules": 96,
+      "ours": [
+        "amd_fidelityfx_framegeneration_dx12.dll",
+        "amd_fidelityfx_loader_dx12.dll",
+        "amd_fidelityfx_upscaler_dx12.dll",
+        "dxgi.dll",
+        "libxell.dll",
+        "libxess.dll",
+        "libxess_dx11.dll",
+        "libxess_fg.dll"
+      ],
+      "elsewhere": [],
+      "oursNotLoaded": [
+        "nvngx_dlssnr.dll"
+      ],
+      "alsoWritten": [
+        "nvngx.dll_dlssnr.dll"
+      ],
+      "other": []
+    },
+    "logs": {
+      "opti": {
+        "text": "...\n[19:07:18.909465] [I] StreamlineHooks::streamlineLogCallback [19-07-18][streamline][info][tid:18424][0s:793ms:461us]commonEntry.cpp:2023[updateEmbeddedJSON] Detected Windows OS version 10.0.26200\n[19:07:18.909571] [I] StreamlineHooks::streamlineLogCallback [19-07-18][streamline][info][tid:18424][0s:793ms:573us]pluginManager.cpp:883[mapPlugins] Loaded plugin 'sl.common' - version 2.12.128.26059\n[19:07:18.967211] [I] LibraryLoadHooks::LoadLibraryCheckW nvngx call: C:\\Program Files (x86)\\Steam\\steamapps\\common\\CONTROL Resonant\\nvngx.dll, returning this dll!\n[19:07:18.967604] [I] StreamlineHooks::streamlineLogCallback [19-07-18][streamline][info][tid:18424][0s:851ms:591us]commonEntry.cpp:999[getNGXFeatureRequirements] NGX feature 1 requirements - minOS 10\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "answer.fault-no-run",
+    "stage": "CannotSee",
+    "ran": true,
+    "neverRan": false,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "answer.closed-itself"
+      },
+      {
+        "level": "warn",
+        "id": "opti.not-asked"
+      },
+      {
+        "level": "info",
+        "id": "opti.ini-setting"
+      },
+      {
+        "level": "info",
+        "id": "opti.runtime-present"
+      },
+      {
+        "level": "info",
+        "id": "opti.forwarder-absent"
+      },
+      {
+        "level": "info",
+        "id": "opti.game-upscaler-recorded"
+      },
+      {
+        "level": "info",
+        "id": "driver.new-enough"
+      }
+    ]
+  }
+}

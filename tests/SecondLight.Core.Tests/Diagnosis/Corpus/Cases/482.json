@@ -1,0 +1,151 @@
+{
+  "id": "482",
+  "source": "Reports/482.md",
+  "printed": "Frames reach the 64-bit helper, and only its own log says what came back - look in host64\\dlss5-feed-host.log.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "the 64-bit host went away"
+    },
+    "header": {
+      "version": "2.0.5",
+      "gpu": "NVIDIA GeForce RTX 5070 (sm_120), driver 616.56",
+      "driver": "616.56",
+      "game": "BiAHH",
+      "exe": "biahh.exe",
+      "archApi": "32-bit / DX9 (imports d3d9.dll, no DXGI)",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "d3d9.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dlss5-feed.addon32",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64\\renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "d3d9.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "ReShade 32-bit Vulkan layer",
+          "state": "registered"
+        }
+      ],
+      "dxvkLogs": [
+        {
+          "name": "biahh_d3d9.log",
+          "state": "present (written since the install)",
+          "lastWrite": 120
+        }
+      ],
+      "addonSwitch": "NeuralUplift=1",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "25 Sep 01:20",
+      "process": "biahh.exe",
+      "modules": 161,
+      "ours": [
+        "d3d9.dll",
+        "dlss5-feed.addon32"
+      ],
+      "elsewhere": [],
+      "oursNotLoaded": [],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "01:20:23:972 [30996] | INFO  | Registered add-on \"DLSS 5 Feed (32-bit) 0.15.1\" v0.0.0.0 using ReShade API version 20.\n01:20:29:995 [ 3532] | WARN  | Preset 'C:\\Program Files (x86)\\Ubisoft\\Ubisoft Game Launcher\\games\\BiAHH\\Binaries\\ReShadePreset.ini' uses unknown technique 'LumaSharpen@LumaSharpen.fx'.\n01:20:29:995 [ 3532] | WARN  | Preset 'C:\\Program Files (x86)\\Ubisoft\\Ubisoft Game Launcher\\games\\BiAHH\\Binaries\\ReShadePreset.ini' uses unknown technique 'DPX@DPX.fx'.\n01:20:29:995 [ 3532] | WARN  | Preset 'C:\\Program Files (x86)\\Ubisoft\\Ubisoft Game Launcher\\games\\BiAHH\\Binaries\\ReShadePreset.ini' uses unknown technique 'FXAA@FXAA.fx'.\n01:20:29:995 [ 3532] | WARN  | Preset 'C:\\Program Files (x86)\\Ubisoft\\Ubisoft Game Launcher\\games\\BiAHH\\Binaries\\ReShadePreset.ini' uses unknown technique 'Levels@Levels.fx'.\n01:20:29:995 [ 3532] | WARN  | Preset 'C:\\Program Files (x86)\\Ubisoft\\Ubisoft Game Launcher\\games\\BiAHH\\Binaries\\ReShadePreset.ini' uses unknown technique 'MXAO@qUINT_mxao.fx'.\n01:20:53:895 [ 3532] | WARN  | [DLSS 5 Feed (32-bit) 0.15.1] [DLSS 5 Feed 32] stopped: the 64-bit host went away -- its own dlss5-feed-host.log (in host64\\) names the reason. The game renders normally\n01:21:18:315 [30996] | WARN  | A depth-stencil resource was destroyed while still in use.\n01:21:19:018 [30996] | INFO  | Exiting ...\n",
+        "lastWrite": 120
+      },
+      "feed": {
+        "text": "...\n01:20:29.900  [feed32] effects: technique MISSING, DLSS5_MV MISSING, DLSS5_Depth MISSING, DLSS5_MV_PROVIDER=3 (LumeniteFX Kernel) -> none (not installed), depth reversed=1\n01:20:30.063  [feed32] effects: technique found, DLSS5_MV found, DLSS5_Depth found, DLSS5_MV_PROVIDER=3 (LumeniteFX Kernel) -> Lumenite_Kernel (enabled), depth reversed=1\n01:20:30.066  [feed32] first frame fed from thread 3532\n01:20:30.069  [feed32] Vulkan: interop entry points resolved on device 18E88078 (thread 3532)\n01:20:30.071  [feed32] starting the 64-bit host in the background (the game keeps rendering)\n01:20:34.841  [feed32] host spawned (pid 22520): \"C:\\Program Files (x86)\\Ubisoft\\Ubisoft Game Launcher\\games\\BiAHH\\Binaries\\host64\\dlss5-feed-host64.exe\" 47088\n01:20:44.572  [feed32] 600 frames: feed CPU 0.14 ms/frame | frame interval 24.17 ms (41.4 fps) | feed is 1% of the frame | pipe write 0.00 ms mean, 0.00 ms worst\n01:20:49.572  [feed32] 600 frames: feed CPU 0.13 ms/frame | frame interval 8.33 ms (120.0 fps) | feed is 2% of the frame | pipe write 0.00 ms mean, 0.00 ms worst\n01:20:49.889  [feed32] host lost: pipe never appeared\n01:20:53.892  stopped: the 64-bit host went away -- its own dlss5-feed-host.log (in host64\\) names the reason. The game renders normally. See dlss5-feed.log for the detail.\n01:21:19.013  [feed] vkCreateDevice hook removed\n01:21:19.016  shut down cleanly.\n",
+        "lastWrite": 120
+      },
+      "host": {
+        "text": "01:20:34.848  [host] DLSS 5 add-on file: renodx-dlss5.addon64\n01:20:34.854  [host] DLSS 5 add-on: v0.2026.923.307 (file version 0.2026.923.307) -- v4.7+ (lazy adoption, colour bridge, workset pool) engine\n01:20:34.860  [host] NeuralUplift was unset; wrote NeuralUplift=1 into the host's ReShade.ini (neural rendering on)\n01:20:52.842  [host] NVSDK_NGX_D3D12_Init -> 0x00000001 (Success)\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "crash.helper-wait-ran-out",
+    "stage": "AddonCrashed",
+    "ran": true,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "ok",
+        "id": "feed.shader-loaded"
+      },
+      {
+        "level": "ok",
+        "id": "motion-vectors.enabled"
+      },
+      {
+        "level": "ok",
+        "id": "helper.started"
+      },
+      {
+        "level": "bad",
+        "id": "helper.never-connected"
+      },
+      {
+        "level": "info",
+        "id": "helper.overlay-drives-32-bit"
+      },
+      {
+        "level": "ok",
+        "id": "ngx.initialised"
+      },
+      {
+        "level": "bad",
+        "id": "feed.helper-wait-ran-out"
+      }
+    ]
+  }
+}

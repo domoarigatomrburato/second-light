@@ -1,0 +1,47 @@
+{
+  "id": "040",
+  "source": "Reports/040.md",
+  "inputs": {
+    "answers": {
+      "started": "",
+      "happened": "Program text is not readable at 4k resolution on my computer (See Screenshots)",
+      "expected": "Game List to be readable\n\n<img width=\"3840\" height=\"2015\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/e5a12eef-d436-4e65-b53d-a328ed44cc29\" />\n<img width=\"3840\" height=\"2160\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/489bb96e-3b29-4bf8-b247-8e939574bf79\" />"
+    },
+    "header": {
+      "version": "1.7.1",
+      "gpu": "NVIDIA GeForce RTX 5080 (sm_120), driver 616.64",
+      "driver": "616.64",
+      "game": "-",
+      "exe": "-",
+      "archApi": "- / -",
+      "bitness": 64,
+      "route": "-"
+    },
+    "record": {
+      "present": true,
+      "finished": true
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "loaded.not-started",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": true,
+    "route": "-",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "loaded.not-started"
+      },
+      {
+        "level": "info",
+        "id": "guess.other-exe"
+      },
+      {
+        "level": "info",
+        "id": "guess.proxy-ignored"
+      }
+    ]
+  }
+}

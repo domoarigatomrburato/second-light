@@ -1,0 +1,70 @@
+{
+  "id": "065",
+  "source": "Reports/065.md",
+  "inputs": {
+    "answers": {
+      "started": "yes / no / it closed itself",
+      "happened": "",
+      "expected": ""
+    },
+    "header": {
+      "version": "1.7.1",
+      "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU (sm_89), driver 616.64",
+      "driver": "616.64",
+      "game": "Cyberpunk 2077",
+      "exe": "Cyberpunk2077.exe",
+      "archApi": "64-bit / DX12",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "standalone"
+    },
+    "record": {
+      "present": true,
+      "finished": false,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx.dll",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": false,
+          "state": "MISSING"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {},
+    "lastInstallError": "installing\nTraceback (most recent call last):\n  File \"core\\gui.py\", line 2319, in work\n  File \"core\\installer.py\", line 2202, in install\n  File \"core\\sources.py\", line 308, in resolve_standalone\nRuntimeError: The DLSS5-Reshade-AIO release is missing standalone-dlssnr.addon64, nvngx.dll, DLSS5_AIO_Feed.fx."
+  },
+  "expected": {
+    "verdictId": "install.unfinished",
+    "stage": "InstallStopped",
+    "ran": false,
+    "neverRan": false,
+    "route": "standalone",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "install.not-finished"
+      }
+    ]
+  }
+}

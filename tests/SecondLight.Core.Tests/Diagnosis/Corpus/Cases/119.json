@@ -1,0 +1,62 @@
+{
+  "id": "119",
+  "source": "Reports/119.md",
+  "inputs": {
+    "answers": {
+      "started": "it never started",
+      "happened": "DLSS files are here NBA 2K27\\data\\streamline"
+    },
+    "header": {
+      "version": "1.8.0",
+      "gpu": "NVIDIA GeForce RTX 5060 Ti (sm_120), driver 616.92",
+      "driver": "616.92",
+      "game": "NBA 2K27",
+      "exe": "NBA2K27.exe",
+      "archApi": "64-bit / DX12 (set by hand (detected Unknown))",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "feeder"
+    },
+    "record": {
+      "present": false,
+      "finished": true
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "ReShade.ini",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": false,
+          "state": "MISSING"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": false,
+          "state": "MISSING"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "install.nothing",
+    "stage": "InstallStopped",
+    "ran": false,
+    "neverRan": true,
+    "route": "",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "install.nothing-of-ours"
+      }
+    ]
+  }
+}

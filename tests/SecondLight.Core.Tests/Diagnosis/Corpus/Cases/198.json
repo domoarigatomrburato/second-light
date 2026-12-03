@@ -1,0 +1,99 @@
+{
+  "id": "198",
+  "source": "Reports/198.md",
+  "printed": "Add-ons loaded. Confirm in the DLSS 5 Neural Rendering panel - this route does not log frames.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "the addons are there but dlss 5 isn't actually running"
+    },
+    "header": {
+      "version": "1.8.2",
+      "gpu": "NVIDIA GeForce RTX 4060 (sm_89), driver 616.56",
+      "driver": "616.56",
+      "game": "Assassins Creed Unity",
+      "exe": "ACU.exe",
+      "archApi": "64-bit / DX11 (imports d3d11.dll statically)",
+      "api": "DX11",
+      "bitness": 64,
+      "route": "bridge"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "dlss5-bridge.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "13:59:08:130 [ 7600] | WARN  | IDirectInput8W::CreateDevice failed with error code E_FAIL.\n13:59:08:133 [ 7600] | WARN  | IDirectInput8W::CreateDevice failed with error code E_FAIL.\n13:59:08:217 [ 7600] | INFO  | Registered add-on \"DLSS 5 Bridge 1.4.12\" v1.4.12.0 using ReShade API version 18.\n13:59:08:297 [ 7600] | INFO  | Registered add-on \"DLSS 5 Neural Rendering\" v0.2026.828.2110 using ReShade API version 18.\n13:59:08:300 [ 7600] | DEBUG | [DLSS 5 Neural Rendering] vtable::Hook(NVSDK_NGX_D3D12_EvaluateFeaturehooked (0x00007ff98bbf81e0 ) (0x00007ff990e99e08))\n13:59:08:300 [ 7600] | ERROR | [DLSS 5 Neural Rendering] vtable::Hook(Failed to find NVSDK_NGX_D3D12_EvaluateFeature_C)\n13:59:08:761 [ 7600] | WARN  | [DLSS 5 Neural Rendering] DLSS5 Generic: signed runtime sha256 4B8D19BC3EFF58A084F5ECA7489C921501C203450169FB82FF4F649A4482BA05 (custom runtime accepted; untested build,\n13:59:10:906 [ 7600] | INFO  | Redirecting IDXGIFactory::CreateSwapChain(this = 000000001029DEE0, pDevice = 00000000105BAE00, pDesc = 00000000E3D5F930, ppSwapChain = 00000000E3D5F900) ...\n",
+        "lastWrite": 120
+      },
+      "feed": {
+        "text": "...\n17:40:10.568  [feed] MV probe (centre 64x64, frame 186600): mean |mv| 0.000 px, max 0.00 px, 0% non-zero  <-- DLSS is getting (almost) no motion vectors\n17:40:17.982  [feed] 600 frames: feed CPU 3.85 ms/frame | frame interval 16.19 ms (61.8 fps) | feed is 24% of the frame\n17:40:20.124  [feed] MV probe (centre 64x64, frame 187200): mean |mv| 4.411 px, max 6.98 px, 77% non-zero\n17:40:20.125  [feed] frame 187200 delivered (2560x1440 at 100% -> 2560x1440, reset=0)\n17:40:27.484  [feed] 600 frames: feed CPU 4.60 ms/frame | frame interval 15.84 ms (63.1 fps) | feed is 29% of the frame\n17:40:29.772  [feed] MV probe (centre 64x64, frame 187800): mean |mv| 1.164 px, max 1.52 px, 99% non-zero\n17:40:37.184  [feed] 600 frames: feed CPU 4.87 ms/frame | frame interval 16.17 ms (61.9 fps) | feed is 30% of the frame\n17:40:39.358  [feed] MV probe (centre 64x64, frame 188400): mean |mv| 1.359 px, max 2.81 px, 97% non-zero\n17:40:46.655  [feed] 600 frames: feed CPU 4.54 ms/frame | frame interval 15.78 ms (63.4 fps) | feed is 29% of the frame\n17:40:48.854  [feed] MV probe (centre 64x64, frame 189000): mean |mv| 3.195 px, max 4.20 px, 92% non-zero\n17:40:48.854  [feed] frame 189000 delivered (2560x1440 at 100% -> 2560x1440, reset=0)\n17:40:55.947  [feed] effect runtime 00000001183F78B0 destroyed\n17:40:56.203  [feed] D3D11 device destroyed; shutting the session down\n17:40:57.253  shut down cleanly.\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "unseen.addons-loaded-confirm",
+    "stage": "CannotSee",
+    "ran": true,
+    "neverRan": false,
+    "route": "bridge",
+    "findings": [
+      {
+        "level": "info",
+        "id": "feed.old-log"
+      },
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "warn",
+        "id": "addon.untested-runtime"
+      },
+      {
+        "level": "info",
+        "id": "bridge.log-not-this-launch"
+      }
+    ]
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "id": "096",
+  "source": "Reports/096.md",
+  "printed": "Inconclusive - the feed did not get far enough to tell.",
+  "inputs": {
+    "answers": {
+      "started": "yes / no / it closed itself",
+      "happened": "",
+      "expected": ""
+    },
+    "header": {
+      "version": "1.7.3",
+      "gpu": "NVIDIA GeForce RTX 4080 SUPER (sm_89), driver 616.92",
+      "driver": "616.92",
+      "game": "Content",
+      "exe": "DOOMTheDarkAges.exe",
+      "archApi": "? / ?",
+      "bitness": 64,
+      "route": "feeder"
+    },
+    "record": {
+      "present": false,
+      "finished": true
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": false,
+          "state": "MISSING"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "loaded.not-started-no-record",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": true,
+    "route": "",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "install.record-gone"
+      },
+      {
+        "level": "warn",
+        "id": "reshade.never-loaded"
+      },
+      {
+        "level": "info",
+        "id": "guess.other-exe"
+      }
+    ]
+  }
+}

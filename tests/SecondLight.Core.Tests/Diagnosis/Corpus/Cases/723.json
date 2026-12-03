@@ -1,0 +1,109 @@
+{
+  "id": "723",
+  "source": "Reports/723.md",
+  "printed": "The game's DLSS call was never hooked - nothing to run on.",
+  "inputs": {
+    "answers": {
+      "started": "it never started",
+      "happened": "the game never starts"
+    },
+    "header": {
+      "version": "2.0.8",
+      "gpu": "NVIDIA GeForce RTX 4070 (sm_89), driver 617.42",
+      "driver": "617.42",
+      "game": "AION 2",
+      "exe": "AION2.exe",
+      "archApi": "64-bit / DX12 (no graphics DLL imported statically, but ships a D3D12 Agility SDK or DLSS Frame Generation/Ray Reconstruction - the real renderer is D3D12)",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "upstream"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx.dll.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "Aion2/Plugins/DLSS/Binaries/ThirdParty/Win64/nvngx_dlss.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.6.0 kept beside it)"
+        },
+        {
+          "name": "Aion2/Plugins/StreamlineCore/Binaries/ThirdParty/Win64/nvngx_dlssg.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.6.0 kept beside it)"
+        },
+        {
+          "name": "Aion2/Plugins/DLSS/Binaries/ThirdParty/Win64/nvngx_dlssd.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.6.0 kept beside it)"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "09 Oct 11:01",
+      "process": "AION2.exe",
+      "ranFrom": "AION2.exe",
+      "modules": 63,
+      "ours": [],
+      "elsewhere": [],
+      "oursNotLoaded": [
+        "dxgi.dll",
+        "nvngx.dll.addon64",
+        "nvngx_dlssnr.dll"
+      ],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "11:01:31:224 [10220] | INFO  | Registered add-on \"DLSS5 NR Pre-Upscale\" v0.0.0.0 using ReShade API version 18.\n11:01:32:551 [10220] | INFO  | Registered add-on \"DLSS5 NR Pre-Upscale\" v0.0.0.0 using ReShade API version 18.\n11:01:33:022 [10220] | INFO  | Registered add-on \"DLSS5 NR Pre-Upscale\" v0.0.0.0 using ReShade API version 18.\n11:01:33:923 [10220] | INFO  | [DLSS5 NR Pre-Upscale] [NRPRE] captured ID3D12Device=00000000ec92d400\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "hook.upstream-no-ngx-call",
+    "stage": "HookRefused",
+    "ran": true,
+    "neverRan": false,
+    "route": "upstream",
+    "findings": [
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "bad",
+        "id": "upstream.no-hook"
+      }
+    ]
+  }
+}

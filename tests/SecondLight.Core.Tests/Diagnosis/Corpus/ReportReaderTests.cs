@@ -40,7 +40,7 @@ public sealed class ReportReaderTests
         foreach (CaseFinding finding in expected.Findings)
         {
             CollectionAssert.Contains(_levels, finding.Level, $"case {name}");
-            Assert.IsTrue(CatalogueTexts.IsWellFormedId(finding.Id), $"case {name}: {finding.Id}");
+            Assert.AreEqual(finding.Id, FindingCatalogue.Get(finding.Id).Id, $"case {name}");
         }
     }
 

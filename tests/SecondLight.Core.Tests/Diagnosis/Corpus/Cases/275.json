@@ -1,0 +1,125 @@
+{
+  "id": "275",
+  "source": "Reports/275.md",
+  "printed": "Inconclusive - open the overlay (Insert) and read the status under the Neural Rendering checkbox.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "It started but the DLSS5 never worked."
+    },
+    "header": {
+      "version": "2.0.1",
+      "gpu": "NVIDIA GeForce RTX 4070 Ti (sm_89), driver 616.92",
+      "driver": "616.92",
+      "game": "theHunter: Call of the Wild™",
+      "exe": "theHunterCotW_F.exe",
+      "archApi": "64-bit / DX12 (imports d3d11.dll, but ships a D3D12 Agility SDK or DLSS Frame Generation/Ray Reconstruction - the real renderer is D3D12)",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "optiscaler",
+      "workArea": "75%"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlss.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.8.0 kept beside it)"
+        },
+        {
+          "name": "nvngx_dlssg.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.8.0 kept beside it)"
+        },
+        {
+          "name": "nvngx_dlssd.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.7.129 kept beside it)"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "optiscalerBuild": "Dagherbou",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "17 Sep 17:05",
+      "process": "theHunterCotW_F.exe",
+      "modules": 148,
+      "ours": [
+        "amd_fidelityfx_framegeneration_dx12.dll",
+        "amd_fidelityfx_loader_dx12.dll",
+        "amd_fidelityfx_upscaler_dx12.dll",
+        "dxgi.dll",
+        "libxell.dll",
+        "libxess.dll",
+        "libxess_dx11.dll",
+        "libxess_fg.dll"
+      ],
+      "elsewhere": [],
+      "oursNotLoaded": [
+        "nvngx_dlssnr.dll"
+      ],
+      "alsoWritten": [
+        "nvngx.dll_dlssnr.dll"
+      ],
+      "other": []
+    },
+    "logs": {
+      "opti": {
+        "text": "...\n[17:07:30.191202] [W] OptiInput::LogInputHealthSnapshotLocked menu is visible but no window/queue/raw input was received this frame. input:0x1e13f2 foreground:0x1e13f2 focused:yes subclassed:yes. Chec\n[17:07:31.622171] [I] Config::SaveIni Trying to save ini to: E:\\SteamLibrary\\steamapps\\common\\theHunterCotW\\OptiScaler.ini\n[17:07:34.358017] [W] OptiInput::LogInputHealthSnapshotLocked menu is visible but no window/queue/raw input was received this frame. input:0x1e13f2 foreground:0x1e13f2 focused:yes subclassed:yes. Chec\n[17:07:34.566654] [I] OptiInput::ApplyMenuVisibilityChangeLocked menu visibility changed 1 -> 0 blockMouse:0 blockKeyboard:0 blockCursor:0 input:0x1e13f2 target:0x1e13f2\n[17:07:34.566687] [I] OptiInput::EndCursorClipBlockLocked end cursor clip block hasDeferred:1 deferredNull:0 hasSaved:1 savedActive:1\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "switch.opti-not-asked",
+    "stage": "NotSwitchedOn",
+    "ran": true,
+    "neverRan": false,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "opti.not-asked"
+      },
+      {
+        "level": "info",
+        "id": "opti.ini-setting"
+      },
+      {
+        "level": "info",
+        "id": "opti.runtime-present"
+      },
+      {
+        "level": "info",
+        "id": "opti.forwarder-absent"
+      },
+      {
+        "level": "info",
+        "id": "opti.game-upscaler-recorded"
+      },
+      {
+        "level": "info",
+        "id": "driver.new-enough"
+      }
+    ]
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "id": "011",
+  "source": "Reports/011.md",
+  "printed": "ReShade's (vulkan layer) is missing from the folder - reinstall.",
+  "inputs": {
+    "answers": {
+      "happened": "",
+      "expected": ""
+    },
+    "header": {
+      "version": "1.6.0",
+      "gpu": "NVIDIA GeForce RTX 4060 (sm_89), driver 610.47",
+      "driver": "610.47",
+      "game": "Grand Theft Auto IV - The Complete Edition",
+      "exe": "GTAIV.exe",
+      "archApi": "32-bit / DX9",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "(vulkan layer)"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dlss5-feed.addon32",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64\\renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": false,
+          "state": "MISSING"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "(vulkan layer)",
+          "state": "MISSING"
+        }
+      ],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "missing.layer",
+    "stage": "FileMissing",
+    "ran": false,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "layer.not-registered"
+      }
+    ]
+  }
+}

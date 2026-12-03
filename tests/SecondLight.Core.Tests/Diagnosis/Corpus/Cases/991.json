@@ -1,0 +1,90 @@
+{
+  "id": "991",
+  "source": "Reports/991.md",
+  "printed": "Not run yet, or OptiScaler did not load.",
+  "inputs": {
+    "answers": {
+      "started": "it never started",
+      "happened": "无法确定"
+    },
+    "header": {
+      "version": "2.1.0",
+      "gpu": "NVIDIA GeForce RTX 2070 SUPER (sm_75), driver 621.01",
+      "driver": "621.01",
+      "game": "Endfield Game",
+      "exe": "Endfield.exe",
+      "archApi": "64-bit / DX12 (no graphics DLL imported statically, but ships a D3D12 Agility SDK or DLSS Frame Generation/Ray Reconstruction - the real renderer is D3D12)",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "optiscaler",
+      "workArea": "75%"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlss.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.16 (NVIDIA SDK); the game's own 310.5.2 kept beside it)"
+        },
+        {
+          "name": "nvngx_dlssg.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.16 (NVIDIA SDK); the game's own 310.5.2 kept beside it)"
+        },
+        {
+          "name": "nvngx_dlssd.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.16 (NVIDIA SDK); the game's own 310.5.2 kept beside it)"
+        },
+        {
+          "name": "d3dcompiler_47.dll",
+          "present": true,
+          "state": "present (the game's own)"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "optiscalerBuild": "Dagherbou (v0.2.0-dlssnr)",
+      "settings": [
+        {
+          "name": "Windows graphics setting",
+          "state": "Endfield.exe: High performance"
+        }
+      ]
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "hook.protected-by-anticheat",
+    "stage": "HookRefused",
+    "ran": false,
+    "neverRan": true,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "answer.never-started-anticheat"
+      },
+      {
+        "level": "warn",
+        "id": "opti.no-log-yet"
+      }
+    ]
+  }
+}

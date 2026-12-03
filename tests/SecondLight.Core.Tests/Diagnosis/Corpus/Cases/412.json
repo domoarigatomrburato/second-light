@@ -1,0 +1,113 @@
+{
+  "id": "412",
+  "source": "Reports/412.md",
+  "printed": "Add-ons loaded and the switch is on. This route logs no frames, so the DLSS 5 Neural Rendering panel is the only live picture.",
+  "inputs": {
+    "answers": {
+      "started": "it started, then closed itself",
+      "happened": "crash the game"
+    },
+    "header": {
+      "version": "2.0.4",
+      "gpu": "NVIDIA GeForce RTX 4060 (sm_89), driver 616.56",
+      "driver": "616.56",
+      "game": "No Man's Sky",
+      "exe": "NMS.exe",
+      "archApi": "64-bit / Vulkan (imports vulkan-1.dll, no DXGI)",
+      "api": "Vulkan",
+      "bitness": 64,
+      "route": "bridge"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "(vulkan layer)"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dlss5-bridge.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "Binaries/nvngx_dlss.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.7.0 kept beside it)"
+        },
+        {
+          "name": "Binaries/nvngx_dlssg.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 310.7.0 kept beside it)"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "ReShade 64-bit Vulkan layer",
+          "state": "registered"
+        }
+      ],
+      "dxvkLogs": [],
+      "addonSwitch": "NeuralUplift=1",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "22 Sep 05:28",
+      "process": "NMS.exe",
+      "modules": 166,
+      "ours": [
+        "dlss5-bridge.addon64",
+        "nvngx_dlssnr.dll",
+        "renodx-dlss5.addon64"
+      ],
+      "elsewhere": [],
+      "oursNotLoaded": [],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "05:28:42:132 [22948] | DEBUG | [DLSS 5 Neural Rendering] vtable::Hook(Export not present: NVSDK_NGX_D3D12_EvaluateFeature_C)\n05:28:42:132 [22948] | DEBUG | [DLSS 5 Neural Rendering] vtable::Hook(NVSDK_NGX_D3D12_EvaluateFeaturehooked (0x00007ff8e482fad0 ) (0x00007ff92ebcf2d8))\n05:28:42:132 [22948] | DEBUG | [DLSS 5 Neural Rendering] vtable::Hook(Export not present: NVSDK_NGX_D3D12_EvaluateFeature_C)\n05:28:42:183 [22948] | INFO  | [DLSS 5 Neural Rendering] vtable::Unhook(NVSDK_NGX_D3D12_EvaluateFeature unhooked successfully)\n05:28:42:183 [22948] | WARN  | [DLSS 5 Neural Rendering] vtable::Unhook(NVSDK_NGX_D3D12_EvaluateFeature_C not hooked, skipping)\n05:28:42:183 [22948] | INFO  | [DLSS 5 Neural Rendering] vtable::Unhook(NVSDK_NGX_D3D12_EvaluateFeature unhooked successfully)\n05:28:42:183 [22948] | WARN  | [DLSS 5 Neural Rendering] vtable::Unhook(NVSDK_NGX_D3D12_EvaluateFeature_C not hooked, skipping)\n05:28:42:346 [22948] | DEBUG | [DLSS 5 Neural Rendering] vtable::Hook(NVSDK_NGX_D3D12_EvaluateFeaturehooked (0x00007ff92ec481e0 ) (0x00007ff92ebcf2b8))\n05:28:42:346 [22948] | DEBUG | [DLSS 5 Neural Rendering] vtable::Hook(Export not present: NVSDK_NGX_D3D12_EvaluateFeature_C)\n05:28:42:347 [22948] | DEBUG | [DLSS 5 Neural Rendering] vtable::Hook(NVSDK_NGX_D3D12_EvaluateFeaturehooked (0x00007ff8e482fad0 ) (0x00007ff92ebcf2d8))\n05:28:42:347 [22948] | DEBUG | [DLSS 5 Neural Rendering] vtable::Hook(Export not present: NVSDK_NGX_D3D12_EvaluateFeature_C)\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "answer.closed-itself",
+    "stage": "CannotSee",
+    "ran": true,
+    "neverRan": false,
+    "route": "bridge",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "answer.closed-itself"
+      },
+      {
+        "level": "ok",
+        "id": "switch.on"
+      },
+      {
+        "level": "ok",
+        "id": "process.ours-loaded"
+      }
+    ]
+  }
+}

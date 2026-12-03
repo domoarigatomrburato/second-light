@@ -1,0 +1,118 @@
+{
+  "id": "748",
+  "source": "Reports/748.md",
+  "printed": "Add-on loaded, but its own log has nothing yet - play once and check again.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "None of the files loaded into the game"
+    },
+    "header": {
+      "version": "2.0.8",
+      "gpu": "NVIDIA GeForce RTX 3070 Ti Laptop GPU (sm_86), driver 610.47",
+      "driver": "610.47",
+      "game": "Game",
+      "exe": "eldenring.exe",
+      "archApi": "64-bit / DX12 (imports d3d12.dll statically)",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "standalone",
+      "startsAsAdministrator": "RUNASADMIN HIGHDPIAWARE (per user); RUNASADMIN (all users)",
+      "windowsEvent": {
+        "exe": "eldenring.exe",
+        "module": "dxgi.dll",
+        "code": "0x80000003",
+        "utc": "2026-10-12 07:38:45",
+        "at": 180
+      }
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "standalone-dlssnr.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_AIO_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/vort_Motion.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": [
+        {
+          "name": "Windows graphics setting",
+          "state": "eldenring.exe: High performance"
+        }
+      ]
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "12 Oct 13:08",
+      "process": "eldenring.exe",
+      "ranFrom": "eldenring.exe",
+      "refused": "the process is protected (anti-cheat, or a store build) and will not be opened",
+      "ours": [],
+      "elsewhere": [],
+      "oursNotLoaded": [],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "13:08:21:841 [22564] | INFO  | Registered add-on \"Standalone DLSS-NR + SR 2.2.4\" v0.0.0.0 using ReShade API version 20.\n13:08:22:226 [22564] | INFO  | Redirecting IDXGIFactory::CreateSwapChain(this = 0000022E060D3210, pDevice = 0000022E07617610, pDesc = 000000A02E3DE8D0, ppSwapChain = 0000022E7EE88FA8) ...\n13:08:43:321 [22564] | INFO  | Redirecting IDXGIFactory2::CreateSwapChainForComposition(this = 0000022EFFF39330, pDevice = 0000022E0769FAA0, pDesc = 000000A02E3DEBA8, pRestrictToOutput = 0000000000000\n13:08:43:328 [22564] | WARN  | Skipping swap chain because it was created without a proxy Direct3D device.\n13:08:43:393 [22564] | WARN  | Reference count for IDXGIFactory4 object 0000022EFFF39330 (0000022F11005020) is inconsistent (3).\n13:08:43:631 [ 4344] | WARN  | Skipping D3D11on12 device because it was created without a proxy Direct3D 12 device.\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "crash.windows-recorded",
+    "stage": "AddonCrashed",
+    "ran": true,
+    "neverRan": false,
+    "route": "standalone",
+    "findings": [
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "warn",
+        "id": "standalone.no-log-yet"
+      }
+    ]
+  }
+}

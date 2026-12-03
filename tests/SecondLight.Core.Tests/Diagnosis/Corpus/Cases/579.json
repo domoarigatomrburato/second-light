@@ -1,0 +1,126 @@
+{
+  "id": "579",
+  "source": "Reports/579.md",
+  "printed": "It ran, and then the game crashed - Windows recorded the fault in witcher3.exe.",
+  "inputs": {
+    "answers": {
+      "started": "it started, then closed itself",
+      "happened": "crash after loading save game"
+    },
+    "header": {
+      "version": "2.0.7",
+      "gpu": "NVIDIA GeForce RTX 5080 (sm_120), driver 617.14",
+      "driver": "617.14",
+      "game": "The Witcher 3",
+      "exe": "witcher3.exe",
+      "archApi": "64-bit / DX12 (no graphics DLL imported statically, but ships a D3D12 Agility SDK or DLSS Frame Generation/Ray Reconstruction - the real renderer is D3D12)",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "optiscaler",
+      "workArea": "75%",
+      "compatibilityFlags": "HIGHDPIAWARE (per user)",
+      "thisTool": "running as administrator",
+      "windowsEvent": {
+        "exe": "witcher3.exe",
+        "module": "witcher3.exe",
+        "code": "0xC0000005",
+        "utc": "2026-09-28 20:13:21",
+        "at": 180
+      }
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "bin/x64_dx12/nvngx_dlss.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 3.1.1 kept beside it)"
+        },
+        {
+          "name": "bin/x64_dx12/nvngx_dlssg.dll",
+          "present": true,
+          "state": "present (updated on the dlss page to 310.9.1 (NVIDIA SDK); the game's own 3.1.13 kept beside it)"
+        },
+        {
+          "name": "d3dcompiler_47.dll",
+          "present": true,
+          "state": "present (the game's own)"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "optiscalerBuild": "Dagherbou (v0.2.0-dlssnr)",
+      "settings": [
+        {
+          "name": "Windows graphics setting",
+          "state": "witcher3.exe: High performance"
+        }
+      ]
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "28 Sep 22:13",
+      "process": "witcher3.exe",
+      "modules": 158,
+      "ours": [
+        "amd_fidelityfx_framegeneration_dx12.dll",
+        "amd_fidelityfx_loader_dx12.dll",
+        "amd_fidelityfx_upscaler_dx12.dll",
+        "dxgi.dll",
+        "libxell.dll",
+        "libxess.dll",
+        "libxess_dx11.dll",
+        "libxess_fg.dll",
+        "nvngx_dlssnr.dll"
+      ],
+      "elsewhere": [],
+      "oursNotLoaded": [],
+      "alsoWritten": [
+        "nvngx.dll_dlssnr.dll"
+      ],
+      "other": []
+    },
+    "logs": {
+      "opti": {
+        "text": "[22:12:54.304657] [I] DlssNr.WorkingScale: 0.75\n[22:13:17.827499] [I] `anonymous-namespace'::EnsureForwarder DLSS-NR forwarder loaded from C:\\Program Files (x86)\\Steam\\steamapps\\common\\The Witcher 3\\bin\\x64_dx12\\nvngx.dll_dlssnr.dll\n[22:13:17.828174] [I] `anonymous-namespace'::ReportScalingRatios DLSS-NR the model's own scaling ratios: MaxPerf=1.0000 Balanced=1.0000 MaxQuality=1.0000 UltraPerformance=refused UltraQuality=1.0000 D\n[22:13:17.833513] [I] DlssNr_Dx12::Dispatch DLSS-NR: white point meter up, 64x64 tiles\n[22:13:17.833586] [I] Util::FindFilePath nvngx_dlssnr.dll found at C:\\Program Files (x86)\\Steam\\steamapps\\common\\The Witcher 3\\bin\\x64_dx12\n[22:13:17.963311] [I] DlssNr_Dx12::Dispatch DLSS-NR running at 3840x2160, guides 1920x1080 (preset 0, intensity 1, style 0)\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "crash.windows-recorded",
+    "stage": "AddonCrashed",
+    "ran": true,
+    "neverRan": false,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "answer.closed-itself"
+      },
+      {
+        "level": "ok",
+        "id": "opti.forwarder-found"
+      },
+      {
+        "level": "ok",
+        "id": "opti.running"
+      }
+    ]
+  }
+}

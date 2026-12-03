@@ -1,0 +1,91 @@
+{
+  "id": "217",
+  "source": "Reports/217.md",
+  "printed": "Add-ons loaded. Confirm in the DLSS 5 Neural Rendering panel - this route does not log frames.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "dlss 5 not work, panel reshade work"
+    },
+    "header": {
+      "version": "1.8.2",
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU (sm_86), driver 616.92",
+      "driver": "616.92",
+      "game": "X-Plane 12",
+      "exe": "X-Plane.exe",
+      "archApi": "64-bit / DX11 (imports d3d11.dll statically)",
+      "api": "DX11",
+      "bitness": 64,
+      "route": "bridge"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "dlss5-bridge.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "22:20:19:741 [36800] | WARN  | Ignoring LoadLibrary('bcrypt.dll') call to avoid possible deadlock.\n22:20:20:645 [42632] | INFO  | Registered add-on \"DLSS 5 Bridge 1.4.12\" v1.4.12.0 using ReShade API version 18.\n22:20:20:894 [42632] | INFO  | Registered add-on \"DLSS 5 Neural Rendering\" v0.2026.828.517 using ReShade API version 18.\n22:20:21:136 [40504] | WARN  | Ignoring LoadLibrary('api-ms-win-appmodel-runtime-l1-1-2') call to avoid possible deadlock.\n22:20:21:572 [42632] | WARN  | [DLSS 5 Neural Rendering] DLSS5 Generic: signed runtime sha256 6EB209E764F39872625DEBD6ABAF45E2BB6322F6F270F781F70C059AE30B3927 (custom runtime accepted; untested build,\n22:20:28:604 [42632] | INFO  | Redirecting IDXGIFactory2::CreateSwapChainForHwnd(this = 000001567D1BAD60, pDevice = 000001567D331D70, hWnd = 00000000000314D0, pDesc = 00000021CC8FC248, pFullscreenDesc\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "unseen.addons-loaded-confirm",
+    "stage": "CannotSee",
+    "ran": true,
+    "neverRan": false,
+    "route": "bridge",
+    "findings": [
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "warn",
+        "id": "addon.untested-runtime"
+      },
+      {
+        "level": "info",
+        "id": "bridge.log-not-this-launch"
+      }
+    ]
+  }
+}

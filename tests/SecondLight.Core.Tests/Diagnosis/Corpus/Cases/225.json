@@ -1,0 +1,93 @@
+{
+  "id": "225",
+  "source": "Reports/225.md",
+  "printed": "Working.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "When configuring *Ready or Not*, I unchecked the `keep the game's own` option and explicitly selected `310.9.1 (NVIDIA SDK)` for `nvngx_dlss`. \n\nHowever, after launching the game in DirectX 12 and opening the OptiScaler overlay via `Insert`, the upscaler status still reports **`DLSS 3.7.20`** instead of the selected 310.9.1. The DLL replacement did not take effect."
+    },
+    "header": {
+      "version": "1.9.0",
+      "gpu": "NVIDIA GeForce RTX 5060 (sm_120), driver 616.92",
+      "driver": "616.92",
+      "game": "Ready or Not",
+      "exe": "ReadyOrNotSteam-Win64-Shipping.exe",
+      "archApi": "64-bit / DX12 (imports dxgi.dll (DX11/DX12; proxy is dxgi.dll either way))",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "optiscaler",
+      "workArea": "75%"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "dxgi.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dxgi.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "optiscalerBuild": "Dagherbou",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "15 Sep 10:45",
+      "process": "ReadyOrNotSteam-Win64-Shipping.exe",
+      "modules": 192,
+      "ours": [
+        "amd_fidelityfx_framegeneration_dx12.dll",
+        "amd_fidelityfx_loader_dx12.dll",
+        "amd_fidelityfx_upscaler_dx12.dll",
+        "dxgi.dll",
+        "libxell.dll",
+        "libxess.dll",
+        "libxess_dx11.dll",
+        "libxess_fg.dll",
+        "nvngx_dlssnr.dll"
+      ],
+      "elsewhere": [
+        "C:\\WINDOWS\\SYSTEM32\\D3D12Core.dll",
+        "C:\\WINDOWS\\system32\\dxgi.dll"
+      ],
+      "oursNotLoaded": [
+        "amd_fidelityfx_vk.dll",
+        "nvngx.dll_dlssnr.dll"
+      ],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {
+      "opti": {
+        "text": "...\n[10:52:54.114672] [I] DlssNr_Dx12::Dispatch DLSS-NR cost: 5.79 ms total = 5.49 ms model + 0.30 ms ours (5% ours)\n[10:53:04.131552] [I] DlssNr_Dx12::Dispatch DLSS-NR cost: 5.79 ms total = 5.50 ms model + 0.30 ms ours (5% ours)\n[10:53:14.147570] [I] DlssNr_Dx12::Dispatch DLSS-NR cost: 5.98 ms total = 5.68 ms model + 0.30 ms ours (5% ours)\n[10:53:24.163294] [I] DlssNr_Dx12::Dispatch DLSS-NR cost: 5.79 ms total = 5.49 ms model + 0.30 ms ours (5% ours)\n[10:53:34.179747] [I] DlssNr_Dx12::Dispatch DLSS-NR cost: 5.84 ms total = 5.54 ms model + 0.30 ms ours (5% ours)\n[10:53:44.195825] [I] DlssNr_Dx12::Dispatch DLSS-NR cost: 5.79 ms total = 5.49 ms model + 0.30 ms ours (5% ours)\n[10:53:54.213194] [I] DlssNr_Dx12::Dispatch DLSS-NR cost: 6.04 ms total = 5.74 ms model + 0.30 ms ours (5% ours)\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "working",
+    "stage": "Working",
+    "ran": true,
+    "neverRan": false,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "ok",
+        "id": "opti.running"
+      }
+    ]
+  }
+}

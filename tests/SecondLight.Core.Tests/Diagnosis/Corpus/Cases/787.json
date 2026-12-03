@@ -1,0 +1,110 @@
+{
+  "id": "787",
+  "source": "Reports/787.md",
+  "printed": "Loaded into forza_x64_release_final.exe at 17 Oct 11:20, and no log was written - the proxy is reached and ReShade is not initialising.",
+  "inputs": {
+    "answers": {
+      "started": "it started and ran",
+      "happened": "ReShade overlay can't be open by any overlay key (doesn't happen in other games)"
+    },
+    "header": {
+      "version": "2.0.8",
+      "gpu": "NVIDIA GeForce RTX 5080 (sm_120), driver 617.42",
+      "driver": "617.42",
+      "game": "Forza Horizon 3",
+      "exe": "forza_x64_release_final.exe",
+      "archApi": "64-bit / DX12 (imports d3d12.dll statically)",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "standalone",
+      "thisTool": "running as administrator"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "d3d12.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "d3d12.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "standalone-dlssnr.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_AIO_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/vort_Motion.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "17 Oct 11:20",
+      "process": "forza_x64_release_final.exe",
+      "ranFrom": "forza_x64_release_final.exe",
+      "modules": 174,
+      "ours": [
+        "d3d12.dll",
+        "nvngx.dll",
+        "nvngx_dlssnr.dll",
+        "standalone-dlssnr.addon64"
+      ],
+      "elsewhere": [],
+      "oursNotLoaded": [],
+      "alsoWritten": [
+        "nvngx_dlss.dll",
+        "nvngx_dlssg.dll"
+      ],
+      "other": []
+    },
+    "logs": {
+      "standalone": {
+        "text": "01:10:02.366 same-frame optical-flow path unavailable; internal zero-motion fallback will be used\n01:10:02.461 observed D3D12 graphics queue: reshade=000002DF5E097808 native=000002DF5E840F10\n01:10:02.461 legacy interop session ready: api=D3D11 D3D11=000002DEB770B550 D3D12 queue=000002DF5E097800 shared fence=000002DF5E758C40 capture fence=000002DEB7AB0B20\n01:10:02.461 presentation contract candidate: capture=2560x1440 work=2560x1440 output=2560x1440 fmt=28; waiting for stability\n01:10:02.462 current-frame guide handles: VORT=MISSING feed=MISSING mv=MISSING depth=MISSING sr_mask=optional/missing nr_mask=optional/missing strength=optional/missing depth_reversed=1\n01:10:02.462 same-frame optical-flow path unavailable; internal zero-motion fallback will be used\n01:10:06.517 startup recovery marker cleared: clean process shutdown\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "reshade.ran-wrote-no-log",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": false,
+    "route": "standalone",
+    "findings": [
+      {
+        "level": "warn",
+        "id": "reshade.ran-wrote-no-log"
+      }
+    ]
+  }
+}
