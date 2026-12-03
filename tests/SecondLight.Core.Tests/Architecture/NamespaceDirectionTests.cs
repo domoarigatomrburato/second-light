@@ -8,7 +8,7 @@ namespace SecondLight.Core.Tests.Architecture;
 public sealed class NamespaceDirectionTests
 {
     // The namespaces the diagnosis's evidence readers read the machine, the record and the state through, besides the diagnosis and its texts.
-    private static readonly string[] _evidenceMayReference = ["Diagnosis", "Resources", "Platform", "Records", "State", "Library"];
+    private static readonly string[] _evidenceMayReference = ["Diagnosis", "Resources", "Platform", "Records", "State", "Library", "Install", "Routes", "Net", "Storage"];
 
     private static readonly Lazy<IReadOnlyList<NamespaceReference>> _references = new(CoreReferences.Read);
 

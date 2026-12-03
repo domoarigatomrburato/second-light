@@ -7,5 +7,6 @@ internal static class LineKinds
     public static IReadOnlyList<LineKind> All { get; } =
     [
         .. ReshadeLog.Kinds, .. FeedLog.Kinds, .. HostLog.Kinds, .. BridgeLog.Kinds,
+        .. OptiScalerLog.Kinds, .. StandaloneLog.Kinds, .. RemixLog.Kinds,
     ];
 }
