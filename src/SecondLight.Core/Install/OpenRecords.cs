@@ -4,7 +4,6 @@ using SecondLight.Core.Records;
 namespace SecondLight.Core.Install;
 
 /// <summary>A transaction an earlier run left open in a folder, finished before a job reads the record.</summary>
-/// <param name="parts">What it runs on.</param>
 internal sealed class OpenRecords(TransactionParts parts)
 {
     /// <summary>

@@ -13,7 +13,6 @@ public abstract record UninstallOutcome
     public bool Recovered { get; init; }
 }
 
-/// <summary>The uninstall ran to its end.</summary>
 /// <param name="Removed">How many items it removed or put back.</param>
 /// <param name="Lines">A line per item: removed, restored, changed since install, set aside, could not be removed, not removed.</param>
 /// <param name="Left">How many items could not be removed or put back: with a record, they stay on it for the next uninstall.</param>
@@ -28,7 +27,6 @@ public sealed record UninstallFinished(int Removed, IReadOnlyList<string> Lines,
     /// <summary>An uninstall that found nothing to remove.</summary>
     internal static UninstallFinished Nothing { get; } = new(0, [], 0);
 
-    /// <summary>Whether nothing of the install is left.</summary>
     public bool Complete => Left == 0 && !OutsideKept;
 
     /// <summary>The final message: "Removed N items.", or what is left and what to do.</summary>
@@ -43,7 +41,6 @@ public sealed record UninstallFinished(int Removed, IReadOnlyList<string> Lines,
 }
 
 /// <summary>The uninstall was refused before anything was changed.</summary>
-/// <param name="Reason">Why.</param>
 public sealed record UninstallRefused(UninstallRefusal Reason) : UninstallOutcome
 {
     /// <summary>Why the folder's record cannot be read, when that is the reason.</summary>
@@ -68,10 +65,8 @@ public sealed record UninstallRefused(UninstallRefusal Reason) : UninstallOutcom
 }
 
 /// <summary>An error stopped the uninstall (the record could not be saved, a transaction left open could not be finished).</summary>
-/// <param name="Note">The failure note kept for the folder.</param>
 public sealed record UninstallFailed(FailureNote Note) : UninstallOutcome;
 
-/// <summary>Why an uninstall was refused before changing anything.</summary>
 public enum UninstallRefusal
 {
     /// <summary>A program whose image lies in the install or game folder is running: its files are locked.</summary>

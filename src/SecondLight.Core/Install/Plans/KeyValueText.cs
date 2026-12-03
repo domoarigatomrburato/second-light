@@ -92,7 +92,6 @@ internal sealed class KeyValueText
         return false;
     }
 
-    /// <summary>Keeps only the keys <paramref name="keep"/> says yes to.</summary>
     public void Keep(Func<string, string, bool> keep)
     {
         foreach (string key in _keys.Where(pair => !keep(pair.Key, pair.Value)).Select(pair => pair.Key).ToList())

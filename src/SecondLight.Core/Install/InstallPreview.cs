@@ -2,7 +2,6 @@ using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Install;
 
-/// <summary>A file the preview says the install writes.</summary>
 /// <param name="Path">Relative to the game folder, <c>/</c> separated; for a pattern, its folder and its pattern.</param>
 /// <param name="IsPattern">Whether it stands for files only a download reveals.</param>
 public sealed record PreviewFile(string Path, bool IsPattern);

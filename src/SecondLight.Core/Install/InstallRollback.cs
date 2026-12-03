@@ -133,7 +133,6 @@ internal static partial class Rollbacks
 
 }
 
-/// <summary>Where a rollback stopped.</summary>
 /// <param name="Path">The file it could not remove or put back; null when an error stopped the whole rollback.</param>
 /// <param name="Error">The error, as Windows or the run gave it; null when there was none (the place was taken).</param>
 internal sealed record RollbackStop(string? Path, Exception? Error);

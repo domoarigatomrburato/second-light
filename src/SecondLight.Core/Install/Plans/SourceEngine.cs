@@ -6,7 +6,6 @@ namespace SecondLight.Core.Install.Plans;
 /// </summary>
 internal static class SourceEngine
 {
-    /// <summary>The renderer's file name.</summary>
     public const string Renderer = "shaderapidx9.dll";
 
     /// <summary>Where the renderer sits, relative to the executable: the 64-bit build's <c>bin/win64</c> (the 2024 update) first, then <c>bin</c>.</summary>

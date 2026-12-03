@@ -10,7 +10,6 @@ internal sealed record OtherReShadeIni(string Folder, IReadOnlyList<(string Sect
     /// <see cref="ReShadeIni.CarriedSections"/>, <paramref name="installFolder"/>'s own left out; one that cannot be read is
     /// passed over. Null when none does.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<OtherReShadeIni?> NewestAsync(string installFolder, IReadOnlyList<string> others, CancellationToken cancellationToken)
     {
         foreach (FileInfo file in Candidates(installFolder, others))

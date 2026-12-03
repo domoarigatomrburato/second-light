@@ -10,7 +10,6 @@ internal static class LayerFiles
     /// The DLL and the manifest of <paramref name="step"/> in <paramref name="folder"/> where they differ, then the
     /// value <paramref name="register"/> set to <c>0</c> (enabled), when given: null when our value is there and enabled.
     /// </summary>
-    /// <exception cref="IOException">A layer file cannot be read.</exception>
     public static async Task<IReadOnlyList<DiskChange>> ChangesAsync(RegisterLayer step, LayerKind kind, string folder, IUserRegistry user, string? register, CancellationToken cancellationToken)
     {
         List<DiskChange> made = [];

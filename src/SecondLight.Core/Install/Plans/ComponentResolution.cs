@@ -70,9 +70,6 @@ internal sealed class ComponentResolution
 }
 
 /// <summary>The components resolved from their sources' releases: ReShade's setup, the feeder, OptiScaler, and the rest by their rule.</summary>
-/// <param name="answers">The sources' answers.</param>
-/// <param name="request">The route, the game and the card, and the person's settings.</param>
-/// <param name="read">The settings as the route reads them.</param>
 internal sealed class ReleaseResolution(SourceAnswers answers, GatherRequest request, RouteSettings read)
 {
     /// <summary>
@@ -135,9 +132,6 @@ internal sealed class ReleaseResolution(SourceAnswers answers, GatherRequest req
 }
 
 /// <summary>The components resolved from the mirror's build lists, NVIDIA's runtimes in front.</summary>
-/// <param name="answers">The sources' answers.</param>
-/// <param name="request">The route, the game and the card.</param>
-/// <param name="read">The settings as the route reads them.</param>
 internal sealed class BuildResolution(SourceAnswers answers, GatherRequest request, RouteSettings read)
 {
     /// <summary>

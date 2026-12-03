@@ -24,7 +24,6 @@ public sealed record RouteRefused(InstallCheck Check, bool AfterGather) : RouteI
 public sealed record RouteGatherFailed(Exception Failure) : RouteInstallOutcome;
 
 /// <summary>The transaction ran: committed, failed and rolled back, or refused before writing.</summary>
-/// <param name="Outcome">The transaction's outcome.</param>
 public sealed record RouteTransactionRan(InstallOutcome Outcome) : RouteInstallOutcome;
 
 /// <summary>"What will happen?": phase 1's check of the install as it would run now, and its preview.</summary>

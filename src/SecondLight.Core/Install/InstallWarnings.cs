@@ -14,7 +14,6 @@ namespace SecondLight.Core.Install;
 internal static class InstallWarnings
 {
     /// <summary>The warnings for <paramref name="request"/>, in the order the preview shows them; the files <paramref name="prior"/> placed are never another tool's.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<IReadOnlyList<string>> ForAsync(RefusalRequest request, PriorInstall prior, CancellationToken cancellationToken)
     {
         List<string> warnings = [.. OfRoute(request.Option, request.Read), .. Launcher(request.Game), .. OtherHooks(request.InstallFolder, prior)];

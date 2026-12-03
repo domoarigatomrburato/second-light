@@ -12,7 +12,6 @@ namespace SecondLight.Core.Install.Plans;
 /// </summary>
 internal static class RemixRoute
 {
-    // The runtime's settings file.
     private const string Config = "rtx.conf";
 
     private const string On = "True";

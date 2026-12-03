@@ -18,7 +18,6 @@ internal static class RouteFolderReader
     /// <param name="executable">The game's executable, full.</param>
     /// <param name="recorded">The record found in <paramref name="installFolder"/>; null when there is none.</param>
     /// <param name="cancellationToken">Stops the reads.</param>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<RouteFolderFacts> ReadAsync(string gameFolder, string installFolder, string executable, RecordedInstall? recorded, CancellationToken cancellationToken)
     {
         bool reEngine = ReEngine.IsReEngine(Path.GetDirectoryName(executable) ?? installFolder, gameFolder);

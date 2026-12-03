@@ -5,7 +5,6 @@ using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Install.Plans;
 
-/// <summary>What the survey reads, and where.</summary>
 /// <param name="GameFolder">The game folder, full.</param>
 /// <param name="InstallFolder">The install folder (the executable's), full.</param>
 /// <param name="Recorded">The folder's record as <see cref="InstallRecords"/> found it; null when there is none.</param>
@@ -97,10 +96,6 @@ internal sealed record FolderSurvey
     /// <summary>The bytes of the config file at <paramref name="path"/>; null when there is none.</summary>
     public ReadOnlyMemory<byte>? Content(string path) => Contents.TryGetValue(path, out ReadOnlyMemory<byte> bytes) ? bytes : default(ReadOnlyMemory<byte>?);
 
-    /// <summary>Reads the folder.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    /// <exception cref="IOException">A file the survey must read could not be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">A file the survey must read could not be opened.</exception>
     public static async Task<FolderSurvey> ReadAsync(SurveyRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);

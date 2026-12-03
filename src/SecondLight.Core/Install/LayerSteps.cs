@@ -19,10 +19,8 @@ namespace SecondLight.Core.Install;
 /// <param name="logger">Where the decisions are logged.</param>
 internal sealed partial class LayerSteps(IUserRegistry user, IRegistry machine, string folder, Bitness bitness, SharedTexts texts, ILogger logger)
 {
-    /// <summary>The actions of <paramref name="step"/>.</summary>
     /// <exception cref="RegistryChangeException">The registry key cannot be read.</exception>
     /// <exception cref="InvalidDataException">The setup's manifest is not one.</exception>
-    /// <exception cref="IOException">A layer file cannot be read.</exception>
     public async Task<IReadOnlyList<InstallAction>> LayerAsync(RegisterLayer step, CancellationToken cancellationToken)
     {
         var kind = LayerKind.Of(step.Layer);

@@ -19,9 +19,6 @@ internal sealed partial class InstallResolver(ILogger logger)
     /// only an <see cref="InstallState.Installed"/> one is the previous install. The plan has passed
     /// <see cref="InstallChecks"/>.
     /// </summary>
-    /// <exception cref="IOException">A file could not be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">A file could not be opened.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<ResolvedInstall> ResolveAsync(InstallPlan plan, RecordedInstall? recorded, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(plan);
@@ -30,9 +27,6 @@ internal sealed partial class InstallResolver(ILogger logger)
     }
 
     /// <summary>The plan made concrete over <paramref name="prior"/>, already read from the folder's record over <paramref name="paths"/> (the plan's game folder).</summary>
-    /// <exception cref="IOException">A file could not be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">A file could not be opened.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<ResolvedInstall> ResolveAsync(InstallPlan plan, InstallPaths paths, PriorInstall prior, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(plan);
@@ -107,7 +101,6 @@ internal sealed partial class InstallResolver(ILogger logger)
 
         private IReadOnlyList<InstallAction> Pattern(PlacePattern pattern) => _files.Pattern(pattern, Named(pattern), _named);
 
-        // The step's full path, which the plan now names.
         private string Named(PlanStep step)
         {
             string full = step.FullIn(_paths);

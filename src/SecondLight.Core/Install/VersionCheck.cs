@@ -23,7 +23,6 @@ internal sealed class VersionCheck(IInstallRecords records, ComponentRun run, IL
     /// Each of <paramref name="games"/> checked, in order; a component asked for by several games with the same inputs is
     /// resolved once. Files are hashed on the calling thread: call it from a background thread.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<IReadOnlyList<GameVersions>> CheckAsync(IReadOnlyList<VersionCheckRequest> games, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(games);
@@ -82,7 +81,6 @@ internal sealed partial class RecordedVersions(SourceAnswers answers, ILogger lo
     /// Each component <paramref name="record"/> lists, in its order, against its route and choices (<paramref name="replay"/>) on
     /// the game as <paramref name="facts"/> read it today; one installing again would not take is not compared.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<IReadOnlyList<CheckedComponent>> CompareAsync(InstallRecord record, InstallReplay replay, RouteFacts facts)
     {
         var again = GatherRequest.Again(replay, facts);
@@ -180,7 +178,6 @@ internal static partial class FolderLines
     /// The lines for <paramref name="record"/>'s folder, gone and then changed: only the component files it wrote are looked
     /// at, not config files nor the game's own files moved aside or backed up; none, logged, when the folder cannot be read.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<IReadOnlyList<FolderLine>> OfAsync(RecordedInstall recorded, InstallRecord record, string gameFolder, ILogger logger, CancellationToken cancellationToken)
     {
         IReadOnlyList<(string Path, VerifiedFile File)> states;

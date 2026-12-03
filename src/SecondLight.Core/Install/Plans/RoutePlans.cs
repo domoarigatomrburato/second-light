@@ -31,7 +31,6 @@ internal sealed record PlanRequest(
     InstallReplay Replay,
     string ToolVersion)
 {
-    /// <summary>The chosen route.</summary>
     public RouteId Route => Replay.Route;
 
     /// <summary>The person's settings as the route reads them for the game (<see cref="ShownSettings.Reset"/>).</summary>
@@ -64,7 +63,6 @@ internal static class RoutePlans
         return draft.Plan();
     }
 
-    // The route's own keys in ReShade.ini.
     private static Action<IniText>? OwnIni(PlanDraft draft) => draft.Request.Route switch
     {
         RouteId.Renodx => ShortFuseRoute.Ini(draft),

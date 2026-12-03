@@ -10,10 +10,6 @@ namespace SecondLight.Core.Install.Plans;
 /// The builds a gather takes from the mirror's own families: the <c>renodx-dlss5</c> add-on, ShortFuse's <c>renodx-dlss</c>
 /// add-on and the card's <c>nvngx_dlssnr.dll</c>.
 /// </summary>
-/// <param name="fetch">Fetches and records each build.</param>
-/// <param name="request">The route, the game and the card.</param>
-/// <param name="read">The settings as the route reads them.</param>
-/// <param name="cancellation">The gather's token.</param>
 internal sealed class MirrorGather(BuildFetch fetch, GatherRequest request, RouteSettings read, CancellationToken cancellation)
 {
     private GatheredFiles Gathered => fetch.Gathered;

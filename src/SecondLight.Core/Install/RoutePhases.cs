@@ -18,9 +18,6 @@ internal sealed record SurveyedCheck(InstallCheck Check, FolderRead? Read);
 internal sealed record FolderRead(RecordedInstall? Recorded, FolderSurvey Survey, AgilityUnmet? Agility)
 {
     /// <summary>The record of <paramref name="request"/>'s install folder, read once, the survey over it, and the executable's Agility SDK request.</summary>
-    /// <exception cref="IOException">A file the survey or the Agility read must read could not be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">A file the survey or the Agility read must read could not be opened.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<FolderRead> ReadAsync(InstallRecords records, RouteInstallRequest request, string systemFolder, CancellationToken cancellationToken)
     {
         RecordedInstall? recorded = await records.FindAsync(request.InstallFolder, cancellationToken);
@@ -32,7 +29,6 @@ internal sealed record FolderRead(RecordedInstall? Recorded, FolderSurvey Survey
     /// The plan of <paramref name="request"/> over this folder placing the preview's files, a pattern's listed from a download
     /// <paramref name="cache"/> keeps.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<InstallPlan> PreviewPlanAsync(RouteInstallRequest request, DownloadCache cache, CancellationToken cancellationToken) =>
         await PatternExpansion.ExpandAsync(RoutePlans.For(request.Plan(), Survey, PreviewFiles.Instance), new KeptPackages(cache, PatternComponents.KeptDownloads), cancellationToken);
 
@@ -41,12 +37,9 @@ internal sealed record FolderRead(RecordedInstall? Recorded, FolderSurvey Survey
 }
 
 /// <summary>What the gather fetched, and the plan over it with its patterns expanded: what the check after the gather and the transaction take.</summary>
-/// <param name="Files">The gathered files.</param>
-/// <param name="Plan">The route's plan placing them.</param>
 internal sealed record GatheredPlan(GatheredFiles Files, InstallPlan Plan)
 {
     /// <summary>Gathers what <paramref name="request"/>'s route installs through <paramref name="gather"/>, then its plan over the gathered files and <paramref name="read"/>'s folder, patterns expanded.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<GatheredPlan> GatherAsync(PlanGather gather, RouteInstallRequest request, FolderRead read, IProgress<DownloadProgress>? downloads, CancellationToken cancellationToken)
     {
         GatheredFiles gathered = await gather.GatherAsync(request.Gather(), downloads, cancellationToken);
@@ -72,7 +65,6 @@ internal sealed record GatheredPlan(GatheredFiles Files, InstallPlan Plan)
 internal sealed class RoutePhases(InstallRecords records, InstallRefusals refusals, InstallTransaction transaction, PlanGather gather, DownloadCache cache, string systemFolder)
 {
     /// <summary>Phase 1 of the install as it would run now, and its preview.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<RoutePreview> PreviewAsync(RouteInstallRequest request, CancellationToken cancellationToken)
     {
         InstallCheck check = (await CheckAsync(request, cancellationToken)).Check;
@@ -108,7 +100,6 @@ internal sealed class RoutePhases(InstallRecords records, InstallRefusals refusa
     /// refused with its verdict, with nothing read; a folder or an executable that cannot be read leaves phase 1 the folder's own
     /// refusals and that failure to judge.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<SurveyedCheck> CheckAsync(RouteInstallRequest request, CancellationToken cancellationToken)
     {
         if (RouteRefusals.UnsupportedGame(request.Game) is { } refused)
@@ -131,7 +122,6 @@ internal sealed class RoutePhases(InstallRecords records, InstallRefusals refusa
     }
 
     /// <summary>Gathers what the route installs, then its plan over the gathered files, patterns expanded.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<GatheredPlan> GatherAsync(RouteInstallRequest request, FolderRead read, IProgress<DownloadProgress>? downloads, CancellationToken cancellationToken) =>
         GatheredPlan.GatherAsync(gather, request, read, downloads, cancellationToken);
 

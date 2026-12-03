@@ -19,7 +19,6 @@ internal interface IPackageMembers
 {
     /// <summary>The files of component <paramref name="id"/>'s package; null when they are not known, which keeps its patterns.</summary>
     /// <exception cref="InvalidOperationException">The component was not gathered: the plan asks for what its route does not install.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     Task<IReadOnlyList<PackageMember>?> MembersAsync(string id, CancellationToken cancellationToken);
 }
 
@@ -90,7 +89,6 @@ internal static class PatternExpansion
     /// <summary><paramref name="plan"/> with its patterns made files where <paramref name="packages"/> knows them.</summary>
     /// <exception cref="InvalidOperationException">A pattern's component was not gathered.</exception>
     /// <exception cref="FileNotFoundException">A gathered file is gone from the cache.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<InstallPlan> ExpandAsync(InstallPlan plan, IPackageMembers packages, CancellationToken cancellationToken)
     {
         List<PlanGroup> groups = [];

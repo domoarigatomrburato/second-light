@@ -11,7 +11,6 @@ internal sealed record VersionCheckRequest(string InstallFolder, RouteFacts Fact
 /// <summary>What a check could do with a game's record.</summary>
 public enum VersionCheckOutcome
 {
-    /// <summary>The record was read and compared.</summary>
     Checked,
 
     /// <summary>No record, or one holding no DLSS 5 install (the DLSS update alone wrote it): no route set up here.</summary>
@@ -80,7 +79,6 @@ public sealed record FolderLine(VerifiedFile Change, int Count, IReadOnlyList<st
     public string Text => Texts.Format(Change == VerifiedFile.Missing ? "VersionFilesMissing" : "VersionFilesChanged", Count);
 }
 
-/// <summary>One game's check.</summary>
 /// <param name="InstallFolder">The install folder checked.</param>
 /// <param name="Outcome">Whether its record was compared.</param>
 /// <param name="Components">One per component the record lists, in its order; empty unless <see cref="VersionCheckOutcome.Checked"/>.</param>

@@ -39,17 +39,14 @@ public sealed record FailureNote(
     public string OneLine => Text.Replace(ParagraphBreak, " ", StringComparison.Ordinal);
 }
 
-/// <summary>The operation a failure note is about.</summary>
 public enum FailureOperation
 {
     Install,
     Uninstall,
 
-    /// <summary>The rollback of a failed install.</summary>
     Rollback,
 }
 
-/// <summary>What stopped an operation.</summary>
 public enum FailureKind
 {
     /// <summary>A check refused it before anything was written.</summary>
@@ -62,13 +59,11 @@ public enum FailureKind
     Unexpected,
 }
 
-/// <summary>What the folder was left as.</summary>
 public enum FailureOutcome
 {
     NothingWritten,
     RolledBack,
 
-    /// <summary>The rollback could not undo everything.</summary>
     RollbackIncomplete,
 }
 
@@ -83,7 +78,6 @@ public sealed record FailureCause(NetErrorKind? Network = null, string? Host = n
 /// <summary>Reads, keeps and clears a game's failure note in the per-game state store, under one key.</summary>
 public static class FailureNotes
 {
-    /// <summary>The per-game state key the note lives under.</summary>
     internal const string Key = "failure";
 
     private const int MaxText = 400;
@@ -97,7 +91,6 @@ public static class FailureNotes
     }
 
     /// <summary>Keeps <paramref name="note"/> as the game's failure note, its text cut to 400 characters and its exception to the last 4,000.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static void Keep(GameStateStore store, GameIdentity game, FailureNote note, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(store);
@@ -134,7 +127,6 @@ public static class FailureNotes
     }
 
     /// <summary>Clears the game's failure note, as the next install or uninstall of its folder starts.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static void Clear(GameStateStore store, GameIdentity game, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(store);

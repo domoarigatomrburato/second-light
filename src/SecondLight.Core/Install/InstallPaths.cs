@@ -112,11 +112,9 @@ internal sealed class SupersededNames
         return null;
     }
 
-    // The report's note saying the old original went to name.
     private static string Note(string relative, string name) => Resources.Texts.Format("InstallSupersededNote", relative, Path.GetFileName(name));
 }
 
-/// <summary>A superseded name given out.</summary>
 /// <param name="Number">Its number, counted from 1.</param>
 /// <param name="Full">Its full path.</param>
 /// <param name="Note">The report's note.</param>

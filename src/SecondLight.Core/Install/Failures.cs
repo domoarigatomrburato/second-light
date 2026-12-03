@@ -9,14 +9,8 @@ using SecondLight.Core.Storage;
 namespace SecondLight.Core.Install;
 
 /// <summary>Turns a failed install of one folder into its failure note, kept in the game's state, and its result.</summary>
-/// <param name="store">Keeps the note.</param>
-/// <param name="space">Names the drives of a full-drive failure.</param>
-/// <param name="time">The note's clock.</param>
-/// <param name="logger">Where the failure is logged.</param>
-/// <param name="subject">What failed, where.</param>
 internal sealed partial class Failures(GameStateStore store, IFreeSpace space, TimeProvider time, ILogger logger, FailureSubject subject)
 {
-    /// <summary>What failed, where.</summary>
     public FailureSubject Subject => subject;
 
     /// <summary>The result card's opening sentence: what <paramref name="operation"/> left of the folder.</summary>
@@ -30,7 +24,6 @@ internal sealed partial class Failures(GameStateStore store, IFreeSpace space, T
     });
 
     /// <summary>Clears the folder's note, as an install starts.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public void ClearNote(CancellationToken cancellationToken) => FailureNotes.Clear(store, subject.Game, cancellationToken);
 
     /// <summary>Drops the folder's per-game state (verdicts, measurements, plans and note): nothing of its DLSS 5 install is left.</summary>
@@ -118,7 +111,6 @@ internal sealed partial class Failures(GameStateStore store, IFreeSpace space, T
     private static partial void LogFailed(ILogger logger, Exception? failure, string folder, FailureOperation operation, FailureKind kind, FailureOutcome outcome);
 }
 
-/// <summary>How a failure reads on its note.</summary>
 internal static class NoteCauses
 {
     /// <summary>
@@ -155,7 +147,6 @@ internal static class NoteCauses
 /// <param name="Text">The cause paragraph, which follows the opening sentence.</param>
 internal sealed record NoteCause(FailureKind Kind, FailureCause? Detail, string Text);
 
-/// <summary>What a failure note is about.</summary>
 /// <param name="GameFolder">The game folder.</param>
 /// <param name="InstallFolder">The install folder, where the record is.</param>
 /// <param name="Route">What was being installed; null when not known.</param>
@@ -169,6 +160,5 @@ internal sealed record FailureSubject(string GameFolder, string InstallFolder, R
     public static FailureSubject Of(string gameFolder, string installFolder, RecordedInstall? recorded, string toolVersion) =>
         new(gameFolder, installFolder, recorded?.Record is { } record ? InstallReplay.Read(record).Known?.Route : null, toolVersion);
 
-    /// <summary>The game whose note it is.</summary>
     public GameIdentity Game { get; } = GameIdentity.Of(InstallFolder);
 }

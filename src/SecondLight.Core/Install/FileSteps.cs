@@ -19,7 +19,6 @@ internal sealed class FileSteps(InstallPaths paths, PriorInstall prior, PriorRel
     /// <summary>What the backups said: each one superseded.</summary>
     public IReadOnlyList<string> BackupNotes => _backups.Notes;
 
-    /// <summary>The previous install's entries of the plan's layer released.</summary>
     public PriorReleases Releases => releases;
 
     private readonly HashSet<string> _folders = [with(StringComparer.OrdinalIgnoreCase)];

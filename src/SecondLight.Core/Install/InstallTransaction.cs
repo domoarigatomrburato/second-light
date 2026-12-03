@@ -9,10 +9,8 @@ namespace SecondLight.Core.Install;
 /// written is still there; and on any failure, cancellation included, a rollback to the folder as it was,
 /// with the reason kept as the folder's failure note. A transaction an earlier run left open is finished first.
 /// </summary>
-/// <param name="parts">What it runs on.</param>
 internal sealed class InstallTransaction(TransactionParts parts)
 {
-    // Built once, at first use.
     private TransactionDisks Disks => field ??= parts.Disks();
 
     /// <summary>

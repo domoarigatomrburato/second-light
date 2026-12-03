@@ -9,9 +9,6 @@ namespace SecondLight.Core.Install;
 /// back only from a backup holding exactly the recorded bytes, by rename, and a backup that cannot be put back
 /// stays. Never cancelled: once started, an undo runs to the end.
 /// </summary>
-/// <param name="disk">Makes the changes.</param>
-/// <param name="paths">The game folder the record's paths are relative to.</param>
-/// <param name="owned">Which files are ours, by the record being undone.</param>
 internal sealed class EntryUndo(InstallDisk disk, InstallPaths paths, OwnedFiles owned)
 {
     private readonly SupersededNames _superseded = new();
@@ -254,13 +251,11 @@ internal sealed record PathEntries(string Path, RecordEntry? Placed, RecordEntry
     }
 }
 
-/// <summary>What to undo at one path.</summary>
 /// <param name="At">Its entries to undo.</param>
 /// <param name="RestoresOriginal">Whether the game's original comes back from its backup when the placed file goes.</param>
 internal readonly record struct PathUndo(PathEntries At, bool RestoresOriginal);
 
 /// <summary>A record as its paths are undone: each entry undone is replaced by what stays of it on the record.</summary>
-/// <param name="record">The record.</param>
 internal sealed class EntryWalk(InstallRecord record)
 {
     private readonly Dictionary<RecordEntry, RecordEntry?> _settled = [with(ReferenceEqualityComparer.Instance)];
@@ -298,7 +293,6 @@ internal sealed class EntryWalk(InstallRecord record)
     }
 }
 
-/// <summary>What became of an entry undone.</summary>
 /// <param name="Entry">The entry.</param>
 /// <param name="Result">What became of it.</param>
 /// <param name="Error">The error Windows gave when another program held a file; null otherwise.</param>
@@ -326,7 +320,6 @@ internal sealed record Undone(RecordEntry Entry, UndoResult Result, FileHeldExce
     public bool IsPlain => Result is UndoResult.Done or UndoResult.Restored or UndoResult.AlreadyOriginal or UndoResult.AlreadyGone;
 }
 
-/// <summary>What became of an entry undone.</summary>
 internal enum UndoResult
 {
     /// <summary>Taken back out: nothing of it is left to do.</summary>

@@ -20,7 +20,6 @@ internal interface IOutsideWork
     Task CleanUpLayerFilesAsync(InstallDisk disk);
 }
 
-/// <summary>The outside work of a transaction or an uninstall.</summary>
 internal static class OutsideWork
 {
     /// <summary>
@@ -38,7 +37,6 @@ internal sealed class NoOutsideWork : IOutsideWork, IOutsideChanges
     {
     }
 
-    /// <summary>The one instance.</summary>
     public static NoOutsideWork Instance { get; } = new();
 
     public IOutsideChanges For(InstallDisk disk, string installFolder) => this;

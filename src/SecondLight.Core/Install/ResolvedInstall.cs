@@ -17,7 +17,6 @@ namespace SecondLight.Core.Install;
 /// <param name="Groups">The groups, in order: the previous install's files set aside first, when any, then the plan's.</param>
 internal sealed record ResolvedInstall(InstallPaths Paths, string InstallFolder, InstallRecord Opening, IReadOnlyList<ResolvedGroup> Groups)
 {
-    /// <summary>What the plan is.</summary>
     public PlanKind Kind { get; init; } = PlanKind.Route;
 
     /// <summary>What the install says, for the report: the opening record's notes for a route plan, its own for a DLSS update's.</summary>
@@ -55,13 +54,10 @@ internal sealed record ResolvedInstall(InstallPaths Paths, string InstallFolder,
     /// <summary>The steps of progress: the journal, one per group, the check and the commit.</summary>
     public int ProgressSteps => Groups.Count + 3;
 
-    /// <summary>Every group's actions, in order.</summary>
     public IEnumerable<InstallAction> Actions => Groups.SelectMany(group => group.Actions);
 
-    /// <summary>Every action's changes on disk, in order.</summary>
     public IEnumerable<DiskChange> Changes => Actions.SelectMany(action => action.Changes(Paths));
 
-    /// <summary>The entries this install journals, in order.</summary>
     public IEnumerable<RecordEntry> Journaled => Actions.SelectMany(action => action.Journal);
 
     /// <summary>
@@ -98,7 +94,6 @@ internal sealed record ResolvedInstall(InstallPaths Paths, string InstallFolder,
     }
 }
 
-/// <summary>One group made concrete.</summary>
 /// <param name="Name">The step's name, as progress shows it.</param>
 /// <param name="Actions">The actions, in order; none when everything the group wants is already so.</param>
 internal sealed record ResolvedGroup(string Name, IReadOnlyList<InstallAction> Actions)

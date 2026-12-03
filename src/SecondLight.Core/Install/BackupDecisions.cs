@@ -6,8 +6,6 @@ namespace SecondLight.Core.Install;
 /// The one backup mechanism, decided: what happens to whatever already sits under a backup name before a game's
 /// file takes it, and whether a file is the game's original again behind its backup. Read-only.
 /// </summary>
-/// <param name="paths">The game folder.</param>
-/// <param name="prior">The previous install.</param>
 internal sealed class BackupDecisions(InstallPaths paths, PriorInstall prior)
 {
     private readonly SupersededNames _superseded = new();
@@ -20,9 +18,6 @@ internal sealed class BackupDecisions(InstallPaths paths, PriorInstall prior)
     /// Whether the file at a path <paramref name="before"/> names, whose content is <paramref name="current"/>, is the game's original
     /// again (a launcher verified its files) behind a valid backup: the backup is kept, and nothing is superseded.
     /// </summary>
-    /// <exception cref="IOException">The backup cannot be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">The backup cannot be opened.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<bool> IsOriginalAgainAsync(Prior? before, FileFacts? current, CancellationToken cancellationToken) =>
         before?.Entry.Original is { } original && original.Facts.Matches(current) && await prior.IsBackupValidAsync(before, cancellationToken);
 

@@ -28,7 +28,6 @@ internal static class FeederRoute
     public static IReadOnlyList<string> Files(RouteFacts facts, RouteSettings read) =>
         [AddOn(facts, read), .. RouteComponents.SplitsFeeder(RouteId.Feeder, facts, read) ? [FeederRelease.Host] : Array.Empty<string>(), FeederRelease.Shader];
 
-    /// <summary>Adds the route's groups to <paramref name="draft"/>, and its notes.</summary>
     public static void Add(PlanDraft draft)
     {
         draft.Group("PlanStepFeeder", Feeder(draft));

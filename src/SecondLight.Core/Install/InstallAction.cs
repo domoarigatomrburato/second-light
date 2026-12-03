@@ -49,7 +49,6 @@ internal abstract record InstallAction(string Path)
     public virtual string? PreviewNote => null;
 }
 
-/// <summary>The preview's lists of files an action can be in.</summary>
 [Flags]
 internal enum PreviewLists
 {
@@ -122,7 +121,6 @@ internal sealed record ReplaceOurs(string Path, EntryClass Class, FileFacts Fact
     /// <paramref name="previous"/>'s file at <paramref name="full"/>, takes over: the DLSS update's build, by its version or its
     /// file name when it carries none; null when the previous entry is no DLSS update's.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<string?> TakesOverAsync(RecordEntry previous, string full, CancellationToken cancellationToken) =>
         previous.Layer == RecordLayer.DlssUpdate
             ? await Plans.SurveyedFile.VersionAsync(full, cancellationToken) ?? System.IO.Path.GetFileName(full)
@@ -182,8 +180,6 @@ internal sealed record MoveAsideFile(string Path, OriginalFile Original) : Insta
 /// A file held beside itself until commit: our file of the previous install the new one no longer places, or
 /// a file under a backup name the record does not vouch for, which the real backup is to take.
 /// </summary>
-/// <param name="Path">The file.</param>
-/// <param name="Entry">Its held entry.</param>
 internal sealed record HoldFile(string Path, RecordEntry Entry) : InstallAction(Path)
 {
     public override PreviewLists Preview => PreviewLists.CleanedUp;
@@ -225,7 +221,6 @@ internal sealed record RestoreOriginal(string Path, OriginalFile Original, int? 
 }
 
 /// <summary>A folder created, recorded so uninstall removes it when empty.</summary>
-/// <param name="Path">The folder.</param>
 internal sealed record MakeFolder(string Path) : InstallAction(Path)
 {
     public override PreviewLists Preview => PreviewLists.None;

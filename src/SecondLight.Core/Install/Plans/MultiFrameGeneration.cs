@@ -190,7 +190,6 @@ internal sealed record LoaderFacts(IReadOnlySet<string> Imports, bool Plugins)
     /// </summary>
     /// <exception cref="IOException">An <c>.asi</c> listed as ours could not be read.</exception>
     /// <exception cref="UnauthorizedAccessException">An <c>.asi</c> listed as ours could not be opened.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     internal static async Task<LoaderFacts> ReadAsync(string? executable, PriorInstall prior, CancellationToken cancellationToken) =>
         executable is null
             ? None
@@ -228,7 +227,6 @@ internal sealed record LoaderFacts(IReadOnlySet<string> Imports, bool Plugins)
 /// <param name="Ours">The loader names beside the executable holding our own file from the previous install.</param>
 internal sealed record LoaderFolder(LoaderFacts Loader, IReadOnlySet<string> Foreign, IReadOnlySet<string> Ours)
 {
-    /// <summary>What <paramref name="survey"/> read of the loader.</summary>
     public static LoaderFolder Of(FolderSurvey survey)
     {
         ArgumentNullException.ThrowIfNull(survey);
@@ -244,9 +242,6 @@ internal sealed record LoaderFolder(LoaderFacts Loader, IReadOnlySet<string> For
     /// <param name="executable">The game's executable, full.</param>
     /// <param name="recorded">The record found in <paramref name="installFolder"/>; null when there is none.</param>
     /// <param name="cancellationToken">Stops the reads.</param>
-    /// <exception cref="IOException">A file could not be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">A file could not be opened.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<LoaderFolder> ReadAsync(string gameFolder, string installFolder, string executable, RecordedInstall? recorded, CancellationToken cancellationToken)
     {
         InstallPaths paths = new(gameFolder);

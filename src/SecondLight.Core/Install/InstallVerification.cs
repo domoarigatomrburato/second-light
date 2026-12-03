@@ -7,7 +7,6 @@ namespace SecondLight.Core.Install;
 /// removed after the install (antivirus, a store's repair) as well as within it. Reads only: it writes nothing
 /// and takes no lock beyond reading the record.
 /// </summary>
-/// <param name="records">Reads the record.</param>
 internal sealed class InstallVerification(IInstallRecords records)
 {
     /// <summary>
@@ -15,9 +14,6 @@ internal sealed class InstallVerification(IInstallRecords records)
     /// whose path leads outside the game folder is left out, never followed. The file is hashed on the calling
     /// thread: call it from a background thread.
     /// </summary>
-    /// <exception cref="IOException">A file cannot be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">A file cannot be opened.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<RecordVerification> VerifyAsync(string installFolder, CancellationToken cancellationToken)
     {
         RecordedInstall? recorded = await records.FindAsync(installFolder, cancellationToken);
@@ -57,9 +53,6 @@ internal sealed class InstallVerification(IInstallRecords records)
     /// file to look at; a file moved aside is in order when nothing is back at its path; ours, when it is still ours (a config
     /// file whenever it is there).
     /// </summary>
-    /// <exception cref="IOException">The file cannot be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">The file cannot be opened.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     internal static async Task<VerifiedFile> FileStateAsync(RecordEntry entry, string full, OwnedFiles owned, CancellationToken cancellationToken) =>
         (entry.State, File.Exists(full)) switch
         {
@@ -84,14 +77,12 @@ public sealed record RecordVerification(InstallState? State, RecordProblem? Prob
     public bool AllOk => Entries.All(entry => entry is { File: VerifiedFile.Ok or VerifiedFile.NotWritten, BackupValid: not false });
 }
 
-/// <summary>One entry of the record, against the disk.</summary>
 /// <param name="Path">The entry's path, relative to the game folder.</param>
 /// <param name="Class">Whether the file is expected to stay as written.</param>
 /// <param name="File">What is at the path.</param>
 /// <param name="BackupValid">For an entry over a game's original: whether its backup is there with exactly the recorded bytes; null when there is no original.</param>
 public sealed record VerifiedEntry(string Path, EntryClass Class, VerifiedFile File, bool? BackupValid);
 
-/// <summary>What is at an entry's path, against the record.</summary>
 public enum VerifiedFile
 {
     /// <summary>As recorded: the written bytes (any content for a config file), or nothing where a file was moved aside.</summary>

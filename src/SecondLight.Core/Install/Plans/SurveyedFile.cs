@@ -13,10 +13,8 @@ internal enum SurveyReads
     /// <summary>What it carries, when it is not ours: a name ReShade loads as.</summary>
     Proxy = 1,
 
-    /// <summary>Its architecture.</summary>
     Architecture = 2,
 
-    /// <summary>Its file version.</summary>
     Version = 4,
 
     /// <summary>Which DLSS 5 fork it is: a Remix runtime's <c>d3d9.dll</c>.</summary>
@@ -43,9 +41,6 @@ internal sealed record SurveyedFile(bool Ours, ProxyContent? Content)
     public RemixFlavour? Flavour { get; init; }
 
     /// <summary>The file at <paramref name="full"/>: ours or not by <paramref name="prior"/>, and each fact <paramref name="reads"/> asks for, read once.</summary>
-    /// <exception cref="IOException">The file could not be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">The file could not be opened.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     internal static async Task<SurveyedFile> ReadAsync(PriorInstall prior, string full, SurveyReads reads, CancellationToken cancellationToken)
     {
         bool ours = await prior.IsOursAsync(prior.At(full), full, cancellationToken);

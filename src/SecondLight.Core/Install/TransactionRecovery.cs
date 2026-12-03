@@ -18,7 +18,6 @@ namespace SecondLight.Core.Install;
 /// <param name="logger">Where the recovery is logged.</param>
 internal sealed partial class TransactionRecovery(Func<InstallDisk> newDisk, string installFolder, Failures failures, IOutsideWork outside, RecordRemoval removal, Func<bool> gameRuns, ILogger logger)
 {
-    /// <summary>Finishes what <paramref name="recorded"/> left open.</summary>
     /// <param name="recorded">The folder's record as read.</param>
     /// <param name="cancellationToken">Stops a removal part way between two paths; nothing else is ever cancelled.</param>
     /// <exception cref="OperationCanceledException">The token was cancelled during a removal: what was not reached is on the record.</exception>
@@ -116,7 +115,6 @@ internal sealed partial class TransactionRecovery(Func<InstallDisk> newDisk, str
     private static partial void LogRecovering(ILogger logger, string folder);
 }
 
-/// <summary>What finishing an open transaction came to.</summary>
 /// <param name="Kind">Which transaction the folder held, finished first.</param>
 /// <param name="Failed">The failure when a rollback or a commit could not be finished, after which nothing more is written; null otherwise.</param>
 internal sealed record Recovery(RecoveryKind Kind, InstallFailed? Failed)
@@ -144,10 +142,8 @@ internal sealed record Recovery(RecoveryKind Kind, InstallFailed? Failed)
         (InstallOutcome?)Failed ?? (Kind == RecoveryKind.Removal && Removal is not { Complete: true } ? new InstallRefused(InstallRefusal.RemovalUnfinished) : null);
 }
 
-/// <summary>Which transaction an earlier run left open.</summary>
 internal enum RecoveryKind
 {
-    /// <summary>None.</summary>
     None,
 
     /// <summary>An install part way, or a rollback over an earlier install: rolled back.</summary>

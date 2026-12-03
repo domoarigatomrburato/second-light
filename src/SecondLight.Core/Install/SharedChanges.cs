@@ -23,7 +23,6 @@ internal abstract record RegistryChange(IUserRegistry Registry, string Key, stri
 
     public override IEnumerable<WriteStep> Steps(Func<string, bool> isReadOnly) => [new(Kind, Place)];
 
-    /// <summary>Makes the change.</summary>
     /// <exception cref="RegistryChangeException">Windows refused it.</exception>
     public Task ApplyAsync()
     {
@@ -39,15 +38,10 @@ internal abstract record RegistryChange(IUserRegistry Registry, string Key, stri
         return Task.CompletedTask;
     }
 
-    /// <summary>Makes the change in <paramref name="user"/>.</summary>
     protected abstract void Apply(IUserRegistry user);
 }
 
 /// <summary>A DWORD value set, the key created when missing.</summary>
-/// <param name="Registry">The current user's registry.</param>
-/// <param name="Key">The key.</param>
-/// <param name="Name">The value's name.</param>
-/// <param name="Value">The value.</param>
 internal sealed record SetRegistryDword(IUserRegistry Registry, string Key, string Name, int Value) : RegistryChange(Registry, Key, Name)
 {
     public override WriteKind Kind => WriteKind.SetRegistryValue;
@@ -56,10 +50,6 @@ internal sealed record SetRegistryDword(IUserRegistry Registry, string Key, stri
 }
 
 /// <summary>A string value set, the key created when missing.</summary>
-/// <param name="Registry">The current user's registry.</param>
-/// <param name="Key">The key.</param>
-/// <param name="Name">The value's name.</param>
-/// <param name="Value">The value.</param>
 internal sealed record SetRegistryString(IUserRegistry Registry, string Key, string Name, string Value) : RegistryChange(Registry, Key, Name)
 {
     public override WriteKind Kind => WriteKind.SetRegistryValue;
@@ -68,9 +58,6 @@ internal sealed record SetRegistryString(IUserRegistry Registry, string Key, str
 }
 
 /// <summary>A value deleted; one already gone is deleted.</summary>
-/// <param name="Registry">The current user's registry.</param>
-/// <param name="Key">The key.</param>
-/// <param name="Name">The value's name.</param>
 internal sealed record DeleteRegistryValue(IUserRegistry Registry, string Key, string Name) : RegistryChange(Registry, Key, Name)
 {
     public override WriteKind Kind => WriteKind.DeleteRegistryValue;
@@ -129,7 +116,6 @@ internal sealed class RegistryChangeException : ExplainedException
 internal sealed class LayerFileHeldException(string path, Exception innerException)
     : ExplainedException($"{path} is held by another program: {innerException.Message}", innerException)
 {
-    /// <summary>The file.</summary>
     public string FilePath { get; } = path;
 
     public override FailureKind Kind => FailureKind.Locked;
@@ -142,7 +128,6 @@ internal sealed class LayerFileHeldException(string path, Exception innerExcepti
 /// <summary>A failure that says itself what stopped the install, for its note: its kind, its detail and its cause paragraph.</summary>
 internal abstract class ExplainedException(string message, Exception innerException) : IOException(message, innerException)
 {
-    /// <summary>What stopped the install.</summary>
     public abstract FailureKind Kind { get; }
 
     /// <summary>The detail behind <see cref="Kind"/>; null when it has none.</summary>

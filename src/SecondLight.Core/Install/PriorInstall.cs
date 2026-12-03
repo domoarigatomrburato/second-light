@@ -99,9 +99,6 @@ internal sealed class PriorInstall
     /// Whether the file at <paramref name="full"/> is ours by <paramref name="prior"/>, read only as far as needed: listed as written
     /// by the previous install, then its size, then its hash (<see cref="OwnedFiles.IsOursAsync"/>).
     /// </summary>
-    /// <exception cref="IOException">The file cannot be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">The file cannot be opened.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<bool> IsOursAsync(Prior? prior, string full, CancellationToken cancellationToken) =>
         prior is { Entry.State: not EntryState.MovedAside } && await _owned.IsOursAsync(full, cancellationToken);
 

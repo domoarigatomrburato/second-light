@@ -19,7 +19,6 @@ internal sealed record RouteInstallRequest
     /// <summary>The game's route dropdown, which <see cref="Route"/> must be on and usable.</summary>
     public required RouteChoice Offer { get; init; }
 
-    /// <summary>The route chosen.</summary>
     public required RouteId Route { get; init; }
 
     /// <summary>
@@ -89,7 +88,6 @@ internal sealed record RouteInstallRequest
         new(Route, Read, Facts.Bitness ?? Bitness.Bits64, Facts.Api, Game.Source),
         ToolVersion);
 
-    /// <summary>What the gather fetches for.</summary>
     internal GatherRequest Gather() => new(Route, Facts, Read, Components) { PlaceMismatch = IgnoreGpuMismatch, OwnFrameGenerationStore = OwnFrameGenerationStore };
 
     /// <summary>

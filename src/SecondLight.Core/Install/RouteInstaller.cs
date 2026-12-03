@@ -17,7 +17,6 @@ internal sealed class RouteInstaller
     /// "What will happen?": phase 1 over the plan of the folder as it is now, its files known by name and a pattern's files
     /// listed from a download the cache keeps. Makes no request and writes nothing.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<RoutePreview> PreviewAsync(RouteInstallRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);

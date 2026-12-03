@@ -56,7 +56,6 @@ internal sealed partial class IniText
     /// lines it dropped, or no line where it added one (and the section, when it added it and nothing else is in it), and the
     /// final newline as it was. A key the person changed since is theirs, and stays.
     /// </summary>
-    /// <returns>Whether anything was put back.</returns>
     public bool Restore(ConfigEdit edit)
     {
         ArgumentNullException.ThrowIfNull(edit);

@@ -24,7 +24,6 @@ internal sealed partial class TransactionApply(InstallDisk disk, string installF
     /// <summary>Whether any change other than a record save went ahead.</summary>
     public bool Changed => disk.Changed;
 
-    /// <summary>Applies <paramref name="resolved"/> and commits it.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled before the commit.</exception>
     public async Task<InstallCommitted> RunAsync(ResolvedInstall resolved, IProgress<InstallProgress>? progress, CancellationToken cancellationToken)
     {

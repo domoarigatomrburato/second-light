@@ -147,7 +147,6 @@ internal sealed record ContentRule(string Path, params IReadOnlyCollection<Proxy
     public bool IsD3d9 => System.IO.Path.GetFileName(Path).Equals(KnownFiles.D3d9, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Whether the file at <paramref name="full"/> is one of <see cref="Kinds"/> by what it carries.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<bool> SaysComponentAsync(string full, CancellationToken cancellationToken) =>
         ContentMarks.IsAnyOfAsync(full, Kinds, cancellationToken);
 }

@@ -18,7 +18,6 @@ internal sealed partial class PriorReleases(InstallPaths paths, PriorInstall pri
 
     private readonly List<Undone> _released = [];
 
-    /// <summary>What became of each previous entry released.</summary>
     public IReadOnlyList<Undone> Released => _released;
 
     /// <summary>The previous install's entries of the plan's layer outside <paramref name="named"/>, each released as <see cref="ReleaseAsync"/> says.</summary>

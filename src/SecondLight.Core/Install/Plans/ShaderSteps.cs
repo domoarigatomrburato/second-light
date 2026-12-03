@@ -24,6 +24,5 @@ internal static class ShaderSteps
     /// <summary>The path of the shader file <paramref name="name"/> (a path below the shaders folder when it holds <c>/</c>).</summary>
     public static string Shader(PlanDraft draft, string name) => draft.Survey.Beside(FolderSurvey.Join(PlanNames.Shaders, name));
 
-    /// <summary>The path of the texture <paramref name="name"/>.</summary>
     public static string Texture(PlanDraft draft, string name) => draft.Survey.Beside(FolderSurvey.Join(PlanNames.Textures, name));
 }

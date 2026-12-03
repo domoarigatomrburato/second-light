@@ -7,18 +7,12 @@ using SecondLight.Core.Records;
 namespace SecondLight.Core.Install.Plans;
 
 /// <summary>One gather's fetching: a component or a build's file into the download cache past every check, and each gathered file's facts taken once.</summary>
-/// <param name="files">Fetches a resolved component or a build into the cache, checked.</param>
-/// <param name="gathered">What the gather has so far.</param>
-/// <param name="progress">Where downloads report.</param>
-/// <param name="cancellation">The gather's token.</param>
 internal sealed class BuildFetch(ComponentFiles files, GatheredFiles gathered, IProgress<DownloadProgress>? progress, CancellationToken cancellation)
 {
     public GatheredFiles Gathered => gathered;
 
-    /// <summary>Where downloads report.</summary>
     public IProgress<DownloadProgress>? Progress => progress;
 
-    /// <summary>A resolved component's files in the cache, checked.</summary>
     public Task<FetchedComponent> FetchAsync(ComponentRelease release) => files.FetchAsync(release, progress, cancellation);
 
     /// <summary>
@@ -72,7 +66,6 @@ internal sealed class BuildFetch(ComponentFiles files, GatheredFiles gathered, I
     /// The facts of the file at <paramref name="path"/>: from the digest its contents check pinned (<paramref name="contents"/>,
     /// already proved) and its length, else hashed.
     /// </summary>
-    /// <exception cref="FileNotFoundException">The file is gone.</exception>
     internal static async Task<FileFacts> FactsAsync(Verification? contents, string path, CancellationToken cancellationToken) =>
         contents is Sha256Verification pinned
             ? new(pinned.Digest, new FileInfo(path).Length)

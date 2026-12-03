@@ -10,12 +10,6 @@ namespace SecondLight.Core.Install;
 /// the last). The leftovers stay on the record until the state goes, so each step, run again after a crash or by the next
 /// transaction, finds less to do. Never cancelled: the install has committed.
 /// </summary>
-/// <param name="paths">The record's game folder.</param>
-/// <param name="disk">Makes the changes.</param>
-/// <param name="installFolder">Where the record is.</param>
-/// <param name="outside">Releases what the record still releases outside the game folder.</param>
-/// <param name="failures">Drops the per-game state with the DLSS 5 install.</param>
-/// <param name="logger">Where held files and logs left are logged.</param>
 internal sealed class CommitTail(InstallPaths paths, InstallDisk disk, string installFolder, IOutsideChanges outside, Failures failures, ILogger logger)
 {
     private readonly List<GraphicsPreferenceEdit> _restored = [];
@@ -34,7 +28,6 @@ internal sealed class CommitTail(InstallPaths paths, InstallDisk disk, string in
     /// <summary>Whether the record still names changes outside the folder's files it could not release.</summary>
     public bool OutsideKept { get; private set; }
 
-    /// <summary>Finishes the commit of <paramref name="record"/>.</summary>
     /// <returns>The first held file another program kept, with the error Windows gave; null when every one went.</returns>
     /// <exception cref="IOException">The record could not be saved, or a change failed other than by a held file.</exception>
     public async Task<FileHeldException?> FinishAsync(InstallRecord record)

@@ -11,10 +11,6 @@ namespace SecondLight.Core.Install.Plans;
 /// The components a gather takes as their sources resolved them (<see cref="ComponentResolution"/>): ReShade's setup, the
 /// feeder's build, LumeniteFX, the optional extras, and any id <see cref="ComponentSources.ResolveAsync"/> knows.
 /// </summary>
-/// <param name="fetch">Fetches and records each file.</param>
-/// <param name="request">The route, the game and the card.</param>
-/// <param name="read">The settings as the route reads them.</param>
-/// <param name="cancellation">The gather's token.</param>
 internal sealed class ReleaseGather(BuildFetch fetch, GatherRequest request, RouteSettings read, CancellationToken cancellation)
 {
     /// <summary><paramref name="release"/>: every file it holds, its archives' files for a pattern, its version and where it came from.</summary>
@@ -33,7 +29,6 @@ internal sealed class ReleaseGather(BuildFetch fetch, GatherRequest request, Rou
         FetchedComponent fetched = await fetch.FetchAsync(release);
         foreach (ExpectedFile file in release.Files)
         {
-            // An optional file the release lacks is not there.
             if (fetched.Files.TryGetValue(file.Path, out string? path))
             {
                 await fetch.AddAsync(id, file.Name, path);

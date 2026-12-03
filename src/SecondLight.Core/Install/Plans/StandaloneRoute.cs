@@ -13,7 +13,6 @@ namespace SecondLight.Core.Install.Plans;
 /// </summary>
 internal static class StandaloneRoute
 {
-    /// <summary>Adds the route's groups to <paramref name="draft"/>, and its notes.</summary>
     public static void Add(PlanDraft draft)
     {
         draft.Group("PlanStepStandalone", RoutePlans.AddOns(draft, ComponentIds.Standalone));

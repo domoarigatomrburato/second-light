@@ -47,7 +47,6 @@ internal sealed record LayerKind(RegisteredLayer Layer, string Key, string Libra
     // A manifest larger than this is not ReShade's.
     private const int MaxManifestBytes = 64 * 1024;
 
-    /// <summary>Every layer an install registers.</summary>
     public static IReadOnlyList<LayerKind> All { get; } =
     [
         new(RegisteredLayer.VulkanLayer64, VulkanKey, ReShadeInstaller.Runtime64, ReShadeInstaller.Manifest64, "layer", null, Bitness.Bits64, "Vulkan"),
@@ -56,13 +55,11 @@ internal sealed record LayerKind(RegisteredLayer Layer, string Key, string Libra
         new(RegisteredLayer.OpenXr, OpenXrKey, ReShadeInstaller.Runtime64, "ReShade64_XR.json", "api_layer", null, Bitness.Bits64, "OpenXR"),
     ];
 
-    /// <summary>The kind of <paramref name="layer"/>.</summary>
     public static LayerKind Of(RegisteredLayer layer) => All.First(kind => kind.Layer == layer);
 
     /// <summary>Our manifest's full path in <paramref name="layerFolder"/>: the registry value's name.</summary>
     public string ManifestIn(string layerFolder) => Path.Join(layerFolder, Manifest);
 
-    /// <summary>Our DLL's full path in <paramref name="layerFolder"/>.</summary>
     public string LibraryIn(string layerFolder) => Path.Join(layerFolder, Library);
 
     /// <summary>The value names under this layer's key in <paramref name="user"/> that name our manifest in <paramref name="layerFolder"/>.</summary>

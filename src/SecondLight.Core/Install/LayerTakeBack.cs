@@ -10,7 +10,6 @@ namespace SecondLight.Core.Install;
 /// record when nothing remains. Removing the DLSS 5 install from a record with no DLSS update entries is the uninstall from the
 /// record, unchanged. Its entries are released as a route switch releases them.
 /// </summary>
-/// <param name="parts">What it runs on.</param>
 internal sealed class LayerTakeBack(TransactionParts parts)
 {
     /// <summary>Where each line of the DLSS 5 install's removal is said; null for nowhere.</summary>

@@ -7,12 +7,6 @@ namespace SecondLight.Core.Install;
 /// <summary>What the first phase of an install checks: the game as read, the routes it is offered, the settings, the card and the plan.</summary>
 internal sealed record RefusalRequest
 {
-    /// <param name="game">The game, as the library read it.</param>
-    /// <param name="offer">The game's route dropdown, which the plan's route must be on and usable.</param>
-    /// <param name="facts">The game and the card as the routes read them.</param>
-    /// <param name="read">The person's settings as the route reads them for the game (<see cref="ShownSettings.Reset"/>).</param>
-    /// <param name="plan">The install the route wants, which the transaction would run.</param>
-    /// <param name="survey">The folder as the route plans surveyed it.</param>
     public RefusalRequest(GameEntry game, RouteChoice offer, RouteFacts facts, RouteSettings read, InstallPlan plan, Plans.FolderSurvey survey)
     {
         ArgumentNullException.ThrowIfNull(survey);
@@ -30,7 +24,6 @@ internal sealed record RefusalRequest
     /// <summary>The game's route dropdown: a route that is not on it, or not usable, cannot be chosen (routes.md, "What the person can override").</summary>
     public RouteChoice Offer { get; init; }
 
-    /// <summary>The route the plan installs.</summary>
     public RouteId Route => Plan.Header.Replay!.Route;
 
     /// <summary>The route's entry of the game's dropdown: its reliability and its driver warnings; null when the game is not offered it.</summary>

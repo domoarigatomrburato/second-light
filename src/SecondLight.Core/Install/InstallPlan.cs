@@ -95,23 +95,18 @@ internal sealed record PlaceFile(string Path, EntryClass Class, FileFacts Facts,
 /// (<see cref="BackupKind.Dlss5Off"/>), or an add-on or proxy of another route nobody recorded (<see cref="BackupKind.Backup"/>).
 /// Nothing at the path, nothing to do.
 /// </summary>
-/// <param name="Path">The file.</param>
-/// <param name="Backup">The name it is kept under.</param>
 internal sealed record MoveAside(string Path, BackupKind Backup) : PlanStep(Path);
 
 /// <summary>A folder the install needs; one already there is not recorded as created.</summary>
-/// <param name="Path">The folder.</param>
 internal sealed record CreateFolder(string Path) : PlanStep(Path);
 
 /// <summary>A step over an entry of the previous install, kept or left; the previous record must list the path.</summary>
-/// <param name="Path">The entry's path.</param>
 internal abstract record RecordedEntryStep(string Path) : PlanStep(Path);
 
 /// <summary>
 /// An entry of the previous install left as it is (a runtime an update keeps). Every previous entry the plan
 /// neither places, moves aside, keeps nor leaves is held and deleted at commit.
 /// </summary>
-/// <param name="Path">The entry's path.</param>
 internal sealed record KeepEntry(string Path) : RecordedEntryStep(Path);
 
 /// <summary>
@@ -119,7 +114,6 @@ internal sealed record KeepEntry(string Path) : RecordedEntryStep(Path);
 /// the game or a mod replaced since is (a Remix runtime's loader once the mod updated the runtime beside it). A valid backup
 /// of the game's original is superseded, or put back when nothing is there.
 /// </summary>
-/// <param name="Path">The entry's path.</param>
 internal sealed record LeaveEntry(string Path) : RecordedEntryStep(Path);
 
 /// <summary>
@@ -240,7 +234,6 @@ internal sealed record SetGraphicsPreference(string Path, GpuVendor Other) : Pla
     public override string SharedKeyIn(InstallPaths paths) => $"preference\n{FullIn(paths)}";
 }
 
-/// <summary>The graphics preference steps of a plan.</summary>
 internal static class GraphicsPreferenceSteps
 {
     /// <summary>
@@ -254,14 +247,12 @@ internal static class GraphicsPreferenceSteps
     }
 }
 
-/// <summary>Where a placed file's bytes come from.</summary>
 internal abstract record FileSource
 {
     private const int BufferSize = 1024 * 1024;
 
     /// <summary>Writes the bytes to <paramref name="target"/>, hashing them on the way: the facts of what was written.</summary>
     /// <exception cref="IOException">The source could not be read, or the target written.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<FileFacts> CopyToAsync(Stream target, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(target);
@@ -287,12 +278,10 @@ internal abstract record FileSource
         return new(Convert.ToHexStringLower(hash.GetHashAndReset()), size);
     }
 
-    /// <summary>Opens the bytes for reading.</summary>
     protected abstract Stream Open();
 }
 
 /// <summary>A verified file in the download cache.</summary>
-/// <param name="Path">Its full path.</param>
 internal sealed record CachedSource(string Path) : FileSource
 {
     protected override Stream Open() =>
@@ -300,7 +289,6 @@ internal sealed record CachedSource(string Path) : FileSource
 }
 
 /// <summary>Bytes the tool generates (a config, a shader header).</summary>
-/// <param name="Bytes">The bytes.</param>
 internal sealed record GeneratedSource(ReadOnlyMemory<byte> Bytes) : FileSource
 {
     protected override Stream Open() => new MemoryStream(Bytes.ToArray(), writable: false);
@@ -312,7 +300,6 @@ internal sealed record GeneratedSource(ReadOnlyMemory<byte> Bytes) : FileSource
 /// </summary>
 internal sealed record PendingSource : FileSource
 {
-    /// <summary>The one pending source.</summary>
     public static PendingSource Instance { get; } = new();
 
     /// <summary>The facts of a file not gathered yet: no hash, and no size, so the preview's free-space check counts only known sizes.</summary>

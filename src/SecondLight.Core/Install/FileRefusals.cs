@@ -15,7 +15,6 @@ internal static class FileRefusals
     /// <paramref name="prior"/>'s record, nor an OptiScaler (which the install moves aside), nor the same bytes as the copy;
     /// null when they can. OptiScaler is told by the survey's read of the name; without a survey, no file passes for one.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<string?> OwnFilesAsync(RefusalRequest request, RouteSettings read, OwnFrameGeneration files, PriorInstall prior, CancellationToken cancellationToken)
     {
         IReadOnlyList<string> names = files.FileNames();
@@ -63,7 +62,6 @@ internal static class FileRefusals
     }
 
     /// <summary>Why the person's own add-on at <paramref name="addOn"/> cannot be used: it must be there and a 64-bit DLL, as ReShade's 64-bit add-ons are.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<string?> LocalAddOnAsync(string addOn, CancellationToken cancellationToken)
     {
         if (!File.Exists(addOn))

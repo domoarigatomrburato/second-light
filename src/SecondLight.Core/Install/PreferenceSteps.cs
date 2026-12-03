@@ -10,14 +10,8 @@ namespace SecondLight.Core.Install;
 /// own value is found again. A preference the person set is left alone and never recorded, with a note. A registry that
 /// cannot be read is a warning, and the previous install's record, if any, is carried forward.
 /// </summary>
-/// <param name="user">The current user's registry.</param>
-/// <param name="paths">The game folder.</param>
-/// <param name="prior">The previous install.</param>
-/// <param name="texts">Where the notes and warnings go.</param>
-/// <param name="logger">Where the decisions are logged.</param>
 internal sealed partial class PreferenceSteps(IUserRegistry user, InstallPaths paths, PriorInstall prior, SharedTexts texts, ILogger logger)
 {
-    /// <summary>The actions of <paramref name="step"/>.</summary>
     public IReadOnlyList<InstallAction> Preference(SetGraphicsPreference step)
     {
         string program = paths.Full(step.Path);

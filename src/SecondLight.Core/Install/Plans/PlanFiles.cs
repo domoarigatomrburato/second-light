@@ -6,8 +6,6 @@ using SecondLight.Core.Routes;
 namespace SecondLight.Core.Install.Plans;
 
 /// <summary>A placed file's bytes: what they must hash to, and where they come from.</summary>
-/// <param name="Facts">The hash and size.</param>
-/// <param name="Source">Where the bytes are read from.</param>
 internal sealed record PlacedBytes(FileFacts Facts, FileSource Source);
 
 /// <summary>
@@ -27,16 +25,13 @@ internal abstract class PlanFiles
     /// <summary>What the gather says, for the report.</summary>
     public IReadOnlyList<string> Notes => _notes;
 
-    /// <summary>The warnings the gather gives.</summary>
     public IReadOnlyList<string> Warnings => _warnings;
 
-    /// <summary>What the gather skipped.</summary>
     public IReadOnlyList<string> Skipped => _skipped;
 
     /// <summary>Which fork the gathered Remix runtime is, read from its download; null when none was gathered, and for the preview.</summary>
     public RemixFlavour? SwappedFlavour { get; internal set; }
 
-    /// <summary>The bytes of <paramref name="file"/> of component <paramref name="id"/>.</summary>
     /// <exception cref="InvalidOperationException">The component was not gathered: the plan asks for what its route does not install.</exception>
     public abstract PlacedBytes Of(string id, string file);
 
@@ -83,7 +78,6 @@ internal sealed class PreviewFiles : PlanFiles
 {
     private static readonly PlacedBytes _pending = new(PendingSource.Facts, PendingSource.Instance);
 
-    /// <summary>The one preview source.</summary>
     public static PreviewFiles Instance { get; } = new();
 
     public override PlacedBytes Of(string id, string file) => _pending;

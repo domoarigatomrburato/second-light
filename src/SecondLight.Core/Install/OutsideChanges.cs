@@ -43,8 +43,6 @@ internal static class OutsideChanges
 /// config edits first, through <see cref="ConfigEditUndo"/>, then graphics preferences and registrations, through
 /// <see cref="IOutsideChanges"/>. What could not be undone is given back, and stays on the record.
 /// </summary>
-/// <param name="configs">Puts back the config edits.</param>
-/// <param name="outside">Undoes the graphics preferences and registrations.</param>
 internal sealed class OutsideUndo(ConfigEditUndo configs, IOutsideChanges outside)
 {
     /// <summary>The undo over <paramref name="paths"/>' game folder, its config files rewritten through <paramref name="disk"/>.</summary>

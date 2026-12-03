@@ -11,7 +11,6 @@ internal static class FolderCleanup
     /// Tidies after <paramref name="record"/>'s entries: the temporary files in the folders it touched, then the folders it
     /// created, but for those of <paramref name="kept"/>.
     /// </summary>
-    /// <exception cref="IOException">A file or a folder could not be removed.</exception>
     public static async Task AfterEntriesAsync(InstallRecord record, InstallPaths paths, string installFolder, InstallDisk disk, IReadOnlySet<string> kept)
     {
         var leftovers = InstallLeftovers.Of(record, record.Entries);
@@ -20,7 +19,6 @@ internal static class FolderCleanup
     }
 
     /// <summary>Removes the atomic write's leftover temporary files in the folders <paramref name="leftovers"/> names.</summary>
-    /// <exception cref="IOException">A file could not be removed.</exception>
     public static async Task TemporaryFilesAsync(InstallLeftovers leftovers, InstallPaths paths, string installFolder, InstallDisk disk)
     {
         IEnumerable<string> folders = leftovers.Paths
@@ -36,7 +34,6 @@ internal static class FolderCleanup
     }
 
     /// <summary>Removes the folder at <paramref name="folder"/> when it is there and empty; anything in it keeps it.</summary>
-    /// <exception cref="IOException">The folder could not be removed.</exception>
     public static async Task IfEmptyAsync(string folder, InstallDisk disk)
     {
         if (Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any())
@@ -46,7 +43,6 @@ internal static class FolderCleanup
     }
 
     /// <summary>Removes the folders <paramref name="leftovers"/> names as created, deepest first, each only when empty, but for those of <paramref name="kept"/>.</summary>
-    /// <exception cref="IOException">A folder could not be removed.</exception>
     public static async Task CreatedFoldersAsync(InstallLeftovers leftovers, InstallPaths paths, InstallDisk disk, IReadOnlySet<string> kept)
     {
         IEnumerable<string> created = leftovers.CreatedFolders

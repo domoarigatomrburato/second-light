@@ -13,7 +13,6 @@ internal static class RouteRefusals
     /// <param name="request">The install asked for.</param>
     /// <param name="prior">The folder's previous install, which vouches for the files it placed.</param>
     /// <param name="cancellationToken">Stops the reads.</param>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<IReadOnlyList<InstallBlocker>> CheckAsync(RefusalRequest request, PriorInstall prior, CancellationToken cancellationToken)
     {
         RouteSettings read = request.Read;

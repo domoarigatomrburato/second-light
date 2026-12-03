@@ -14,7 +14,6 @@ public abstract record InstallOutcome
     public bool Recovered { get; init; }
 }
 
-/// <summary>The install committed.</summary>
 /// <param name="Notes">What the install says, for the report.</param>
 /// <param name="Warnings">Its warnings, the files that vanished after being written included.</param>
 public sealed record InstallCommitted(IReadOnlyList<string> Notes, IReadOnlyList<string> Warnings) : InstallOutcome
@@ -35,9 +34,6 @@ public sealed record InstallCommitted(IReadOnlyList<string> Notes, IReadOnlyList
 /// <summary>The install stopped; what it had done was taken back out as far as it could be.</summary>
 public sealed record InstallFailed : InstallOutcome
 {
-    /// <param name="note">The failure note kept for the folder.</param>
-    /// <param name="opening">The result card's opening sentence: what became of the folder.</param>
-    /// <param name="cause">The cause the note's text gives after <paramref name="opening"/>.</param>
     internal InstallFailed(FailureNote note, string opening, NoteCause cause)
     {
         Note = note;
@@ -45,7 +41,6 @@ public sealed record InstallFailed : InstallOutcome
         Cause = cause;
     }
 
-    /// <summary>The failure note kept for the folder.</summary>
     public FailureNote Note { get; }
 
     /// <summary>The result card's opening sentence: what became of the folder.</summary>
@@ -56,7 +51,6 @@ public sealed record InstallFailed : InstallOutcome
 }
 
 /// <summary>The install was refused before anything was written.</summary>
-/// <param name="Reason">Why.</param>
 public sealed record InstallRefused(InstallRefusal Reason) : InstallOutcome
 {
     /// <summary>Why the folder's record cannot be read, when that is the reason.</summary>
@@ -80,7 +74,6 @@ public sealed record InstallRefused(InstallRefusal Reason) : InstallOutcome
     });
 }
 
-/// <summary>Why an install was refused before writing.</summary>
 public enum InstallRefusal
 {
     /// <summary>The folder's record is damaged, the wrong shape, newer than this build, or cannot be read now.</summary>

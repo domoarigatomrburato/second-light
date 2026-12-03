@@ -25,7 +25,6 @@ internal sealed class InstallRefusals(IFolderAccess access, IProcesses processes
     /// Every blocker of <paramref name="request"/> and its warnings, over the folder's record as <paramref name="recorded"/> (the
     /// one the survey read), with the plan made concrete when its record and paths allow.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<InstallCheck> CheckAsync(RefusalRequest request, RecordedInstall? recorded, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -44,7 +43,6 @@ internal sealed class InstallRefusals(IFolderAccess access, IProcesses processes
     /// then the plan made concrete and what it meets: a file it must read and cannot, files held, too little room.
     /// </summary>
     /// <returns>The plan made concrete; null when the record refused it or a file could not be read.</returns>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     internal async Task<ResolvedInstall?> FolderAndPlanAsync(List<InstallBlocker> blockers, PlanChecked planned, CancellationToken cancellationToken)
     {
         blockers.AddRange(FolderBlockers(planned.Game, planned.GameFolder, planned.InstallFolder));
@@ -57,7 +55,6 @@ internal sealed class InstallRefusals(IFolderAccess access, IProcesses processes
         return await ResolvedAsync(planned.Plan, new(planned.Plan.GameFolder), planned.Prior, blockers, cancellationToken);
     }
 
-    // The game, the route, the settings and the card.
     private static async Task<List<InstallBlocker>> RouteBlockersAsync(RefusalRequest request, PriorInstall prior, CancellationToken cancellationToken) =>
         [.. await RouteRefusals.CheckAsync(request, prior, cancellationToken)];
 

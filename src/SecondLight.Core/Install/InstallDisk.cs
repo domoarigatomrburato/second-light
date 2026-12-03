@@ -28,7 +28,6 @@ internal sealed class InstallDisk(InstallRecords records, IWriteSteps steps, Tim
     /// <summary>Whether any change other than a record save went ahead.</summary>
     public bool Changed => Changes > 0;
 
-    /// <summary>Makes <paramref name="change"/>.</summary>
     /// <exception cref="BackupFailedException">A game's file could not be renamed to its backup name.</exception>
     /// <exception cref="NotVerifiedException">The bytes written are not the verified ones.</exception>
     /// <exception cref="ExplainedException">Windows refused a registry change, or another program holds a file of the layer folder.</exception>
@@ -44,11 +43,9 @@ internal sealed class InstallDisk(InstallRecords records, IWriteSteps steps, Tim
         _ => throw new NotSupportedException($"no such change: {change}"),
     };
 
-    /// <summary>Saves <paramref name="record"/> as the record of <paramref name="installFolder"/>.</summary>
     public Task SaveRecordAsync(string installFolder, InstallRecord record, CancellationToken cancellationToken) =>
         DoAsync(new(WriteKind.SaveRecord, InstallRecords.PathOf(installFolder)), () => records.SaveAsync(installFolder, record, seam, cancellationToken));
 
-    /// <summary>Removes the record of <paramref name="installFolder"/>.</summary>
     public Task DeleteRecordAsync(string installFolder, CancellationToken cancellationToken) =>
         DoAsync(new(WriteKind.Delete, InstallRecords.PathOf(installFolder)), () => InstallRecords.DeleteAsync(installFolder, cancellationToken));
 
@@ -89,7 +86,6 @@ internal sealed class InstallDisk(InstallRecords records, IWriteSteps steps, Tim
         await DoAsync(new(WriteKind.Delete, path), () => RetryAsync(() => Gone(() => seam.Delete(path)), waits, cancellationToken));
     }
 
-    /// <summary>Removes the empty folder at <paramref name="path"/>.</summary>
     public Task DeleteFolderAsync(string path) =>
         DoAsync(new(WriteKind.Delete, path), () =>
         {
@@ -202,7 +198,6 @@ internal static class ChangeFailures
 /// <summary>A change Windows refused for another reason than a held file or a full drive: the failure names the file, Windows' message unchanged.</summary>
 internal sealed class ChangeRefusedException(string path, IOException innerException) : IOException(innerException.Message, innerException)
 {
-    /// <summary>The file.</summary>
     public string FilePath { get; } = path;
 }
 
@@ -210,7 +205,6 @@ internal sealed class ChangeRefusedException(string path, IOException innerExcep
 internal sealed class FileHeldException(string path, Exception innerException)
     : IOException($"{path} is held by another program: {innerException.Message}", innerException)
 {
-    /// <summary>The file.</summary>
     public string FilePath { get; } = path;
 }
 
@@ -218,14 +212,12 @@ internal sealed class FileHeldException(string path, Exception innerException)
 internal sealed class BackupFailedException(string path, Exception innerException)
     : IOException($"{path} could not be backed up: {innerException.Message}", innerException)
 {
-    /// <summary>The file.</summary>
     public string FilePath { get; } = path;
 }
 
 /// <summary>A file whose bytes, written to their temporary name, are not the verified ones: it does not take its name.</summary>
 internal sealed class NotVerifiedException(string path) : IOException($"{path}: the bytes written are not the verified ones")
 {
-    /// <summary>The file.</summary>
     public string FilePath { get; } = path;
 }
 

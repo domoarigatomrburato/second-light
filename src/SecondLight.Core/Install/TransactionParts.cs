@@ -27,9 +27,7 @@ internal sealed record TransactionParts(InstallRecords Records, GameStateStore S
     public static TransactionParts Real(InstallRecords records, GameStateStore store, IFreeSpace space, IProcesses processes, TimeProvider time, ILogger logger) =>
         new(records, store, space, processes, time, logger, NoWriteSteps.Instance, DiskSeam.Real);
 
-    /// <summary>The disks a run makes its changes through.</summary>
     public TransactionDisks Disks() => new(this);
 
-    /// <summary>Keeps the failure notes of <paramref name="subject"/>.</summary>
     public Failures Failures(FailureSubject subject) => new(Store, Space, Time, Logger, subject);
 }

@@ -9,13 +9,11 @@ namespace SecondLight.Core.Install;
 /// Its caller refuses it while the game runs (<see cref="LayerTakeBack"/>). Idempotent and resumable: what could not be removed stays on the record, and
 /// the next uninstall finishes the job.
 /// </summary>
-/// <param name="parts">What it runs on.</param>
 internal sealed class Uninstaller(TransactionParts parts)
 {
     /// <summary>Where each line of the report is said as it is reached, so a cancelled uninstall has already said what it did; null for nowhere.</summary>
     public IProgress<string>? Lines { get; init; }
 
-    // Built once, at first use.
     private TransactionDisks Disks => field ??= parts.Disks();
 
     /// <summary>

@@ -28,7 +28,6 @@ internal sealed class SharedSteps
 
     private PreferenceSteps Preferences { get; }
 
-    /// <summary>The actions of <paramref name="step"/>.</summary>
     public Task<IReadOnlyList<InstallAction>> PreferenceAsync(SetGraphicsPreference step) => Task.FromResult(Preferences.Preference(step));
 
     /// <summary><paramref name="opening"/> with what the steps said added to its notes and warnings.</summary>

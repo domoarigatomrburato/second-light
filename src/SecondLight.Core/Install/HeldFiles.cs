@@ -6,7 +6,6 @@ namespace SecondLight.Core.Install;
 /// <summary>The files held until commit: deleted once it commits.</summary>
 internal static partial class HeldFiles
 {
-    /// <summary>Whether <paramref name="entry"/> is a held file's.</summary>
     public static bool IsHeld(RecordEntry entry) => entry.State == EntryState.Held;
 
     /// <summary>The commit's change for the held <paramref name="entry"/>: its held file deleted.</summary>

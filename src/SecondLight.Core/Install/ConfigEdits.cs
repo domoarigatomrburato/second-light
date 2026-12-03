@@ -25,8 +25,6 @@ internal sealed record EditConfigKey(string Path, ConfigEdit Edit) : InstallActi
 }
 
 /// <summary>A config file the person owns rewritten once, with every key the plan sets in it, after the last one's edit.</summary>
-/// <param name="Path">The file, relative to the game folder.</param>
-/// <param name="Bytes">Its new bytes.</param>
 internal sealed record RewriteConfig(string Path, ReadOnlyMemory<byte> Bytes) : InstallAction(Path)
 {
     public override IEnumerable<RecordEntry> Journal => [];
@@ -44,8 +42,6 @@ internal sealed record RewriteConfig(string Path, ReadOnlyMemory<byte> Bytes) : 
 /// The config edits of one resolution: each <see cref="SetConfigKey"/> made concrete against its file, read once and edited key
 /// after key, and the previous install's edits the plan makes again unchanged, which the new record carries.
 /// </summary>
-/// <param name="paths">The game folder.</param>
-/// <param name="prior">The previous install.</param>
 internal sealed class ConfigSteps(InstallPaths paths, PriorInstall prior)
 {
     private readonly Dictionary<string, IniText> _files = [with(StringComparer.OrdinalIgnoreCase)];
@@ -58,9 +54,6 @@ internal sealed class ConfigSteps(InstallPaths paths, PriorInstall prior)
     /// The edit of <paramref name="step"/>'s key, in its file as the plan's earlier keys left it; none when the key already
     /// holds the value, the previous install's edit of it then carried.
     /// </summary>
-    /// <exception cref="IOException">The file is not there, or cannot be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">The file cannot be opened.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<IReadOnlyList<InstallAction>> EditAsync(SetConfigKey step, CancellationToken cancellationToken)
     {
         string full = step.FullIn(paths);
@@ -107,8 +100,6 @@ internal sealed class ConfigSteps(InstallPaths paths, PriorInstall prior)
 /// Puts config edits back by their records, through the run's disk so the write steps and a held file reach them: what
 /// rollback, uninstall and the release of a replaced install's edits share, with or without the registry. Never cancelled.
 /// </summary>
-/// <param name="disk">Makes the changes.</param>
-/// <param name="paths">The game folder the edits' files are relative to.</param>
 internal sealed class ConfigEditUndo(InstallDisk disk, InstallPaths paths)
 {
     /// <summary><paramref name="record"/> with only the config edits that could not be put back, its own and those it still releases.</summary>
