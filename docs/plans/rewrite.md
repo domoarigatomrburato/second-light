@@ -201,7 +201,7 @@ specified.
     - [x] j1. the staleness check ("check versions");
     - [x] j2. the install as one call and the end-to-end tests;
     - [x] j3. the cross-cutting `/simplify` over the whole of M4.
-- [ ] **M5. DLSS files kept current.** Every game's DLSS runtimes against
+- [x] **M5. DLSS files kept current.** Every game's DLSS runtimes against
       NVIDIA's newest; update and restore original. Before that, from the
       architectural review at M4's end, the first run on Windows and the
       engine's first real caller. Sub-tasks, each reviewed on its own diff:
@@ -242,7 +242,7 @@ specified.
         newest with each file's stamp), then d3 (update and restore original
         for one game, its guards, the command line), then d4 (keep its own,
         stored in the settings, and update all);
-  - [ ] e. one cross-cutting `/simplify` over M5.
+  - [x] e. one cross-cutting `/simplify` over M5.
 - [ ] **M6. Diagnosis.** Logs to a verdict and a next step, driven by the
       report corpus: only the verdicts the corpus exercises; the bug-report
       text.

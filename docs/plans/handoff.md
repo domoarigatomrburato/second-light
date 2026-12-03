@@ -1,7 +1,7 @@
-# Handoff: Second Light, M5 on the Windows laptop
+# Handoff: Second Light, after M5
 
 Written 2026-11-27 when M4 was planned, updated after each group of
-sub-tasks, last on 2026-12-03 with M5 d merged (the work moved from the
+sub-tasks, last on 2026-12-03 with M5 done (the work moved from the
 Mac mini to the Windows laptop on 2026-12-01 and back to the Mac on
 2026-12-02). Start the next session from this file.
 
@@ -12,9 +12,9 @@ Mac mini to the Windows laptop on 2026-12-01 and back to the Mac on
   tag `python-reference` (b84e39c).
 - The Python reference is tag `python-reference`; check it out read-only
   beside the repository as `second-light-reference` when a spec needs it.
-- M0–M4 ticked in `docs/plans/rewrite.md`; M5 a, b and c done, d1 and d2
-  d done, e next. Gate green on macOS and on the Windows runner: 3888 tests,
-  98.08% line coverage on Windows at d4 (98.24% on the Mac), floor 98
+- M0–M5 ticked in `docs/plans/rewrite.md`; M6 next. Gate green on macOS
+  and on the Windows runner at e2: 3902 tests, 98.24% line coverage on
+  Windows (98.40% on the Mac), floor 98
   in `coverage-floor.txt`; the Windows margin is thin, so read the CI's
   coverage after every push.
 - **The tool is now Second Light** (renamed from Invidia Claritatis on
@@ -240,10 +240,36 @@ spike (`briefs/m5-d-spike.md`) and a spec review. Then two waves side by side:
   tool. **Open:** reflection off in the tests too needs the 54 store-source
   tests (Epic, EA, GOG, Heroic) to build their fixtures without it; the
   Windows project's analyzers flag one CsWin32 site (IL2050).
-- **Next:** M5 e, one cross-cutting `/simplify` (reuse and altitude) over
-  M5's `src` (`git diff 1145f95~1..HEAD -- src`, about 7,500 lines), its
-  fixes split into sub-tasks as M4 j3 was; then the next real install,
-  Wolfenstein II (Vulkan).
+- **e on `main`** (`briefs/m5-e.md`), the cross-cutting `/simplify` over
+  M5's `src`, in two sub-tasks:
+  - **e1, the install engine** (79fedd9, 7a2b8a7): `PlanKind` (route, DLSS
+    update, the take-back's `TakeBackKind`) answers each kind's questions;
+    `PlacedEntries` filters by layer before resolving links;
+    `RecordPaths.Comparer`; `Uninstaller` is internal behind
+    `LayerTakeBack`, its refusal shared with the format-1 runner;
+    `FinishedRecordAsync` refuses once and never recovers beside a running
+    game; restore goes through `LayerTakeBack.TakeBackAsync`; a restore keeps
+    the outside entries of families not asked (`TakeBackKind.KeptOutside`).
+  - **e2, the service, the DLSS jobs and the CLI** (9331369, e9484ba,
+    213456b): `JobPieces` (records, sources, `TransactionParts` over one set
+    of shared places, the refusals) under two factories, `InstallEngines` and
+    `DlssEngines`; `LockedRuns` the one locked run, with the job names;
+    `DlssRefusals` the one translation into a `DlssRefusal`, `JobWording`
+    chosen by each engine; `UpdateEligibility` split (architecture, kept,
+    running, then the walk, then anti-cheat), `KeptGames`; one folder
+    normaliser, `PathParts.FullFolder`, behind `GameEntry.FullFolder` and
+    `RecordFolder`; `DlssUpdateRequest.Allowed` a set of kinds (only
+    anti-cheat and kept honoured); the CLI reads only the entry for
+    `--remove`, `--dlss-update` and `--dlss-restore`
+    (`ReadFolderEntryAsync`), and a cancelled uninstall reports what its
+    record still lists (`UninstallCancelledException.Left`, `Failed`). Update
+    all words a failure that escapes a turn in its cause's own words, without
+    "Nothing was changed" (the guards may have recovered an open record).
+    Each turn checks NVIDIA's files again: remembering them across turns was
+    tried and dropped, since the lock is released between games and the cache
+    entry can change.
+- **Next:** the next real install, Wolfenstein II (Vulkan), on the laptop;
+  then M6.
 
 ## Where we worked before
 
@@ -268,7 +294,8 @@ the long run (c), before the DLSS update itself, rewritten as a layer of the
 one install record (d; Decisions, "One install record per game folder").
 **Where M5 stands (2026-12-02):** a and b (b1 to b4) are done; c1 (the
 record's contract in `Records`, its replay read leniently) is on `main`
-and so is c2 (format 1 frozen); d (d1 to d4) is on `main`; next e.
+and so is c2 (format 1 frozen); d (d1 to d4) and e (e1, e2) are on `main`:
+M5 is done.
 
 - **a:** the gate runs green on Windows in CI (`.github/workflows/gate.yml`).
   The probes (`LoadedDllTests`, `ReadOnlyTargetTests`, `HeldFileErrorTests`)
@@ -339,15 +366,9 @@ Where j put things (`src/SecondLight.Core/Install/` unless named):
   `RouteTransactionRan`. `RouteInstallRequest` derives the folders and the
   executable from `GameEntry`, the read settings and the components on
   access; a game the library judged unsupported gets that verdict first.
-- **For M7:** build one `RouteInstaller` per job (records, state store,
-  folder access, processes, free space, clock, loggers, the run, component
-  files, download cache, `System32`); fill `RouteInstallRequest` with the
-  `GameEntry`, the route offer and choice, `RouteFacts` read with the
-  record, the settings, the tool version, `OwnFrameGenerationStore`, and
-  `OtherInstallFolders` (read by the feeder only). `SharedPlaces` is still
-  null: M7 wires the registry and the layer folder into `RoutePhases`'
-  refusals, transaction and the `Uninstaller` (through `TransactionDisks`)
-  alike.
+- **For M7:** the app reaches the engine through `GameService` alone; the
+  engines are built per job by `InstallEngines` and `DlssEngines` over the
+  process-wide `JobPieces`, the shared places already wired.
 - **Disk flush:** `Storage/DiskSeam` is the install disk's (transaction and
   record writes); the beds pass the no-op `SimulatedCrashDisk.Seam`.
   `BoundedCopy` and `PartStream` flush for real. No ban on `FlushToDisk`
