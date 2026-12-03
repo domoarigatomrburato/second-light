@@ -268,8 +268,28 @@ spike (`briefs/m5-d-spike.md`) and a spec review. Then two waves side by side:
     Each turn checks NVIDIA's files again: remembering them across turns was
     tried and dropped, since the lock is released between games and the cache
     entry can change.
-- **Next:** the next real install, Wolfenstein II (Vulkan), on the laptop;
-  then M6.
+- **Next:** the next real install, Wolfenstein II (Vulkan), on the laptop,
+  when it is reachable; M6 goes on meanwhile on the Mac.
+
+## M6 (diagnosis), in progress
+
+Sub-tasks in `rewrite.md`; decisions in `docs/spec/diagnosis.md`, "Decided
+questions". Carried into later briefs from a's review:
+
+- **c's first step:** `ReportReader` reads the answers (started: ran, closed
+  itself, never started, or none when the template line is untouched), the
+  machine facts (layer on the machine's list, the tool elevated, the exe's
+  flags), the anti-cheat fallback by exe name, and the record's state (none,
+  installing, installed, removing; 438 and 956 settled in the reader) into
+  what `Analyse` takes, and moves `WindowsFault.Utc` out of `inputs`; the
+  cases are regenerated. Each rule resolves its verdict and finding kinds
+  once, in `static readonly` fields, so an id typo fails on first use.
+- **e:** the built report prints facts, not sentences to infer them from (an
+  `install record: unfinished | removing` line, the verdict id on the
+  `**Diagnosis**` line); `ReportReader` keeps sentence matching only for the
+  184 reference reports. The privacy scan's context-free patterns move into
+  the production redaction pass, and the corpus test becomes
+  `Redact(report) == report`.
 
 ## Where we worked before
 
