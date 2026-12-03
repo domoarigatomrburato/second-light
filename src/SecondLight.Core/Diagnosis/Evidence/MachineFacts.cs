@@ -47,27 +47,25 @@ internal static class MachineFacts
     ];
 
     /// <summary>The compatibility flags set for the executable at <paramref name="executable"/>, a full path, on every list that sets any; one answer per list and flags.</summary>
-    public static IReadOnlyList<CompatibilityFlags> CompatibilityFlagsOf(IRegistry registry, string executable)
+    public static EvidenceReading<IReadOnlyList<CompatibilityFlags>> CompatibilityFlagsOf(IRegistry registry, string executable)
     {
         ArgumentNullException.ThrowIfNull(registry);
-        return
+        return EvidenceReading.Of<IReadOnlyList<CompatibilityFlags>>(() =>
         [
             .. _flagLists
-                .SelectMany(list => registry.ValueNames(list.Root, list.View, CompatibilityLayers)
-                    .Where(name => string.Equals(name, executable, StringComparison.OrdinalIgnoreCase))
-                    .Select(name => new CompatibilityFlags(list.Root, list.View, Words(registry.ReadString(list.Root, list.View, CompatibilityLayers, name)))))
+                .Select(list => new CompatibilityFlags(list.Root, list.View, Words(registry.ReadString(list.Root, list.View, CompatibilityLayers, executable))))
                 .Where(flags => flags.Flags.Count > 0)
                 .DistinctBy(flags => (flags.Root, string.Join(' ', flags.Flags))),
-        ];
+        ]);
     }
 
     /// <summary>Every ReShade layer registered on the lists the Vulkan loader reads: a value naming a <c>.json</c> with <c>reshade</c> in its file name.</summary>
-    public static IReadOnlyList<VulkanLayerRegistration> VulkanLayers(IRegistry registry)
+    public static EvidenceReading<IReadOnlyList<VulkanLayerRegistration>> VulkanLayers(IRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
         var bits64 = LayerKind.Of(RegisteredLayer.VulkanLayer64);
         var bits32 = LayerKind.Of(RegisteredLayer.VulkanLayer32);
-        return
+        return EvidenceReading.Of<IReadOnlyList<VulkanLayerRegistration>>(() =>
         [
             .. _layerLists.SelectMany(list => registry.ValueNames(list.Root, list.View, LayerKind.VulkanKey)
                 .Where(IsReShadeManifest)
@@ -79,12 +77,12 @@ internal static class MachineFacts
                     DrivePaths.IsFile(name),
                     bits64.Fits(name),
                     bits32.Fits(name)))),
-        ];
+        ]);
     }
 
     private static bool IsReShadeManifest(string name)
     {
-        string file = PathParts.Split(name).Last();
+        string file = PathParts.FileName(name);
         return file.Contains("reshade", StringComparison.OrdinalIgnoreCase) && file.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
     }
 

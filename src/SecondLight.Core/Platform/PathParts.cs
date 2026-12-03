@@ -15,6 +15,9 @@ internal static class PathParts
     /// <summary>The parts of a relative path as spelled, split at either slash, empty and <c>.</c> parts included.</summary>
     public static string[] Split(string relative) => relative.Split(_separators);
 
+    /// <summary>The last part of <paramref name="path"/>, split at either slash on every host: a Windows path's file name.</summary>
+    public static string FileName(string path) => path[(path.LastIndexOfAny(_separators) + 1)..];
+
     /// <summary>
     /// Whether <paramref name="path"/> is a root, holding no part below it: a drive (<c>C:\</c>), a UNC
     /// server or share (<c>\\server\share</c>), or <c>/</c>.

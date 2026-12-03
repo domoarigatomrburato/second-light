@@ -19,9 +19,10 @@ public sealed class GameConfigsTests
     {
         using var tree = GameTree.Of(TreeFile.Text("ReShade.ini", ini));
 
-        ReShadeIniFacts facts = GameConfigs.ReShadeIni(tree.Root);
+        ReShadeIniFacts? facts = GameConfigs.ReShadeIni(tree.Root).Evidence;
 
-        Assert.AreEqual(new ReShadeIniFacts(ConfigState.Read, Enum.Parse<AddonSwitch>(expected), value, OverlaySeen: false), facts);
+        Assert.AreEqual(new ReShadeIniFacts(LogState.Read, value, OverlaySeen: false), facts);
+        Assert.AreEqual(Enum.Parse<AddonSwitch>(expected), facts!.Switch);
     }
 
     [TestMethod]
@@ -30,8 +31,8 @@ public sealed class GameConfigsTests
         using var tree = GameTree.Of(TreeFile.Text("ReShade.ini", "[ADDON]\nOverlayCollapsed=1\n"));
         using var empty = new GameTree();
 
-        Assert.IsTrue(GameConfigs.ReShadeIni(tree.Root).OverlaySeen);
-        Assert.AreEqual(new ReShadeIniFacts(ConfigState.Missing, AddonSwitch.Absent, null, OverlaySeen: false), GameConfigs.ReShadeIni(empty.Root));
+        Assert.IsTrue(GameConfigs.ReShadeIni(tree.Root).Evidence!.OverlaySeen);
+        Assert.AreEqual(new ReShadeIniFacts(LogState.Missing, null, OverlaySeen: false), GameConfigs.ReShadeIni(empty.Root).Evidence);
     }
 
     [TestMethod]
@@ -39,9 +40,9 @@ public sealed class GameConfigsTests
     {
         using GameTree tree = new GameTree().Folder("ReShade.ini").Folder("OptiScaler.ini").Folder("dlss5-feed.cfg");
 
-        Assert.AreEqual(ConfigState.Unreadable, GameConfigs.ReShadeIni(tree.Root).State);
-        Assert.AreEqual(new OptiScalerIniFacts(ConfigState.Unreadable, null, null, null), GameConfigs.OptiScalerIni(tree.Root));
-        Assert.AreEqual(new FeedCfgFacts(ConfigState.Unreadable, null), GameConfigs.FeedCfg(tree.Root));
+        Assert.AreEqual(LogState.Unreadable, GameConfigs.ReShadeIni(tree.Root).Evidence!.State);
+        Assert.AreEqual(new OptiScalerIniFacts(LogState.Unreadable, null, null, null), GameConfigs.OptiScalerIni(tree.Root).Evidence);
+        Assert.AreEqual(new FeedCfgFacts(LogState.Unreadable, null), GameConfigs.FeedCfg(tree.Root).Evidence);
     }
 
     [TestMethod]
@@ -49,7 +50,7 @@ public sealed class GameConfigsTests
     {
         using var tree = GameTree.Of(TreeFile.Text("OptiScaler.ini", "[Log]\nLogToFile=true\n[DlssNr]\nEnabled=False\nWorkingScale=0,75\n[Other]\nLogToFile=false\n"));
 
-        Assert.AreEqual(new OptiScalerIniFacts(ConfigState.Read, true, false, 0.75), GameConfigs.OptiScalerIni(tree.Root));
+        Assert.AreEqual(new OptiScalerIniFacts(LogState.Read, true, false, 0.75), GameConfigs.OptiScalerIni(tree.Root).Evidence);
     }
 
     [TestMethod]
@@ -58,8 +59,8 @@ public sealed class GameConfigsTests
         using var tree = GameTree.Of(TreeFile.Text("OptiScaler.ini", "[Log]\nLogToFile=auto\n[DlssNr]\nWorkingScale=1.2.3\nLogToFile=true\n"));
         using var empty = new GameTree();
 
-        Assert.AreEqual(new OptiScalerIniFacts(ConfigState.Read, null, null, null), GameConfigs.OptiScalerIni(tree.Root));
-        Assert.AreEqual(new OptiScalerIniFacts(ConfigState.Missing, null, null, null), GameConfigs.OptiScalerIni(empty.Root));
+        Assert.AreEqual(new OptiScalerIniFacts(LogState.Read, null, null, null), GameConfigs.OptiScalerIni(tree.Root).Evidence);
+        Assert.AreEqual(new OptiScalerIniFacts(LogState.Missing, null, null, null), GameConfigs.OptiScalerIni(empty.Root).Evidence);
     }
 
     [TestMethod]
@@ -71,7 +72,7 @@ public sealed class GameConfigsTests
     {
         using var tree = GameTree.Of(TreeFile.Text("dlss5-feed.cfg", cfg));
 
-        Assert.AreEqual(new FeedCfgFacts(ConfigState.Read, expected), GameConfigs.FeedCfg(tree.Root));
+        Assert.AreEqual(new FeedCfgFacts(LogState.Read, expected), GameConfigs.FeedCfg(tree.Root).Evidence);
     }
 
     [TestMethod]
@@ -79,6 +80,6 @@ public sealed class GameConfigsTests
     {
         using var tree = new GameTree();
 
-        Assert.AreEqual(new FeedCfgFacts(ConfigState.Missing, null), GameConfigs.FeedCfg(tree.Root));
+        Assert.AreEqual(new FeedCfgFacts(LogState.Missing, null), GameConfigs.FeedCfg(tree.Root).Evidence);
     }
 }

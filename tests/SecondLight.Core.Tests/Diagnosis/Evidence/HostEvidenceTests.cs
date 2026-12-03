@@ -9,15 +9,13 @@ public sealed class HostEvidenceTests
     private const string Banner = "10:00:00.000  dlss5-feed-host64 1.19.0 (built Oct 11 2026 07:49:34) started\n";
 
     [TestMethod]
-    public void Every_corpus_helper_log_reads_without_a_reader_failure()
+    [DynamicData(nameof(EvidenceLogs.Host), typeof(EvidenceLogs))]
+    public void Every_corpus_helper_log_reads_without_a_reader_failure(string id)
     {
-        foreach ((string id, string text) in EvidenceLogs.All("host"))
-        {
-            LogReading<HostEvidence> reading = HostLog.Read(LogText.Of(text, DateTimeOffset.UnixEpoch), installed: null);
+        LogReading<HostEvidence> reading = HostLog.Read(LogText.Of(EvidenceLogs.Text(id, "host"), DateTimeOffset.UnixEpoch), installed: null);
 
-            Assert.IsNull(reading.Failure, id);
-            Assert.IsNotNull(reading.Evidence, id);
-        }
+        Assert.IsNull(reading.Failure);
+        Assert.IsNotNull(reading.Evidence);
     }
 
     [TestMethod]
@@ -27,15 +25,15 @@ public sealed class HostEvidenceTests
         var started = HostEvidence.Of(EvidenceLogs.Text("482", "host"));
         var ran = HostEvidence.Of(EvidenceLogs.Text("511", "host"));
 
-        Assert.AreEqual("renodx-dlss5.addon64", started.AddOnFile.Single().Value);
-        Assert.AreEqual("v0.2026.923.307", started.AddOnVersion.Single().Value);
-        Assert.IsTrue(started.NeuralUplift.Single().Value);
-        Assert.AreEqual(new TimeSpan(0, 1, 20, 52, 842), started.NgxInit.Single().Clock);
-        Assert.AreEqual(new TimeSpan(0, 1, 20, 34, 848), started.FirstSaid?.Clock);
-        Assert.AreEqual(1800, ran.Decisive.MostFrames);
-        Assert.AreEqual(new PixelSize(2560, 1440), ran.Decisive.FeatureReady.Single().Value);
-        Assert.IsNotEmpty(ran.GotRuntime);
-        Assert.HasCount(1, ran.Decisive.NgxInitialised);
+        Assert.AreEqual("renodx-dlss5.addon64", started.Session.Facts(HostLog.AddOnFile).Single().Value);
+        Assert.AreEqual("v0.2026.923.307", started.Session.Facts(HostLog.AddOnVersion).Single().Value);
+        Assert.IsTrue(started.Session.Facts(HostLog.NeuralUplift).Single().Value);
+        Assert.AreEqual(new TimeSpan(0, 1, 20, 52, 842), started.Session.Of(HostLog.NgxInit).Single().Clock);
+        Assert.AreEqual(new TimeSpan(0, 1, 20, 34, 848), started.Session.First(HostLog.Said)?.Clock);
+        Assert.AreEqual(1800, DecisiveEvidence.Join(null, ran, null).MostFrames);
+        Assert.AreEqual(new PixelSize(2560, 1440), ran.Session.Facts(HostLog.Decisive.FeatureReady).Single().Value);
+        Assert.IsTrue(ran.Session.Has(HostLog.GotRuntime));
+        Assert.HasCount(1, ran.Session.Of(HostLog.Decisive.NgxInitialised));
     }
 
     [TestMethod]
@@ -44,9 +42,10 @@ public sealed class HostEvidenceTests
         // Case 917.
         var evidence = HostEvidence.Of(EvidenceLogs.Text("917", "host"));
 
-        Assert.AreEqual("host.fault-stack", evidence.Decisive.Stacks[0].Line.Kind.Name);
-        Assert.AreEqual("D3D12Core.dll", evidence.Decisive.Stacks[0].Modules[0]);
-        Assert.IsTrue(evidence.Decisive.Stacks[1].Crash);
+        IReadOnlyList<Fact<FaultStack>> stacks = evidence.Session.Facts(HostLog.Decisive.FaultStack);
+        Assert.AreEqual("host.fault-stack", stacks[0].Line.Kind.Name);
+        Assert.AreEqual("D3D12Core.dll", stacks[0].Value.Modules[0]);
+        Assert.IsTrue(stacks[1].Value.Crash);
     }
 
     [TestMethod]
@@ -57,11 +56,11 @@ public sealed class HostEvidenceTests
 
         var evidence = HostEvidence.Of(text);
 
-        Assert.AreEqual("0x887a0005", evidence.DeviceRemoved.Single().Value);
-        Assert.AreEqual("feature 18 failed", evidence.Outcomes.Single().Value);
-        Assert.IsFalse(evidence.NeuralUplift.Single().Value);
-        Assert.HasCount(1, evidence.Banner);
-        Assert.IsFalse(evidence.Blank);
+        Assert.AreEqual("0x887a0005", evidence.Session.Facts(HostLog.DeviceRemoved).Single().Value);
+        Assert.AreEqual("feature 18 failed", evidence.Session.Facts(HostLog.ConsumerOutcome).Single().Value);
+        Assert.IsFalse(evidence.Session.Facts(HostLog.NeuralUplift).Single().Value);
+        Assert.HasCount(1, evidence.Session.Of(HostLog.Banner));
+        Assert.AreNotEqual(0, evidence.Session.Count);
     }
 
     [TestMethod]
@@ -69,7 +68,7 @@ public sealed class HostEvidenceTests
     {
         var evidence = HostEvidence.Of(Banner + "10:00:01.000  ===== NGX's own log of the failure above =====\n[NGX] frame 4 evaluated\nend of NGX's own log\n10:00:02.000  [host] frame 1 evaluated");
 
-        Assert.AreEqual(1, evidence.Decisive.MostFrames);
+        Assert.AreEqual(1, DecisiveEvidence.Join(null, evidence, null).MostFrames);
     }
 
     [TestMethod]
@@ -84,18 +83,39 @@ public sealed class HostEvidenceTests
         var feed = FeedEvidence.Of($"{spawned}  [feed32] host spawned (pid 1): \"C:\\Games\\X\\host64\\dlss5-feed-host64.exe\" 2");
         var host = HostEvidence.Of($"{first}  dlss5-feed-host64 1.19.0 (built Oct 11 2026 07:49:34) started\n{first}  [host] DLSS 5 add-on file: renodx-dlss5.addon64");
 
-        Assert.AreEqual(tied, host.TiedTo(feed));
+        Assert.AreEqual(tied, host.TiedTo(feed).Tied);
     }
 
     [TestMethod]
-    public void Without_both_clocks_the_logs_cannot_tie_the_helper()
+    public void Without_its_banner_the_helper_is_timed_by_its_first_stamped_line()
     {
-        // Case 482: its excerpt holds no banner, so its first line may be inside the run.
-        var noBanner = HostEvidence.Of(EvidenceLogs.Text("482", "host"));
-        var feed = FeedEvidence.Of(EvidenceLogs.Text("482", "feed"));
-        var banner = HostEvidence.Of(Banner + "10:00:01.000  [host] frame 1 evaluated");
+        // Case 482: its excerpt holds no banner; its first [host] line is 7 ms after the feed's host spawned.
+        Tie tie = HostEvidence.Of(EvidenceLogs.Text("482", "host")).TiedTo(FeedEvidence.Of(EvidenceLogs.Text("482", "feed")));
 
-        Assert.IsNull(noBanner.TiedTo(feed));
-        Assert.IsNull(banner.TiedTo(FeedEvidence.Of(string.Empty)));
+        Assert.IsTrue(tie.Tied);
+        Assert.AreEqual(new TimeSpan(0, 1, 20, 34, 848), tie.Ours?.Clock);
+        Assert.AreEqual(new TimeSpan(0, 1, 20, 34, 841), tie.Theirs?.Clock);
+    }
+
+    [TestMethod]
+    public void The_banner_times_the_helper_before_its_first_line()
+    {
+        var feed = FeedEvidence.Of("10:00:00.000  [feed32] host spawned (pid 1)");
+
+        Tie tie = HostEvidence.Of(Banner + "10:05:00.000  [host] frame 1 evaluated").TiedTo(feed);
+
+        Assert.IsTrue(tie.Tied);
+        Assert.AreEqual(HostLog.Banner, tie.Ours?.Kind);
+    }
+
+    [TestMethod]
+    public void Without_a_clock_on_both_sides_the_helper_is_not_tied()
+    {
+        var banner = HostEvidence.Of(Banner + "10:00:01.000  [host] frame 1 evaluated");
+        var unstamped = HostEvidence.Of("[host] frame 1 evaluated");
+        var feed = FeedEvidence.Of("10:00:00.000  [feed32] host spawned (pid 1)");
+
+        Assert.AreEqual(new Tie(false, banner.Session.First(HostLog.Banner), null), banner.TiedTo(FeedEvidence.Of(string.Empty)));
+        Assert.AreEqual(new Tie(false, null, feed.Session.Last(FeedLog.HostSpawned)), unstamped.TiedTo(feed));
     }
 }

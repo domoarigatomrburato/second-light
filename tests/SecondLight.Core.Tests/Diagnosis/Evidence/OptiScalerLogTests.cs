@@ -9,82 +9,39 @@ public sealed class OptiScalerLogTests
 {
     private static readonly DateTimeOffset _installed = new(2026, 10, 5, 12, 0, 0, TimeSpan.Zero);
 
-    // Each line is the corpus case's beside it, unless it says the reference's source.
-    public static IEnumerable<object[]> Golden =>
-    [
-        ["optiscaler.nr-running", "[02:16:40.771133] [I] DlssNr_Dx12::Dispatch DLSS-NR running at 3840x2160, guides 2560x1440 (preset 0, intensity 1, style 0)", "042"],
-        ["optiscaler.nr-timing", "[10:52:54.114672] [I] DlssNr_Dx12::Dispatch DLSS-NR cost: 5.79 ms total = 5.49 ms model + 0.30 ms ours (5% ours)", "225"],
-        ["optiscaler.nr-timing", "[21:34:08.368508] [I] DlssNr_Dx12::Dispatch DLSS-NR elapsed: 6.72 ms total, 6.60 ms model, 0.12 ms surrounding work (2%; intervals may include other GPU work)", "168"],
-        ["optiscaler.nr-finished", "[00:30:05.339430] [I] DlssNr_Dx12::State::ApplyFinishedColor DLSS-NR finished picture: 3600 frames, 3840x2160, OptiScaler FG false", "311"],
-        ["optiscaler.nr-failure", "[22:13:17.828174] [I] `anonymous-namespace'::ReportScalingRatios DLSS-NR the model's own scaling ratios: MaxPerf=1.0000 UltraPerformance=refused", "579"],
-        ["optiscaler.nr-frame-skipped", "[10:00:00.000000] [W] DlssNr_Dx12::Dispatch DLSS-NR did not run: the upscaler could not restore state this frame", "reference: routes.py _one_frame"],
-        ["optiscaler.nr-setting", "[12:37:56.026887] [I] DlssNr.WorkingScale: 0.75", "556"],
-        ["optiscaler.forwarder-loaded", "[22:13:17.827499] [I] `anonymous-namespace'::EnsureForwarder DLSS-NR forwarder loaded from C:\\Games\\bin\\x64_dx12\\nvngx.dll_dlssnr.dll", "579"],
-        ["optiscaler.input-seen", "[10:00:00.000000] [I] XeSS Version: 1.3.1", "reference: model.py _INPUT_SEEN"],
-        ["optiscaler.input-never", "[22:49:00.660135] [W] Config::CheckUpscalerFiles libxess.dll not found!", "997"],
-        ["optiscaler.vulkan-swapchain", "[10:00:00.000000] [I] Vulkan is creating swapchain", "reference: routes.py _analyse_optiscaler"],
-        ["optiscaler.present-result", "[12:52:30.862429] [E] LocalPresent Original present result: 887A0005", "089"],
-        ["optiscaler.fg-present-failed", "[14:49:37.121317] [W] StreamlineHooks::streamlineLogCallback [14-49-37][streamline][warn][tid:33008][74s:528ms:254us]dlfgPresent.cpp:2054[presentFrame] Async present failed (0x887A0001", "768"],
-        ["optiscaler.minidump", "[09:12:42.324190] [E] StreamlineHooks::streamlineLogCallback [09-12-42][streamline][error][tid:12348][12s:004ms:220us]exception.cpp:75[writeMiniDump] Exception detected - thread 12348", "020"],
-        ["optiscaler.unload", "[23:16:17.584661] [I] DLL_PROCESS_DETACH", "041"],
-        ["optiscaler.unload", "[23:16:17.584666] [I] Unloading OptiScaler", "041"],
-        ["optiscaler.ngx-parameters-destroyed", "[19:12:32.347156] [I] TryDestroyNGXParameters Calling NVFree", "289"],
-        ["optiscaler.feature-released", "[19:12:32.341529] [I] NVSDK_NGX_D3D12_ReleaseFeature releasing feature with id 1000001", "289"],
-    ];
 
-    // Each look-alike is not the kind beside it.
-    public static IEnumerable<object[]> Impostors =>
-    [
-        ["optiscaler.nr-running", "[10:00:00.000000] [I] DLSS-NR running at 3840x2160 skipped: no motion vectors"],
-        ["optiscaler.nr-running", "[10:00:00.000000] [I] Upscaler running at 3840x2160"],
-        ["optiscaler.nr-timing", "[10:00:00.000000] [I] DlssNr.DispatchInterval: 16 ms"],
-        ["optiscaler.nr-timing", "[10:00:00.000000] [E] DLSS-NR create failed after cost: 4.00 ms total"],
-        ["optiscaler.nr-finished", "[10:00:00.000000] [I] DLSS-NR finished picture: 0 frames"],
-        ["optiscaler.nr-failure", "[01:01:04.168091] [I] DlssNr::NgxDiagnostics::FileReport NR diagnostic runtime module found but its path is unavailable"],
-        ["optiscaler.nr-failure", "[10:00:00.000000] [I] DLSS-NR supersample: upscaler unavailable, falling back to a blocky enlarge."],
-        ["optiscaler.nr-failure", "[10:00:00.000000] [W] DLSS-NR did not run: the upscaler could not restore state this frame"],
-        ["optiscaler.nr-frame-skipped", "[10:00:00.000000] [W] DLSS-NR did not run: it already failed this session"],
-        ["optiscaler.nr-setting", "[10:00:00.000000] [I] DlssNr_Dx12::Dispatch DLSS-NR running at 1920x1080"],
-        ["optiscaler.input-seen", "[22:49:00.660135] [W] Config::CheckUpscalerFiles libxess.dll not found!"],
-        ["optiscaler.present-result", "[10:00:00.000000] [E] LocalPresent Original present result: 887A000"],
-        ["optiscaler.fg-present-failed", "[12:52:30.862429] [E] LocalPresent Original present result: 887A0005"],
-        ["optiscaler.minidump", "[10:00:00.000000] [I] Exception detected in the game"],
-        ["optiscaler.unload", "[10:00:00.000000] [I] Loading OptiScaler"],
-    ];
-
-    [TestMethod]
-    [DynamicData(nameof(Golden))]
-    public void A_golden_line_is_read_as_its_kind(string kind, string line, string source) =>
-        Assert.AreEqual(kind, Kinds(line).Single(), $"source {source}");
-
-    [TestMethod]
-    [DynamicData(nameof(Impostors))]
-    public void A_look_alike_is_not_the_kind(string kind, string line) => CollectionAssert.DoesNotContain(Kinds(line).ToList(), kind);
 
     [TestMethod]
     public void A_line_of_work_is_read_with_its_size_milliseconds_and_frames()
     {
-        var lines = SessionLines.Of(string.Join('\n', Golden.Select(row => (string)row[1])), OptiScalerLog.Kinds);
+        // Cases 042, 225, 168, 311, 089 and 020.
+        SessionLines lines = OptiScalerLog.Evidence(
+            "[02:16:40.771133] [I] DlssNr_Dx12::Dispatch DLSS-NR running at 3840x2160, guides 2560x1440 (preset 0, intensity 1, style 0)\n"
+            + "[10:52:54.114672] [I] DlssNr_Dx12::Dispatch DLSS-NR cost: 5.79 ms total = 5.49 ms model + 0.30 ms ours (5% ours)\n"
+            + "[10:52:54.114672] [I] DlssNr_Dx12::Dispatch DLSS-NR elapsed: 6.72 ms total, 6.60 ms model, 0.12 ms surrounding work (2%; intervals may include other GPU work)\n"
+            + "[10:52:55.339430] [I] DlssNr_Dx12::State::ApplyFinishedColor DLSS-NR finished picture: 3600 frames, 3840x2160, OptiScaler FG false\n"
+            + "[12:52:30.862429] [E] LocalPresent Original present result: 887a0005\n"
+            + "[12:52:31.324190] [E] StreamlineHooks::streamlineLogCallback [09-12-42][streamline][error][tid:12348][12s:004ms:220us]exception.cpp:75[writeMiniDump] Exception detected - thread 12348\n");
 
-        Assert.AreEqual(new PixelSize(3840, 2160), OptiScalerLog.RunningSize(lines.Last(OptiScalerLog.NrRunning)!));
-        Assert.AreEqual((5.79, 5.49), OptiScalerLog.Milliseconds(lines.Of(OptiScalerLog.NrTiming).First()));
-        Assert.AreEqual((6.72, 6.60), OptiScalerLog.Milliseconds(lines.Last(OptiScalerLog.NrTiming)!));
-        Assert.AreEqual(3600, OptiScalerLog.FinishedFrames(lines.Last(OptiScalerLog.NrFinished)!));
-        Assert.AreEqual("887A0005", OptiScalerLog.PresentCode(lines.Last(OptiScalerLog.PresentResult)!));
-        Assert.AreEqual(12, OptiScalerLog.DumpSeconds(lines.Last(OptiScalerLog.MiniDump)!));
+        Assert.AreEqual(new PixelSize(3840, 2160), lines.Last(OptiScalerLog.NrRunning)!.Value);
+        Assert.AreEqual((5.79, 5.49), lines.First(OptiScalerLog.NrTiming)!.Value);
+        Assert.AreEqual((6.72, 6.60), lines.Last(OptiScalerLog.NrTiming)!.Value);
+        Assert.AreEqual(3600, lines.Last(OptiScalerLog.NrFinished)!.Value);
+        Assert.AreEqual("887A0005", lines.Last(OptiScalerLog.PresentResult)!.Value);
+        Assert.AreEqual(12, lines.Last(OptiScalerLog.MiniDump)!.Value);
     }
 
     [TestMethod]
     public void A_timing_with_a_decimal_comma_and_no_model_reads_its_total_only()
     {
-        LogLine line = OptiScalerLog.Evidence("[10:00:00.000000] [I] DLSS-NR cost: 7,41 ms total").Lines.Single();
+        SessionLines lines = OptiScalerLog.Evidence("[10:00:00.000000] [I] DLSS-NR cost: 7,41 ms total");
 
-        Assert.AreEqual((7.41, null), OptiScalerLog.Milliseconds(line));
+        Assert.AreEqual((7.41, null), lines.Last(OptiScalerLog.NrTiming)!.Value);
     }
 
     [TestMethod]
     public void A_dump_without_its_offset_has_no_seconds() =>
-        Assert.IsNull(OptiScalerLog.DumpSeconds(OptiScalerLog.Evidence("[10:00:00.000000] [E] [writeMiniDump] Exception detected").Lines.Single()));
+        Assert.IsNull(OptiScalerLog.Evidence("[10:00:00.000000] [E] [writeMiniDump] Exception detected").Last(OptiScalerLog.MiniDump)!.Value);
 
     [TestMethod]
     public void The_last_run_starts_where_the_clock_jumps_back_more_than_a_minute()
@@ -156,6 +113,15 @@ public sealed class OptiScalerLogTests
     }
 
     [TestMethod]
+    public void A_logs_folder_that_cannot_be_listed_is_an_unreadable_log_not_a_missing_one()
+    {
+        using var tree = GameTree.Of(TreeFile.Text("Logs/a.log", "below"));
+        Access.Deny(tree.PathOf("Logs"));
+
+        Assert.AreEqual(LogState.Unreadable, OptiScalerLog.Read(tree.Root, _installed).State);
+    }
+
+    [TestMethod]
     public void A_log_read_from_the_folder_is_cut_to_its_last_run_and_dated_against_the_install()
     {
         using var tree = GameTree.Of(new TreeFile("OptiScaler.log")
@@ -167,7 +133,7 @@ public sealed class OptiScalerLogTests
         LogReading<SessionLines> reading = OptiScalerLog.Read(tree.Root, _installed);
 
         Assert.AreEqual(LogState.Read, reading.State);
-        Assert.IsTrue(reading.Stale);
+        Assert.AreEqual(LogAge.BeforeInstall, reading.Age);
         Assert.AreEqual("optiscaler.unload", reading.Evidence!.Lines.Single().Kind.Name);
     }
 
@@ -177,22 +143,21 @@ public sealed class OptiScalerLogTests
         SessionLines lines = OptiScalerLog.Evidence("[10:00:00.000000] [E] [writeMiniDump] Exception detected\nteardown\n\n   \n[10:00:01.000000] [I] Unloading OptiScaler\n");
 
         Assert.AreEqual(3, lines.Count);
-        Assert.AreEqual(2, lines.After(lines.Last(OptiScalerLog.MiniDump)!));
+        Assert.AreEqual(2, lines.After(lines.Last(OptiScalerLog.MiniDump)!.Line));
         Assert.AreEqual(0, lines.After(lines.Last(OptiScalerLog.Unload)!));
         Assert.IsTrue(lines.Has(OptiScalerLog.Unload));
         Assert.IsFalse(lines.Has(OptiScalerLog.ForwarderLoaded));
-        Assert.ThrowsExactly<ArgumentException>(() => lines.After(lines.Last(OptiScalerLog.Unload)! with { }));
+        Assert.ThrowsExactly<ArgumentException>(() => lines.After(new LogLine(OptiScalerLog.Unload, "Unloading OptiScaler", null, 99)));
     }
 
     [TestMethod]
-    [DynamicData(nameof(CorpusLogs.Opti), typeof(CorpusLogs))]
+    [DynamicData(nameof(EvidenceLogs.Opti), typeof(EvidenceLogs))]
     public void Every_corpus_log_reads_without_a_reader_failure(string id)
     {
-        var reading = LogReading.Of(LogText.Of(CorpusLogs.Text(id, "opti"), _installed), _installed, OptiScalerLog.Evidence);
+        var reading = LogReading.Of(LogText.Of(EvidenceLogs.Text(id, "opti"), _installed), _installed, OptiScalerLog.Evidence);
 
         Assert.IsNull(reading.Failure);
         Assert.IsNotNull(reading.Evidence);
     }
 
-    private static IEnumerable<string> Kinds(string line) => OptiScalerLog.Evidence(line).Lines.Select(read => read.Kind.Name);
 }

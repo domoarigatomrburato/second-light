@@ -1,4 +1,5 @@
 using SecondLight.Core.Diagnosis.Evidence;
+using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
 using SecondLight.Core.Tests.Install;
@@ -19,9 +20,14 @@ public sealed class FolderReaderTests
 
         FolderEvidence evidence = (await bed.ReadAsync(TestContext.CancellationToken)).Evidence!;
 
-        Assert.AreEqual(new FolderEvidence(RecordAnswer.None, null, false, null, [], [], null) with { Files = evidence.Files, Markers = evidence.Markers }, evidence);
+        Assert.IsNull(evidence.Recorded);
+        Assert.IsFalse(evidence.HoldsDlss5);
+        Assert.IsNull(evidence.FailureNote);
+        Assert.IsNull(evidence.RouteOffFiles);
+        Assert.IsNull(evidence.RemixRuntime);
         Assert.IsEmpty(evidence.Files);
         Assert.IsEmpty(evidence.Markers);
+        Assert.IsTrue(evidence.Listed);
     }
 
     [TestMethod]
@@ -31,10 +37,33 @@ public sealed class FolderReaderTests
 
         FolderEvidence evidence = (await bed.ReadAsync(TestContext.CancellationToken)).Evidence!;
 
-        Assert.AreEqual(RecordAnswer.Installed, evidence.Answer);
         Assert.IsTrue(evidence.HoldsDlss5);
-        CollectionAssert.AreEqual((bool[])[true, false], evidence.Files.Select(file => file.Present).ToArray());
+        CollectionAssert.AreEqual((FilePresence[])[FilePresence.Present, FilePresence.Absent], evidence.Files.Select(file => file.Presence).ToArray());
         Assert.AreEqual("reshade-shaders/Shaders/DLSS5_Feed.fx", evidence.Files[1].Entry.Path);
+    }
+
+    [TestMethod]
+    public async Task A_recorded_file_whose_presence_cannot_be_checked_is_never_gone()
+    {
+        using FolderBed bed = Held();
+
+        FolderEvidence evidence = (await bed.ReadAsync(TestContext.CancellationToken)).Evidence!;
+
+        // Unknown where the drive refuses to say; on Windows, whose deny leaves a file's attributes readable, there.
+        Assert.AreNotEqual(FilePresence.Absent, evidence.Files.Single().Presence);
+    }
+
+    [TestMethod]
+    public async Task A_folder_that_cannot_be_listed_says_its_markers_and_route_are_not_known()
+    {
+        using var bed = new FolderBed(TreeFile.Text("dlss5-feed.addon64", "add-on"));
+        Access.Deny(bed.Game.Root);
+
+        FolderEvidence evidence = (await bed.ReadAsync(TestContext.CancellationToken)).Evidence!;
+
+        Assert.IsFalse(evidence.Listed);
+        Assert.IsEmpty(evidence.Markers);
+        Assert.IsNull(evidence.RouteOffFiles);
     }
 
     [TestMethod]
@@ -45,6 +74,7 @@ public sealed class FolderReaderTests
         FolderEvidence evidence = (await bed.ReadAsync(TestContext.CancellationToken)).Evidence!;
 
         Assert.AreEqual(FolderBed.Note, evidence.FailureNote);
+        Assert.AreEqual(InstallState.Installed, evidence.Recorded?.State);
         CollectionAssert.AreEqual((string[])["dlss5-feed.addon64"], evidence.Markers.ToArray());
         Assert.AreEqual(RouteId.Feeder, evidence.RouteOffFiles);
     }
@@ -56,7 +86,7 @@ public sealed class FolderReaderTests
 
         FolderEvidence evidence = (await bed.ReadAsync(TestContext.CancellationToken)).Evidence!;
 
-        Assert.AreEqual(RecordAnswer.Installed, evidence.Answer);
+        Assert.AreEqual(InstallState.Installed, evidence.Recorded?.State);
         Assert.IsFalse(evidence.HoldsDlss5);
     }
 
@@ -67,16 +97,10 @@ public sealed class FolderReaderTests
 
         FolderEvidence evidence = (await bed.ReadAsync(TestContext.CancellationToken)).Evidence!;
 
-        Assert.AreEqual(RecordAnswer.Unreadable, evidence.Answer);
+        Assert.AreEqual(InstallState.Unreadable, evidence.Recorded?.State);
         Assert.AreEqual(RecordProblem.Damaged, evidence.Recorded!.Problem);
         Assert.IsEmpty(evidence.Files);
     }
-
-    [TestMethod]
-    [DataRow(InstallState.Installing, nameof(RecordAnswer.Installing))]
-    [DataRow(InstallState.Removing, nameof(RecordAnswer.Removing))]
-    public void Each_state_of_the_record_is_its_answer(InstallState state, string answer) =>
-        Assert.AreEqual(Enum.Parse<RecordAnswer>(answer), FolderReader.Answer(new RecordedInstall(state, [])));
 
     [TestMethod]
     public async Task A_reader_that_throws_is_a_reader_failure()
@@ -92,6 +116,14 @@ public sealed class FolderReaderTests
     // A feeder install whose shader is gone.
     private static FolderBed Feeder() =>
         new FolderBed(TreeFile.Text("dlss5-feed.addon64", "add-on")).Record(update: false, Recorded.Ours("dlss5-feed.addon64"), Recorded.Ours("reshade-shaders/Shaders/DLSS5_Feed.fx"));
+
+    // A feeder install whose add-on lies in a folder that refuses every access.
+    private static FolderBed Held()
+    {
+        FolderBed bed = new FolderBed(TreeFile.Text("held/dlss5-feed.addon64", "add-on")).Record(update: false, Recorded.Ours("held/dlss5-feed.addon64"));
+        Access.Deny(bed.Game.PathOf("held"));
+        return bed;
+    }
 
     private sealed class ThrowingRecords : IInstallRecords
     {

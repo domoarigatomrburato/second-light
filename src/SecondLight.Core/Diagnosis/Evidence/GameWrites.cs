@@ -1,4 +1,6 @@
 using System.Collections.Frozen;
+using SecondLight.Core.Graphics;
+using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
 
@@ -12,7 +14,7 @@ internal sealed record GameWrite(string Path, DateTimeOffset LastWrite);
 /// <summary>What the walk of the game's own files found.</summary>
 /// <param name="Newest">The newest file the game wrote after the install; null when the walk found none.</param>
 /// <param name="Entries">How many entries the walk looked at.</param>
-/// <param name="Stopped">Whether a cap or the time budget stopped the walk before it looked everywhere.</param>
+/// <param name="Stopped">Whether a cap or the time budget left an entry or a folder unvisited.</param>
 internal sealed record GameWrites(GameWrite? Newest, int Entries, bool Stopped);
 
 /// <summary>
@@ -38,11 +40,12 @@ internal static class GameWritesWalk
     /// <summary>A file counts when written this long after the install.</summary>
     public static readonly TimeSpan Margin = TimeSpan.FromSeconds(60);
 
-    // The folders under a game's folder where engines write: "" is the folder itself.
+    // The folders under a game's folder where engines write: "" is the folder itself. Names are compared ignoring case, as NTFS
+    // lists one folder for "Logs" and "logs".
     private static readonly string[] _looked =
     [
-        "", "Saved/Logs", "Saved/SaveGames", "Saved/Config/WindowsClient", "Saved/Config/Windows", "Saved", "Logs", "logs", "Config", "config",
-        "SavedGames", "profiles", "Profiles", "UserData", "savegames",
+        "", "Saved/Logs", "Saved/SaveGames", "Saved/Config/WindowsClient", "Saved/Config/Windows", "Saved", "Logs", "Config", "SavedGames", "profiles",
+        "UserData", "savegames",
     ];
 
     // The executable-stem endings an engine adds to the game's name, cut longest first.
@@ -64,8 +67,8 @@ internal static class GameWritesWalk
     // The files this tool and the add-ons write while the game runs.
     private static readonly FrozenSet<string> _ours = FrozenSet.Create(
         StringComparer.OrdinalIgnoreCase,
-        RecordNames.InstallRecord, "ReShade.log", "ReShade.log1", "dlss5-feed.log", "dlss5-feed-host.log", "dlss5-bridge.log", OptiScalerLog.FileName, "standalone-dlssnr.log",
-        "ReShade.ini", "ReShadePreset.ini", "OptiScaler.ini", "dlss5-feed.cfg", "dlss5-feed-crash.dmp");
+        RecordNames.InstallRecord, ReshadeLog.FileName, ReshadeLog.PreviousFileName, FeedLog.FileName, HostLog.FileName, BridgeLog.FileName, OptiScalerLog.FileName,
+        StandaloneLog.FileName, PlanNames.ReShadeIni, PlanNames.ReShadePreset, KnownFiles.OptiScalerIni, PlanNames.FeederConfig, "dlss5-feed-crash.dmp");
 
     // Our sidecars, anywhere in a name: backups, held and superseded files, the add-ons' .dlss5-* files.
     private static readonly string[] _ourParts = [".second-light-", ".dlss5-"];
@@ -100,7 +103,7 @@ internal static class GameWritesWalk
     /// </summary>
     public static IReadOnlyList<string> UserDataNames(string installFolder, string executable)
     {
-        string stem = Path.GetFileNameWithoutExtension(PathParts.Split(executable).Last());
+        string stem = Path.GetFileNameWithoutExtension(PathParts.FileName(executable));
         stem = _shipping.FirstOrDefault(ending => stem.EndsWith(ending, StringComparison.OrdinalIgnoreCase)) is { } cut ? stem[..^cut.Length] : stem;
         List<string> names = [stem, .. _tails.Where(tail => stem.Length > tail.Length && stem.EndsWith(tail, StringComparison.OrdinalIgnoreCase)).Select(tail => stem[..^tail.Length])];
         names.AddRange(Climb(installFolder).Select(Path.GetFileName).OfType<string>());
@@ -114,29 +117,34 @@ internal static class GameWritesWalk
     /// per folder, for <see cref="Budget"/> by <paramref name="clock"/>. Our files (<paramref name="ours"/>, names or paths of the
     /// record's files, and the logs and settings the tool and the add-ons write), code and archives do not count.
     /// </summary>
-    public static GameWrites Walk(string installFolder, string executable, DateTimeOffset installed, IReadOnlyList<string> userDataRoots, IEnumerable<string> ours, TimeProvider clock)
+    public static EvidenceReading<GameWrites> Walk(
+        string installFolder, string executable, DateTimeOffset installed, IReadOnlyList<string> userDataRoots, IEnumerable<string> ours, TimeProvider clock)
     {
         ArgumentNullException.ThrowIfNull(userDataRoots);
         ArgumentNullException.ThrowIfNull(ours);
         ArgumentNullException.ThrowIfNull(clock);
-        HashSet<string> recorded = [with(StringComparer.OrdinalIgnoreCase), .. ours.Select(path => PathParts.Split(path).Last())];
-        Search search = new(installed + Margin, recorded, clock);
-        foreach ((string shownFrom, string folder) in Places(installFolder, executable, userDataRoots))
+        return EvidenceReading.Of(() =>
         {
-            if (!search.Look(shownFrom, folder))
+            HashSet<string> recorded = [with(StringComparer.OrdinalIgnoreCase), .. ours.Select(PathParts.FileName)];
+            Search search = new(installed + Margin, recorded, clock);
+            foreach ((string shownFrom, string folder) in Places(installFolder, executable, userDataRoots))
             {
-                break;
+                if (!search.Look(shownFrom, folder))
+                {
+                    break;
+                }
             }
-        }
 
-        return new(search.Newest, search.Entries, search.Stopped);
+            return new GameWrites(search.Newest, search.Entries, search.Stopped);
+        });
     }
 
     // Where to look, each with the folder its finds are shown relative to: the per-user folders first (small, named after this game),
     // then the executable's folder and the named sub-folders of the containers above it.
     private static IEnumerable<(string ShownFrom, string Folder)> Places(string installFolder, string executable, IReadOnlyList<string> userDataRoots)
     {
-        foreach (string game in userDataRoots.SelectMany(root => UserDataNames(installFolder, executable).Select(name => Path.Join(root, name))))
+        IReadOnlyList<string> names = UserDataNames(installFolder, executable);
+        foreach (string game in userDataRoots.SelectMany(root => names.Select(name => Path.Join(root, name))).Where(DrivePaths.IsDirectory))
         {
             foreach (string below in _looked)
             {
@@ -175,7 +183,7 @@ internal static class GameWritesWalk
         || _ourParts.Any(part => name.Contains(part, StringComparison.OrdinalIgnoreCase))
         || _notEvidence.Any(extension => name.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
 
-    // The walk's state: the entries looked at, the newest find, and whether a cap or the budget stopped it.
+    // The walk's state: the entries looked at, the newest find, and whether a cap or the budget left an entry or a folder unvisited.
     private sealed class Search(DateTimeOffset after, HashSet<string> recorded, TimeProvider clock)
     {
         private readonly long _started = clock.GetTimestamp();
@@ -186,35 +194,39 @@ internal static class GameWritesWalk
 
         public bool Stopped { get; private set; }
 
-        // Looks through the first entries of folder; false once a cap or the budget stops the walk.
+        // Looks through the first entries of folder; false once a cap or the budget ends the walk with an entry left to look at.
         public bool Look(string shownFrom, string folder)
         {
             try
             {
-                foreach (FileSystemInfo entry in new DirectoryInfo(folder).EnumerateFileSystemInfos().Take(PerFolder))
+                using IEnumerator<FileSystemInfo> entries = new DirectoryInfo(folder).EnumerateFileSystemInfos().GetEnumerator();
+                for (int seen = 0; entries.MoveNext(); seen++)
                 {
-                    if (Spent())
+                    if (seen == PerFolder)
                     {
+                        Stopped = true;
+                        return true;
+                    }
+
+                    if (Entries == MaxEntries || Spent())
+                    {
+                        Stopped = true;
                         return false;
                     }
 
                     Entries++;
-                    Consider(shownFrom, entry);
+                    Consider(shownFrom, entries.Current);
                 }
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            catch (Exception e) when (DrivePaths.IsNotThere(e))
             {
                 // A folder that is not there, or cannot be listed, holds nothing to read.
             }
 
-            return !Spent();
+            return true;
         }
 
-        private bool Spent()
-        {
-            Stopped |= Entries >= MaxEntries || clock.GetElapsedTime(_started) > Budget;
-            return Stopped;
-        }
+        private bool Spent() => clock.GetElapsedTime(_started) > Budget;
 
         private void Consider(string shownFrom, FileSystemInfo entry)
         {

@@ -1,8 +1,9 @@
 using System.Text;
+using SecondLight.Core.Platform;
 
 namespace SecondLight.Core.Diagnosis.Evidence;
 
-/// <summary>What reading a log's file found.</summary>
+/// <summary>What reading a log's or a config's file found.</summary>
 internal enum LogState
 {
     /// <summary>There is no such file: the log was never written, or was removed.</summary>
@@ -72,7 +73,7 @@ internal sealed class LogText
         try
         {
             using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            DateTimeOffset lastWrite = File.GetLastWriteTimeUtc(path);
+            DateTimeOffset lastWrite = File.GetLastWriteTimeUtc(stream.SafeFileHandle);
             long length = stream.Length;
             if (length <= (long)head + tail)
             {
@@ -92,7 +93,7 @@ internal sealed class LogText
         {
             return Absent;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
+        catch (Exception e) when (DrivePaths.IsNotThere(e))
         {
             return Refused;
         }

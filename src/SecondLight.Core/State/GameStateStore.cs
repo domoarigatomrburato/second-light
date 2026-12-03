@@ -78,21 +78,34 @@ public sealed class GameStateStore
     public void Drop(GameIdentity game, CancellationToken cancellationToken) => FileOf(game).Delete(cancellationToken);
 
     /// <summary>The folder of every game the store holds state for, on disk or kept in memory, sorted.</summary>
-    public IReadOnlyList<string> Folders()
+    public IReadOnlyList<string> Folders() => Listing().Folders;
+
+    /// <summary>
+    /// <see cref="Folders"/>, and whether the list is complete: not when the store's folder could not be listed, or a state file
+    /// was skipped (unreadable, damaged, or naming no folder).
+    /// </summary>
+    internal StoreListing Listing()
     {
+        IReadOnlyList<string>? files = DrivePaths.ListedFiles(_folder);
+        bool complete = files is not null;
         SortedSet<string> folders = [with(StringComparer.OrdinalIgnoreCase)];
-        foreach (string file in DrivePaths.Files(_folder).Where(file => file.EndsWith(Extension, StringComparison.OrdinalIgnoreCase)))
+        foreach (string file in (files ?? []).Where(file => file.EndsWith(Extension, StringComparison.OrdinalIgnoreCase)))
         {
-            if (StoreFile.Peek(file, GameState.SchemaKey, Schema)?[GameState.FolderKey] is JsonValue value && value.TryGetValue(out string? folder) && folder.Length > 0)
+            VersionedRead read = StoreFile.Peek(file, GameState.SchemaKey, Schema);
+            if (read.Document?[GameState.FolderKey] is JsonValue value && value.TryGetValue(out string? folder) && folder.Length > 0)
             {
                 _ = folders.Add(folder);
+            }
+            else if (read.State != JsonFileState.Missing)
+            {
+                complete = false;
             }
         }
 
         folders.UnionWith(_files.Where(file => file.Value.HasUnsaved).Select(file => file.Key.Folder));
         folders.ExceptWith(_files.Where(file => file.Value.DropPending).Select(file => file.Key.Folder));
 
-        return [.. folders];
+        return new([.. folders], complete);
     }
 
     /// <summary>The notices queued since the last call, oldest first; each kind is queued once per game per process.</summary>
@@ -122,3 +135,8 @@ public sealed class GameStateStore
         _ => Texts.Format("GameStateNotSaved", folder),
     };
 }
+
+/// <summary>The folders a store lists, and whether that is every one it holds state for.</summary>
+/// <param name="Folders">The folders, sorted.</param>
+/// <param name="Complete">False when the store's folder could not be listed, or a state file was skipped.</param>
+internal sealed record StoreListing(IReadOnlyList<string> Folders, bool Complete);

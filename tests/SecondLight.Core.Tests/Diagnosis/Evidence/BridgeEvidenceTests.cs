@@ -9,15 +9,13 @@ public sealed class BridgeEvidenceTests
     private const string Attached = "13:20:09.511  dlss5-bridge 1.4.12 (built Sep  5 2026 16:37:23) attached.\n";
 
     [TestMethod]
-    public void Every_corpus_bridge_log_reads_without_a_reader_failure()
+    [DynamicData(nameof(EvidenceLogs.Bridge), typeof(EvidenceLogs))]
+    public void Every_corpus_bridge_log_reads_without_a_reader_failure(string id)
     {
-        foreach ((string id, string text) in EvidenceLogs.All("bridge"))
-        {
-            LogReading<BridgeEvidence> reading = BridgeLog.Read(LogText.Of(text, DateTimeOffset.UnixEpoch), installed: null);
+        LogReading<BridgeEvidence> reading = BridgeLog.Read(LogText.Of(EvidenceLogs.Text(id, "bridge"), DateTimeOffset.UnixEpoch), installed: null);
 
-            Assert.IsNull(reading.Failure, id);
-            Assert.IsNotNull(reading.Evidence?.Attached, id);
-        }
+        Assert.IsNull(reading.Failure);
+        Assert.IsNotNull(reading.Evidence?.Version);
     }
 
     [TestMethod]
@@ -26,12 +24,12 @@ public sealed class BridgeEvidenceTests
         // Case 1014.
         var evidence = BridgeEvidence.Of(EvidenceLogs.Text("1014", "bridge"));
 
-        Assert.AreEqual("1.4.12", evidence.Version);
-        Assert.IsTrue(evidence.AskedNone);
-        Assert.IsFalse(evidence.Called);
-        Assert.IsTrue(evidence.OnD3d12);
+        Assert.AreEqual("1.4.12", evidence.Version?.Value);
+        Assert.IsTrue(evidence.Session.Has(BridgeLog.NoCalls));
+        Assert.IsFalse(evidence.Session.Has(BridgeLog.FeatureReady));
+        Assert.IsTrue(evidence.Session.Has(BridgeLog.OnD3d12));
         Assert.IsNull(evidence.Stop);
-        Assert.AreEqual(0, evidence.Frames);
+        Assert.IsNull(evidence.Frames);
     }
 
     [TestMethod]
@@ -40,10 +38,13 @@ public sealed class BridgeEvidenceTests
         // Cases 823 and 862 register the bridge; 1014's ReShade tail holds no registration.
         foreach (string id in (string[])["823", "862"])
         {
-            Assert.IsTrue(BridgeEvidence.Of(EvidenceLogs.Text(id, "bridge")).TiedTo(ReshadeEvidence.Of(EvidenceLogs.Text(id, "reshade"))), id);
+            Assert.IsTrue(BridgeEvidence.Of(EvidenceLogs.Text(id, "bridge")).TiedTo(ReshadeEvidence.Of(EvidenceLogs.Text(id, "reshade"))).Tied, id);
         }
 
-        Assert.IsFalse(BridgeEvidence.Of(EvidenceLogs.Text("1014", "bridge")).TiedTo(ReshadeEvidence.Of(EvidenceLogs.Text("1014", "reshade"))));
+        Tie untied = BridgeEvidence.Of(EvidenceLogs.Text("1014", "bridge")).TiedTo(ReshadeEvidence.Of(EvidenceLogs.Text("1014", "reshade")));
+        Assert.IsFalse(untied.Tied);
+        Assert.IsNotNull(untied.Ours);
+        Assert.IsNull(untied.Theirs);
     }
 
     [TestMethod]
@@ -55,7 +56,7 @@ public sealed class BridgeEvidenceTests
     {
         string reshade = registered.Replace('.', ':') + " [ 1] | INFO  | Registered add-on \"DLSS 5 Bridge 1.4.12\" v1.4.12.0 using ReShade API version 18.";
 
-        Assert.AreEqual(tied, BridgeEvidence.Of(Attached).TiedTo(ReshadeEvidence.Of(reshade)));
+        Assert.AreEqual(tied, BridgeEvidence.Of(Attached).TiedTo(ReshadeEvidence.Of(reshade)).Tied);
     }
 
     [TestMethod]
@@ -63,7 +64,7 @@ public sealed class BridgeEvidenceTests
     {
         var bridge = BridgeEvidence.Of("00:00:30.000  dlss5-bridge 1.4.12 (built Sep  5 2026 16:37:23) attached.");
 
-        Assert.IsTrue(bridge.TiedTo(ReshadeEvidence.Of("23:59:50:000 [ 1] | INFO  | Registered add-on \"DLSS 5 Bridge 1.4.12\" v1.4.12.0")));
+        Assert.IsTrue(bridge.TiedTo(ReshadeEvidence.Of("23:59:50:000 [ 1] | INFO  | Registered add-on \"DLSS 5 Bridge 1.4.12\" v1.4.12.0")).Tied);
     }
 
     [TestMethod]
@@ -71,9 +72,9 @@ public sealed class BridgeEvidenceTests
     {
         var evidence = BridgeEvidence.Of("13:37:43.124    CreateFeature calls: 0, EvaluateFeature calls: 0");
 
-        Assert.IsNull(evidence.Attached);
-        Assert.IsEmpty(evidence.Lines);
-        Assert.IsFalse(evidence.TiedTo(ReshadeEvidence.Of(string.Empty)));
+        Assert.IsNull(evidence.Version);
+        Assert.AreEqual(0, evidence.Session.Count);
+        Assert.AreEqual(new Tie(false, null, null), evidence.TiedTo(ReshadeEvidence.Of(string.Empty)));
     }
 
     [TestMethod]
@@ -91,20 +92,19 @@ public sealed class BridgeEvidenceTests
 
         var evidence = BridgeEvidence.Of(text);
 
-        Assert.AreEqual("1.4.12", evidence.Version);
-        Assert.AreEqual(600, evidence.Frames);
+        Assert.AreEqual("1.4.12", evidence.Version?.Value);
+        Assert.AreEqual(600, evidence.Frames?.Value);
+        StringAssert.Contains(evidence.Frames?.Line.Text, "600 frames delivered so far", StringComparison.Ordinal);
         StringAssert.Contains(evidence.FirstDelivered?.Text, "frame 1 delivered", StringComparison.Ordinal);
-        Assert.AreEqual(60.0, evidence.Fps);
-        Assert.IsTrue(evidence.Unfocused);
-        Assert.IsTrue(evidence.Called);
-        Assert.IsFalse(evidence.AskedNone);
+        Assert.AreEqual(new BridgeRate(60.0, Unfocused: true), evidence.Rate?.Value);
+        StringAssert.Contains(evidence.Rate?.Line.Text, "600 frames: bridge CPU", StringComparison.Ordinal);
         BridgeStop stop = evidence.Stop!;
         Assert.AreEqual(BridgeStopKind.Stopped, stop.Kind);
         Assert.AreEqual("evaluate", stop.Why);
         Assert.IsTrue(stop.RepeatedFailure);
-        Assert.AreEqual(("0xBAD00002", "NVSDK_NGX_Result_FAIL_Other"), (stop.LastFailure?.Code, stop.LastFailure?.Name));
+        Assert.AreEqual(new NamedCode("0xBAD00002", "NVSDK_NGX_Result_FAIL_Other"), stop.LastFailure?.Value);
         Assert.AreEqual("bridge", stop.Path);
-        CollectionAssert.AreEqual((string[])["NVSDK_NGX_Result_FAIL_Denied", "NVSDK_NGX_Result_FAIL_Other"], evidence.Failed.Select(failure => failure.Name).ToArray());
+        CollectionAssert.AreEqual((string[])["NVSDK_NGX_Result_FAIL_Denied", "NVSDK_NGX_Result_FAIL_Other"], evidence.Failed.Select(failure => failure.Value.Name).ToArray());
     }
 
     [TestMethod]
@@ -122,8 +122,10 @@ public sealed class BridgeEvidenceTests
         BridgeStop stop = BridgeEvidence.Of(text).Stop!;
 
         Assert.AreEqual(BridgeStopKind.Crash, stop.Kind);
-        Assert.AreEqual("0xC0000005", stop.Code);
-        Assert.AreEqual("D3D12Core.dll", stop.Module);
+        Assert.AreEqual("0xC0000005", stop.Code?.Value);
+        StringAssert.Contains(stop.Code?.Line.Text, "exception 0xC0000005 (access violation)", StringComparison.Ordinal);
+        Assert.AreEqual("D3D12Core.dll", stop.Module?.Value);
+        StringAssert.Contains(stop.Module?.Line.Text, "in: C:", StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -144,15 +146,57 @@ public sealed class BridgeEvidenceTests
 
         Assert.AreEqual(BridgeStopKind.Stopped, evidence.Stop?.Kind);
         Assert.IsNull(evidence.Stop?.Code);
-        Assert.IsFalse(evidence.Lines.Any(line => line.Text.Contains("0xC0000409", StringComparison.Ordinal)));
+        Assert.IsFalse(evidence.Session.Lines.Any(line => line.Text.Contains("0xC0000409", StringComparison.Ordinal)));
     }
 
     [TestMethod]
-    public void A_reprint_with_no_blank_line_after_it_is_kept()
+    public void A_reprint_with_no_blank_line_after_it_is_dropped_up_to_its_last_reprinted_line()
     {
-        const string text = "a\nThe previous run crashed:\nb";
+        const string text = "a\n13:20:09.512  The previous run crashed:\n13:20:09.512  12:00:00.000  ### CRASH RECORDED ###\nb";
 
-        Assert.AreEqual(text, BridgeLog.WithoutCarriedCrash(text));
+        Assert.AreEqual("a\nb", BridgeLog.WithoutCarriedCrash(text));
+    }
+
+    [TestMethod]
+    public void A_launch_killed_in_the_middle_of_its_reprint_has_no_crash_of_its_own()
+    {
+        string text = Attached + """
+            13:20:09.512  The previous run crashed:
+            13:20:09.512  12:00:00.000  ### CRASH RECORDED ###
+            13:20:09.512  12:00:00.000    exception 0xC0000409
+            """;
+
+        var evidence = BridgeEvidence.Of(text);
+
+        Assert.IsNull(evidence.Stop);
+        Assert.IsFalse(evidence.Session.Lines.Any(line => line.Text.Contains("0xC0000409", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public void A_reprint_longer_than_the_blank_line_window_is_dropped_whole()
+    {
+        string reprint = string.Concat(Enumerable.Range(0, 70).Select(at => $"13:20:09.512  12:00:00.000    frame {at} of the previous run\n"));
+        string text = Attached + "13:20:09.512  The previous run crashed:\n13:20:09.512  12:00:00.000  ### CRASH RECORDED ###\n13:20:09.512  12:00:00.000    exception 0xC0000409\n"
+            + reprint + "\n13:20:12.000  stopped: the overlay closed it. The game renders normally.";
+
+        var evidence = BridgeEvidence.Of(text);
+
+        Assert.AreEqual(BridgeStopKind.Stopped, evidence.Stop?.Kind);
+        Assert.IsNull(evidence.Stop?.Code);
+        Assert.IsFalse(evidence.Session.Lines.Any(line => line.Text.Contains("0xC0000409", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public void A_reprinted_crash_block_left_in_the_launch_is_not_its_crash()
+    {
+        string text = Attached + """
+            13:20:10.100  [bridge] frame 1 delivered (2560x1440)
+            13:20:11.000  12:00:00.000  ### CRASH RECORDED ###
+            13:20:11.000  12:00:00.000    exception 0xC0000409
+            13:20:11.000  12:00:00.000    in: C:\Games\X\old.dll
+            """;
+
+        Assert.IsNull(BridgeEvidence.Of(text).Stop);
     }
 
     [TestMethod]
@@ -160,7 +204,7 @@ public sealed class BridgeEvidenceTests
     {
         string text = Attached + "13:20:11.000  [bridge]   exception 0xC0000005 in the evaluate\n13:20:12.000  stopped: the evaluate failed. The game renders normally.";
 
-        Assert.AreEqual("0xC0000005", BridgeEvidence.Of(text).Stop?.Code);
+        Assert.AreEqual("0xC0000005", BridgeEvidence.Of(text).Stop?.Code?.Value);
     }
 
     [TestMethod]
@@ -173,12 +217,14 @@ public sealed class BridgeEvidenceTests
             """;
 
         var evidence = BridgeEvidence.Of(text);
+        BridgeStop stop = evidence.Stop!;
 
-        Assert.AreEqual(1200, evidence.Frames);
-        Assert.AreEqual(BridgeStopKind.SynthRaised, evidence.Stop?.Kind);
-        Assert.AreEqual("synth", evidence.Stop?.Path);
-        Assert.AreEqual("0xC0000005", evidence.Stop?.Code);
-        Assert.AreEqual("nvngx_dlssnr.dll", evidence.Stop?.Module);
+        Assert.AreEqual(1200, evidence.Frames?.Value);
+        Assert.AreSame(stop.Line, evidence.Frames?.Line);
+        Assert.AreEqual(BridgeStopKind.SynthRaised, stop.Kind);
+        Assert.AreEqual("synth", stop.Path);
+        Assert.AreEqual("0xC0000005", stop.Code?.Value);
+        Assert.AreEqual(new Fact<string>("nvngx_dlssnr.dll", evidence.Session.Last(BridgeLog.FaultedIn)!.Line), stop.Module);
     }
 
     [TestMethod]
@@ -196,9 +242,9 @@ public sealed class BridgeEvidenceTests
 
         Assert.AreEqual(BridgeStopKind.FlowStopped, evidence.Stop?.Kind);
         Assert.AreEqual("the driver's optical flow engine has stopped", evidence.Stop?.Why);
-        Assert.AreEqual("D3D12Core.dll", evidence.Stop?.Module);
-        Assert.AreEqual(40, evidence.Recorded);
-        Assert.IsTrue(evidence.Called);
+        Assert.AreEqual("D3D12Core.dll", evidence.Stop?.Module?.Value);
+        Assert.AreEqual(40, evidence.Recorded?.Value);
+        StringAssert.Contains(evidence.Recorded?.Line.Text, "frame 40 recorded", StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -219,8 +265,7 @@ public sealed class BridgeEvidenceTests
     {
         var evidence = BridgeEvidence.Of(Attached + "13:20:10.000  [bridge] CreateFeature failed with result 0xBAD00005, NVSDK_NGX_Result_FAIL_FeatureNotSupported,\n13:30:00.000    CreateFeature calls: 1, EvaluateFeature calls: 0");
 
-        Assert.AreEqual("NVSDK_NGX_Result_FAIL_FeatureNotSupported", evidence.Refused?.Name);
-        Assert.IsTrue(evidence.Called);
-        Assert.IsFalse(evidence.AskedNone);
+        Assert.AreEqual("NVSDK_NGX_Result_FAIL_FeatureNotSupported", evidence.Refused?.Value.Name);
+        Assert.IsFalse(evidence.Session.Has(BridgeLog.NoCalls));
     }
 }

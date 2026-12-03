@@ -1,13 +1,13 @@
-using System.Globalization;
 using System.Text.RegularExpressions;
-using SecondLight.Core.Routes;
 
 namespace SecondLight.Core.Diagnosis.Evidence;
 
-/// <summary>The Remix runtime's log as read.</summary>
-/// <param name="Runtime">The <c>.trex</c> runtime folder found under the install folder; null when there is none, and then no log is read.</param>
-/// <param name="Log">The log, its whole tail; <see cref="LogState.Missing"/> without a runtime.</param>
-internal sealed record RemixReading(string? Runtime, LogReading<SessionLines> Log);
+/// <summary>The feature a <c>[DLSS-NR] Created the &lt;name&gt; feature (id N, preset P)[ at WxH]</c> line names.</summary>
+/// <param name="Name">The feature's name.</param>
+/// <param name="Id">Its id; null for a number too large to be one.</param>
+/// <param name="Preset">Its preset; null for a number too large to be one.</param>
+/// <param name="Size">Its size, or null when the line names none.</param>
+internal sealed record RemixFeature(string Name, long? Id, long? Preset, PixelSize? Size);
 
 /// <summary>
 /// The RTX Remix runtime's log (diagnosis.md, "Every log and file the tool reads"): <c>rtx-remix\logs\remix-dxvk.log</c> in the
@@ -19,70 +19,60 @@ internal static partial class RemixLog
     /// <summary>How much of the log is read, from its end.</summary>
     public const int Cap = 300_000;
 
+    /// <summary>The log's file name, in the runtime's <c>rtx-remix\logs</c> folder.</summary>
+    public const string FileName = "remix-dxvk.log";
+
     private const string Reader = "remix";
 
     /// <summary><c>[DLSS-NR] Loaded ...nvngx_dlssnr.dll</c>: the runtime loaded the model from the <c>.trex</c> folder.</summary>
-    public static LineKind DlssnrLoaded { get; } = new("remix.dlssnr-loaded", Reader, Loaded());
+    public static readonly LineKind DlssnrLoaded = LineKind.Of(Reader, "dlssnr-loaded", Loaded());
 
     /// <summary><c>NVIDIA DLSS-NR snippet loaded from</c>: lunks' runtime loaded the snippet.</summary>
-    public static LineKind SnippetLoaded { get; } = new("remix.snippet-loaded", Reader, SnippetFrom());
+    public static readonly LineKind SnippetLoaded = LineKind.Of(Reader, "snippet-loaded", SnippetFrom());
 
     /// <summary><c>[DLSS-NR] Snippet initialized</c>.</summary>
-    public static LineKind SnippetInitialized { get; } = new("remix.snippet-initialized", Reader, Initialized());
+    public static readonly LineKind SnippetInitialized = LineKind.Of(Reader, "snippet-initialized", Initialized());
 
     /// <summary><c>[DLSS-NR] Created the &lt;name&gt; feature (id N, preset P)[ at WxH]</c>: the neural pass is running.</summary>
-    public static LineKind FeatureCreated { get; } = new("remix.feature-created", Reader, Created());
+    public static readonly LineKind<RemixFeature> FeatureCreated = LineKind.Of(Reader, "feature-created", Created(), Feature);
 
     /// <summary><c>NVIDIA DLSS-NR evaluated (count=N</c>: frames the pass evaluated.</summary>
-    public static LineKind FramesEvaluated { get; } = new("remix.frames-evaluated", Reader, Evaluated());
+    public static readonly LineKind<long?> FramesEvaluated = LineKind.Of(Reader, "frames-evaluated", Evaluated(), line => LogNumbers.Whole(line.Group("count")));
 
     /// <summary>One of the runtimes' failure phrases; NGX's reason follows on the line.</summary>
-    public static LineKind Failure { get; } = new("remix.failure", Reader, Failed());
+    public static readonly LineKind Failure = LineKind.Of(Reader, "failure", Failed());
 
     /// <summary><c>NVIDIA DLSS-NR skipped: &lt;why&gt;</c>: the pass skipped its frames.</summary>
-    public static LineKind FramesSkipped { get; } = new("remix.frames-skipped", Reader, Skipped());
+    public static readonly LineKind<string> FramesSkipped = LineKind.Of(Reader, "frames-skipped", Skipped(), line => (line.Group("why") ?? string.Empty).Trim());
 
     /// <summary><c>NVIDIA DLSS-NR inactive:</c>: the pass is switched off.</summary>
-    public static LineKind Inactive { get; } = new("remix.inactive", Reader, InactiveLine());
+    public static readonly LineKind Inactive = LineKind.Of(Reader, "inactive", InactiveLine());
 
     /// <summary>Any line under the <c>[DLSS-NR]</c> tag: the runtime knows the pass.</summary>
-    public static LineKind DlssnrLine { get; } = new("remix.dlssnr-line", Reader, Tagged());
+    public static readonly LineKind DlssnrLine = LineKind.Of(Reader, "dlssnr-line", Tagged());
 
     /// <summary>Every kind of this reader.</summary>
     public static IReadOnlyList<LineKind> Kinds { get; } =
         [DlssnrLoaded, SnippetLoaded, SnippetInitialized, FeatureCreated, FramesEvaluated, Failure, FramesSkipped, Inactive, DlssnrLine];
 
-    /// <summary>The runtime under <paramref name="folder"/> and its log, dated against <paramref name="installed"/>.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public static RemixReading Read(string folder, DateTimeOffset? installed, CancellationToken cancellationToken)
-    {
-        string? runtime = RemixRuntime.Find([folder], new SharedListings(), cancellationToken);
-        LogText log = runtime is null ? LogText.Absent : LogText.Read(LogPath(runtime), Cap);
-        return new(runtime, LogReading.Of(log, installed, Evidence));
-    }
+    /// <summary>
+    /// The log of the runtime in <paramref name="runtime"/>, the <c>.trex</c> folder the folder's reader found
+    /// (<see cref="FolderEvidence.RemixRuntime"/>), dated against <paramref name="installed"/>; missing without a runtime.
+    /// </summary>
+    public static LogReading<SessionLines> Read(string? runtime, DateTimeOffset? installed) =>
+        Read(runtime is null ? LogText.Absent : LogText.Read(LogPath(runtime), Cap), installed);
+
+    /// <summary><paramref name="log"/> as this reader reads it.</summary>
+    public static LogReading<SessionLines> Read(LogText log, DateTimeOffset? installed) => LogReading.Of(log, installed, Evidence);
 
     /// <summary>The log of the runtime in <paramref name="runtime"/>, a <c>.trex</c> folder: in the folder Remix runs from, its parent.</summary>
-    public static string LogPath(string runtime) => Path.Join(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(runtime)), "rtx-remix", "logs", "remix-dxvk.log");
+    public static string LogPath(string runtime) => Path.Join(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(runtime)), "rtx-remix", "logs", FileName);
 
     /// <summary>The evidence in <paramref name="text"/>, the log as read, whole.</summary>
     public static SessionLines Evidence(string text) => SessionLines.Of(text, Kinds);
 
-    /// <summary>The feature's name, id, preset and size (null when the line names none) a <see cref="FeatureCreated"/> line names.</summary>
-    public static (string Name, int Id, int Preset, PixelSize? Size) Feature(LogLine line)
-    {
-        ArgumentNullException.ThrowIfNull(line);
-        Match match = line.Match;
-        return (match.Groups["name"].Value.Trim(), Number(match.Groups["id"].Value) ?? 0, Number(match.Groups["preset"].Value) ?? 0, PixelSize.Parse(match.Groups["size"].Value));
-    }
-
-    /// <summary>The frames a <see cref="FramesEvaluated"/> line counts; null for a count too large to be one.</summary>
-    public static int? Evaluated(LogLine line)
-    {
-        ArgumentNullException.ThrowIfNull(line);
-        return Number(line.Match.Groups["count"].Value);
-    }
-
-    private static int? Number(string digits) => int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out int value) ? value : null;
+    private static RemixFeature Feature(LogLine line) =>
+        new((line.Group("name") ?? string.Empty).Trim(), LogNumbers.Whole(line.Group("id")), LogNumbers.Whole(line.Group("preset")), PixelSize.Parse(line.Group("size")));
 
     [GeneratedRegex(@"\[DLSS-NR\] Loaded .*nvngx_dlssnr\.dll", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture)]
     private static partial Regex Loaded();

@@ -19,17 +19,6 @@ public sealed class EvidenceReadingTests
     }
 
     [TestMethod]
-    public void A_log_reader_that_throws_answers_a_failure_with_the_log_s_facts()
-    {
-        var reading = LogReading.Of<string>(LogText.Of("text", _installed.AddHours(-1)), _installed, _ => throw new FormatException());
-
-        Assert.AreEqual(LogState.Read, reading.State);
-        Assert.IsNull(reading.Evidence);
-        Assert.IsInstanceOfType<FormatException>(reading.Failure);
-        Assert.IsTrue(reading.Stale);
-    }
-
-    [TestMethod]
     public void A_cancellation_goes_through_the_reader_s_edge()
     {
         Assert.ThrowsExactly<OperationCanceledException>(() => EvidenceReading.Of<string>(() => throw new OperationCanceledException()));
@@ -37,6 +26,12 @@ public sealed class EvidenceReadingTests
     }
 
     [TestMethod]
-    public void A_log_that_was_not_read_is_not_handed_to_the_reader() =>
-        Assert.AreEqual(LogState.Unreadable, LogReading.Of<string>(LogText.Refused, _installed, _ => throw new InvalidOperationException()).State);
+    public async Task An_asynchronous_reader_that_throws_answers_a_failure_and_a_cancellation_goes_through()
+    {
+        EvidenceReading<string> reading = await EvidenceReading.OfAsync<string>(() => throw new InvalidDataException("bad"));
+
+        Assert.IsInstanceOfType<InvalidDataException>(reading.Failure);
+        Assert.AreEqual("read", (await EvidenceReading.OfAsync(() => Task.FromResult("read"))).Evidence);
+        _ = await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => EvidenceReading.OfAsync<string>(() => throw new OperationCanceledException()));
+    }
 }

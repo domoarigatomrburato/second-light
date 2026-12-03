@@ -35,6 +35,9 @@ internal sealed class StandaloneBed : IDisposable
 
     public GameStateStore Store { get; }
 
+    /// <summary>The store's folder of per-game state files.</summary>
+    public string StoreGames => Path.Join(_local.Root, "second-light", "games");
+
     public FakeInstallRecords Records { get; } = new();
 
     /// <summary>A folder the store knows, as the store spells it, with a record of <paramref name="route"/>, or an unreadable one when null.</summary>
@@ -47,8 +50,9 @@ internal sealed class StandaloneBed : IDisposable
             : new RecordedInstall(InstallState.Unreadable, []));
     }
 
-    public Task<StandaloneReading> ReadAsync(DateTimeOffset? installed, CancellationToken cancellationToken) =>
-        StandaloneLog.ReadAsync(new HostFolders(null, _local.Root, null, null, null), Here.Root, installed, Store, Records, cancellationToken);
+    /// <summary>The log as the reader reads it for this folder, the records asked through <paramref name="records"/> (<see cref="Records"/> when null).</summary>
+    public Task<EvidenceReading<StandaloneReading>> ReadAsync(DateTimeOffset? installed, CancellationToken cancellationToken, IInstallRecords? records = null) =>
+        StandaloneLog.ReadAsync(new HostFolders(null, _local.Root, null, null, null), Here.Root, installed, Store, records ?? Records, cancellationToken);
 
     public void Dispose()
     {

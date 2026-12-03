@@ -3,15 +3,13 @@ using SecondLight.Core.Diagnosis.Evidence;
 namespace SecondLight.Core.Tests.Diagnosis.Evidence;
 
 /// <summary>
-/// A golden line per line kind of the ReShade, feed, helper and bridge readers (diagnosis.md, "Fixtures", "A golden log per line
-/// kind"), and the look-alike each must not read. A line from the corpus names its case; a kind no corpus log carries is spelled
+/// A golden line per line kind of every reader (diagnosis.md, "Fixtures", "A golden log per line kind"), and the look-alike each
+/// must not read. A line from the corpus names its case; a kind no corpus log carries is spelled
 /// from the reference source that reads it.
 /// </summary>
 [TestClass]
 public sealed class ReaderKindTests
 {
-    private static readonly string[] _readers = [ReshadeLog.Reader, FeedLog.Reader, HostLog.Reader, BridgeLog.Reader];
-
     // (kind, line, where it comes from)
     private static readonly (string Kind, string Line, string Source)[] _golden =
     [
@@ -120,6 +118,50 @@ public sealed class ReaderKindTests
         ("bridge.exception", "13:22:00.000    exception 0xC0000005 (access violation)", "model.py:177"),
         ("bridge.crash-in", "13:22:00.000    in: C:\\Windows\\System32\\D3D12Core.dll", "model.py:178"),
         ("bridge.on-d3d12", "13:51:15.870  [vkmirror] ReShade created an effect runtime on D3D12. The mirror leaves it: only a Vulkan runtime can carry the import, and one may still arrive.", "1014"),
+        ("optiscaler.nr-running", "[02:16:40.771133] [I] DlssNr_Dx12::Dispatch DLSS-NR running at 3840x2160, guides 2560x1440 (preset 0, intensity 1, style 0)", "042"),
+        ("optiscaler.nr-timing", "[10:52:54.114672] [I] DlssNr_Dx12::Dispatch DLSS-NR cost: 5.79 ms total = 5.49 ms model + 0.30 ms ours (5% ours)", "225"),
+        ("optiscaler.nr-timing", "[21:34:08.368508] [I] DlssNr_Dx12::Dispatch DLSS-NR elapsed: 6.72 ms total, 6.60 ms model, 0.12 ms surrounding work (2%; intervals may include other GPU work)", "168"),
+        ("optiscaler.nr-finished", "[00:30:05.339430] [I] DlssNr_Dx12::State::ApplyFinishedColor DLSS-NR finished picture: 3600 frames, 3840x2160, OptiScaler FG false", "311"),
+        ("optiscaler.nr-failure", "[22:13:17.828174] [I] `anonymous-namespace'::ReportScalingRatios DLSS-NR the model's own scaling ratios: MaxPerf=1.0000 UltraPerformance=refused", "579"),
+        ("optiscaler.nr-frame-skipped", "[10:00:00.000000] [W] DlssNr_Dx12::Dispatch DLSS-NR did not run: the upscaler could not restore state this frame", "reference: routes.py _one_frame"),
+        ("optiscaler.nr-setting", "[12:37:56.026887] [I] DlssNr.WorkingScale: 0.75", "556"),
+        ("optiscaler.forwarder-loaded", "[22:13:17.827499] [I] `anonymous-namespace'::EnsureForwarder DLSS-NR forwarder loaded from C:\\Games\\bin\\x64_dx12\\nvngx.dll_dlssnr.dll", "579"),
+        ("optiscaler.input-seen", "[10:00:00.000000] [I] XeSS Version: 1.3.1", "reference: model.py _INPUT_SEEN"),
+        ("optiscaler.input-never", "[22:49:00.660135] [W] Config::CheckUpscalerFiles libxess.dll not found!", "997"),
+        ("optiscaler.vulkan-swapchain", "[10:00:00.000000] [I] Vulkan is creating swapchain", "reference: routes.py _analyse_optiscaler"),
+        ("optiscaler.present-result", "[12:52:30.862429] [E] LocalPresent Original present result: 887A0005", "089"),
+        ("optiscaler.fg-present-failed", "[14:49:37.121317] [W] StreamlineHooks::streamlineLogCallback [14-49-37][streamline][warn][tid:33008][74s:528ms:254us]dlfgPresent.cpp:2054[presentFrame] Async present failed (0x887A0001", "768"),
+        ("optiscaler.minidump", "[09:12:42.324190] [E] StreamlineHooks::streamlineLogCallback [09-12-42][streamline][error][tid:12348][12s:004ms:220us]exception.cpp:75[writeMiniDump] Exception detected - thread 12348", "020"),
+        ("optiscaler.unload", "[23:16:17.584661] [I] DLL_PROCESS_DETACH", "041"),
+        ("optiscaler.unload", "[23:16:17.584666] [I] Unloading OptiScaler", "041"),
+        ("optiscaler.ngx-parameters-destroyed", "[19:12:32.347156] [I] TryDestroyNGXParameters Calling NVFree", "289"),
+        ("optiscaler.feature-released", "[19:12:32.341529] [I] NVSDK_NGX_D3D12_ReleaseFeature releasing feature with id 1000001", "289"),
+        ("standalone.contract-ready", "22:50:54.846 standalone contract ready: NR=feature 18 active passes=1 requested=1 at 3840x2160, DLAA (DLAA preset L) -> 3840x2160, DLSS-G=ready", "761"),
+        ("standalone.frame", "19:52:50.028 on-present frame 7200: NR=Success passes=1 pass2_evals=0 pass3_evals=0, DLAA=Success, model=2", "744"),
+        ("standalone.pipeline-failed", "10:00:00.000 standalone pipeline FAILED at create NR feature", "reference: routes.py _analyse_standalone"),
+        ("standalone.runtime-missing", "10:00:00.000 required private runtime dependency missing: nvngx_dlssnr.dll", "reference: model.py _STANDALONE_NO_RUNTIME"),
+        ("standalone.no-ngx-core", "10:00:00.000 NGX core: no _nvngx.dll found in the driver store", "reference: routes.py _analyse_standalone"),
+        ("standalone.vort-flow", "10:00:00.000 same-frame VORT optical flow active", "reference: routes.py _analyse_standalone"),
+        ("standalone.zero-motion", "18:05:31.793 same-frame optical-flow path unavailable; internal zero-motion fallback will be used", "212"),
+        ("standalone.zero-motion", "10:00:00.000 running on fallback guides", "reference: routes.py _analyse_standalone"),
+        ("standalone.fg-unavailable", "10:00:00.000 DLSS-G runtime unavailable: no nvngx_dlssg.dll", "reference: routes.py _analyse_standalone"),
+        ("standalone.fg-disabled", "10:00:00.000 DLSS-G present failed; falling back to real frames", "reference: routes.py _analyse_standalone"),
+        ("standalone.fg-disabled", "10:00:00.000 frame generation disabled for this session", "reference: routes.py _analyse_standalone"),
+        ("standalone.presentation-failed", "10:00:00.000 native presentation initialization failed at CreateWindow: hr=0x80004005", "reference: routes.py _analyse_standalone"),
+        ("standalone.presentation-failed", "10:00:00.000 native presentation failed: proxy UI thread/window error", "reference: routes.py _analyse_standalone (1.7.x)"),
+        ("standalone.waiting-for-frame", "10:00:00.000 waiting for a valid Vulkan shared frame", "reference: routes.py _analyse_standalone"),
+        ("standalone.session-ending", "23:13:49.397 game legacy graphics device is being destroyed; standalone session ending", "458"),
+        ("standalone.clean-shutdown", "01:10:06.517 startup recovery marker cleared: clean process shutdown", "707"),
+        ("remix.dlssnr-loaded", @"[17:39:19.493] info:  [DLSS-NR] Loaded .trex\nvngx_dlssnr.dll", "remix.py, quoted by the reference: no corpus log carries a DLSS-NR line"),
+        ("remix.snippet-loaded", @"[17:39:19.493] info:  NVIDIA DLSS-NR snippet loaded from C:\Games\GTAIV\.trex\nvngx_dlssnr.dll", "remix.py, quoted by the reference: no corpus log carries a DLSS-NR line"),
+        ("remix.snippet-initialized", "[17:39:19.493] info:  [DLSS-NR] Snippet initialized", "remix.py, quoted by the reference: no corpus log carries a DLSS-NR line"),
+        ("remix.feature-created", "[17:39:19.493] info:  [DLSS-NR] Created the Neural Uplift feature (id 18, preset 0) at 1920x1080", "remix.py, quoted by the reference: no corpus log carries a DLSS-NR line"),
+        ("remix.frames-evaluated", "[17:39:19.493] info:  NVIDIA DLSS-NR evaluated (count=600)", "remix.py, quoted by the reference: no corpus log carries a DLSS-NR line"),
+        ("remix.failure", "[17:39:19.493] err:   NVIDIA DLSS-NR not available: NVSDK_NGX_Result_FAIL_FeatureNotSupported", "remix.py, quoted by the reference: no corpus log carries a DLSS-NR line"),
+        ("remix.failure", "[17:39:19.493] err:   nvngx_dlssnr.dll could not be loaded", "remix.py, quoted by the reference: no corpus log carries a DLSS-NR line"),
+        ("remix.frames-skipped", "[17:39:19.493] warn:  NVIDIA DLSS-NR skipped: no motion vectors this frame", "remix.py, quoted by the reference: no corpus log carries a DLSS-NR line"),
+        ("remix.inactive", "[17:39:19.493] info:  NVIDIA DLSS-NR inactive: rtx.neuralRendering.enable is False", "remix.py, quoted by the reference: no corpus log carries a DLSS-NR line"),
+        ("remix.dlssnr-line", "[17:39:19.493] info:  [DLSS-NR] Snippet initialized", "remix.py, quoted by the reference: no corpus log carries a DLSS-NR line"),
     ];
 
     // (kind, the look-alike it must not read, where it comes from)
@@ -226,6 +268,48 @@ public sealed class ReaderKindTests
         ("bridge.exception", "13:22:00.000    exception 0x5", "spelled: not a code"),
         ("bridge.crash-in", "13:22:00.000    within: the session", "spelled"),
         ("bridge.on-d3d12", "21:44:18.472  [vkmirror] ReShade created an effect runtime on Vulkan. The mirror takes it.", "862"),
+        ("optiscaler.nr-running", "[10:00:00.000000] [I] DLSS-NR running at 3840x2160 skipped: no motion vectors", "spelled"),
+        ("optiscaler.nr-running", "[10:00:00.000000] [I] Upscaler running at 3840x2160", "spelled"),
+        ("optiscaler.nr-timing", "[10:00:00.000000] [I] DlssNr.DispatchInterval: 16 ms", "spelled"),
+        ("optiscaler.nr-timing", "[10:00:00.000000] [E] DLSS-NR create failed after cost: 4.00 ms total", "spelled"),
+        ("optiscaler.nr-finished", "[10:00:00.000000] [I] DLSS-NR finished picture: 0 frames", "spelled"),
+        ("optiscaler.nr-failure", "[01:01:04.168091] [I] DlssNr::NgxDiagnostics::FileReport NR diagnostic runtime module found but its path is unavailable", "spelled"),
+        ("optiscaler.nr-failure", "[10:00:00.000000] [I] DLSS-NR supersample: upscaler unavailable, falling back to a blocky enlarge.", "spelled"),
+        ("optiscaler.nr-failure", "[10:00:00.000000] [W] DLSS-NR did not run: the upscaler could not restore state this frame", "spelled"),
+        ("optiscaler.nr-frame-skipped", "[10:00:00.000000] [W] DLSS-NR did not run: it already failed this session", "spelled"),
+        ("optiscaler.nr-setting", "[10:00:00.000000] [I] DlssNr_Dx12::Dispatch DLSS-NR running at 1920x1080", "spelled"),
+        ("optiscaler.input-seen", "[22:49:00.660135] [W] Config::CheckUpscalerFiles libxess.dll not found!", "spelled"),
+        ("optiscaler.present-result", "[10:00:00.000000] [E] LocalPresent Original present result: 887A000", "spelled"),
+        ("optiscaler.fg-present-failed", "[12:52:30.862429] [E] LocalPresent Original present result: 887A0005", "spelled"),
+        ("optiscaler.minidump", "[10:00:00.000000] [I] Exception detected in the game", "spelled"),
+        ("optiscaler.unload", "[10:00:00.000000] [I] Loading OptiScaler", "spelled"),
+        ("standalone.contract-ready", "10:00:00.000 presentation contract candidate: capture=2560x1440 work=2560x1440; waiting for stability", "spelled"),
+        ("standalone.frame", "10:00:00.000 source capture discontinuity observed: previous=480 current=484", "spelled"),
+        ("standalone.pipeline-failed", "10:00:00.000 standalone pipeline ready", "spelled"),
+        ("standalone.vort-flow", "18:05:31.793 same-frame optical-flow path unavailable; internal zero-motion fallback will be used", "spelled"),
+        ("standalone.presentation-failed", "10:00:00.000 post-ReShade native presentation active", "spelled"),
+        ("standalone.waiting-for-frame", "10:00:00.000 waiting for stability", "spelled"),
+        ("standalone.session-ending", "10:00:00.000 primary runtime teardown quiesced proxy presentation before backbuffer destruction", "spelled"),
+        ("standalone.clean-shutdown", "10:00:00.000 process shutdown requested", "spelled"),
+        ("remix.dlssnr-loaded", "[17:39:24.298] info:  [RTX Neural Radiance Cache] NRC SDK: Loading the default network config data.", "spelled"),
+        ("remix.feature-created", "[17:39:24.327] info:  [RTX Neural Radiance Cache] NRC v0.13 (22 January 2025) Context successfully initialized.", "spelled"),
+        ("remix.frames-evaluated", "[17:39:19.493] info:  NVIDIA DLSS-NR evaluated", "spelled"),
+        ("remix.failure", "[17:39:19.493] info:  [DLSS-NR] Loaded .trex\\nvngx_dlssnr.dll", "spelled"),
+        ("remix.dlssnr-line", "[17:39:19.493] info:  NVIDIA DLSS-NR inactive: off", "spelled"),
+        ("optiscaler.forwarder-loaded", "[10:00:00.000000] [W] DLSS-NR forwarder not found", "spelled"),
+        ("optiscaler.input-never", "[22:49:00.660135] [I] Config::CheckUpscalerFiles libxess.dll found", "spelled"),
+        ("optiscaler.vulkan-swapchain", "[10:00:00.000000] [I] DX12 is creating swapchain", "spelled"),
+        ("optiscaler.ngx-parameters-destroyed", "[19:12:32.347156] [I] TryGetNGXParameters Calling NVAlloc", "spelled"),
+        ("optiscaler.feature-released", "[19:12:32.341529] [I] NVSDK_NGX_D3D12_CreateFeature creating feature with id 1000001", "spelled"),
+        ("standalone.runtime-missing", "10:00:00.000 required private runtime dependency loaded: nvngx_dlssnr.dll", "spelled"),
+        ("standalone.no-ngx-core", "10:00:00.000 NGX core: _nvngx.dll found in the driver store", "spelled"),
+        ("standalone.zero-motion", "10:00:00.000 same-frame VORT optical flow active", "spelled"),
+        ("standalone.fg-unavailable", "10:00:00.000 DLSS-G runtime ready", "spelled"),
+        ("standalone.fg-disabled", "10:00:00.000 frame generation enabled for this session", "spelled"),
+        ("remix.snippet-loaded", "[17:39:19.493] err:   NVIDIA DLSS-NR snippet failed to load", "spelled"),
+        ("remix.snippet-initialized", "[17:39:19.493] info:  [DLSS-NR] Snippet initializing", "spelled"),
+        ("remix.frames-skipped", "[17:39:19.493] info:  NVIDIA DLSS-NR evaluated (count=600)", "spelled"),
+        ("remix.inactive", "[17:39:19.493] info:  NVIDIA DLSS-NR active: rtx.neuralRendering.enable is True", "spelled"),
     ];
 
     public static IEnumerable<object[]> Golden => _golden.Select(row => new object[] { row.Kind, row.Line, row.Source });
@@ -243,10 +327,10 @@ public sealed class ReaderKindTests
         Assert.IsFalse(KindsOf(line).Contains(kind), $"{kind} read its look-alike ({source})");
 
     [TestMethod]
-    public void Every_kind_of_these_readers_has_a_golden_line_and_a_look_alike_but_the_decisive_ones_the_feed_covers()
+    public void Every_kind_of_every_reader_has_a_golden_line_and_a_look_alike_but_the_decisive_ones_the_feed_covers()
     {
-        string[] decisive = [.. DecisiveLines.For("x").Select(DecisiveLines.Local)];
-        string[] owed = [.. LineKinds.All.Where(kind => _readers.Contains(kind.Reader) && (kind.Reader == FeedLog.Reader || !decisive.Contains(DecisiveLines.Local(kind)))).Select(kind => kind.Name)];
+        HashSet<LineKind> covered = [.. HostLog.Decisive.All, .. ReshadeLog.Decisive.All];
+        string[] owed = [.. LineKinds.All.Where(kind => !covered.Contains(kind)).Select(kind => kind.Name)];
 
         Assert.IsEmpty(owed.Except(_golden.Select(row => row.Kind)), "no golden line: " + string.Join(", ", owed.Except(_golden.Select(row => row.Kind))));
         Assert.IsEmpty(owed.Except(_decoys.Select(row => row.Kind)), "no look-alike: " + string.Join(", ", owed.Except(_decoys.Select(row => row.Kind))));
@@ -255,17 +339,13 @@ public sealed class ReaderKindTests
     [TestMethod]
     public void The_helper_and_ReShade_read_the_decisive_lines_with_the_feeds_patterns()
     {
-        foreach (string reader in (string[])[HostLog.Reader, ReshadeLog.Reader])
+        foreach (DecisiveKinds theirs in (DecisiveKinds[])[HostLog.Decisive, ReshadeLog.Decisive])
         {
-            LineKind[] theirs = [.. LineKinds.All.Where(kind => kind.Reader == reader)];
-            foreach (LineKind feed in DecisiveLines.For(FeedLog.Reader))
-            {
-                LineKind same = theirs.Single(kind => DecisiveLines.Local(kind) == DecisiveLines.Local(feed));
-                Assert.AreSame(feed.Pattern, same.Pattern, same.Name);
-            }
+            CollectionAssert.AreEqual(FeedLog.Decisive.All.Select(kind => kind.Local).ToArray(), theirs.All.Select(kind => kind.Local).ToArray());
+            CollectionAssert.AreEqual(FeedLog.Decisive.All.Select(kind => kind.Pattern).ToArray(), theirs.All.Select(kind => kind.Pattern).ToArray());
         }
     }
 
     // The kinds of every reader the line is read as, the reader known by its stamp being irrelevant: each kind's pattern alone decides.
-    private static HashSet<string> KindsOf(string line) => [.. LogLines.Of(line, LineKinds.All).Select(read => read.Kind.Name)];
+    private static HashSet<string> KindsOf(string line) => [.. SessionLines.Of(line, LineKinds.All).Lines.Select(read => read.Kind.Name)];
 }

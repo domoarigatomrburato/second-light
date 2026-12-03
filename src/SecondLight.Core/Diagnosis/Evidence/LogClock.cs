@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace SecondLight.Core.Diagnosis.Evidence;
@@ -51,7 +50,7 @@ internal static partial class LogClock
 
     private static TimeSpan Mod(TimeSpan value, TimeSpan size) => TimeSpan.FromTicks(((value.Ticks % size.Ticks) + size.Ticks) % size.Ticks);
 
-    private static int Number(Match match, string group) => int.Parse(match.Groups[group].Value, CultureInfo.InvariantCulture);
+    private static int Number(Match match, string group) => (int)(LogNumbers.Whole(match.Groups[group].Value) ?? 0);
 
     [GeneratedRegex(@"^\[?(?<hours>\d\d):(?<minutes>\d\d):(?<seconds>\d\d)[.:](?<fraction>\d{3,6})(?!\d)", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture)]
     private static partial Regex Stamped();

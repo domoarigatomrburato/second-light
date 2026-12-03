@@ -102,7 +102,7 @@ internal sealed record LayerKind(RegisteredLayer Layer, string Key, string Libra
     /// </summary>
     public bool Fits(string manifest)
     {
-        string name = Path.GetFileName(manifest);
+        string name = PathParts.FileName(manifest);
         FileBytes read = BoundedFile.Read(manifest, MaxManifestBytes);
         if (read.Bytes is { } content
             && UntrustedJson.ParseObject(content) is { } document
@@ -110,7 +110,7 @@ internal sealed record LayerKind(RegisteredLayer Layer, string Key, string Libra
             && section["library_path"] is JsonValue value
             && value.TryGetValue(out string? library))
         {
-            name = PathParts.Split(library).LastOrDefault() is { Length: > 0 } file ? file : name;
+            name = PathParts.FileName(library) is { Length: > 0 } file ? file : name;
         }
 
         bool is32 = name.Contains("32", StringComparison.Ordinal);

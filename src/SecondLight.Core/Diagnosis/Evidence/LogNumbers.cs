@@ -15,6 +15,9 @@ internal static partial class LogNumbers
             ? value
             : null;
 
+    /// <summary>The whole number <paramref name="token"/> spells in digits; null for a sign, a fraction, an empty token, a count too large or any other spelling.</summary>
+    public static long? Whole(string? token) => long.TryParse(token, NumberStyles.None, CultureInfo.InvariantCulture, out long value) ? value : null;
+
     [GeneratedRegex(@"^-?\d+([.,]\d+)?$", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture)]
     private static partial Regex Plain();
 }

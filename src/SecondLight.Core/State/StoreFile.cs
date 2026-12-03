@@ -143,8 +143,8 @@ internal sealed class StoreFile(
         }
     }
 
-    /// <summary>The object a store file holds, or null when it is missing, too large, unreadable or damaged; reads once, says nothing.</summary>
-    public static JsonObject? Peek(string path, string versionKey, int version) => VersionedJson.Read(path, MaxBytes, versionKey, version).Document;
+    /// <summary>A store file as read once, without a notice: its object is set when it is present or newer.</summary>
+    public static VersionedRead Peek(string path, string versionKey, int version) => VersionedJson.Read(path, MaxBytes, versionKey, version);
 
     // Callers hold _lock.
     private void Forget()

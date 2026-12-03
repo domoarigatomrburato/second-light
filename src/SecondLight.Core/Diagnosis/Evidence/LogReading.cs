@@ -8,10 +8,11 @@ namespace SecondLight.Core.Diagnosis.Evidence;
 /// <param name="State">Whether the file was missing, unreadable or read.</param>
 /// <param name="Evidence">What the text says; null unless the file was read and the reader finished.</param>
 /// <param name="Failure">The exception the reader stopped on; null unless it failed.</param>
-/// <param name="Stale">Whether the log's newest write is older than the install (<see cref="LogFreshness"/>); false with no install time.</param>
+/// <param name="Age">The log's newest write against the install (<see cref="LogFreshness"/>).</param>
 /// <param name="LastWrite">The file's last write time, when it was read.</param>
 /// <param name="Cut">Whether the cap cut the file.</param>
-internal sealed record LogReading<T>(LogState State, T? Evidence, Exception? Failure, bool Stale, DateTimeOffset? LastWrite, bool Cut)
+internal sealed record LogReading<T>(LogState State, T? Evidence, Exception? Failure, LogAge Age, DateTimeOffset? LastWrite, bool Cut)
+    : EvidenceReading<T>(Evidence, Failure)
     where T : class;
 
 /// <summary>Builds a <see cref="LogReading{T}"/>, catching a reader's exception at its edge.</summary>
@@ -26,19 +27,8 @@ internal static class LogReading
     {
         ArgumentNullException.ThrowIfNull(log);
         ArgumentNullException.ThrowIfNull(read);
-        bool stale = installed is { } at && LogFreshness.IsStale(log.LastWrite, at);
-        if (log.State != LogState.Read)
-        {
-            return new LogReading<T>(log.State, null, null, stale, log.LastWrite, log.Cut);
-        }
-
-        try
-        {
-            return new LogReading<T>(log.State, read(log.Text), null, stale, log.LastWrite, log.Cut);
-        }
-        catch (Exception failure) when (failure is not OutOfMemoryException)
-        {
-            return new LogReading<T>(log.State, null, failure, stale, log.LastWrite, log.Cut);
-        }
+        LogAge age = LogFreshness.Of(log.LastWrite, installed);
+        EvidenceReading<T> evidence = log.State == LogState.Read ? EvidenceReading.Of(() => read(log.Text)) : new(null, null);
+        return new LogReading<T>(log.State, evidence.Evidence, evidence.Failure, age, log.LastWrite, log.Cut);
     }
 }

@@ -1,5 +1,5 @@
-using System.Globalization;
 using System.Text.RegularExpressions;
+using SecondLight.Core.Platform;
 
 namespace SecondLight.Core.Diagnosis.Evidence;
 
@@ -18,6 +18,9 @@ internal static partial class OptiScalerLog
 
     private const string Reader = "optiscaler";
 
+    // OptiScaler's own log folder, in the install folder.
+    private const string LogsFolder = "Logs";
+
     // A run starts where the clock goes back this far, unless it wrapped past midnight: from the day's last 300 s to its first 300 s.
     private const int JumpSeconds = 60;
     private const int LateSeconds = 86_100;
@@ -29,53 +32,56 @@ internal static partial class OptiScalerLog
         @"^(?=.*(?:DLSS-NR|(?i:dlssnr)))(?!.*DlssNr\.\w+:)(?!.*(?i:skip|fail|refus|abort|cancel|no motion))"
         + @"(?!(?=.*(?:create failed|unavailable|did not run|not found beside|would not load|disabling for this session|refused))(?!.*(?:NR diagnostic|falling back)))";
 
+    // Every line of the model's work names it: a line without either spelling is not tried against those kinds' patterns.
+    private static readonly LineGate _work = new("DLSS-NR", "dlssnr");
+
     /// <summary><c>DLSS-NR running at WxH</c>: the model created at a size.</summary>
-    public static LineKind NrRunning { get; } = new("optiscaler.nr-running", Reader, Running());
+    public static readonly LineKind<PixelSize?> NrRunning = LineKind.Of(Reader, "nr-running", Running(), line => PixelSize.Parse(line.Group("size")), gate: _work);
 
     /// <summary><c>DLSS-NR cost|elapsed: X ms total[ = | , Y ms model]</c>: a timing of the model's work.</summary>
-    public static LineKind NrTiming { get; } = new("optiscaler.nr-timing", Reader, Timing());
+    public static readonly LineKind<(double? Total, double? Model)> NrTiming = LineKind.Of(Reader, "nr-timing", Timing(), line => (LogNumbers.Decimal(line.Group("total")), LogNumbers.Decimal(line.Group("model"))), gate: _work);
 
     /// <summary><c>DLSS-NR finished picture: N frames</c>, N above 0.</summary>
-    public static LineKind NrFinished { get; } = new("optiscaler.nr-finished", Reader, Finished());
+    public static readonly LineKind<long?> NrFinished = LineKind.Of(Reader, "nr-finished", Finished(), line => LogNumbers.Whole(line.Group("frames")), gate: _work);
 
     /// <summary>A neural-rendering line with a failure word, not a note that only names one, not a skipped frame.</summary>
-    public static LineKind NrFailure { get; } = new("optiscaler.nr-failure", Reader, Failure());
+    public static readonly LineKind NrFailure = LineKind.Of(Reader, "nr-failure", Failure(), gate: _work);
 
     /// <summary><c>did not run ... this frame</c>: one frame skipped, which a session that drew outlives.</summary>
-    public static LineKind NrFrameSkipped { get; } = new("optiscaler.nr-frame-skipped", Reader, FrameSkipped());
+    public static readonly LineKind NrFrameSkipped = LineKind.Of(Reader, "nr-frame-skipped", FrameSkipped(), gate: _work);
 
     /// <summary><c>DlssNr.&lt;key&gt;:</c>, a setting echoed at start-up: what was asked for, not what happened.</summary>
-    public static LineKind NrSetting { get; } = new("optiscaler.nr-setting", Reader, Setting());
+    public static readonly LineKind NrSetting = LineKind.Of(Reader, "nr-setting", Setting());
 
     /// <summary><c>forwarder loaded</c>: OptiScaler found the neural-rendering forwarder.</summary>
-    public static LineKind ForwarderLoaded { get; } = new("optiscaler.forwarder-loaded", Reader, Forwarder());
+    public static readonly LineKind ForwarderLoaded = LineKind.Of(Reader, "forwarder-loaded", Forwarder());
 
     /// <summary>A line showing the game's FSR or XeSS calls reached OptiScaler.</summary>
-    public static LineKind InputSeen { get; } = new("optiscaler.input-seen", Reader, InputSeenLine());
+    public static readonly LineKind InputSeen = LineKind.Of(Reader, "input-seen", InputSeenLine());
 
     /// <summary><c>libxess.dll not found!</c> or <c>disabling FSR2 hooks!</c>: nothing OptiScaler can hook.</summary>
-    public static LineKind InputNever { get; } = new("optiscaler.input-never", Reader, InputNeverLine());
+    public static readonly LineKind InputNever = LineKind.Of(Reader, "input-never", InputNeverLine());
 
     /// <summary><c>Vulkan is creating swapchain</c>: the game draws with Vulkan.</summary>
-    public static LineKind VulkanSwapchain { get; } = new("optiscaler.vulkan-swapchain", Reader, Vulkan());
+    public static readonly LineKind VulkanSwapchain = LineKind.Of(Reader, "vulkan-swapchain", Vulkan());
 
     /// <summary><c>Original present result: &lt;8 hex&gt;</c>: the game's own Present answering OptiScaler's swapchain.</summary>
-    public static LineKind PresentResult { get; } = new("optiscaler.present-result", Reader, Present());
+    public static readonly LineKind<string> PresentResult = LineKind.Of(Reader, "present-result", Present(), line => (line.Group("code") ?? string.Empty).ToUpperInvariant());
 
     /// <summary><c>dlfgPresent ... present failed</c>: a Present failed in the game's frame generation.</summary>
-    public static LineKind FgPresentFailed { get; } = new("optiscaler.fg-present-failed", Reader, FgPresent());
+    public static readonly LineKind FgPresentFailed = LineKind.Of(Reader, "fg-present-failed", FgPresent());
 
     /// <summary><c>[writeMiniDump] Exception detected</c>: Streamline's crash handler, with its <c>][&lt;n&gt;s:</c> offset when written.</summary>
-    public static LineKind MiniDump { get; } = new("optiscaler.minidump", Reader, Dump());
+    public static readonly LineKind<long?> MiniDump = LineKind.Of(Reader, "minidump", Dump(), line => LogNumbers.Whole(line.Group("seconds")));
 
     /// <summary><c>DLL_PROCESS_DETACH</c> or <c>Unloading OptiScaler</c>: OptiScaler unloading, which a faulting process never writes.</summary>
-    public static LineKind Unload { get; } = new("optiscaler.unload", Reader, Unloading());
+    public static readonly LineKind Unload = LineKind.Of(Reader, "unload", Unloading());
 
     /// <summary><c>TryDestroyNGXParameters</c>: the game handing back its NGX parameters (at start-up too).</summary>
-    public static LineKind NgxParametersDestroyed { get; } = new("optiscaler.ngx-parameters-destroyed", Reader, ParametersDestroyed());
+    public static readonly LineKind NgxParametersDestroyed = LineKind.Of(Reader, "ngx-parameters-destroyed", ParametersDestroyed());
 
     /// <summary><c>ReleaseFeature</c>: the game releasing its DLSS feature.</summary>
-    public static LineKind FeatureReleased { get; } = new("optiscaler.feature-released", Reader, Released());
+    public static readonly LineKind FeatureReleased = LineKind.Of(Reader, "feature-released", Released());
 
     /// <summary>Every kind of this reader.</summary>
     public static IReadOnlyList<LineKind> Kinds { get; } =
@@ -86,29 +92,57 @@ internal static partial class OptiScalerLog
 
     /// <summary>
     /// The log of the install in <paramref name="folder"/>: <c>OptiScaler.log</c> there, else the newest <c>Logs\*.log</c>; null when
-    /// there is neither, or the <c>Logs</c> folder cannot be listed.
+    /// there is neither, or no <c>Logs</c> folder.
     /// </summary>
+    /// <exception cref="IOException">Whether there is a log cannot be told: the log beside the exe, or the <c>Logs</c> folder, cannot be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">The same, refused.</exception>
     public static string? Find(string folder)
     {
         string beside = Path.Join(folder, FileName);
-        if (File.Exists(beside))
+        switch (DrivePaths.PresenceOf(beside))
         {
-            return beside;
+            case FilePresence.Present:
+                return beside;
+            case FilePresence.Unknown:
+                throw new IOException($"Whether {beside} is there cannot be told.");
         }
 
         try
         {
-            return new DirectoryInfo(Path.Join(folder, "Logs")).EnumerateFiles("*.log").OrderByDescending(file => file.LastWriteTimeUtc).FirstOrDefault()?.FullName;
+            return new DirectoryInfo(Path.Join(folder, LogsFolder)).EnumerateFiles("*.log").MaxBy(file => file.LastWriteTimeUtc)?.FullName;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (DirectoryNotFoundException)
         {
+            return null;
+        }
+        catch (IOException) when (DrivePaths.PresenceOf(Path.Join(folder, LogsFolder)) == FilePresence.Present)
+        {
+            // A file where the folder would be: there is no Logs folder.
             return null;
         }
     }
 
-    /// <summary>The log of the install in <paramref name="folder"/>, read and cut to its last run, dated against <paramref name="installed"/>.</summary>
-    public static LogReading<SessionLines> Read(string folder, DateTimeOffset? installed) =>
-        LogReading.Of(Find(folder) is { } path ? LogText.Read(path, Cap) : LogText.Absent, installed, Evidence);
+    /// <summary>
+    /// The log of the install in <paramref name="folder"/>, read and cut to its last run, dated against <paramref name="installed"/>;
+    /// unreadable when whether there is one cannot be told.
+    /// </summary>
+    public static LogReading<SessionLines> Read(string folder, DateTimeOffset? installed)
+    {
+        LogText log;
+        try
+        {
+            log = Find(folder) is { } path ? LogText.Read(path, Cap) : LogText.Absent;
+        }
+        catch (Exception e) when (DrivePaths.IsNotThere(e))
+        {
+            log = LogText.Refused;
+        }
+
+        return Read(log, installed);
+    }
+
+    /// <summary><paramref name="log"/> as this reader reads it.</summary>
+    public static LogReading<SessionLines> Read(LogText log, DateTimeOffset? installed) => LogReading.Of(log, installed, Evidence);
 
     /// <summary>The evidence in <paramref name="text"/>, a log as read, cut to its last run.</summary>
     public static SessionLines Evidence(string text) => SessionLines.Of(LastRun(text), Kinds);
@@ -140,25 +174,6 @@ internal static partial class OptiScalerLog
 
         return text[cut..];
     }
-
-    /// <summary>The size a <see cref="NrRunning"/> line names.</summary>
-    public static PixelSize? RunningSize(LogLine line) => PixelSize.Parse(Group(line, "size"));
-
-    /// <summary>The total and the model's milliseconds a <see cref="NrTiming"/> line names; the model's null when the line has none.</summary>
-    public static (double? Total, double? Model) Milliseconds(LogLine line) => (LogNumbers.Decimal(Group(line, "total")), LogNumbers.Decimal(Group(line, "model")));
-
-    /// <summary>The frames a <see cref="NrFinished"/> line counts.</summary>
-    public static int? FinishedFrames(LogLine line) => Count(Group(line, "frames"));
-
-    /// <summary>The result code a <see cref="PresentResult"/> line names, eight hex digits upper case.</summary>
-    public static string? PresentCode(LogLine line) => Group(line, "code")?.ToUpperInvariant();
-
-    /// <summary>How many seconds into the session a <see cref="MiniDump"/> line says Streamline caught the exception; null when it does not say.</summary>
-    public static int? DumpSeconds(LogLine line) => Count(Group(line, "seconds"));
-
-    private static string? Group(LogLine line, string name) => line.Match.Groups[name] is { Success: true } group ? group.Value : null;
-
-    private static int? Count(string? digits) => int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out int count) ? count : null;
 
     [GeneratedRegex(Work + @".*running at (?<size>\d+[xX]\d+)", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture)]
     private static partial Regex Running();

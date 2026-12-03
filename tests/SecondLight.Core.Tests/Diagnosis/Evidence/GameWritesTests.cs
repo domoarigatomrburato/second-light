@@ -77,7 +77,7 @@ public sealed class GameWritesTests
             Written("recorded.cfg", _after),
             Written("Config/user.ini", _installed.AddMinutes(5)));
 
-        GameWrites writes = GameWritesWalk.Walk(game.Root, "Game.exe", _installed, [], [@"sub\recorded.cfg"], new StepClock(TimeSpan.Zero));
+        GameWrites writes = GameWritesWalk.Walk(game.Root, "Game.exe", _installed, [], [@"sub\recorded.cfg"], new StepClock(TimeSpan.Zero)).Evidence!;
 
         Assert.AreEqual(new GameWrite(Path.Join("Config", "user.ini"), _installed.AddMinutes(5)), writes.Newest);
     }
@@ -108,7 +108,8 @@ public sealed class GameWritesTests
     public void The_walk_stops_at_its_entry_caps()
     {
         using var game = new GameTree();
-        foreach (string folder in (string[])["", "Saved", "Logs", "logs", "Config", "config", "profiles", "Profiles", "UserData", "savegames", "SavedGames"])
+        // Twelve distinct folders the walk looks in, 400 entries each: past the 4,000 cap.
+        foreach (string folder in (string[])["", "Saved/Logs", "Saved/SaveGames", "Saved/Config/WindowsClient", "Saved/Config/Windows", "Saved", "Logs", "Config", "SavedGames", "profiles", "UserData", "savegames"])
         {
             _ = Directory.CreateDirectory(Path.Join(game.Root, folder));
             for (int file = 0; file < GameWritesWalk.PerFolder + 10; file++)
@@ -128,16 +129,81 @@ public sealed class GameWritesTests
     {
         using var game = GameTree.Of(Written("a.txt", _after), Written("b.txt", _after), Written("c.txt", _after));
 
-        GameWrites writes = GameWritesWalk.Walk(game.Root, "Game.exe", _installed, [], [], new StepClock(TimeSpan.FromMilliseconds(400)));
+        GameWrites writes = GameWritesWalk.Walk(game.Root, "Game.exe", _installed, [], [], new StepClock(TimeSpan.FromMilliseconds(400))).Evidence!;
 
         Assert.IsTrue(writes.Stopped);
         Assert.AreEqual(2, writes.Entries);
     }
 
+    [TestMethod]
+    public void A_walk_that_ends_on_its_4000th_entry_left_nothing_unvisited()
+    {
+        using var game = new GameTree();
+        // Every folder the walk looks in, 400 entries each with the sub-folders counted: exactly the 4,000 cap, all of it read.
+        foreach (string folder in (string[])["Saved/Logs", "Saved/SaveGames", "Logs", "Config", "SavedGames", "profiles", "UserData", "savegames"])
+        {
+            _ = Directory.CreateDirectory(Path.Join(game.Root, folder));
+        }
+
+        foreach (string folder in (string[])["", "Saved/Logs", "Saved/SaveGames", "Saved", "Logs", "Config", "SavedGames", "profiles", "UserData", "savegames"])
+        {
+            Fill(Path.Join(game.Root, folder), GameWritesWalk.PerFolder);
+        }
+
+        GameWrites writes = Walk(game.Root, "Game.exe", userData: null);
+
+        Assert.AreEqual(GameWritesWalk.MaxEntries, writes.Entries);
+        Assert.IsFalse(writes.Stopped);
+    }
+
+    [TestMethod]
+    public void A_folder_past_its_own_cap_leaves_entries_unvisited()
+    {
+        using var game = new GameTree();
+        Fill(game.Root, GameWritesWalk.PerFolder + 1);
+
+        GameWrites writes = Walk(game.Root, "Game.exe", userData: null);
+
+        Assert.AreEqual(GameWritesWalk.PerFolder, writes.Entries);
+        Assert.IsTrue(writes.Stopped);
+    }
+
+    [TestMethod]
+    public void A_walk_whose_time_runs_out_after_its_last_entry_left_nothing_unvisited()
+    {
+        using var game = GameTree.Of(Written("a.txt", _after), Written("b.txt", _after));
+
+        GameWrites writes = GameWritesWalk.Walk(game.Root, "Game.exe", _installed, [], [], new StepClock(TimeSpan.FromMilliseconds(400))).Evidence!;
+
+        Assert.AreEqual(2, writes.Entries);
+        Assert.IsFalse(writes.Stopped);
+    }
+
+    [TestMethod]
+    public void A_walk_that_fails_says_so_rather_than_finding_nothing()
+    {
+        using var game = GameTree.Of(Written("a.txt", _after));
+
+        EvidenceReading<GameWrites> reading = GameWritesWalk.Walk(game.Root, "Game.exe", _installed, [], [], new BrokenClock());
+
+        Assert.IsNull(reading.Evidence);
+        Assert.IsInstanceOfType<InvalidOperationException>(reading.Failure);
+    }
+
+    // Files in folder until it holds entries entries, its sub-folders counted.
+    private static void Fill(string folder, int entries)
+    {
+        int there = Directory.EnumerateFileSystemEntries(folder).Count();
+        for (int file = there; file < entries; file++)
+        {
+            File.WriteAllText(Path.Join(folder, $"f{file}.txt"), "", System.Text.Encoding.UTF8);
+        }
+    }
+
     private static TreeFile Written(string path, DateTimeOffset at) => new(path) { Content = "x"u8.ToArray(), Modified = at };
 
     private static GameWrites Walk(string install, string executable, string? userData) =>
-        GameWritesWalk.Walk(install, executable, _installed, userData is null ? [] : [userData], [], new StepClock(TimeSpan.Zero));
+        GameWritesWalk.Walk(install, executable, _installed, userData is null ? [] : [userData], [], new StepClock(TimeSpan.Zero)).Evidence!;
 
     // A clock that moves on by step each time it is read.
     private sealed class StepClock(TimeSpan step) : TimeProvider
@@ -152,5 +218,11 @@ public sealed class GameWritesTests
             _ticks += step.Ticks;
             return now;
         }
+    }
+
+    // A clock that cannot be read.
+    private sealed class BrokenClock : TimeProvider
+    {
+        public override long GetTimestamp() => throw new InvalidOperationException("no clock");
     }
 }

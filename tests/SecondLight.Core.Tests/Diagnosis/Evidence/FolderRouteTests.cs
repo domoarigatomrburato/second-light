@@ -44,6 +44,7 @@ public sealed class FolderRouteTests
         FolderEvidence evidence = Of(tree.Root);
 
         Assert.AreEqual(RouteId.Remix, evidence.RouteOffFiles);
+        Assert.AreEqual(Path.Join(tree.Root, ".trex"), evidence.RemixRuntime);
         CollectionAssert.AreEqual((string[])["dlss5-feed.log", Path.Join(".trex", "nvngx_dlssnr.dll")], evidence.Markers.ToArray());
     }
 
@@ -55,5 +56,5 @@ public sealed class FolderRouteTests
         Assert.IsEmpty(Of(tree.Root).Markers);
     }
 
-    private static FolderEvidence Of(string folder) => FolderReader.Of(folder, null, null, CancellationToken.None);
+    private static FolderEvidence Of(string folder) => FolderReader.Of(folder, null, null, new SharedListings(), CancellationToken.None);
 }

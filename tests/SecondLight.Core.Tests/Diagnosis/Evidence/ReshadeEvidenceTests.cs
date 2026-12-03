@@ -7,15 +7,13 @@ namespace SecondLight.Core.Tests.Diagnosis.Evidence;
 public sealed class ReshadeEvidenceTests
 {
     [TestMethod]
-    public void Every_corpus_ReShade_log_reads_without_a_reader_failure()
+    [DynamicData(nameof(EvidenceLogs.Reshade), typeof(EvidenceLogs))]
+    public void Every_corpus_ReShade_log_reads_without_a_reader_failure(string id)
     {
-        foreach ((string id, string text) in EvidenceLogs.All("reshade"))
-        {
-            LogReading<ReshadeEvidence> reading = ReshadeLog.Read(LogText.Of(text, DateTimeOffset.UnixEpoch), installed: null);
+        LogReading<ReshadeEvidence> reading = ReshadeLog.Read(LogText.Of(EvidenceLogs.Text(id, "reshade"), DateTimeOffset.UnixEpoch), installed: null);
 
-            Assert.IsNull(reading.Failure, id);
-            Assert.IsNotNull(reading.Evidence, id);
-        }
+        Assert.IsNull(reading.Failure);
+        Assert.IsNotNull(reading.Evidence);
     }
 
     [TestMethod]
@@ -24,7 +22,7 @@ public sealed class ReshadeEvidenceTests
         // Case 017: the feed's "stopped:" reached ReShade.log under its name.
         var evidence = ReshadeEvidence.Of(EvidenceLogs.Text("017", "reshade"));
 
-        Fact<string> stop = evidence.Decisive.Stops.Single();
+        Fact<string> stop = evidence.Session.Facts(ReshadeLog.Decisive.Stopped).Single();
         Assert.AreEqual("reshade.stopped", stop.Line.Kind.Name);
         StringAssert.StartsWith(stop.Value, "the DLSS evaluate crashed", StringComparison.Ordinal);
         Assert.AreEqual(new TimeSpan(0, 22, 23, 52, 628), stop.Line.Clock);
@@ -36,15 +34,17 @@ public sealed class ReshadeEvidenceTests
         // Case 017.
         var evidence = ReshadeEvidence.Of(EvidenceLogs.Text("017", "reshade"));
 
-        CollectionAssert.AreEqual((string[])["DLSS 5 Feed 0.13.1-beta.1", "DLSS 5 Neural Rendering"], evidence.AddOns.Select(addOn => addOn.Name).ToArray());
-        Assert.AreEqual("0.13.1.0", evidence.AddOns[0].Version);
-        CollectionAssert.AreEqual((string[])["NVSDK_NGX_D3D12_EvaluateFeature_C", "NVSDK_NGX_D3D12_EvaluateFeature_C"], evidence.HookFailed.Select(hook => hook.Value).ToArray());
-        Assert.IsTrue(evidence.Voices.Any(voice => voice.Name == "DLSS 5 Neural Rendering" && voice.Level == "ERROR"));
-        Assert.HasCount(1, evidence.CreateSwapChain);
-        Assert.IsEmpty(evidence.D3d9Device);
-        Assert.IsFalse(evidence.Blank);
-        Assert.AreEqual(new TimeSpan(0, 22, 23, 44, 561), evidence.FirstStamp?.Clock);
-        Assert.AreEqual(new TimeSpan(0, 22, 23, 52, 801), evidence.LastStamp?.Clock);
+        SessionLines session = evidence.Session;
+        IReadOnlyList<Fact<AddOn>> addOns = session.Facts(ReshadeLog.AddOnRegistered);
+        CollectionAssert.AreEqual((string[])["DLSS 5 Feed 0.13.1-beta.1", "DLSS 5 Neural Rendering"], addOns.Select(addOn => addOn.Value.Name).ToArray());
+        Assert.AreEqual("0.13.1.0", addOns[0].Value.Version);
+        CollectionAssert.AreEqual((string[])["NVSDK_NGX_D3D12_EvaluateFeature_C", "NVSDK_NGX_D3D12_EvaluateFeature_C"], session.Facts(ReshadeLog.HookFailed).Select(hook => hook.Value).ToArray());
+        Assert.Contains(new AddOnVoice("DLSS 5 Neural Rendering", "ERROR"), session.Facts(ReshadeLog.Voice).Select(voice => voice.Value));
+        Assert.HasCount(1, session.Of(ReshadeLog.CreateSwapChain));
+        Assert.IsFalse(session.Has(ReshadeLog.D3d9Device));
+        Assert.AreNotEqual(0, session.Count);
+        Assert.AreEqual(new TimeSpan(0, 22, 23, 44, 561), session.First(ReshadeLog.Stamped)?.Clock);
+        Assert.AreEqual(new TimeSpan(0, 22, 23, 52, 801), session.Last(ReshadeLog.Stamped)?.Clock);
     }
 
     [TestMethod]
@@ -60,14 +60,14 @@ public sealed class ReshadeEvidenceTests
         var whole = ReshadeEvidence.Of(text);
         var cut = ReshadeEvidence.Of(text.Split('\n')[3]);
 
-        Assert.AreEqual("New", whole.AddOns.Single().Name);
-        Assert.HasCount(1, whole.Started);
-        Assert.AreEqual("New", cut.AddOns.Single().Name);
-        Assert.IsEmpty(cut.Started);
+        Assert.AreEqual("New", whole.Session.Facts(ReshadeLog.AddOnRegistered).Single().Value.Name);
+        Assert.HasCount(1, whole.Session.Of(ReshadeLog.Started));
+        Assert.AreEqual("New", cut.Session.Facts(ReshadeLog.AddOnRegistered).Single().Value.Name);
+        Assert.IsFalse(cut.Session.Has(ReshadeLog.Started));
     }
 
     [TestMethod]
-    public void A_log_of_white_space_is_blank() => Assert.IsTrue(ReshadeEvidence.Of(" \n\t\n").Blank);
+    public void A_log_of_white_space_is_blank() => Assert.AreEqual(0, ReshadeEvidence.Of(" \n\t\n").Session.Count);
 
     [TestMethod]
     public void A_shader_failure_names_its_file_or_the_start_of_what_it_says()
@@ -75,11 +75,9 @@ public sealed class ReshadeEvidenceTests
         // Case 024, then a line that names no file.
         var evidence = ReshadeEvidence.Of(EvidenceLogs.Text("024", "reshade") + "\n14:08:05:000 [ 1] | ERROR | Failed to load the effect cache");
 
-        ShaderFailure compiled = evidence.ShaderFailures[0];
-        Assert.IsTrue(compiled.Compile);
-        Assert.AreEqual("DLSS5_Feed.fx", compiled.File);
-        Assert.IsFalse(evidence.ShaderFailures[^1].Compile);
-        Assert.AreEqual("the effect cache", evidence.ShaderFailures[^1].File);
+        IReadOnlyList<Fact<ShaderFailure>> failures = evidence.Session.Facts(ReshadeLog.ShaderFailed);
+        Assert.AreEqual(new ShaderFailure(Compile: true, "DLSS5_Feed.fx"), failures[0].Value);
+        Assert.AreEqual(new ShaderFailure(Compile: false, "the effect cache"), failures[^1].Value);
     }
 
     [TestMethod]
@@ -93,10 +91,10 @@ public sealed class ReshadeEvidenceTests
 
         var evidence = ReshadeEvidence.Of(text);
 
-        Assert.AreEqual(@"F:\Games\Assassin's Creed\d3d9.dll", evidence.ProxyLoaded.Single().Value);
-        Assert.HasCount(1, evidence.D3d9Device);
-        Assert.HasCount(1, evidence.Exiting);
-        Assert.IsEmpty(evidence.CreateSwapChain);
+        Assert.AreEqual(@"F:\Games\Assassin's Creed\d3d9.dll", evidence.Session.Facts(ReshadeLog.ProxyLoaded).Single().Value);
+        Assert.HasCount(1, evidence.Session.Of(ReshadeLog.D3d9Device));
+        Assert.HasCount(1, evidence.Session.Of(ReshadeLog.Exiting));
+        Assert.IsFalse(evidence.Session.Has(ReshadeLog.CreateSwapChain));
     }
 
     [TestMethod]
@@ -105,7 +103,7 @@ public sealed class ReshadeEvidenceTests
         // Case 823: two registrations, the last counts.
         var evidence = ReshadeEvidence.Of(EvidenceLogs.Text("823", "reshade"));
 
-        Assert.AreEqual(new TimeSpan(0, 0, 29, 55, 84), evidence.BridgeRegistered);
+        Assert.AreEqual(new TimeSpan(0, 0, 29, 55, 84), evidence.BridgeRegistered?.Clock);
         Assert.IsNull(ReshadeEvidence.Of(EvidenceLogs.Text("017", "reshade")).BridgeRegistered);
     }
 
@@ -123,18 +121,19 @@ public sealed class ReshadeEvidenceTests
             21:27:20:000 [ 2612] | INFO  | [DLSS5 NR Pre-Upscale] [NRPRE] resetting state (new device)
             """;
 
-        UpstreamEvidence upstream = ReshadeEvidence.Of(text).Upstream;
+        var evidence = ReshadeEvidence.Of(text);
+        SessionLines session = evidence.Session;
 
-        Assert.IsTrue(upstream.Enabled.Single().Value);
-        Assert.HasCount(4, upstream.Hooks);
-        Assert.AreEqual("0xBAD00005", upstream.Created.Single().Value);
-        Assert.HasCount(1, upstream.Snippet);
-        Assert.AreEqual("2", upstream.Heartbeats.Single().Value["grfail"]);
-        Assert.AreEqual("2560x1440", upstream.Heartbeats.Single().Value["net"]);
-        Assert.AreEqual((598L, 2L), upstream.Ticks.Single().Value);
-        Assert.AreEqual((new PixelSize(1280, 720), new PixelSize(2560, 1440)), upstream.Evaluations.Single().Value);
-        StringAssert.Contains(upstream.EndedOnReset?.Text, "resetting state (new device)", StringComparison.Ordinal);
-        Assert.IsTrue(upstream.Lines.Count >= 10);
+        Assert.IsTrue(session.Facts(UpstreamLines.Settings).Single().Value);
+        Assert.HasCount(4, session.Of(UpstreamLines.Hook));
+        Assert.AreEqual("0xBAD00005", session.Facts(UpstreamLines.Create).Single().Value);
+        Assert.HasCount(1, session.Of(UpstreamLines.SnippetRoute));
+        Assert.AreEqual("2", session.Facts(UpstreamLines.Heartbeat).Single().Value["grfail"]);
+        Assert.AreEqual("2560x1440", session.Facts(UpstreamLines.Heartbeat).Single().Value["net"]);
+        Assert.AreEqual((598L, 2L), session.Facts(UpstreamLines.Tick).Single().Value);
+        Assert.AreEqual((new PixelSize(1280, 720), new PixelSize(2560, 1440)), session.Facts(UpstreamLines.Evaluation).Single().Value);
+        StringAssert.Contains(evidence.EndedOnReset?.Text, "resetting state (new device)", StringComparison.Ordinal);
+        Assert.IsGreaterThanOrEqualTo(10, session.Of(UpstreamLines.Said).Count);
     }
 
     [TestMethod]
@@ -142,10 +141,11 @@ public sealed class ReshadeEvidenceTests
     {
         const string reset = "21:27:20:000 [ 2612] | INFO  | [DLSS5 NR Pre-Upscale] [NRPRE] resetting state (swapchain recreated)\n";
 
-        Assert.IsNull(ReshadeEvidence.Of(reset + "21:27:21:000 [ 2612] | INFO  | Exiting ...").Upstream.EndedOnReset);
-        Assert.IsNotNull(ReshadeEvidence.Of(reset).Upstream.EndedOnReset);
-        Assert.IsNull(ReshadeEvidence.Of("21:27:20:000 [ 2612] | INFO  | [DLSS5 NR Pre-Upscale] [NRPRE] resetting state (device destroyed)").Upstream.EndedOnReset);
-        Assert.IsNull(ReshadeEvidence.Of(string.Empty).Upstream.EndedOnReset);
+        Assert.IsNull(ReshadeEvidence.Of(reset + "21:27:21:000 [ 2612] | INFO  | Exiting ...").EndedOnReset);
+        Assert.IsNotNull(ReshadeEvidence.Of(reset).EndedOnReset);
+        Assert.IsNull(ReshadeEvidence.Of(reset + "21:27:21:000 [ 2612] | INFO  | [DLSS5 NR Pre-Upscale] [NRPRE] HB #4 finalvalid=1").EndedOnReset);
+        Assert.IsNull(ReshadeEvidence.Of("21:27:20:000 [ 2612] | INFO  | [DLSS5 NR Pre-Upscale] [NRPRE] resetting state (device destroyed)").EndedOnReset);
+        Assert.IsNull(ReshadeEvidence.Of(string.Empty).EndedOnReset);
     }
 
     [TestMethod]
@@ -163,16 +163,16 @@ public sealed class ReshadeEvidenceTests
             10:00:00:007 [ 100] | INFO  | [Uplift] Enabled set to 0 in ReShade.ini
             """;
 
-        UpliftEvidence uplift = ReshadeEvidence.Of(text).Uplift;
+        SessionLines session = ReshadeEvidence.Of(text).Session;
 
-        Assert.AreEqual(("1.2.0", true), uplift.Registered.Single().Value);
-        Assert.AreEqual("OptiScaler", uplift.OtherNr.Single().Value);
-        Assert.HasCount(1, uplift.GameNgx);
-        Assert.HasCount(1, uplift.RuntimeMissing);
-        Assert.HasCount(1, uplift.HelperFailed);
-        Assert.HasCount(1, uplift.CouldNotStart);
-        Assert.AreEqual("1920x1080", uplift.Ran.Single().Value);
-        Assert.AreEqual("0", uplift.Switch.Single().Value);
-        Assert.HasCount(8, uplift.Said);
+        Assert.AreEqual(("1.2.0", true), session.Facts(UpliftLines.Registration).Single().Value);
+        Assert.AreEqual("OptiScaler", session.Facts(UpliftLines.OtherNrLoaded).Single().Value);
+        Assert.HasCount(1, session.Of(UpliftLines.GameNgxLoaded));
+        Assert.HasCount(1, session.Of(UpliftLines.NoRuntime));
+        Assert.HasCount(1, session.Of(UpliftLines.Helper));
+        Assert.HasCount(1, session.Of(UpliftLines.NotStarted));
+        Assert.AreEqual("1920x1080", session.Facts(UpliftLines.NrRan).Single().Value);
+        Assert.AreEqual("0", session.Facts(UpliftLines.Enabled).Single().Value);
+        Assert.HasCount(8, session.Of(UpliftLines.Named));
     }
 }

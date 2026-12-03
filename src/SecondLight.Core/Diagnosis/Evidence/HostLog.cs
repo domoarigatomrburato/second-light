@@ -20,19 +20,39 @@ internal static partial class HostLog
     /// <summary>How much of the log's end is read.</summary>
     public const int Cap = 150_000;
 
-    public static readonly LineKind Banner = Kind("banner", BannerLine());
-    public static readonly LineKind Said = Kind("said", SaidLine());
-    public static readonly LineKind DeviceRemoved = Kind("device-removed", DeviceRemovedLine());
-    public static readonly LineKind ConsumerOutcome = Kind("consumer-outcome", ConsumerOutcomeLine());
-    public static readonly LineKind NeuralUplift = Kind("neural-uplift", NeuralUpliftLine());
-    public static readonly LineKind NgxInit = Kind("ngx-init", NgxInitLine());
-    public static readonly LineKind AddOnFile = Kind("addon-file", AddOnFileLine());
-    public static readonly LineKind AddOnVersion = Kind("addon-version", AddOnVersionLine());
-    public static readonly LineKind GotRuntime = DecisiveLines.GotRuntimeFor(Reader);
+    /// <summary>helper.py:36: the helper's banner, which starts each of its runs; the tie is timed by it.</summary>
+    public static readonly LineKind Banner = LineKind.Of(Reader, "banner", BannerLine());
 
-    /// <summary>The kinds the reader declares, the decisive ones (<see cref="DecisiveLines"/>) included.</summary>
+    /// <summary>helper.py:164: a line of the helper's own; the first stamped one times the tie when the banner is not there.</summary>
+    public static readonly LineKind Said = LineKind.Of(Reader, "said", SaidLine(), LineKeep.FirstStamped);
+
+    /// <summary>helper.py:39: Windows' "device removed", <c>[host] Present failed 0x887A0005</c>, as the code.</summary>
+    public static readonly LineKind<string> DeviceRemoved = LineKind.Of(Reader, "device-removed", DeviceRemovedLine(), line => Trimmed(line, "code"));
+
+    /// <summary>helper.py:40: <c>[host] neural consumer outcome: ...</c>, as what follows.</summary>
+    public static readonly LineKind<string> ConsumerOutcome = LineKind.Of(Reader, "consumer-outcome", ConsumerOutcomeLine(), line => Trimmed(line, "said"));
+
+    /// <summary>helper.py:85: <c>NeuralUplift=0|1</c>, as whether it is on: the last counts.</summary>
+    public static readonly LineKind<bool> NeuralUplift = LineKind.Of(Reader, "neural-uplift", NeuralUpliftLine(), line => line.Group("on") != "0");
+
+    /// <summary>helper.py:212: <c>[host] NVSDK_NGX_D3D12_Init -> 0x1 (Success)</c>.</summary>
+    public static readonly LineKind NgxInit = LineKind.Of(Reader, "ngx-init", NgxInitLine());
+
+    /// <summary>helper.py:70: <c>[host] DLSS 5 add-on file: &lt;file&gt;</c>, as the file.</summary>
+    public static readonly LineKind<string> AddOnFile = LineKind.Of(Reader, "addon-file", AddOnFileLine(), line => Trimmed(line, "file"));
+
+    /// <summary>helper.py:71: <c>[host] DLSS 5 add-on: v&lt;version&gt;</c>, as the version.</summary>
+    public static readonly LineKind<string> AddOnVersion = LineKind.Of(Reader, "addon-version", AddOnVersionLine(), line => Trimmed(line, "version"));
+
+    /// <summary>Lines only a runtime that reached the add-on writes.</summary>
+    public static readonly LineKind GotRuntime = DecisiveKinds.GotRuntime(Reader);
+
+    /// <summary>The decisive lines, as the helper writes them.</summary>
+    public static readonly DecisiveKinds Decisive = new(Reader);
+
+    /// <summary>The kinds the reader declares, the decisive ones included.</summary>
     public static IReadOnlyList<LineKind> Kinds { get; } =
-        [Banner, Said, DeviceRemoved, ConsumerOutcome, NeuralUplift, NgxInit, AddOnFile, AddOnVersion, GotRuntime, .. DecisiveLines.For(Reader)];
+        [Banner, Said, DeviceRemoved, ConsumerOutcome, NeuralUplift, NgxInit, AddOnFile, AddOnVersion, GotRuntime, .. Decisive.All];
 
     /// <summary>The log under the exe's folder <paramref name="gameFolder"/>, dated against <paramref name="installed"/>.</summary>
     public static LogReading<HostEvidence> Read(string gameFolder, DateTimeOffset? installed) =>
@@ -44,37 +64,29 @@ internal static partial class HostLog
     /// <summary>The helper's last run in <paramref name="text"/>, from its last banner, without NGX's copied block.</summary>
     public static string Session(string text) => FeedLog.WithoutNgxBlock(LogSessions.Last(text, BannerLine()));
 
-    private static LineKind Kind(string name, Regex pattern) => new($"{Reader}.{name}", Reader, pattern);
+    private static string Trimmed(LogLine line, string group) => (line.Group(group) ?? string.Empty).Trim();
 
-    // helper.py:36: the helper's banner, which starts each of its runs.
     [GeneratedRegex(@"^[\d:.]+\s+dlss5-feed-host\S*\s", RegexOptions.CultureInvariant)]
     private static partial Regex BannerLine();
 
-    // helper.py:164: a line of the helper's own; its first after the banner ties the run to the feed's "host spawned".
     [GeneratedRegex(@"^\S+\s+\[host\]", RegexOptions.CultureInvariant)]
     private static partial Regex SaidLine();
 
-    // helper.py:39: Windows' "device removed".
     [GeneratedRegex(@"\[host\] Present failed (?<code>0x887A0005)", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture | RegexOptions.IgnoreCase)]
     private static partial Regex DeviceRemovedLine();
 
-    // helper.py:40.
     [GeneratedRegex(@"\[host\] neural consumer outcome: (?<said>.+)", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture)]
     private static partial Regex ConsumerOutcomeLine();
 
-    // helper.py:85: the last one counts.
     [GeneratedRegex(@"NeuralUplift=(?<on>\d)", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture)]
     private static partial Regex NeuralUpliftLine();
 
-    // helper.py:212.
     [GeneratedRegex(@"\[host\] NVSDK_NGX_D3D12_Init -> 0x0*1 \(Success\)", RegexOptions.CultureInvariant)]
     private static partial Regex NgxInitLine();
 
-    // helper.py:70.
     [GeneratedRegex(@"\[host\] DLSS 5 add-on file: (?<file>\S+)", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture)]
     private static partial Regex AddOnFileLine();
 
-    // helper.py:71.
     [GeneratedRegex(@"\[host\] DLSS 5 add-on: (?<version>v[\d.]+)", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture)]
     private static partial Regex AddOnVersionLine();
 }

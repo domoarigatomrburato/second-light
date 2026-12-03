@@ -6,16 +6,16 @@ namespace SecondLight.Core.Tests.Diagnosis.Evidence;
 [TestClass]
 public sealed class FeedEvidenceTests
 {
-    [TestMethod]
-    public void Every_corpus_feed_log_reads_without_a_reader_failure()
-    {
-        foreach ((string id, string text) in EvidenceLogs.All("feed"))
-        {
-            LogReading<FeedEvidence> reading = FeedLog.Read(LogText.Of(text, DateTimeOffset.UnixEpoch), installed: null);
+    private static readonly DecisiveKinds _decisive = FeedLog.Decisive;
 
-            Assert.IsNull(reading.Failure, id);
-            Assert.IsNotNull(reading.Evidence, id);
-        }
+    [TestMethod]
+    [DynamicData(nameof(EvidenceLogs.Feed), typeof(EvidenceLogs))]
+    public void Every_corpus_feed_log_reads_without_a_reader_failure(string id)
+    {
+        LogReading<FeedEvidence> reading = FeedLog.Read(LogText.Of(EvidenceLogs.Text(id, "feed"), DateTimeOffset.UnixEpoch), installed: null);
+
+        Assert.IsNull(reading.Failure);
+        Assert.IsNotNull(reading.Evidence);
     }
 
     [TestMethod]
@@ -24,19 +24,19 @@ public sealed class FeedEvidenceTests
         // Case 017.
         var evidence = FeedEvidence.Of(EvidenceLogs.Text("017", "feed"));
 
-        CrashRecord crash = evidence.Decisive.Crashes.Single();
+        CrashRecord crash = evidence.Session.Facts(_decisive.CrashRecorded).Single().Value;
         Assert.AreEqual("0xE06D7363", crash.Code);
         Assert.AreEqual("KERNELBASE.dll", crash.Module);
         StringAssert.StartsWith(crash.LastDoing, "running the D3D12 evaluate", StringComparison.Ordinal);
-        Assert.AreEqual(new PixelSize(1920, 1080), evidence.Decisive.FeatureReady.Single().Value);
+        Assert.AreEqual(new PixelSize(1920, 1080), evidence.Session.Facts(_decisive.FeatureReady).Single().Value);
     }
 
     [TestMethod]
     public void A_fault_stack_names_its_modules_innermost_first_and_a_dump_its_path()
     {
         // Cases 030 and 101.
-        FaultStack stack = FeedEvidence.Of(EvidenceLogs.Text("030", "feed")).Decisive.Stacks[0];
-        Fact<string> dump = FeedEvidence.Of(EvidenceLogs.Text("101", "feed")).Decisive.Dumps.Single();
+        FaultStack stack = FeedEvidence.Of(EvidenceLogs.Text("030", "feed")).Session.Facts(_decisive.FaultStack)[0].Value;
+        Fact<string> dump = FeedEvidence.Of(EvidenceLogs.Text("101", "feed")).Session.Facts(_decisive.CrashDump).Single();
 
         Assert.IsFalse(stack.Crash);
         CollectionAssert.AreEqual((string[])["D3D12Core.dll", "nvngx_dlssnr.dll", "_nvngx.dll", "renodx-dlss5.addon64"], stack.Modules.Take(4).ToArray());
@@ -48,10 +48,12 @@ public sealed class FeedEvidenceTests
     {
         var evidence = FeedEvidence.Of("10:00:00.000  ### EXCEPTION RECORDED ###  exception 0xC0000005 (reading address 0)\n10:00:00.001  [feed] crash stack, by module (innermost first): C:\\Games\\X\\x.exe <- KERNEL32.DLL");
 
-        Assert.IsNull(evidence.Decisive.Crashes.Single().Module);
-        Assert.IsNull(evidence.Decisive.Crashes.Single().LastDoing);
-        Assert.IsTrue(evidence.Decisive.Stacks.Single().Crash);
-        Assert.AreEqual("x.exe", evidence.Decisive.Stacks.Single().Modules[0]);
+        CrashRecord crash = evidence.Session.Facts(_decisive.CrashRecorded).Single().Value;
+        FaultStack stack = evidence.Session.Facts(_decisive.FaultStack).Single().Value;
+        Assert.IsNull(crash.Module);
+        Assert.IsNull(crash.LastDoing);
+        Assert.IsTrue(stack.Crash);
+        Assert.AreEqual("x.exe", stack.Modules[0]);
     }
 
     [TestMethod]
@@ -68,14 +70,11 @@ public sealed class FeedEvidenceTests
 
         var evidence = FeedEvidence.Of(text);
 
-        Assert.AreEqual(1800, evidence.Decisive.MostFrames);
-        Assert.AreEqual(600, evidence.Decisive.Rates.Single().Frames);
-        Assert.AreEqual(2.46, evidence.Decisive.Rates.Single().CpuMilliseconds);
-        Assert.AreEqual(141.7, evidence.Decisive.Rates.Single().Fps);
-        Assert.IsFalse(evidence.Decisive.Rates.Single().ToHelper);
+        Assert.AreEqual(1800, DecisiveEvidence.Join(evidence, null, null).MostFrames);
+        Assert.AreEqual(new FeedRate(600, 2.46, 141.7, ToHelper: false), evidence.Session.Facts(_decisive.FeedRate).Single().Value);
         Assert.AreEqual("the DLSS evaluate crashed (the add-on may be incompatible). The game renders normally", evidence.StopAfterLastFrame?.Value);
-        Assert.HasCount(2, evidence.Decisive.Stops);
-        Assert.AreEqual(("dlss5-feed", "1.17.0"), evidence.Attached.Single().Value);
+        Assert.HasCount(2, evidence.Session.Of(_decisive.Stopped));
+        Assert.AreEqual(("dlss5-feed", "1.17.0"), evidence.Session.Facts(FeedLog.Attached).Single().Value);
     }
 
     [TestMethod]
@@ -91,10 +90,10 @@ public sealed class FeedEvidenceTests
         // Case 482.
         var evidence = FeedEvidence.Of(EvidenceLogs.Text("482", "feed"));
 
-        Assert.IsTrue(evidence.Decisive.Rates.Any(rate => rate.ToHelper));
-        Assert.HasCount(1, evidence.Decisive.FirstFrameFed);
-        Assert.AreEqual(new TimeSpan(0, 1, 20, 34, 841), evidence.HostSpawned[^1].Clock);
-        Assert.AreEqual(new TimeSpan(0, 1, 20, 49, 889), evidence.HostLost.Single().Clock);
+        Assert.IsTrue(evidence.Session.Facts(_decisive.FeedRate).Any(rate => rate.Value.ToHelper));
+        Assert.HasCount(1, evidence.Session.Of(_decisive.FirstFrameFed));
+        Assert.AreEqual(new TimeSpan(0, 1, 20, 34, 841), evidence.Session.Last(FeedLog.HostSpawned)?.Clock);
+        Assert.AreEqual(new TimeSpan(0, 1, 20, 49, 889), evidence.Session.Of(FeedLog.HostLost).Single().Clock);
     }
 
     [TestMethod]
@@ -112,9 +111,9 @@ public sealed class FeedEvidenceTests
 
         var evidence = FeedEvidence.Of(text);
 
-        CollectionAssert.AreEqual((string[])["2560x1440", "2560x1080"], evidence.Builds.Select(build => build.Value.ToString()).ToArray());
-        Assert.AreEqual(("dlss5-feed32", "1.19.0"), evidence.Attached.Single().Value);
-        Assert.IsEmpty(FeedEvidence.Of(EvidenceLogs.Text("348", "feed")).Attached, "348 holds only its attached AGAIN line");
+        CollectionAssert.AreEqual((string[])["2560x1440", "2560x1080"], evidence.Session.Facts(FeedLog.Building).Select(build => build.Value.ToString()).ToArray());
+        Assert.AreEqual(("dlss5-feed32", "1.19.0"), evidence.Session.Facts(FeedLog.Attached).Single().Value);
+        Assert.IsFalse(FeedEvidence.Of(EvidenceLogs.Text("348", "feed")).Session.Has(FeedLog.Attached), "348 holds only its attached AGAIN line");
     }
 
     [TestMethod]
@@ -136,11 +135,11 @@ public sealed class FeedEvidenceTests
 
         var evidence = FeedEvidence.Of(text);
 
-        Assert.AreEqual(3, evidence.Builds.Count);
-        Assert.IsEmpty(evidence.Decisive.NgxInitialised);
-        Assert.IsEmpty(evidence.Decisive.Frames);
-        Assert.IsEmpty(evidence.Decisive.NgxAvailable);
-        Assert.IsEmpty(evidence.Decisive.FeatureReady);
+        Assert.HasCount(3, evidence.Session.Of(FeedLog.Building));
+        Assert.IsFalse(evidence.Session.Has(_decisive.NgxInitialised));
+        Assert.IsFalse(evidence.Session.Has(_decisive.FrameDelivered));
+        Assert.IsFalse(evidence.Session.Has(_decisive.NgxAvailable));
+        Assert.IsFalse(evidence.Session.Has(_decisive.FeatureReady));
     }
 
     [TestMethod]
@@ -149,50 +148,44 @@ public sealed class FeedEvidenceTests
         const string missing = "10:00:00.000  [feed] effects: DLSS5_Feed.fx technique MISSING, ColorInput MISSING";
         const string waiting = "10:00:00.000  [feed] DLSS5_Feed.fx has not resolved yet (ReShade may still be compiling); waiting 10 s before calling it missing";
 
-        var compiling = FeedEvidence.Of(missing + "\n" + waiting);
-        var settled = FeedEvidence.Of(missing + "\n" + waiting + "\n10:00:10.000  DLSS5_Feed.fx is not loaded (technique/textures missing)");
-        var waitingInCorpus = FeedEvidence.Of(EvidenceLogs.Text("142", "feed"));
+        SessionLines settled = FeedEvidence.Of(missing + "\n" + waiting + "\n10:00:10.000  DLSS5_Feed.fx is not loaded (technique/textures missing)").Session;
+        SessionLines waitingInCorpus = FeedEvidence.Of(EvidenceLogs.Text("142", "feed")).Session;
 
-        Assert.IsFalse(compiling.Techniques.Single().Value);
-        Assert.IsNotNull(compiling.StillCompiling);
-        Assert.IsNull(settled.StillCompiling);
-        Assert.HasCount(1, settled.NotLoaded);
-        Assert.HasCount(1, waitingInCorpus.Unresolved);
-        Assert.IsNotNull(waitingInCorpus.StillCompiling, "142 waits after its MISSING line and its log ends compiling");
-        Assert.IsNull(FeedEvidence.Of(waiting).StillCompiling);
-        Assert.IsTrue(FeedEvidence.Of(EvidenceLogs.Text("045", "feed")).Techniques[^1].Value);
+        Assert.IsFalse(settled.Facts(FeedLog.Technique).Single().Value);
+        Assert.HasCount(1, settled.Of(FeedLog.Unresolved));
+        Assert.HasCount(1, settled.Of(FeedLog.NotLoaded));
+        Assert.HasCount(1, waitingInCorpus.Of(FeedLog.Unresolved));
+        Assert.IsTrue(FeedEvidence.Of(EvidenceLogs.Text("045", "feed")).Session.Last(FeedLog.Technique)?.Value);
     }
 
     [TestMethod]
     public void The_motion_vector_provider_and_the_probes_are_read()
     {
         // Cases 917 and 035, then the feeder's own estimator (chain.py:1046) and a flat depth, spelled.
-        MvProvider kernel = FeedEvidence.Of(EvidenceLogs.Text("917", "feed")).Providers[^1];
-        var probes = FeedEvidence.Of(EvidenceLogs.Text("035", "feed"));
+        MvProvider? kernel = FeedEvidence.Of(EvidenceLogs.Text("917", "feed")).Session.Last(FeedLog.MvProvider)?.Value;
+        SessionLines probes = FeedEvidence.Of(EvidenceLogs.Text("035", "feed")).Session;
         var own = FeedEvidence.Of("""
             10:00:00.000  [feed] effects: DLSS5_Feed.fx technique found, DLSS5_MV_PROVIDER=5 (built-in) -> DLSS5_Feed.fx's own estimator (nothing to enable)
             10:00:01.000  [feed] Depth probe (4x 32x32, frame 2400): min 0, max 0, mean 0, variance 0, 100% finite  <-- sampled depth is flat
             """);
 
-        Assert.AreEqual(new MvProvider(3, "LumeniteFX Kernel", "Lumenite_Kernel", "enabled", kernel.Line), kernel);
-        Assert.AreEqual(29, probes.MvProbes.Single().Value);
-        Assert.IsFalse(probes.DepthProbes.Single().Value);
-        Assert.IsNull(own.Providers.Single().Technique);
-        Assert.IsNull(own.Providers.Single().State);
-        Assert.IsTrue(own.DepthProbes.Single().Value);
+        Assert.AreEqual(new MvProvider(3, "LumeniteFX Kernel", "Lumenite_Kernel", "enabled"), kernel);
+        Assert.AreEqual(29, probes.Facts(FeedLog.MvProbe).Single().Value);
+        Assert.IsFalse(probes.Facts(FeedLog.DepthProbe).Single().Value);
+        Assert.AreEqual(new MvProvider(5, "built-in", null, null), own.Session.Facts(FeedLog.MvProvider).Single().Value);
+        Assert.IsTrue(own.Session.Facts(FeedLog.DepthProbe).Single().Value);
     }
 
     [TestMethod]
     public void The_add_on_the_feeder_drives_and_its_engine_tag_are_read()
     {
         // Cases 616 and 074.
-        FeedAddOn tagged = FeedEvidence.Of(EvidenceLogs.Text("616", "feed")).AddOns.Single();
-        FeedAddOn absent = FeedEvidence.Of(EvidenceLogs.Text("074", "feed")).AddOns.Single();
-        FeedAddOn classic = FeedEvidence.Of("10:00:00.000  [feed] DLSS 5 add-on: renodx-dlss5.addon64 v4.1.5 -- classic engine").AddOns.Single();
+        FeedAddOn tagged = FeedEvidence.Of(EvidenceLogs.Text("616", "feed")).Session.Facts(FeedLog.AddOn).Single().Value;
+        FeedAddOn absent = FeedEvidence.Of(EvidenceLogs.Text("074", "feed")).Session.Facts(FeedLog.AddOn).Single().Value;
+        FeedAddOn classic = FeedEvidence.Of("10:00:00.000  [feed] DLSS 5 add-on: renodx-dlss5.addon64 v4.1.5 -- classic engine").Session.Facts(FeedLog.AddOn).Single().Value;
 
-        Assert.AreEqual(("renodx-dlss5.addon64", "v4.1.5", "v4.6+"), (tagged.File, tagged.Version, tagged.Engine));
-        Assert.AreEqual("renodx-dlss5*.addon64", absent.File);
-        Assert.IsNull(absent.Version);
+        Assert.AreEqual(new FeedAddOn("renodx-dlss5.addon64", "v4.1.5", "v4.6+"), tagged);
+        Assert.AreEqual(new FeedAddOn("renodx-dlss5*.addon64", null, null), absent);
         Assert.AreEqual("classic", classic.Engine);
     }
 
@@ -215,19 +208,37 @@ public sealed class FeedEvidenceTests
             """;
 
         var evidence = FeedEvidence.Of(text);
-        DecisiveEvidence decisive = evidence.Decisive;
+        SessionLines session = evidence.Session;
 
-        Assert.AreEqual((10, 11), evidence.ProtocolMismatch.Single().Value);
-        Assert.AreEqual(("0xBAD00005", "NVSDK_NGX_Result_FAIL_FeatureNotSupported"), (decisive.InitResults.Single().Code, decisive.InitResults.Single().Name));
-        Assert.IsTrue(decisive.NgxAvailable.Single().Value);
-        Assert.AreEqual("0xC0000005", decisive.CreateFeatureRaised.Single().Value);
-        Assert.AreEqual("0xC0000005", decisive.EvaluateRaised.Single().Value);
-        Assert.AreEqual("7623 presents against 6098 frames fed", decisive.Pacers.Single().Value);
-        Assert.HasCount(1, decisive.NotInProcess);
-        Assert.HasCount(1, decisive.StandsDown);
-        Assert.HasCount(1, decisive.OldCompiler);
-        Assert.HasCount(1, decisive.ResourceBuildFailed);
-        Assert.HasCount(1, decisive.InvalidRedist);
-        Assert.AreEqual(0, decisive.MostFrames);
+        Assert.AreEqual((10, 11), session.Facts(FeedLog.ProtocolMismatch).Single().Value);
+        Assert.AreEqual(new NamedCode("0xBAD00005", "NVSDK_NGX_Result_FAIL_FeatureNotSupported"), session.Facts(_decisive.InitResult).Single().Value);
+        Assert.IsTrue(session.Facts(_decisive.NgxAvailable).Single().Value);
+        Assert.AreEqual("0xC0000005", session.Facts(_decisive.CreateFeatureRaised).Single().Value);
+        Assert.AreEqual("0xC0000005", session.Facts(_decisive.EvaluateRaised).Single().Value);
+        Assert.AreEqual("7623 presents against 6098 frames fed", session.Facts(_decisive.FramePacer).Single().Value);
+        Assert.HasCount(1, session.Of(_decisive.NotInProcess));
+        Assert.HasCount(1, session.Of(_decisive.StandsDown));
+        Assert.HasCount(1, session.Of(_decisive.OldCompiler));
+        Assert.HasCount(1, session.Of(_decisive.ResourceBuildFailed));
+        Assert.HasCount(1, session.Of(_decisive.InvalidRedist));
+        Assert.AreEqual(0, DecisiveEvidence.Join(evidence, null, null).MostFrames);
+    }
+
+    [TestMethod]
+    public void The_decisive_lines_of_the_three_logs_are_joined_feed_helper_ReShade_and_the_first_wins()
+    {
+        var feed = FeedEvidence.Of("10:00:00.000  [feed] frame 3 delivered");
+        var host = HostEvidence.Of("10:00:01.000  [host] stopped: the helper's own.\n10:00:02.000  [host] frame 9 evaluated");
+        var reshade = ReshadeEvidence.Of("10:00:03:000 [ 1] | INFO  | [DLSS 5 Feed] stopped: ReShade's copy.");
+
+        var joined = DecisiveEvidence.Join(feed, host, reshade);
+
+        Assert.AreEqual("the helper's own", joined.First(kinds => kinds.Stopped)?.Value);
+        CollectionAssert.AreEqual((string[])["host.stopped", "reshade.stopped"], joined.Of(kinds => kinds.Stopped).Select(line => line.Kind.Name).ToArray());
+        Assert.AreEqual(9, joined.MostFrames);
+        Assert.AreEqual("feed.frame-delivered", joined.First(kinds => kinds.FrameDelivered)?.Line.Kind.Name);
+        Assert.IsNull(joined.First(kinds => kinds.StandsDown));
+        Assert.AreEqual(3, DecisiveEvidence.Join(feed, null, null).MostFrames);
+        Assert.AreEqual(0, DecisiveEvidence.Join(null, null, null).MostFrames);
     }
 }

@@ -34,7 +34,7 @@ internal sealed partial class RuntimeLeftovers(InstallLeftovers leftovers, IRead
     ];
 
     /// <summary>DXVK names its logs after the executable and the DLL: <c>&lt;stem&gt;_d3d11.log</c> and so on.</summary>
-    private static readonly IReadOnlyList<string> _dxvkLogModules = [.. KnownFiles.DxvkProxies.Select(Path.GetFileNameWithoutExtension).OfType<string>()];
+    internal static readonly IReadOnlyList<string> DxvkLogModules = [.. KnownFiles.DxvkProxies.Select(Path.GetFileNameWithoutExtension).OfType<string>()];
 
     /// <summary>
     /// Removes what the install leaves: with its <paramref name="runtime"/> files (not a rollback's, whose game never ran with the
@@ -70,7 +70,7 @@ internal sealed partial class RuntimeLeftovers(InstallLeftovers leftovers, IRead
     {
         List<string> gone = [];
         IEnumerable<string> dxvk = leftovers.Components.Contains(ComponentIds.Dxvk, StringComparer.Ordinal)
-            ? executables.SelectMany(executable => _dxvkLogModules.Select(module => $"{Path.GetFileNameWithoutExtension(executable)}_{module}.log"))
+            ? executables.SelectMany(executable => DxvkLogModules.Select(module => $"{Path.GetFileNameWithoutExtension(executable)}_{module}.log"))
             : [];
         foreach (string name in _runtimeLogs.Concat(dxvk))
         {

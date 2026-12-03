@@ -20,7 +20,7 @@ public sealed class LogReadingTests
         Assert.IsNull(missing.Evidence);
         Assert.IsNull(refused.Evidence);
         Assert.IsNull(refused.Failure);
-        Assert.IsFalse(refused.Stale);
+        Assert.AreEqual(LogAge.Undated, refused.Age);
     }
 
     [TestMethod]
@@ -29,16 +29,16 @@ public sealed class LogReadingTests
         LogReading<FeedEvidence> stale = FeedLog.Read(LogText.Of("10:00:00.000  [feed] frame 1 delivered", _installed.AddSeconds(-61)), _installed);
         LogReading<FeedEvidence> fresh = FeedLog.Read(LogText.Of("10:00:00.000  [feed] frame 1 delivered", _installed.AddSeconds(-60), cut: true), _installed);
 
-        Assert.IsTrue(stale.Stale);
-        Assert.AreEqual(1, stale.Evidence?.Decisive.MostFrames);
-        Assert.IsFalse(fresh.Stale);
+        Assert.AreEqual(LogAge.BeforeInstall, stale.Age);
+        Assert.AreEqual(1, DecisiveEvidence.Join(stale.Evidence, null, null).MostFrames);
+        Assert.AreEqual(LogAge.SinceInstall, fresh.Age);
         Assert.IsTrue(fresh.Cut);
         Assert.AreEqual(_installed.AddSeconds(-60), fresh.LastWrite);
     }
 
     [TestMethod]
     public void With_no_install_record_nothing_is_dated_against_it() =>
-        Assert.IsFalse(ReshadeLog.Read(LogText.Of("x", DateTimeOffset.UnixEpoch), installed: null).Stale);
+        Assert.AreEqual(LogAge.Undated, ReshadeLog.Read(LogText.Of("x", DateTimeOffset.UnixEpoch), installed: null).Age);
 
     [TestMethod]
     public void An_exception_inside_a_reader_is_its_failure_not_an_answer()
@@ -62,8 +62,8 @@ public sealed class LogReadingTests
         LogReading<ReshadeEvidence> reshade = ReshadeLog.Read(tree.Root, _installed);
         LogReading<BridgeEvidence> bridge = BridgeLog.Read(tree.Root, _installed);
 
-        Assert.AreEqual("DLSS 5 Bridge 1.4.12", reshade.Evidence?.AddOns.Single().Name);
-        Assert.IsTrue(bridge.Evidence?.TiedTo(reshade.Evidence!));
+        Assert.AreEqual("DLSS 5 Bridge 1.4.12", reshade.Evidence?.Session.Facts(ReshadeLog.AddOnRegistered).Single().Value.Name);
+        Assert.IsTrue(bridge.Evidence?.TiedTo(reshade.Evidence!).Tied);
     }
 
     [TestMethod]
@@ -73,8 +73,8 @@ public sealed class LogReadingTests
             TreeFile.Text(FeedLog.FileName, "10:00:00.000  [feed] frame 7 delivered"),
             TreeFile.Text("host64/" + HostLog.FileName, "10:00:00.000  [host] frame 9 evaluated"));
 
-        Assert.AreEqual(7, FeedLog.Read(tree.Root, _installed).Evidence?.Decisive.MostFrames);
-        Assert.AreEqual(9, HostLog.Read(tree.Root, _installed).Evidence?.Decisive.MostFrames);
+        Assert.AreEqual(7, DecisiveEvidence.Join(FeedLog.Read(tree.Root, _installed).Evidence, null, null).MostFrames);
+        Assert.AreEqual(9, DecisiveEvidence.Join(null, HostLog.Read(tree.Root, _installed).Evidence, null).MostFrames);
         Assert.AreEqual(LogState.Missing, FeedLog.Read(tree.PathOf("elsewhere"), _installed).State);
     }
 }

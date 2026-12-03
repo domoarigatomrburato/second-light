@@ -1,6 +1,5 @@
-using System.Globalization;
-using System.Text.Json;
 using System.Text.RegularExpressions;
+using SecondLight.Core.Install;
 using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
@@ -17,7 +16,13 @@ internal enum StandaloneOwner
     /// <summary>Another folder holds a standalone install, so another game may have written the log.</summary>
     OtherInstalls,
 
-    /// <summary>Another folder's record could not be read, so whether it is a standalone install is not known.</summary>
+    /// <summary>This folder's own record is not a standalone install: the log is not its own.</summary>
+    NotThisFolder,
+
+    /// <summary>
+    /// A record could not be read, or the tool's list of folders is incomplete, and no other folder is known to hold a standalone
+    /// install: whose the log is is not known.
+    /// </summary>
     Unknown,
 }
 
@@ -39,46 +44,49 @@ internal static partial class StandaloneLog
     /// <summary>How much of the log is read, from its end.</summary>
     public const int Cap = 200_000;
 
+    /// <summary>The log's file name, in <c>%LOCALAPPDATA%\RHI\Logs</c>.</summary>
+    public const string FileName = "standalone-dlssnr.log";
+
     private const string Reader = "standalone";
 
-    /// <summary><c>standalone contract ready: ...</c>: the feature set created.</summary>
-    public static LineKind ContractReady { get; } = new("standalone.contract-ready", Reader, Contract());
+    /// <summary><c>standalone contract ready: ...</c>: the feature set created, as the contract it describes.</summary>
+    public static readonly LineKind<string> ContractReady = LineKind.Of(Reader, "contract-ready", Contract(), Detail);
 
-    /// <summary><c>on-present frame N:</c>: a frame through the pipeline.</summary>
-    public static LineKind Frame { get; } = new("standalone.frame", Reader, OnPresent());
+    /// <summary><c>on-present frame N:</c>: a frame through the pipeline, as its number; null for a number too large to be one.</summary>
+    public static readonly LineKind<long?> Frame = LineKind.Of(Reader, "frame", OnPresent(), line => LogNumbers.Whole(line.Group("frame")));
 
-    /// <summary><c>standalone pipeline FAILED at &lt;stage&gt;</c>: the stage that died.</summary>
-    public static LineKind PipelineFailed { get; } = new("standalone.pipeline-failed", Reader, Failed());
+    /// <summary><c>standalone pipeline FAILED at &lt;stage&gt;</c>: the stage that died, as its name.</summary>
+    public static readonly LineKind<string> PipelineFailed = LineKind.Of(Reader, "pipeline-failed", Failed(), Detail);
 
     /// <summary><c>required private runtime dependency missing</c>: a runtime file beside the executable is gone.</summary>
-    public static LineKind RuntimeMissing { get; } = new("standalone.runtime-missing", Reader, NoRuntime());
+    public static readonly LineKind RuntimeMissing = LineKind.Of(Reader, "runtime-missing", NoRuntime());
 
     /// <summary><c>NGX core: no _nvngx.dll found</c>: no NGX core in the driver.</summary>
-    public static LineKind NoNgxCore { get; } = new("standalone.no-ngx-core", Reader, NoCore());
+    public static readonly LineKind NoNgxCore = LineKind.Of(Reader, "no-ngx-core", NoCore());
 
     /// <summary><c>same-frame VORT optical flow</c>: VORT feeds the network.</summary>
-    public static LineKind VortFlow { get; } = new("standalone.vort-flow", Reader, Vort());
+    public static readonly LineKind VortFlow = LineKind.Of(Reader, "vort-flow", Vort());
 
     /// <summary><c>zero-motion</c> or <c>fallback guides</c>: the network runs without motion.</summary>
-    public static LineKind ZeroMotion { get; } = new("standalone.zero-motion", Reader, NoMotion());
+    public static readonly LineKind ZeroMotion = LineKind.Of(Reader, "zero-motion", NoMotion());
 
     /// <summary><c>DLSS-G runtime unavailable</c>: no frame generation runtime.</summary>
-    public static LineKind FgUnavailable { get; } = new("standalone.fg-unavailable", Reader, FgMissing());
+    public static readonly LineKind FgUnavailable = LineKind.Of(Reader, "fg-unavailable", FgMissing());
 
     /// <summary><c>falling back to real frames</c> or <c>frame generation disabled</c>: frame generation failed and was switched off.</summary>
-    public static LineKind FgDisabled { get; } = new("standalone.fg-disabled", Reader, FgOff());
+    public static readonly LineKind FgDisabled = LineKind.Of(Reader, "fg-disabled", FgOff());
 
     /// <summary><c>native presentation (initialization )?(failed|rejected)</c>: the add-on's own window could not be made.</summary>
-    public static LineKind PresentationFailed { get; } = new("standalone.presentation-failed", Reader, Presentation());
+    public static readonly LineKind PresentationFailed = LineKind.Of(Reader, "presentation-failed", Presentation());
 
     /// <summary><c>waiting for a valid ... shared frame</c>: on Vulkan, no frame handed over yet.</summary>
-    public static LineKind WaitingForFrame { get; } = new("standalone.waiting-for-frame", Reader, Waiting());
+    public static readonly LineKind WaitingForFrame = LineKind.Of(Reader, "waiting-for-frame", Waiting());
 
     /// <summary><c>standalone session ending</c>: the game destroying its graphics device; a fault leaves it last.</summary>
-    public static LineKind SessionEnding { get; } = new("standalone.session-ending", Reader, Ending());
+    public static readonly LineKind SessionEnding = LineKind.Of(Reader, "session-ending", Ending());
 
     /// <summary><c>clean process shutdown</c>: the process ended in order.</summary>
-    public static LineKind CleanShutdown { get; } = new("standalone.clean-shutdown", Reader, Clean());
+    public static readonly LineKind CleanShutdown = LineKind.Of(Reader, "clean-shutdown", Clean());
 
     /// <summary>Every kind of this reader.</summary>
     public static IReadOnlyList<LineKind> Kinds { get; } =
@@ -91,7 +99,7 @@ internal static partial class StandaloneLog
     public static string? PathIn(HostFolders folders)
     {
         ArgumentNullException.ThrowIfNull(folders);
-        return folders.LocalAppData is { } local ? Path.Join(local, "RHI", "Logs", "standalone-dlssnr.log") : null;
+        return folders.LocalAppData is { } local ? Path.Join(local, "RHI", "Logs", FileName) : null;
     }
 
     /// <summary>
@@ -99,50 +107,29 @@ internal static partial class StandaloneLog
     /// <paramref name="folder"/>, each asked of <paramref name="records"/> whether it holds a standalone install.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public static async Task<StandaloneReading> ReadAsync(
+    public static Task<EvidenceReading<StandaloneReading>> ReadAsync(
         HostFolders folders, string folder, DateTimeOffset? installed, GameStateStore store, IInstallRecords records, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(records);
-        var log = LogReading.Of(PathIn(folders) is { } path ? LogText.Read(path, Cap) : LogText.Absent, installed, Evidence);
-        StandaloneOwner owner = await OwnerAsync(folder, store, records, cancellationToken);
-        bool about = log is { State: LogState.Read, Stale: false } && installed is not null && owner == StandaloneOwner.OnlyThisFolder;
-        return new(log, owner, about);
+        return EvidenceReading.OfAsync(async () =>
+            Read(PathIn(folders) is { } path ? LogText.Read(path, Cap) : LogText.Absent, installed, await StandaloneOwners.OfAsync(folder, store, records, cancellationToken)));
+    }
+
+    /// <summary><paramref name="log"/> as this reader reads it, dated against <paramref name="installed"/>, with whose it can be.</summary>
+    public static StandaloneReading Read(LogText log, DateTimeOffset? installed, StandaloneOwner owner)
+    {
+        var read = LogReading.Of(log, installed, Evidence);
+        return new(read, owner, read is { State: LogState.Read, Age: LogAge.SinceInstall } && owner == StandaloneOwner.OnlyThisFolder);
     }
 
     /// <summary>The evidence in <paramref name="text"/>, a log as read, cut to its last session.</summary>
-    public static SessionLines Evidence(string text) => SessionLines.Of(LogSessions.Last(text, Attached()), Kinds);
+    public static SessionLines Evidence(string text) => SessionLines.Of(Session(text), Kinds);
 
-    /// <summary>The frame number a <see cref="Frame"/> line names.</summary>
-    public static int? FrameNumber(LogLine line) =>
-        int.TryParse(line.Match.Groups["frame"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int frame) ? frame : null;
+    /// <summary>The last session of <paramref name="text"/>: from the last line that says the add-on attached.</summary>
+    public static string Session(string text) => LogSessions.Last(text, Attached());
 
-    /// <summary>The stage a <see cref="PipelineFailed"/> line names, or the contract a <see cref="ContractReady"/> line describes.</summary>
-    public static string Detail(LogLine line) => line.Match.Groups["detail"].Value.Trim();
-
-    // Whose the log can be: an unreadable record among the others leaves it unknown.
-    private static async Task<StandaloneOwner> OwnerAsync(string folder, GameStateStore store, IInstallRecords records, CancellationToken cancellationToken)
-    {
-        string here = GameIdentity.Of(folder).Key;
-        StandaloneOwner owner = StandaloneOwner.OnlyThisFolder;
-        foreach (string other in store.Folders().Where(other => GameIdentity.Of(other).Key != here))
-        {
-            RecordedInstall? recorded = await records.FindAsync(other, cancellationToken);
-            if (recorded is { State: InstallState.Unreadable })
-            {
-                owner = StandaloneOwner.Unknown;
-            }
-            else if (IsStandalone(recorded))
-            {
-                return StandaloneOwner.OtherInstalls;
-            }
-        }
-
-        return owner;
-    }
-
-    private static bool IsStandalone(RecordedInstall? recorded) =>
-        recorded?.Record?.Route is { ValueKind: JsonValueKind.String } route && route.GetString() == RouteId.Standalone.Id();
+    private static string Detail(LogLine line) => (line.Group("detail") ?? string.Empty).Trim();
 
     [GeneratedRegex(" attached; requested profile=", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture)]
     private static partial Regex Attached();
@@ -185,4 +172,34 @@ internal static partial class StandaloneLog
 
     [GeneratedRegex("clean process shutdown", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture)]
     private static partial Regex Clean();
+}
+
+/// <summary>Whose the standalone add-on's log can be, by the installs the tool made.</summary>
+internal static class StandaloneOwners
+{
+    // Whose the log can be: another standalone install wins; else an unreadable record or an incomplete list leaves it unknown; else
+    // it is this folder's only when this folder's own record is the standalone route.
+    public static async Task<StandaloneOwner> OfAsync(string folder, GameStateStore store, IInstallRecords records, CancellationToken cancellationToken)
+    {
+        var here = GameIdentity.Of(folder);
+        StoreListing listing = store.Listing();
+        bool known = listing.Complete;
+        foreach (string other in listing.Folders.Where(other => GameIdentity.Of(other).Key != here.Key))
+        {
+            RecordedInstall? recorded = await records.FindAsync(other, cancellationToken);
+            if (IsStandalone(recorded))
+            {
+                return StandaloneOwner.OtherInstalls;
+            }
+
+            known &= recorded is not { State: InstallState.Unreadable };
+        }
+
+        RecordedInstall? own = await records.FindAsync(here.Folder, cancellationToken);
+        return !known || own is { State: InstallState.Unreadable } ? StandaloneOwner.Unknown
+            : IsStandalone(own) ? StandaloneOwner.OnlyThisFolder
+            : StandaloneOwner.NotThisFolder;
+    }
+
+    private static bool IsStandalone(RecordedInstall? recorded) => recorded?.Record is { } record && InstallReplay.Read(record).Known?.Route == RouteId.Standalone;
 }

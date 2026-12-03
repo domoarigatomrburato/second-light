@@ -50,7 +50,7 @@ internal sealed class FolderBed(params IEnumerable<TreeFile> files) : IDisposabl
 
     /// <summary>The folder's evidence, its record read through <paramref name="records"/> (install's reader when null).</summary>
     public Task<EvidenceReading<FolderEvidence>> ReadAsync(CancellationToken cancellationToken, IInstallRecords? records = null) =>
-        FolderReader.ReadAsync(Game.Root, records ?? Recorded.Reader(), Store, cancellationToken);
+        FolderReader.ReadAsync(Game.Root, records ?? Recorded.Reader(), Store, new SharedListings(), cancellationToken);
 
     public void Dispose()
     {

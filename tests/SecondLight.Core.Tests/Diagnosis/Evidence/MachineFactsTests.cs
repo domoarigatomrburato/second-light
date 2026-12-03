@@ -23,7 +23,7 @@ public sealed class MachineFactsTests
             .Machine(MachineFacts.CompatibilityLayers, @"C:\Games\Other.exe", "~ RUNASADMIN")
             .Machine(MachineFacts.CompatibilityLayers + @"\x", "y", "z");
 
-        IReadOnlyList<CompatibilityFlags> flags = MachineFacts.CompatibilityFlagsOf(registry, Exe);
+        IReadOnlyList<CompatibilityFlags> flags = MachineFacts.CompatibilityFlagsOf(registry, Exe).Evidence!;
 
         Assert.HasCount(2, flags);
         Assert.AreEqual(RegistryRoot.CurrentUser, flags[0].Root);
@@ -38,7 +38,7 @@ public sealed class MachineFactsTests
     {
         FakeRegistry registry = new FakeRegistry().Machine(MachineFacts.CompatibilityLayers, Exe, "~ ").Machine32(MachineFacts.CompatibilityLayers, Exe, 1);
 
-        Assert.IsEmpty(MachineFacts.CompatibilityFlagsOf(registry, Exe));
+        Assert.IsEmpty(MachineFacts.CompatibilityFlagsOf(registry, Exe).Evidence!);
     }
 
     [TestMethod]
@@ -52,11 +52,22 @@ public sealed class MachineFactsTests
             .Machine(Layers, @"C:\Program Files\ReShade\ReShade64.json", 1)
             .Machine32(Layers, @"C:\Program Files\ReShade\reshade.JSON", "0");
 
-        IReadOnlyList<VulkanLayerRegistration> layers = MachineFacts.VulkanLayers(registry);
+        IReadOnlyList<VulkanLayerRegistration> layers = MachineFacts.VulkanLayers(registry).Evidence!;
 
         Assert.AreEqual(new VulkanLayerRegistration(RegistryRoot.CurrentUser, RegistryView.Registry64, ours, Enabled: true, ManifestThere: true, Fits64: false, Fits32: true), layers[0]);
         Assert.AreEqual(new VulkanLayerRegistration(RegistryRoot.LocalMachine, RegistryView.Registry64, @"C:\Program Files\ReShade\ReShade64.json", Enabled: false, ManifestThere: false, Fits64: true, Fits32: false), layers[1]);
         Assert.AreEqual(new VulkanLayerRegistration(RegistryRoot.LocalMachine, RegistryView.Registry32, @"C:\Program Files\ReShade\reshade.JSON", Enabled: false, ManifestThere: false, Fits64: true, Fits32: true), layers[2]);
         Assert.HasCount(3, layers);
+    }
+
+    [TestMethod]
+    public void A_layer_s_bits_come_from_its_file_name_not_from_the_folders_above_it()
+    {
+        FakeRegistry registry = new FakeRegistry().Machine(Layers, @"C:\x64\ReShade32.json", 0);
+
+        VulkanLayerRegistration layer = MachineFacts.VulkanLayers(registry).Evidence!.Single();
+
+        Assert.IsFalse(layer.Fits64);
+        Assert.IsTrue(layer.Fits32);
     }
 }

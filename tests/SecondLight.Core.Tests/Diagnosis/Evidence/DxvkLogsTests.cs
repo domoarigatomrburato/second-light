@@ -1,4 +1,5 @@
 using SecondLight.Core.Diagnosis.Evidence;
+using SecondLight.Core.Platform;
 using SecondLight.Core.Tests.TestBeds;
 
 namespace SecondLight.Core.Tests.Diagnosis.Evidence;
@@ -18,20 +19,34 @@ public sealed class DxvkLogsTests
             TreeFile.Text("Other_d3d11.log", "another executable's"),
             TreeFile.Text("GTAIV_vulkan.log", "not one DXVK writes"));
 
-        IReadOnlyList<DxvkLog> logs = DxvkLogs.Read(tree.Root, "GTAIV.exe", _installed);
+        IReadOnlyList<DxvkLog> logs = DxvkLogs.Read(tree.Root, "GTAIV.exe", _installed).Evidence!;
 
         CollectionAssert.AreEqual((string[])["GTAIV_dxgi.log", "GTAIV_d3d9.log"], logs.Select(log => log.Name).ToArray());
-        Assert.IsTrue(logs[0].Stale);
-        Assert.IsFalse(logs[1].Stale);
+        Assert.AreEqual(LogAge.BeforeInstall, logs[0].Age);
+        Assert.AreEqual(LogAge.SinceInstall, logs[1].Age);
         Assert.AreEqual(_installed.AddMinutes(3), logs[1].LastWrite);
+        Assert.IsTrue(logs.All(log => log.Presence == FilePresence.Present));
     }
 
     [TestMethod]
-    public void Without_an_install_time_no_log_is_stale_and_without_an_executable_there_is_none()
+    public void Without_an_install_time_a_log_is_undated_and_without_an_executable_there_is_none()
     {
         using var tree = GameTree.Of(new TreeFile("Game_d3d11.log") { Content = "x"u8.ToArray(), Modified = _installed.AddYears(-1) }, TreeFile.Text("_d3d11.log", "no stem"));
 
-        Assert.IsFalse(DxvkLogs.Read(tree.Root, "Game.exe", null).Single().Stale);
-        Assert.IsEmpty(DxvkLogs.Read(tree.Root, "", _installed));
+        Assert.AreEqual(LogAge.Undated, DxvkLogs.Read(tree.Root, "Game.exe", null).Evidence!.Single().Age);
+        Assert.IsEmpty(DxvkLogs.Read(tree.Root, "", _installed).Evidence!);
+    }
+
+    [TestMethod]
+    public void A_log_whose_presence_cannot_be_checked_is_not_taken_for_none()
+    {
+        using var tree = GameTree.Of(new TreeFile("held/Game_d3d11.log") { Content = "x"u8.ToArray(), Modified = _installed.AddMinutes(3) });
+        Access.Deny(tree.PathOf("held"));
+
+        DxvkLog log = DxvkLogs.Read(tree.PathOf("held"), "Game.exe", _installed).Evidence!.Single(log => log.Name == "Game_d3d11.log");
+
+        // Unknown where the drive refuses to say, with no time; on Windows, whose deny leaves a file's attributes readable, there.
+        Assert.AreNotEqual(FilePresence.Absent, log.Presence);
+        Assert.AreEqual(log.Presence == FilePresence.Unknown, log.LastWrite is null);
     }
 }
