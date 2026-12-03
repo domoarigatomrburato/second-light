@@ -52,11 +52,14 @@ public sealed record GameEntry
     public string? InstallFolder { get; init; }
 
     /// <summary>
-    /// The folder holding the record and the files an install places, full: the one an earlier install wrote to, else the
-    /// executable's, else, for an entry with no executable, the game folder.
+    /// The folder holding the record and the files an install places, full and without a trailing separator: the one an earlier
+    /// install wrote to, else the executable's, else, for an entry with no executable, the game folder.
     /// </summary>
     internal string RecordFolder =>
-        Path.GetFullPath(InstallFolder ?? (Executable is { } executable ? Path.GetDirectoryName(Path.GetFullPath(executable))! : Folder));
+        RecordPaths.Folder(InstallFolder ?? (Executable is { } executable ? Path.GetDirectoryName(Path.GetFullPath(executable))! : Folder));
+
+    /// <summary>The game's root folder, full and without a trailing separator (<see cref="RecordPaths.Folder"/>).</summary>
+    internal string FullFolder => RecordPaths.Folder(Folder);
 
     /// <summary>What install's record says, or null when there is none.</summary>
     public InstallState? Install { get; init; }

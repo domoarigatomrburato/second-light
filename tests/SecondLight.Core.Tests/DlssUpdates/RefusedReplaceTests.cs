@@ -23,7 +23,7 @@ public sealed class RefusedReplaceTests(TestContext testContext)
         Assert.AreEqual(new FailureCause(Path: bed.Tree.PathOf(UpdateLayerBed.Dlssg), Reason: "The media is write protected."), failed.Note.Cause);
         Assert.AreEqual(
             new DlssRefusal(DlssRefusalKind.ReadOnly, "Windows refused to replace Binaries/Win64/nvngx_dlssg.dll (The media is write protected.). Nothing was changed. Close the game and its launcher; a read-only file needs its attribute cleared."),
-            DlssJobParts.Failure(failed, bed.Tree.Root, "DlssUpdateReplaceRefused"));
+            DlssRefusals.Of(failed, bed.Tree.Root, JobWording.Update));
     }
 
     // The update of both runtimes while the disk refuses the first rename onto the file at relative: its failure.

@@ -18,7 +18,7 @@ internal sealed class DlssRestore(DlssJobParts parts)
     /// <exception cref="OperationCanceledException">The token was cancelled; during the transaction, after its rollback.</exception>
     public async Task<DlssRestoreOutcome> RunAsync(GameEntry game, IReadOnlyCollection<RuntimeFamily> families, CancellationToken cancellationToken)
     {
-        string gameFolder = RecordPaths.Folder(game.Folder);
+        string gameFolder = game.FullFolder;
         (FinishedRecord? finished, DlssRefusal? refusal) = await RecordAsync(gameFolder, game.RecordFolder, cancellationToken);
         if (refusal is not null)
         {
@@ -34,41 +34,30 @@ internal sealed class DlssRestore(DlssJobParts parts)
     {
         PlacedEntry[] placed = [.. PlacedEntries.Of(finished.Recorded, RecordLayer.DlssUpdate)];
         IReadOnlyList<RestoreRow> rows = await RestoreRow.ReadAsync(placed, families, cancellationToken);
-        TakeBackOutcome taken = await parts.TakeBack.TakeBackAsync(installFolder, parts.ToolVersion, finished, Kind, placed, RestoreRow.Paths(rows), cancellationToken);
-        return await RestoreReport.OfAsync(taken, rows, gameFolder, cancellationToken);
+        TakeBackOutcome taken = await parts.TakeBack.TakeBackAsync(installFolder, parts.ToolVersion, finished, PlanKind.TakeBack(RecordLayer.DlssUpdate, parts.Words.Cancelled), placed, RestoreRow.Paths(rows), cancellationToken);
+        return await RestoreReport.OfAsync(taken, rows, gameFolder, parts.Words, cancellationToken);
     }
-
-    // The DLSS update's layer taken back, a cancellation said in the restore's words.
-    private static TakeBackKind Kind => PlanKind.TakeBack(RecordLayer.DlssUpdate, Texts.Text("DlssRestoreCancelled"));
 
     // A program running refuses it first, so an open record is never recovered beside the game; then the record past one an
     // earlier run left open, its failure in install's words, the record's refusal in the uninstall's.
     private async Task<(FinishedRecord? Finished, DlssRefusal? Refusal)> RecordAsync(string gameFolder, string installFolder, CancellationToken cancellationToken) =>
         parts.Refusals.GameRunning(gameFolder, installFolder) is { } running
-            ? (null, DlssJobParts.Running(running, RunningTextId))
-            : await parts.FinishedRecordAsync(gameFolder, installFolder, RunningTextId, RestoreReport.Said, cancellationToken);
-
-    private const string RunningTextId = "DlssRestoreRunning";
+            ? (null, DlssRefusals.Of(running, parts.Words))
+            : await parts.FinishedRecordAsync(gameFolder, installFolder, cancellationToken);
 }
 
 /// <summary>Restore original's take-back in the restore table's words.</summary>
 internal static class RestoreReport
 {
-    /// <summary>Each row from what <paramref name="taken"/> did with its entry, or why it stopped.</summary>
+    /// <summary>Each row from what <paramref name="taken"/> did with its entry, or why it stopped, in <paramref name="words"/>'.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public static async Task<DlssRestoreOutcome> OfAsync(TakeBackOutcome taken, IReadOnlyList<RestoreRow> rows, string gameFolder, CancellationToken cancellationToken) => taken switch
+    public static async Task<DlssRestoreOutcome> OfAsync(TakeBackOutcome taken, IReadOnlyList<RestoreRow> rows, string gameFolder, JobWording words, CancellationToken cancellationToken) => taken switch
     {
         { Outcome: null or InstallCommitted } when rows.Count == 0 => new() { Refusal = new(DlssRefusalKind.Nothing, Texts.Text("DlssRestoreNone")) },
         { Outcome: null } => new() { Restored = await RestoredAsync(rows, [], cancellationToken) },
         { Outcome: InstallCommitted committed } => new() { Restored = await RestoredAsync(rows, committed.Released, cancellationToken) },
-        { Outcome: InstallFailed failed } => new() { Refusal = DlssJobParts.Failure(failed, gameFolder, "DlssRestoreReplaceRefused") },
-        { Outcome: InstallRefused refused } => new() { Refusal = Said(refused) },
-        _ => throw new InvalidOperationException($"a restore does not end as {taken.Outcome}"),
+        { Outcome: { } stopped } => new() { Refusal = DlssRefusals.Of(stopped, gameFolder, words) },
     };
-
-    /// <summary>A refusal of the take-back, the record's or a changed backup's, in the uninstall's words, as a layer's taking back says it.</summary>
-    public static DlssRefusal Said(InstallRefused refused) =>
-        new(refused.Reason == InstallRefusal.BackupChanged ? DlssRefusalKind.BackupChanged : DlssRefusalKind.Record, TakeBackReport.Refused(refused).Text);
 
     private static async Task<IReadOnlyList<RestoredRuntime>> RestoredAsync(IReadOnlyList<RestoreRow> rows, IReadOnlyList<Undone> released, CancellationToken cancellationToken)
     {

@@ -1,12 +1,9 @@
 using Microsoft.Extensions.Logging;
 using SecondLight.Core.Components;
 using SecondLight.Core.Components.Fetch;
-using SecondLight.Core.Components.Mirror;
 using SecondLight.Core.DlssUpdates;
-using SecondLight.Core.Install;
 using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Net;
-using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Games;
 
@@ -40,34 +37,15 @@ internal sealed class JobSources : IDisposable
     public PlanGather Gather(CancellationToken cancellationToken) =>
         new(Run(cancellationToken), Files(), _host.Loggers.CreateLogger<PlanGather>());
 
-    /// <summary>"Check versions" over the games of <paramref name="games"/> that have facts, their records read through <paramref name="records"/>, in a new run.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public Task<IReadOnlyList<GameVersions>> CheckVersionsAsync(IInstallRecords records, IReadOnlyList<GameView> games, CancellationToken cancellationToken) =>
-        new VersionCheck(records, Run(cancellationToken), _host.Loggers.CreateLogger<VersionCheck>())
-            .CheckAsync([.. games.Where(game => game.Facts is not null).Select(game => new VersionCheckRequest(game.InstallFolder, game.Facts!))], cancellationToken);
-
-    /// <summary>
-    /// NVIDIA's newest runtimes in a new run under <paramref name="cancellationToken"/>, the job's: the stamps, kept in the download
-    /// cache's folder, and the run's list whose tag they pin, which the update's files are fetched at.
-    /// </summary>
-    public (NvidiaStamps Stamps, NvidiaRuntimes Runtimes) Nvidia(CancellationToken cancellationToken)
-    {
-        ComponentRun run = Run(cancellationToken);
-        return (new NvidiaStamps(run.Nvidia, Files(), _stampsFile, _host.Time, _host.Loggers.CreateLogger<NvidiaStamps>(), cancellationToken), run.Nvidia);
-    }
-
-    /// <summary>The DLSS update of one game over <paramref name="parts"/>, in a new run of NVIDIA's stamps and list under <paramref name="cancellationToken"/>.</summary>
-    public (NvidiaStamps Stamps, DlssUpdate Update) DlssUpdate(DlssJobParts parts, CancellationToken cancellationToken)
-    {
-        (NvidiaStamps stamps, NvidiaRuntimes runtimes) = Nvidia(cancellationToken);
-        return (stamps, new(parts, stamps, runtimes, Files()));
-    }
+    /// <summary>NVIDIA's newest runtimes' stamps over <paramref name="run"/>'s list, kept in the download cache's folder.</summary>
+    public NvidiaStamps Stamps(ComponentRun run, CancellationToken cancellationToken) =>
+        new(run.Nvidia, Files(), _stampsFile, _host.Time, _host.Loggers.CreateLogger<NvidiaStamps>(), cancellationToken);
 
     /// <summary>Fetches a build into the download cache, checked.</summary>
     public ComponentFiles Files() => new(Cache);
 
-    public void Dispose() => _client.Dispose();
+    /// <summary>One job's view of the sources, under its token.</summary>
+    public ComponentRun Run(CancellationToken cancellationToken) => new(_client, Cache, _host.Time, _host.Loggers, cancellationToken);
 
-    // One job's view of the sources, under its token.
-    private ComponentRun Run(CancellationToken cancellationToken) => new(_client, Cache, _host.Time, _host.Loggers, cancellationToken);
+    public void Dispose() => _client.Dispose();
 }

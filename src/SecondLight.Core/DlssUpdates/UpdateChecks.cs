@@ -29,20 +29,8 @@ internal sealed class UpdateChecks(DlssJobParts parts)
     {
         List<InstallBlocker> blockers = [];
         ResolvedInstall? resolved = await parts.Refusals.FolderAndPlanAsync(blockers, planned, cancellationToken);
-        return new(recorded, resolved, blockers is [var first, ..] ? Refusal(first) : null);
+        return new(recorded, resolved, blockers is [var first, ..] ? DlssRefusals.Of(first, parts.Words) : null);
     }
-
-    // The first of install's blockers of the plan, as the update's refusal: a program running in the update's words.
-    private static DlssRefusal Refusal(InstallBlocker first) =>
-        first.Kind == BlockerKind.GameRunning ? DlssJobParts.Running(first, "DlssUpdateRunning") : new(KindOf(first.Kind), first.Text);
-
-    private static DlssRefusalKind KindOf(BlockerKind kind) => kind switch
-    {
-        BlockerKind.Record or BlockerKind.Plan => DlssRefusalKind.Record,
-        BlockerKind.Locked => DlssRefusalKind.Held,
-        BlockerKind.FreeSpace => DlssRefusalKind.Space,
-        _ => DlssRefusalKind.ReadOnly,
-    };
 }
 
 /// <summary>What the update's last checks found.</summary>

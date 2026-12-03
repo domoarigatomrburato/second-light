@@ -22,12 +22,15 @@ internal sealed record UpdateTarget(string GameFolder, string InstallFolder, Gam
 /// </summary>
 internal static class UpdatePlans
 {
-    /// <summary>The plan over <paramref name="gathered"/>, each family's file in the cache, and the lines of the entries it drops.</summary>
+    /// <summary>
+    /// The plan over <paramref name="gathered"/>, each family's file in the cache, its facts as <paramref name="known"/> reads them,
+    /// and the lines of the entries it drops.
+    /// </summary>
     /// <exception cref="IOException">A gathered file cannot be read.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public static async Task<(InstallPlan Plan, IReadOnlyList<string> Dropped)> PlanAsync(UpdateTarget target, IReadOnlyDictionary<RuntimeFamily, string> gathered, string toolVersion, ILogger logger, CancellationToken cancellationToken)
+    public static async Task<(InstallPlan Plan, IReadOnlyList<string> Dropped)> PlanAsync(UpdateTarget target, IReadOnlyDictionary<RuntimeFamily, string> gathered, GatheredFacts known, string toolVersion, ILogger logger, CancellationToken cancellationToken)
     {
-        IReadOnlyDictionary<RuntimeFamily, FileFacts> facts = await FactsAsync(gathered, cancellationToken);
+        IReadOnlyDictionary<RuntimeFamily, FileFacts> facts = await FactsAsync(gathered, known, cancellationToken);
         (IReadOnlyList<KeepEntry> kept, IReadOnlyList<string> dropped) = KeptEntries.Of(target, logger);
         PlanStep[] steps = [.. Placed(target, gathered, facts), .. kept];
         return (Plan(target, steps, toolVersion), dropped);
@@ -51,15 +54,43 @@ internal static class UpdatePlans
     private static IEnumerable<PlanStep> Placed(UpdateTarget target, IReadOnlyDictionary<RuntimeFamily, string> gathered, IReadOnlyDictionary<RuntimeFamily, FileFacts> facts) =>
         target.Replaced.Select(file => new PlaceFile(file.Path, EntryClass.Component, facts[file.Family], new CachedSource(gathered[file.Family])));
 
-    // NVIDIA's file of each family, hashed once whatever the copies it replaces.
-    private static async Task<IReadOnlyDictionary<RuntimeFamily, FileFacts>> FactsAsync(IReadOnlyDictionary<RuntimeFamily, string> gathered, CancellationToken cancellationToken)
+    // NVIDIA's file of each family, read once whatever the copies it replaces.
+    private static async Task<IReadOnlyDictionary<RuntimeFamily, FileFacts>> FactsAsync(IReadOnlyDictionary<RuntimeFamily, string> gathered, GatheredFacts known, CancellationToken cancellationToken)
     {
         Dictionary<RuntimeFamily, FileFacts> facts = [];
         foreach ((RuntimeFamily family, string source) in gathered)
         {
-            facts[family] = (await FileFacts.OfAsync(source, cancellationToken))!;
+            facts[family] = await known.OfAsync(source, cancellationToken);
         }
 
+        return facts;
+    }
+}
+
+/// <summary>
+/// The facts of NVIDIA's files in the download cache, each hashed once for as long as it is the same file: remembered by its path
+/// with its length and last write time, so update all hashes them once per pass rather than once per game.
+/// </summary>
+internal sealed class GatheredFacts
+{
+    private readonly Dictionary<string, (long Length, DateTime Written, FileFacts Facts)> _known = [with(StringComparer.OrdinalIgnoreCase)];
+
+    /// <summary>The facts of the file at <paramref name="path"/>, hashed unless the same file was already.</summary>
+    /// <exception cref="IOException">The file is gone, or cannot be read.</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public async Task<FileFacts> OfAsync(string path, CancellationToken cancellationToken)
+    {
+        string full = Path.GetFullPath(path);
+        FileInfo file = new(full);
+        (long length, DateTime written) = (file.Length, file.LastWriteTimeUtc);
+        if (_known.TryGetValue(full, out (long Length, DateTime Written, FileFacts Facts) known) && known.Length == length && known.Written == written)
+        {
+            return known.Facts;
+        }
+
+        // The file is there: its length was just read.
+        FileFacts facts = (await FileFacts.OfAsync(full, cancellationToken))!;
+        _known[full] = (length, written, facts);
         return facts;
     }
 }

@@ -77,6 +77,9 @@ public sealed record DlssUpdateOutcome
     /// <summary>The lines of the entries dropped and the backups superseded.</summary>
     public IReadOnlyList<string> Notes { get; init; } = [];
 
+    /// <summary>The transaction's warnings, the files that vanished after being written included; empty unless the update committed.</summary>
+    public IReadOnlyList<string> Warnings { get; init; } = [];
+
     /// <summary>Why nothing was replaced; null when the update committed.</summary>
     public DlssRefusal? Refusal { get; init; }
 }

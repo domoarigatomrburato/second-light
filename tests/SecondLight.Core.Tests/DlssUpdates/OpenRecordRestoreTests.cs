@@ -115,7 +115,7 @@ internal static class BedRestores
 
     // Install's pieces over the bed, as the service builds them over its seams.
     private static DlssJobParts Parts(TransactionBed bed) =>
-        new(bed.Records(), new InstallRefusals(new FakeFolderAccess(), bed.Processes, FakeFreeSpace.OneDrive, bed.Log), bed.Transaction(), bed.TakeBack(), bed.Log, "1.0.0-test", bed.Processes, Settings(bed));
+        new(bed.Parts(), new InstallRefusals(new FakeFolderAccess(), bed.Processes, FakeFreeSpace.OneDrive, bed.Log), "1.0.0-test", Settings(bed), JobWording.Restore);
 
     // Settings no restore reads, beside the bed's game.
     private static SettingsStore Settings(TransactionBed bed) => new(bed.Tree.Root, TimeProvider.System, NullLogger<SettingsStore>.Instance);

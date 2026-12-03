@@ -2,7 +2,6 @@ using Microsoft.Extensions.Logging;
 using SecondLight.Core.Executables;
 using SecondLight.Core.Install;
 using SecondLight.Core.Library;
-using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 
@@ -70,24 +69,20 @@ public static class RuntimeLabels
 /// </summary>
 internal static class RuntimeStateReader
 {
-    /// <summary>
-    /// The runtimes of <paramref name="game"/>, its record read first, and whether it is among the games <paramref name="held"/>:
-    /// the page's read of a game, and update all's.
-    /// </summary>
+    /// <summary>The runtimes of <paramref name="game"/>, its record read first: the page's read of a game, and update all's.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public static async Task<GameRuntimeStates> ReadAsync(InstallRecords records, GameEntry game, IReadOnlySet<GameIdentity> held, ILogger logger, CancellationToken cancellationToken) =>
-        await ReadAsync(game.Folder, game.RecordFolder, await records.FindAsync(game.RecordFolder, cancellationToken), logger, cancellationToken) with
-        {
-            Kept = held.Contains(GameIdentity.Of(game.Folder)),
-        };
+    public static async Task<GameRuntimeStates> ReadAsync(InstallRecords records, GameEntry game, ILogger logger, CancellationToken cancellationToken) =>
+        await ReadAsync(game.FullFolder, game.RecordFolder, await records.FindAsync(game.RecordFolder, cancellationToken), logger, cancellationToken);
 
-    /// <summary>The runtimes of the game in <paramref name="gameFolder"/>, read with <paramref name="recorded"/>, the record in <paramref name="installFolder"/>.</summary>
+    /// <summary>
+    /// The runtimes of the game in <paramref name="gameFolder"/> (full, without a trailing separator), read with
+    /// <paramref name="recorded"/>, the record in <paramref name="installFolder"/>.
+    /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<GameRuntimeStates> ReadAsync(string gameFolder, string installFolder, RecordedInstall? recorded, ILogger logger, CancellationToken cancellationToken)
     {
-        string game = RecordPaths.Folder(gameFolder);
         RecordedRuntimes entries = new(recorded, logger);
-        GameRuntimeFiles found = await GameRuntimeFilesReader.ReadAsync(game, installFolder, entries.UpdatePaths, cancellationToken);
+        GameRuntimeFiles found = await GameRuntimeFilesReader.ReadAsync(gameFolder, installFolder, entries.UpdatePaths, cancellationToken);
         List<GameRuntime> files = [];
         foreach (RuntimeFile file in found.Files)
         {

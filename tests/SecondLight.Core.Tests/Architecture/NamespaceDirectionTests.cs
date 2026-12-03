@@ -16,6 +16,7 @@ public sealed class NamespaceDirectionTests
         ["the library, graphics and routes lie below install and the games service", (string[])["Library", "Graphics", "Routes"], (string[])["Install", "Games"]],
         ["the DLSS update lies above routes, executables, components, the network, the platform, storage, the record's contract, graphics, install and the library", (string[])["Routes", "Executables", "Components", "Net", "Platform", "Storage", "Records", "Graphics", "Install", "Library"], (string[])["DlssUpdates"]],
         ["the games service lies above the DLSS update", (string[])["DlssUpdates"], (string[])["Games"]],
+        ["the DLSS update references nothing of the route install's plans", (string[])["DlssUpdates"], (string[])["Install.Plans"]],
     ];
 
     [TestMethod]

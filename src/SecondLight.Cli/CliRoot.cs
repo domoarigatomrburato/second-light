@@ -1,4 +1,5 @@
 #if WINDOWS
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using SecondLight.Core.Games;
 using SecondLight.Core.Library;
@@ -29,21 +30,21 @@ internal static class CliRoot
 
     /// <summary>The service's seams over <paramref name="seams"/>, with the parts <see cref="CliSeams"/> says the root always builds.</summary>
     internal static ServiceHost Service(CliSeams seams) =>
-        Service(seams, new WindowsProcesses(), new WindowsFolderAccess(), new WindowsRegistry(), new DriveFreeSpace());
+        Service(seams, NullLoggerFactory.Instance, new WindowsProcesses(), new WindowsFolderAccess(), new WindowsRegistry(), new DriveFreeSpace());
 
     // The run's host over host: its data folder, and the service the process runs, holding the job lock every copy of the tool shares.
     private static CliHost Of(ServiceHost host) => new(host.DataFolder, waiting => new GameService(host) { Waiting = waiting });
 
     // The service's seams: Windows' own as given, the rest as the caller gives them, the tool's data folder, Unreal
-    // Engine 3's settings below the known folders, and the process's one settings store in that data folder.
-    private static ServiceHost Service(CliSeams seams, IProcesses processes, IFolderAccess access, IRegistry machine, IFreeSpace space)
+    // Engine 3's settings below the known folders, and the process's one settings store and per-game state in that data folder.
+    private static ServiceHost Service(CliSeams seams, ILoggerFactory loggers, IProcesses processes, IFolderAccess access, IRegistry machine, IFreeSpace space)
     {
         string dataFolder = DataFolder(seams.Folders);
         return new()
         {
             Time = seams.Time,
             Http = seams.Http(),
-            Loggers = NullLoggerFactory.Instance,
+            Loggers = loggers,
             Gpu = seams.Gpu,
             Processes = processes,
             Access = access,
@@ -56,6 +57,7 @@ internal static class CliRoot
             ApiSearch = new(Documents(seams.Folders)),
             DataFolder = dataFolder,
             Settings = Settings(dataFolder, seams.Time),
+            GameStates = new(dataFolder, seams.Time),
             SystemFolder = seams.SystemFolder,
             ToolVersion = CliRunner.Version,
         };

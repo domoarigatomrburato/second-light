@@ -24,6 +24,13 @@ public static class RuntimeFamilies
     /// <summary>The three families, in their order.</summary>
     public static IReadOnlyList<RuntimeFamily> All => _all;
 
+    /// <summary><paramref name="families"/>, or every family when none is named.</summary>
+    public static IReadOnlyCollection<RuntimeFamily> OrAll(IReadOnlyCollection<RuntimeFamily> families)
+    {
+        ArgumentNullException.ThrowIfNull(families);
+        return families.Count == 0 ? All : families;
+    }
+
     /// <summary>The family's file name.</summary>
     public static string FileNameOf(RuntimeFamily family) => family switch
     {

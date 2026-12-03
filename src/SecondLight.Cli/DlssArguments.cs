@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.CommandLine;
 using System.CommandLine.Parsing;
 using SecondLight.Core.DlssUpdates;
@@ -25,17 +26,17 @@ internal sealed class DlssArguments
     /// </summary>
     public static readonly IReadOnlyList<AnywayRow> AnywayRows =
     [
-        new(DlssRefusalKind.AntiCheat, "--anticheat-anyway", "with --dlss-update, update a game that ships an anti-cheat", request => request.AntiCheatAnyway),
-        new(DlssRefusalKind.Kept, "--kept-anyway", "with --dlss-update, update a game marked \"keep its own\"", request => request.KeptAnyway),
+        new(DlssRefusalKind.AntiCheat, "--anticheat-anyway", "with --dlss-update, update a game that ships an anti-cheat"),
+        new(DlssRefusalKind.Kept, "--kept-anyway", "with --dlss-update, update a game marked \"keep its own\""),
     ];
 
     /// <summary>The options of <see cref="AnywayRows"/>, in its order.</summary>
     public IReadOnlyList<Option<bool>> Anyway { get; } =
         [.. AnywayRows.Select(row => new Option<bool>(row.Name) { Arity = ArgumentArity.Zero, Description = row.Description })];
 
-    /// <summary>Whether the option allowing <paramref name="kind"/> was given.</summary>
-    public static bool Allows(ParseResult result, DlssRefusalKind kind) =>
-        result.GetValue<bool>(AnywayRows.Single(row => row.Kind == kind).Name);
+    /// <summary>The refusals whose option was given.</summary>
+    public static IReadOnlySet<DlssRefusalKind> Allowed(ParseResult result) =>
+        AnywayRows.Where(row => result.GetValue<bool>(row.Name)).Select(row => row.Kind).ToFrozenSet();
 
     /// <summary>The DLSS action asked; null for none.</summary>
     public CliAction? ActionOf(ParseResult result) =>
@@ -73,5 +74,4 @@ internal sealed class DlssArguments
 /// <param name="Kind">The refusal it allows.</param>
 /// <param name="Name">The option's name.</param>
 /// <param name="Description">The option's help.</param>
-/// <param name="Given">Whether a request was given the option.</param>
-internal sealed record AnywayRow(DlssRefusalKind Kind, string Name, string Description, Func<CliRequest, bool> Given);
+internal sealed record AnywayRow(DlssRefusalKind Kind, string Name, string Description);

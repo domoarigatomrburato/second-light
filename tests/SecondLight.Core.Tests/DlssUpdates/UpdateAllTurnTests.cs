@@ -60,6 +60,20 @@ public sealed class UpdateAllTurnTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task A_failure_before_its_transaction_is_worded_as_the_update_by_hand_words_it()
+    {
+        using LibraryBed library = await LibraryBed.NewAsync(testContext, _alphaGolf);
+        library.AccessFails("Alpha");
+
+        DlssUpdateAllOutcome outcome = await library.UpdateAllAsync(_alphaGolf);
+
+        DlssRefusal failed = outcome.Games[0].Outcome.Refusal!;
+        Assert.AreEqual(DlssRefusalKind.ReadOnly, failed.Kind);
+        StringAssert.StartsWith(failed.Text, "The install stopped on an unexpected error: Access to the path ", StringComparison.Ordinal);
+        StringAssert.EndsWith(failed.Text, " is denied. Nothing was changed.", StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public async Task A_job_lock_refused_between_two_games_stops_the_pass_and_says_which_were_done()
     {
         using LibraryBed library = await LibraryBed.NewAsync(testContext, _alphaGolf);

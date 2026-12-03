@@ -54,6 +54,12 @@ public sealed record ServiceHost
     /// <summary>The person's settings, one store per process: the games marked "keep its own".</summary>
     public required SettingsStore Settings { get; init; }
 
+    /// <summary>
+    /// What the tool learned about each game, one store per process in the same data folder as <see cref="Settings"/>: the
+    /// failure notes, and the folders the tool installed to.
+    /// </summary>
+    public required GameStateStore GameStates { get; init; }
+
     /// <summary>Where the graphics API decision may look beyond a game's folder.</summary>
     public required ApiSearch ApiSearch { get; init; }
 

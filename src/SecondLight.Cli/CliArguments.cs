@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.CommandLine;
 using System.CommandLine.Help;
 using SecondLight.Core.DlssUpdates;
@@ -53,11 +54,8 @@ internal sealed record CliRequest
     /// <summary>The runtime families <c>--family</c> names; empty for every family.</summary>
     public IReadOnlyList<RuntimeFamily> Families { get; init; } = [];
 
-    /// <summary>Whether <c>--anticheat-anyway</c> was given.</summary>
-    public bool AntiCheatAnyway { get; init; }
-
-    /// <summary>Whether <c>--kept-anyway</c> was given.</summary>
-    public bool KeptAnyway { get; init; }
+    /// <summary>The refusals whose "anyway" option (<c>--anticheat-anyway</c>, <c>--kept-anyway</c>) was given.</summary>
+    public IReadOnlySet<DlssRefusalKind> Anyway { get; init; } = FrozenSet<DlssRefusalKind>.Empty;
 }
 
 /// <summary>The parse of the arguments: a usage error, a question about the tool, or a request on a game folder.</summary>
@@ -173,8 +171,7 @@ internal sealed class CliArguments
         FeedHelper = result.GetValue(_feedHelper),
         OwnFrameGeneration = result.GetValue(_ownFrameGeneration),
         Families = _dlss.Families(result),
-        AntiCheatAnyway = DlssArguments.Allows(result, DlssRefusalKind.AntiCheat),
-        KeptAnyway = DlssArguments.Allows(result, DlssRefusalKind.Kept),
+        Anyway = DlssArguments.Allowed(result),
     };
 
     private CliAction ActionOf(ParseResult result) =>

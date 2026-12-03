@@ -62,17 +62,21 @@ internal sealed class ServiceFakes
             Access = WriteAccess,
             Machine = machine,
             User = user,
-            Folders = new HostFolders(null, Path.GetDirectoryName(data), null, null, null),
+            Folders = Folders(data),
             Signatures = _signatures,
             Space = _space,
             Choices = choices,
             ApiSearch = _apiSearch,
             DataFolder = data,
             Settings = Settings(data, time),
+            GameStates = new(data, time),
             SystemFolder = system,
             ToolVersion = "1.0.0-test",
         };
     }
+
+    // The known folders: the local app data folder is the data folder's parent.
+    private static HostFolders Folders(string data) => new(null, Path.GetDirectoryName(data), null, null, null);
 
     // The process's one settings store, in the tool's data folder.
     private SettingsStore Settings(string data, TimeProvider time) => new(data, time, _loggers.CreateLogger<SettingsStore>());

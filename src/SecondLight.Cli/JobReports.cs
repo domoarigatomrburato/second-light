@@ -1,6 +1,6 @@
 using SecondLight.Core.Games;
 using SecondLight.Core.Install;
-using SecondLight.Core.Records;
+using SecondLight.Core.Library;
 
 namespace SecondLight.Cli;
 
@@ -33,21 +33,20 @@ internal static class JobReports
         return CliRunner.Failed;
     }
 
-    /// <summary>Uninstalls the game <paramref name="view"/> shows, from its record alone, and prints each action as it is done.</summary>
+    /// <summary>Uninstalls <paramref name="game"/>, from its record alone, and prints each action as it is done.</summary>
     /// <returns>The exit code.</returns>
     /// <exception cref="OperationCanceledException">The token was cancelled, after a <c>left</c> line per entry the record still lists.</exception>
-    public static async Task<int> RemoveAsync(GameService service, GameView view, CliOutput output, CancellationToken cancellationToken)
+    public static async Task<int> RemoveAsync(GameService service, GameEntry game, CliOutput output, CancellationToken cancellationToken)
     {
-        output.Line("game", view.Entry.Name);
+        output.Line("game", game.Name);
         UninstallOutcome outcome;
         try
         {
-            outcome = await service.UninstallAsync(view.Entry, new PrintedLines(output.Out), cancellationToken);
+            outcome = await service.UninstallAsync(game, new PrintedLines(output.Out), cancellationToken);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (UninstallCancelledException cancelled)
         {
-            Left(output, await service.ReadFolderAsync(view.Entry.Folder, CancellationToken.None));
-            throw;
+            throw Left(output, cancelled);
         }
 
         if (outcome is UninstallFailed)
@@ -58,13 +57,16 @@ internal static class JobReports
         return Removed(output, outcome);
     }
 
-    // What the record of a stopped uninstall still lists.
-    private static void Left(CliOutput output, GameView stopped)
+    // A left line per entry the record of a stopped uninstall still lists; then how the job itself stopped, for the run to say
+    // as it says any cancellation.
+    private static OperationCanceledException Left(CliOutput output, UninstallCancelledException cancelled)
     {
-        foreach (RecordEntry entry in stopped.Record?.Record?.Entries ?? [])
+        foreach (string path in cancelled.Left)
         {
-            output.Line("left", entry.Path);
+            output.Line("left", path);
         }
+
+        return (OperationCanceledException)cancelled.InnerException!;
     }
 
     // How the uninstall ended, its actions printed as they were done, or why it did not run.

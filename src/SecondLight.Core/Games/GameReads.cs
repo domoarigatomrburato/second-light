@@ -4,34 +4,34 @@ using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Library;
 using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
-using SecondLight.Core.State;
 
 namespace SecondLight.Core.Games;
 
 /// <summary>The service's reading of a game: writes nothing, takes no lock, asks nothing of the network.</summary>
 /// <param name="host">The process's seams.</param>
 /// <param name="records">Reads each folder's record.</param>
-/// <param name="store">The per-game state, whose folders are the install folders the tool wrote to.</param>
-internal sealed class GameReads(ServiceHost host, IInstallRecords records, GameStateStore store)
+internal sealed class GameReads(ServiceHost host, IInstallRecords records)
 {
     // A failed read is tried again by the next view rather than kept for the service's life.
     private readonly Lazy<GpuFacts> _gpu = new(() => GpuFacts.From(host.Gpu.Read()), LazyThreadSafetyMode.PublicationOnly);
     private readonly ILogger _logger = host.Loggers.CreateLogger<GameService>();
 
+    /// <summary>The game in <paramref name="folder"/>, read as one the person added by hand (<see cref="FolderEntryAsync"/>), then its view.</summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public async Task<GameView> FolderAsync(string folder, CancellationToken cancellationToken) =>
+        await EntryAsync(await FolderEntryAsync(folder, cancellationToken), cancellationToken);
+
     /// <summary>
-    /// The game in <paramref name="folder"/>, read as one the person added by hand. With no executable left, its install
-    /// folder is the one the tool installed to below it, so an uninstall still finds the record there.
+    /// The entry of the game in <paramref name="folder"/>, read as one the person added by hand. With no executable left, its
+    /// install folder is the one the tool installed to below it, so an uninstall still finds the record there.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public async Task<GameView> FolderAsync(string folder, CancellationToken cancellationToken)
+    public async Task<GameEntry> FolderEntryAsync(string folder, CancellationToken cancellationToken)
     {
         GameEntry game = await ManualGames.ReadEntryAsync(Path.GetFullPath(folder), new(host.Choices, records, host.ApiSearch), cancellationToken);
-        if (game.Executable is null && await InstalledFolders.FirstBelowAsync(store, records, Path.GetFullPath(game.Folder), cancellationToken) is { } installFolder)
-        {
-            game = game with { InstallFolder = installFolder };
-        }
-
-        return await EntryAsync(game, cancellationToken);
+        return game.Executable is null && await InstalledFolders.FirstBelowAsync(host.GameStates, records, game.FullFolder, cancellationToken) is { } installFolder
+            ? game with { InstallFolder = installFolder }
+            : game;
     }
 
     /// <summary>The view of <paramref name="game"/>: its record read now, and with an executable, what it ships read with that record, the facts and the offer.</summary>
@@ -57,7 +57,7 @@ internal sealed class GameReads(ServiceHost host, IInstallRecords records, GameS
     private async Task<GameView> WithRoutesAsync(GameView view, string executable, CancellationToken cancellationToken)
     {
         GameEntry game = view.Entry;
-        string gameFolder = Path.GetFullPath(game.Folder);
+        string gameFolder = game.FullFolder;
         GameRuntimes runtimes = await GameRuntimesReader.ReadAsync(executable, gameFolder, view.InstallFolder, view.Record, cancellationToken);
         RouteFolderFacts folder = await RouteFolderReader.ReadAsync(gameFolder, view.InstallFolder, executable, view.Record, cancellationToken);
         return view with

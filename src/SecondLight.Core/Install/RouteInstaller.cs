@@ -3,10 +3,10 @@ using SecondLight.Core.Net;
 namespace SecondLight.Core.Install;
 
 /// <summary>
-/// An install of a route as one call, and its preview (install.md, "Order of an install"), over the job's sources: the public
-/// face of <see cref="RoutePhases"/>, which puts the phases in order. Built per job.
+/// An install of a route as one call, and its preview (install.md, "Order of an install"), over the job's sources: the face of
+/// <see cref="RoutePhases"/>, which puts the phases in order, that the games service reaches. Built per job.
 /// </summary>
-public sealed class RouteInstaller
+internal sealed class RouteInstaller
 {
     private readonly RoutePhases _phases;
 

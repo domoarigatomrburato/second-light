@@ -29,11 +29,18 @@ public sealed record DlssUpdateRequest(GameEntry Game, IReadOnlyCollection<Runti
 /// <param name="files">Fetches NVIDIA's files through the download cache, checked.</param>
 internal sealed class DlssUpdate(DlssJobParts parts, NvidiaStamps stamps, NvidiaRuntimes runtimes, ComponentFiles files)
 {
+    // NVIDIA's files hashed once for every game this update runs on.
+    private readonly GatheredFacts _facts = new();
+
+    /// <summary>NVIDIA's newest, by the versions stamped in its files; null when NVIDIA did not answer. Remembered, so every run decides against the same answer.</summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public async Task<RuntimeStamps?> NewestAsync(CancellationToken cancellationToken) => (await stamps.GetAsync(cancellationToken)).Newest;
+
     /// <summary>Runs the update of <paramref name="request"/>'s game, its families each named (none is not every one here).</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled; during the transaction, after its rollback.</exception>
     public async Task<DlssUpdateOutcome> RunAsync(DlssUpdateRequest request, IProgress<InstallProgress>? progress, CancellationToken cancellationToken)
     {
-        string gameFolder = RecordPaths.Folder(request.Game.Folder);
+        string gameFolder = request.Game.FullFolder;
         string installFolder = request.Game.RecordFolder;
         (RecordedInstall? recorded, DlssRefusal? refused) = await new UpdateGuards(parts).CheckAsync(request, gameFolder, installFolder, cancellationToken);
         if (refused is not null)
@@ -51,7 +58,7 @@ internal sealed class DlssUpdate(DlssJobParts parts, NvidiaStamps stamps, Nvidia
     private async Task<(DlssUpdateOutcome Decided, IReadOnlyList<GameRuntime> Replaced)> DecideAsync(IReadOnlyCollection<RuntimeFamily> families, string gameFolder, string installFolder, RecordedInstall? recorded, CancellationToken cancellationToken)
     {
         IReadOnlyList<GameRuntime> asked = await AskedAsync(families, gameFolder, installFolder, recorded, cancellationToken);
-        RuntimeStamps? newest = asked.Count == 0 ? null : (await stamps.GetAsync(cancellationToken)).Newest;
+        RuntimeStamps? newest = asked.Count == 0 ? null : await NewestAsync(cancellationToken);
         return newest is null
             ? (new() { Refusal = asked.Count == 0 ? new(DlssRefusalKind.Nothing, Texts.Text("DlssUpdateNoneFound")) : new(DlssRefusalKind.Offline, Texts.Text("DlssUpdateOffline")) }, [])
             : UpdateDecisions.Decide(asked, newest);
@@ -70,7 +77,7 @@ internal sealed class DlssUpdate(DlssJobParts parts, NvidiaStamps stamps, Nvidia
             return decided with { Refusal = stopped };
         }
 
-        (InstallPlan plan, IReadOnlyList<string> dropped) = await UpdatePlans.PlanAsync(target, gathered, parts.ToolVersion, parts.Logger, cancellationToken);
+        (InstallPlan plan, IReadOnlyList<string> dropped) = await UpdatePlans.PlanAsync(target, gathered, _facts, parts.ToolVersion, parts.Logger, cancellationToken);
         CheckedUpdate checkedUpdate = await new UpdateChecks(parts).CheckAsync(target, plan, cancellationToken);
         return checkedUpdate.Refusal is { } blocked
             ? decided with { Refusal = blocked }
@@ -94,20 +101,20 @@ internal sealed class UpdateTransaction(DlssJobParts parts)
     /// <paramref name="decided"/> with what it replaced, or why it stopped.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled: the game was rolled back.</exception>
-    public async Task<DlssUpdateOutcome> RunAsync(PlannedUpdate planned, CheckedUpdate checkedUpdate, DlssUpdateOutcome decided, IProgress<InstallProgress>? progress, CancellationToken cancellationToken) =>
-        await parts.Transaction.RunAsync(planned.Plan, checkedUpdate.Recorded, checkedUpdate.Resolved, progress, cancellationToken) switch
-        {
-            InstallCommitted committed => CommittedOutcome(planned, decided, committed),
-            InstallFailed failure => decided with { Refusal = DlssJobParts.Failure(failure, planned.Target.GameFolder, "DlssUpdateReplaceRefused") },
-            InstallRefused refusedPlan => decided with { Refusal = DlssJobParts.Refused(refusedPlan) },
-            var other => throw new InvalidOperationException($"an update does not end as {other}"),
-        };
+    public async Task<DlssUpdateOutcome> RunAsync(PlannedUpdate planned, CheckedUpdate checkedUpdate, DlssUpdateOutcome decided, IProgress<InstallProgress>? progress, CancellationToken cancellationToken)
+    {
+        InstallOutcome outcome = await parts.Transaction.RunAsync(planned.Plan, checkedUpdate.Recorded, checkedUpdate.Resolved, progress, cancellationToken);
+        return outcome is InstallCommitted committed
+            ? CommittedOutcome(planned, decided, committed)
+            : decided with { Refusal = DlssRefusals.Of(outcome, planned.Target.GameFolder, parts.Words) };
+    }
 
     // The entries the plan dropped are said only once the commit dropped them.
     private static DlssUpdateOutcome CommittedOutcome(PlannedUpdate planned, DlssUpdateOutcome decided, InstallCommitted committed) => decided with
     {
         Replaced = UpdateDecisions.Replaced(planned.Target, committed.Record),
-        Notes = [.. planned.Dropped, .. committed.Notes, .. committed.Warnings],
+        Notes = [.. planned.Dropped, .. committed.Notes],
+        Warnings = committed.Warnings,
     };
 }
 

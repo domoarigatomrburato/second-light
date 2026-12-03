@@ -55,8 +55,8 @@ public sealed record RouteInstallRequest
     /// <summary>The components the route installs, in catalog order: what the gather fetches and the plan asks.</summary>
     internal IReadOnlyList<string> Components => RouteComponents.Of(Route, Facts, Read);
 
-    /// <summary>The game folder, full: the boundary of everything the install touches.</summary>
-    internal string GameFolder => Path.GetFullPath(Game.Folder);
+    /// <summary>The game folder, full and without a trailing separator: the boundary of everything the install touches.</summary>
+    internal string GameFolder => Game.FullFolder;
 
     /// <summary>The install folder, full, where the record is (<see cref="GameEntry.RecordFolder"/>).</summary>
     internal string InstallFolder => Game.RecordFolder;

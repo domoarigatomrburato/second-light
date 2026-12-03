@@ -1,6 +1,7 @@
 using System.Reflection;
 using SecondLight.Core.Games;
 using SecondLight.Core.Install;
+using SecondLight.Core.Library;
 using SecondLight.Core.Net;
 
 namespace SecondLight.Cli;
@@ -69,17 +70,17 @@ internal static class CliRunner
         }
     }
 
-    // The game read, then the action asked of it.
+    // The game's entry read, then the action asked of it: the full view only for an install or a check.
     private static async Task<int> JobAsync(CliRequest request, CliHost host, CliOutput output, CancellationToken cancellationToken)
     {
         using GameService service = host.Service(new WaitingLine(output.Error));
-        GameView view = await service.ReadFolderAsync(request.Folder, cancellationToken);
+        GameEntry game = await service.ReadFolderEntryAsync(request.Folder, cancellationToken);
         return request.Action switch
         {
-            CliAction.Remove => await JobReports.RemoveAsync(service, view, output, cancellationToken),
-            CliAction.DlssUpdate => await DlssReports.UpdateAsync(service, view.Entry, request, output, cancellationToken),
-            CliAction.DlssRestore => await DlssReports.RestoreAsync(service, view.Entry, request, output, cancellationToken),
-            _ => await GameRun.InstallOrCheckAsync(service, view, request, host.DataFolder, output, cancellationToken),
+            CliAction.Remove => await JobReports.RemoveAsync(service, game, output, cancellationToken),
+            CliAction.DlssUpdate => await DlssReports.UpdateAsync(service, game, request, output, cancellationToken),
+            CliAction.DlssRestore => await DlssReports.RestoreAsync(service, game, request, output, cancellationToken),
+            _ => await GameRun.InstallOrCheckAsync(service, await service.ReadAsync(game, cancellationToken), request, host.DataFolder, output, cancellationToken),
         };
     }
 

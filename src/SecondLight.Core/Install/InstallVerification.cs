@@ -8,7 +8,7 @@ namespace SecondLight.Core.Install;
 /// and takes no lock beyond reading the record.
 /// </summary>
 /// <param name="records">Reads the record.</param>
-public sealed class InstallVerification(IInstallRecords records)
+internal sealed class InstallVerification(IInstallRecords records)
 {
     /// <summary>
     /// Each entry the record in <paramref name="installFolder"/> places or moves aside, against the disk. An entry

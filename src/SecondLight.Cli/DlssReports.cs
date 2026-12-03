@@ -17,7 +17,7 @@ internal static class DlssReports
             output.Error.WriteLine("note: --family applies to --dlss-update and --dlss-restore only; ignored here");
         }
 
-        foreach (AnywayRow row in DlssArguments.AnywayRows.Where(row => row.Given(request) && request.Action != CliAction.DlssUpdate))
+        foreach (AnywayRow row in DlssArguments.AnywayRows.Where(row => request.Anyway.Contains(row.Kind) && request.Action != CliAction.DlssUpdate))
         {
             output.Error.WriteLine($"note: {row.Name} applies to --dlss-update only; ignored here");
         }
@@ -35,13 +35,16 @@ internal static class DlssReports
         }
 
         output.Line("game", game.Name);
-        IReadOnlyList<RuntimeFamily> families = request.Families.Count == 0 ? RuntimeFamilies.All : request.Families;
-        DlssUpdateOutcome outcome = await service.Dlss.UpdateAsync(new(game, families) { AllowAntiCheat = request.AntiCheatAnyway, AllowKept = request.KeptAnyway }, null, cancellationToken);
+        IReadOnlyCollection<RuntimeFamily> families = RuntimeFamilies.OrAll(request.Families);
+        DlssUpdateOutcome outcome = await service.Dlss.UpdateAsync(
+            new(game, families) { AllowAntiCheat = request.Anyway.Contains(DlssRefusalKind.AntiCheat), AllowKept = request.Anyway.Contains(DlssRefusalKind.Kept) },
+            null,
+            cancellationToken);
         return Updated(output, outcome, families);
     }
 
     // The update's lines, then how it ended.
-    private static int Updated(CliOutput output, DlssUpdateOutcome outcome, IReadOnlyList<RuntimeFamily> families)
+    private static int Updated(CliOutput output, DlssUpdateOutcome outcome, IReadOnlyCollection<RuntimeFamily> families)
     {
         Newest(output, outcome.Newest, families);
         foreach (ReplacedRuntime file in outcome.Replaced)
@@ -54,7 +57,8 @@ internal static class DlssReports
             output.Line("skipped", Joined(file.Family, file.Path, file.Reason));
         }
 
-        Notes(output, outcome.Notes);
+        // The transaction's warnings are notes on the command line (cli.md, "The DLSS update").
+        Notes(output, [.. outcome.Notes, .. outcome.Warnings]);
         if (outcome.Refusal is { } refused && DlssArguments.AnywayRows.FirstOrDefault(row => row.Kind == refused.Kind) is { } anyway)
         {
             output.Fail(refused.Text);
@@ -81,7 +85,7 @@ internal static class DlssReports
     }
 
     // NVIDIA's newest of each family asked, once NVIDIA has answered.
-    private static void Newest(CliOutput output, RuntimeStamps? newest, IReadOnlyList<RuntimeFamily> families)
+    private static void Newest(CliOutput output, RuntimeStamps? newest, IReadOnlyCollection<RuntimeFamily> families)
     {
         foreach (RuntimeFamily family in families)
         {

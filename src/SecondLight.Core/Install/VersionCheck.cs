@@ -17,7 +17,7 @@ namespace SecondLight.Core.Install;
 /// <param name="records">Reads each game's record.</param>
 /// <param name="run">The job's view of the sources, which every game of one check shares.</param>
 /// <param name="logger">Where a component that could not be resolved, or a folder that could not be read, is logged.</param>
-public sealed class VersionCheck(IInstallRecords records, ComponentRun run, ILogger logger)
+internal sealed class VersionCheck(IInstallRecords records, ComponentRun run, ILogger logger)
 {
     /// <summary>
     /// Each of <paramref name="games"/> checked, in order; a component asked for by several games with the same inputs is

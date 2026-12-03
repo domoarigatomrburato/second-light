@@ -7,7 +7,7 @@ namespace SecondLight.Core.DlssUpdates;
 /// <c>310.8.0</c>); the empty version when none is readable. Versions compare as numbers part by part, through
 /// <see cref="ComponentVersion"/>'s order.
 /// </summary>
-public static class RuntimeVersions
+internal static class RuntimeVersions
 {
     /// <summary>
     /// Whether a file of <paramref name="version"/> is behind <paramref name="newest"/>, the version stamped in NVIDIA's

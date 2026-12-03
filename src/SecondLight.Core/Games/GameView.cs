@@ -66,3 +66,11 @@ public sealed record GameInstall
     /// <summary>Whether the caller offers "install anyway" (the window does, the command line does not): a card refusal points to it only then.</summary>
     public bool OffersInstallAnyway { get; init; } = true;
 }
+
+/// <summary>What the service asks of the views it was given.</summary>
+internal static class GameViews
+{
+    /// <summary>"Check versions"' request of each game of <paramref name="games"/> that has facts: a game with no executable has nothing to install again.</summary>
+    public static IReadOnlyList<VersionCheckRequest> VersionChecks(IReadOnlyList<GameView> games) =>
+        [.. games.Where(game => game.Facts is not null).Select(game => new VersionCheckRequest(game.InstallFolder, game.Facts!))];
+}
