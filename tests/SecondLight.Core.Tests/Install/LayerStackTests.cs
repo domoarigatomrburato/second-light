@@ -1,4 +1,3 @@
-using SecondLight.Core.Records;
 using SecondLight.Core.Tests.Executables;
 using static SecondLight.Core.Tests.Install.UpdateLayerBed;
 
@@ -22,7 +21,7 @@ public sealed class LayerStackTests(TestContext testContext)
 
         _ = await bed.CommitAsync(bed.Route(), Ct);
         string installed = await bed.LayersAsync(Ct);
-        _ = await bed.TookBackAsync(RecordLayer.Dlss5, Ct);
+        _ = await bed.UninstallFinishedAsync(Ct);
 
         Assert.AreEqual($"{Dlss} update|{Dlssg} update|{RouteDxgi} dlss5|{RouteShader} dlss5", installed);
         Assert.AreEqual($"{Dlss} update|{Dlssg} update", await bed.LayersAsync(Ct));
@@ -38,7 +37,7 @@ public sealed class LayerStackTests(TestContext testContext)
         _ = await bed.CommitAsync(bed.Route(PlanBeds.Place(Dlss, RouteDlss)), Ct);
         string installed = await bed.LayersAsync(Ct);
         bool backupKept = bed.Holds(LayerDisk.Backup(Dlss), GameDlss);
-        _ = await bed.TookBackAsync(RecordLayer.Dlss5, Ct);
+        _ = await bed.UninstallFinishedAsync(Ct);
 
         Assert.AreEqual($"{Dlssg} update|{RouteDxgi} dlss5|{RouteShader} dlss5|{Dlss} dlss5", installed);
         Assert.IsTrue(backupKept, "the game's own stays the original");

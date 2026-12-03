@@ -18,6 +18,7 @@ internal sealed class FakeProcesses : IProcesses
 {
     private readonly Lock _lock = new();
     private readonly List<RunningProcess> _running = [];
+    private readonly List<(int Listing, string ImagePath)> _starting = [];
 
     /// <summary>How many times the list was taken.</summary>
     public int Listings { get; private set; }
@@ -33,11 +34,30 @@ internal sealed class FakeProcesses : IProcesses
         return this;
     }
 
+    /// <summary>
+    /// Starts a process from <paramref name="imagePath"/> as the list is taken for the <paramref name="listing"/>th time from now
+    /// (1: the next): a program started between two checks.
+    /// </summary>
+    public FakeProcesses RunAtListing(int listing, string imagePath)
+    {
+        lock (_lock)
+        {
+            _starting.Add((Listings + listing, imagePath));
+        }
+
+        return this;
+    }
+
     public IReadOnlyList<RunningProcess> List()
     {
         lock (_lock)
         {
             Listings++;
+            foreach ((_, string imagePath) in _starting.Where(start => start.Listing == Listings).ToList())
+            {
+                _running.Add(new(_running.Count + 100, imagePath));
+            }
+
             return [.. _running];
         }
     }

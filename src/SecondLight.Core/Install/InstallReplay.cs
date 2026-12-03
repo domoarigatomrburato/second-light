@@ -62,6 +62,9 @@ internal sealed record InstallReplay(RouteId Route, RouteSettings Choices, Bitne
     public static bool HoldsDlss5Parts(InstallRecord record) =>
         HoldsDlss5(record) || OutsideChanges.Carries(record) || record.Releasing is not null || record.CreatedFolders.Count > 0;
 
+    /// <summary>Whether <paramref name="record"/> holds any entry of the DLSS update.</summary>
+    public static bool HoldsUpdateEntries(InstallRecord record) => record.Entries.Any(entry => entry.Layer == RecordLayer.DlssUpdate);
+
     /// <summary>
     /// Why the install an install would go over has its replay unknown: the folder's installed record, or the earlier install an
     /// open one rolls back to; null when it reads or there is none.

@@ -22,7 +22,7 @@ public sealed class TakeBackLeftTests(TestContext testContext)
         _ = bed.User().RefuseWrites(VulkanKey);
         bed.SetAttempts();
 
-        UninstallFinished finished = await bed.TookBackAsync(RecordLayer.Dlss5, Ct);
+        UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);
 
         Assert.IsTrue(finished is { OutsideKept: true, Complete: false }, finished.Message);
         Assert.AreEqual(3, bed.Attempts(), "the per-game state stays while anything is left");
@@ -38,7 +38,7 @@ public sealed class TakeBackLeftTests(TestContext testContext)
         bed.HoldAtCommit(RouteDxgi);
         bed.SetAttempts();
 
-        UninstallFinished finished = await bed.TookBackAsync(RecordLayer.Dlss5, Ct);
+        UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);
 
         Assert.IsTrue(finished is { Left: 1, Complete: false }, finished.Message);
         Assert.Contains($"could not remove: {RouteDxgi} (in use - is the game or its launcher still running?)", finished.Lines);
@@ -47,33 +47,51 @@ public sealed class TakeBackLeftTests(TestContext testContext)
     }
 
     [TestMethod]
-    [DataRow(RecordLayer.Dlss5, RecordLayer.DlssUpdate, DisplayName = "the DLSS 5 install taken back, the update's entry kept")]
-    [DataRow(RecordLayer.DlssUpdate, RecordLayer.Dlss5, DisplayName = "the update taken back, the DLSS 5 install's entry kept")]
-    public async Task An_entry_outside_the_game_folder_is_said_and_dropped_with_its_layer_and_kept_with_the_other(RecordLayer layer, RecordLayer other)
+    public async Task An_entry_of_the_DLSS_5_install_outside_the_game_folder_is_said_and_dropped_and_the_updates_kept()
     {
         using TransactionBed bed = await InstalledAsync(route: true, Ct);
         using GameTree elsewhere = new("Elsewhere");
-        await PlantOutsideAsync(bed, elsewhere, layer, other, Ct);
+        await PlantOutsideAsync(bed, elsewhere, Recorded.Ours("Link/a.dll"), RecordLayer.DlssUpdate, Ct);
 
-        UninstallFinished finished = await bed.TookBackAsync(layer, Ct);
+        UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);
 
         Assert.Contains("ignored: Link/a.dll: outside the game folder", finished.Lines);
-        Assert.Contains("Link/b.dll", await bed.LayersAsync(Ct), "the other layer's entry is carried as it is");
-        Assert.DoesNotContain("Link/a.dll", await bed.LayersAsync(Ct));
-        Assert.IsTrue(File.Exists(elsewhere.PathOf("a.dll")) && File.Exists(elsewhere.PathOf("b.dll")));
+        await AssertDroppedWithItsLayerAsync(bed, elsewhere, "a.dll");
+    }
+
+    [TestMethod]
+    public async Task A_runtime_of_the_update_outside_the_game_folder_is_dropped_with_it_and_the_DLSS_5_installs_kept()
+    {
+        using TransactionBed bed = await InstalledAsync(route: true, Ct);
+        using GameTree elsewhere = new("Elsewhere");
+        await PlantOutsideAsync(bed, elsewhere, Recorded.Swapped("Link/nvngx_dlssg.dll") with { Layer = RecordLayer.DlssUpdate }, RecordLayer.Dlss5, Ct);
+
+        _ = await bed.RestoredLayerAsync(Ct);
+
+        await AssertDroppedWithItsLayerAsync(bed, elsewhere, "nvngx_dlssg.dll");
+    }
+
+    // Link/<taken>, the layer's taken back, dropped from the record; Link/b.dll, the other layer's, carried as it is; neither file touched.
+    private static async Task AssertDroppedWithItsLayerAsync(TransactionBed bed, GameTree elsewhere, string taken)
+    {
+        string layers = await bed.LayersAsync(CancellationToken.None);
+        Assert.Contains("Link/b.dll", layers, "the other layer's entry is carried as it is");
+        Assert.DoesNotContain("Link/" + taken, layers);
+        Assert.IsTrue(File.Exists(elsewhere.PathOf(taken)) && File.Exists(elsewhere.PathOf("b.dll")));
     }
 
     private static async Task<bool> ReleasesTheLayerAsync(TransactionBed bed, CancellationToken cancellationToken) =>
         await bed.RecordAsync(cancellationToken) is { Releasing.Registrations: [{ Layer: RegisteredLayer.VulkanLayer64 }] };
 
-    // The record with an entry of each layer under Link, which leads outside the game folder to `elsewhere`, holding both files.
-    private static async Task PlantOutsideAsync(TransactionBed bed, GameTree elsewhere, RecordLayer layer, RecordLayer other, CancellationToken cancellationToken)
+    // The record with the entry taken back and Link/b.dll of the other layer under Link, which leads outside the game folder to
+    // `elsewhere`, holding both files.
+    private static async Task PlantOutsideAsync(TransactionBed bed, GameTree elsewhere, RecordEntry taken, RecordLayer other, CancellationToken cancellationToken)
     {
-        TestFiles.Plant(elsewhere.PathOf("a.dll"), "theirs");
+        TestFiles.Plant(elsewhere.PathOf(Path.GetFileName(taken.Path)), "theirs");
         TestFiles.Plant(elsewhere.PathOf("b.dll"), "theirs");
         _ = Directory.CreateSymbolicLink(bed.Tree.PathOf("Link"), elsewhere.Root);
         InstallRecord installed = await bed.RecordAsync(cancellationToken);
-        RecordEntry[] outside = [Recorded.Ours("Link/a.dll") with { Layer = layer }, Recorded.Ours("Link/b.dll") with { Layer = other }];
+        RecordEntry[] outside = [taken, Recorded.Ours("Link/b.dll") with { Layer = other }];
         await bed.Records().SaveAsync(bed.Tree.PathOf(bed.InstallFolder), installed with { Entries = [.. installed.Entries, .. outside] }, cancellationToken);
     }
 }

@@ -1,8 +1,10 @@
 using System.Text.Json;
+using SecondLight.Core.DlssUpdates;
 using SecondLight.Core.Executables;
 using SecondLight.Core.Install;
 using SecondLight.Core.Records;
 using SecondLight.Core.Storage;
+using SecondLight.Core.Tests.DlssUpdates;
 using SecondLight.Core.Tests.Records;
 using SecondLight.Core.Tests.TestBeds;
 using static SecondLight.Core.Tests.Install.SharedBeds;
@@ -87,36 +89,50 @@ internal static class UpdateLayerBed
         ]);
 }
 
-/// <summary>The taking back of a layer on a bed, as tests run it.</summary>
+/// <summary>The taking back of a layer on a bed, as the service runs it.</summary>
 internal static class TakeBacks
 {
     /// <summary>A take-back over the bed.</summary>
     public static LayerTakeBack TakeBack(this TransactionBed bed, IProgress<string>? lines = null) => new(bed.Parts()) { Lines = lines };
 
     /// <summary>
-    /// Takes <paramref name="layer"/> back, all of it or the entries at <paramref name="paths"/>, said as the uninstall says it: the
-    /// DLSS 5 install removed as the service removes it; the DLSS update's layer over the record as it is, as restore original
-    /// takes it back once the record is finished.
+    /// Takes <paramref name="layer"/> back as the service does, through the bed's steps: the DLSS 5 install removed, the DLSS
+    /// update's layer restored, every runtime of it.
     /// </summary>
-    public static async Task<UninstallOutcome> TakeBackAsync(this TransactionBed bed, RecordLayer layer, CancellationToken cancellationToken, params string[] paths)
+    public static async Task TakeBackAsync(this TransactionBed bed, RecordLayer layer, CancellationToken cancellationToken)
     {
-        string installFolder = bed.Tree.PathOf(bed.InstallFolder);
         if (layer == RecordLayer.Dlss5)
         {
-            Assert.IsEmpty(paths, "the DLSS 5 install is removed whole");
-            return await bed.TakeBack().RemoveDlss5Async(bed.Tree.Root, installFolder, "1.0.0-test", cancellationToken);
+            _ = await bed.UninstallAsync(cancellationToken);
         }
-
-        RecordedInstall? recorded = await bed.Records().FindAsync(installFolder, cancellationToken);
-        TakeBackOutcome taken = await bed.TakeBack().TakeBackAsync(installFolder, "1.0.0-test", recorded, PlanKind.TakeBack(layer, "cancelled"), paths.Length == 0 ? null : paths, cancellationToken);
-        return new TakeBackReport(bed.Log, null).Said(taken);
+        else
+        {
+            _ = await bed.RestoreLayerAsync(cancellationToken);
+        }
     }
 
-    /// <summary>Takes <paramref name="layer"/> back, which the test expects to run to its end.</summary>
-    public static async Task<UninstallFinished> TookBackAsync(this TransactionBed bed, RecordLayer layer, CancellationToken cancellationToken, params string[] paths)
+    /// <summary>Takes <paramref name="layer"/> back as <see cref="TakeBackAsync"/> does, which the test expects to run to its end.</summary>
+    public static async Task TookBackAsync(this TransactionBed bed, RecordLayer layer, CancellationToken cancellationToken)
     {
-        UninstallOutcome outcome = await bed.TakeBackAsync(layer, cancellationToken, paths);
-        return outcome as UninstallFinished ?? throw new AssertFailedException($"the take-back ended as {outcome}");
+        if (layer == RecordLayer.Dlss5)
+        {
+            _ = await bed.UninstallFinishedAsync(cancellationToken);
+        }
+        else
+        {
+            _ = await bed.RestoredLayerAsync(cancellationToken);
+        }
+    }
+
+    /// <summary>Restore original of the runtimes at <paramref name="paths"/>, every one when none, through the bed's steps.</summary>
+    public static Task<DlssRestoreOutcome> RestoreLayerAsync(this TransactionBed bed, CancellationToken cancellationToken, params string[] paths) =>
+        bed.RestoreAsync(paths.Length == 0 ? RuntimeFamilies.All : [.. paths.Select(path => RuntimeFamilies.Of(Path.GetFileName(path))).OfType<RuntimeFamily>()], cancellationToken);
+
+    /// <summary>Restore original of the runtimes at <paramref name="paths"/>, which the test expects to go ahead: its rows.</summary>
+    public static async Task<IReadOnlyList<RestoredRuntime>> RestoredLayerAsync(this TransactionBed bed, CancellationToken cancellationToken, params string[] paths)
+    {
+        DlssRestoreOutcome outcome = await bed.RestoreLayerAsync(cancellationToken, paths);
+        return outcome.Refusal is null ? outcome.Restored : throw new AssertFailedException($"the restore was refused: {outcome.Refusal.Text}");
     }
 
     /// <summary>The record's entries as <c>path layer</c>, joined by <c>|</c>.</summary>

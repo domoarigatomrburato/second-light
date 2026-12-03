@@ -113,7 +113,7 @@ internal sealed partial class RecordedRuntimes
     public RecordedRuntimes(RecordedInstall? recorded, ILogger logger)
     {
         _owned = new(recorded);
-        _updates = [.. PlacedEntries.Of(recorded, RecordLayer.DlssUpdate).Where(at => at.Full is not null).Select(at => (at.Full!, at.Entry))];
+        _updates = [.. PlacedEntries.Of(_owned, recorded, RecordLayer.DlssUpdate).Where(at => at.Full is not null).Select(at => (at.Full!, at.Entry))];
         foreach ((_, RecordEntry entry) in _updates.Where(at => RuntimeFamilies.Of(Path.GetFileName(at.Entry.Path)) is null))
         {
             LogNotARuntime(logger, entry.Path);

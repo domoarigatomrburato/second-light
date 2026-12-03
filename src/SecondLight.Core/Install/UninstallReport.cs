@@ -13,7 +13,7 @@ namespace SecondLight.Core.Install;
 internal sealed partial class UninstallReport(ILogger logger, IProgress<string>? lines)
 {
     private readonly List<string> _lines = [];
-    private readonly HashSet<string> _left = [with(StringComparer.OrdinalIgnoreCase)];
+    private readonly HashSet<string> _left = [with(RecordPaths.Comparer)];
     private int _removed;
 
     /// <summary>Says <paramref name="line"/>; when it <paramref name="counts"/>, as an item removed or put back.</summary>
@@ -44,7 +44,7 @@ internal sealed partial class UninstallReport(ILogger logger, IProgress<string>?
     public void SayRemoved(string relative) => Say(Texts.Format("UninstallLineRemoved", relative), counts: true);
 
     /// <summary>Counts the item at <paramref name="path"/> as left, once however often it is named.</summary>
-    public void Leave(string path) => _left.Add(RecordPaths.Key(path));
+    public void Leave(string path) => _left.Add(path);
 
     /// <summary>
     /// Makes <paramref name="change"/> to the item at <paramref name="path"/>. When another program holds its file,

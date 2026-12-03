@@ -16,7 +16,7 @@ internal static class JournalOpening
     {
         string installFolder = Path.GetFullPath(plan.InstallFolder);
         InstallRecord opening = Of(plan, prior, paths.Relative(installFolder), steps);
-        bool saysRecord = plan.Kind.SaysRecord;
+        bool saysRecord = !plan.Kind.KeepsRecordParts;
         return new(paths, installFolder, opening, steps.Configs.Rewritten(groups))
         {
             Kind = plan.Kind,

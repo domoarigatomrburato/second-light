@@ -85,12 +85,12 @@ public sealed class RuntimeStateTests(TestContext testContext)
     {
         using UpdateBed bed = new(testContext, At(Dlss, "3.7.20"), TreeFile.Text("other.dll", "not a runtime"));
         _ = await bed.UpdatedAsync();
-        await bed.EditRecordAsync(record => record with { Entries = [.. record.Entries.Select(entry => entry.Path == Dlss ? entry with { Path = "other.dll" } : entry)] });
+        await RenameEntryAsync(bed, "other.dll");
 
         GameRuntimeStates states = await bed.ReadAsync();
 
         Assert.IsEmpty(states.Files.Where(file => file.Path == "other.dll"));
-        Assert.AreEqual("nvngx_dlss.dll Original", string.Join("|", states.Files.Select(file => $"{file.Path} {file.State}")));
+        Assert.AreEqual("nvngx_dlss.dll Original", States(states));
     }
 
     [TestMethod]

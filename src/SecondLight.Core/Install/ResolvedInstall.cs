@@ -35,7 +35,7 @@ internal sealed record ResolvedInstall(InstallPaths Paths, string InstallFolder,
     /// </summary>
     public InstallRecord Committed(InstallRecord committed, IReadOnlyList<string> quarantined) => committed with
     {
-        Warnings = Kind.SaysRecord ? [.. committed.Warnings, .. quarantined] : committed.Warnings,
+        Warnings = !Kind.KeepsRecordParts ? [.. committed.Warnings, .. quarantined] : committed.Warnings,
         Entries = [.. committed.Entries.Where(entry => entry.State != EntryState.Restored)],
     };
 
@@ -44,7 +44,7 @@ internal sealed record ResolvedInstall(InstallPaths Paths, string InstallFolder,
     /// a route plan's warnings are its record's, which a step it tolerated added to; a DLSS update's its own.
     /// </summary>
     public InstallCommitted Outcome(InstallRecord record, IReadOnlyList<string> quarantined, CommitTail told) =>
-        new(Notes, Kind.SaysRecord ? record.Warnings : [.. Warnings, .. quarantined])
+        new(Notes, !Kind.KeepsRecordParts ? record.Warnings : [.. Warnings, .. quarantined])
         {
             FilesWritten = record.Entries.Count(entry => entry.State == EntryState.Written),
             Record = record,
@@ -105,7 +105,7 @@ internal sealed record ResolvedGroup(string Name, IReadOnlyList<InstallAction> A
 {
     /// <summary><paramref name="actions"/>, each the action of a plan of <paramref name="layer"/>: as they are for the DLSS 5 install's, the default.</summary>
     public static IReadOnlyList<InstallAction> Layered(IReadOnlyList<InstallAction> actions, RecordLayer layer) =>
-        [.. actions.Select(action => action.Layer == layer ? action : action with { Layer = layer })];
+        actions.All(action => action.Layer == layer) ? actions : [.. actions.Select(action => action with { Layer = layer })];
 
     /// <summary><paramref name="record"/> with what this group's actions journal added: entries, created folders, config edits, registrations and graphics preferences.</summary>
     public InstallRecord JournaledOnto(InstallRecord record) => record with

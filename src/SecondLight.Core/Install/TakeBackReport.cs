@@ -4,7 +4,7 @@ using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Install;
 
-/// <summary>What a layer's taking back says, as the uninstall would say it of the same entries, and what it ends as.</summary>
+/// <summary>What the DLSS 5 install's taking back says, as the uninstall would say it of the same entries, and what it ends as.</summary>
 /// <param name="logger">Where each line is logged.</param>
 /// <param name="lines">Where each line is said; null for nowhere.</param>
 internal sealed class TakeBackReport(ILogger logger, IProgress<string>? lines)
@@ -15,12 +15,13 @@ internal sealed class TakeBackReport(ILogger logger, IProgress<string>? lines)
     /// (one whose held file another program kept is said and left instead), per log of the DLSS 5 install taken back removed and
     /// per graphics preference put back; the changes outside the files not released kept.
     /// </summary>
-    public UninstallOutcome Said(TakeBackOutcome taken) => taken switch
+    public UninstallOutcome Said(TakeBackOutcome taken) => taken.Outcome switch
     {
-        { BackupChanged: { } path } => new UninstallRefused(UninstallRefusal.BackupChanged) { Path = path },
-        { Outcome: null } => UninstallFinished.Nothing,
-        { Outcome: InstallCommitted committed } => Say(committed, taken.TakenBack.Outside),
-        _ => Stopped(taken.Outcome),
+        null => UninstallFinished.Nothing,
+        InstallCommitted committed => Say(committed, taken.Outside),
+        InstallFailed failed => new UninstallFailed(failed.Note),
+        InstallRefused refused => Refused(refused),
+        _ => throw new InvalidOperationException($"a take-back does not end as {taken.Outcome}"),
     };
 
     // The lines of the entries outside dropped, then the commit's.
@@ -63,20 +64,13 @@ internal sealed class TakeBackReport(ILogger logger, IProgress<string>? lines)
         return report.Finished(tail.OutsideKept);
     }
 
-    /// <summary>A take-back that did not commit, or the record that refused it, as an uninstall's outcome.</summary>
-    public static UninstallOutcome Stopped(InstallOutcome outcome) => outcome switch
-    {
-        InstallFailed failed => new UninstallFailed(failed.Note),
-        InstallRefused refused => Refused(refused),
-        _ => throw new InvalidOperationException($"a take-back does not end as {outcome}"),
-    };
-
     /// <summary>A take-back refused before anything was written, in the uninstall's words.</summary>
     public static UninstallRefused Refused(InstallRefused refused) => refused switch
     {
         { Reason: InstallRefusal.RecordUnreadable } => new(UninstallRefusal.RecordUnreadable) { Problem = refused.Problem },
         { Reason: InstallRefusal.RecordOutsideGameFolder } => new(UninstallRefusal.RecordOutsideGameFolder),
         { Reason: InstallRefusal.RemovalUnfinished } => new(UninstallRefusal.RemovalUnfinished),
+        { Reason: InstallRefusal.BackupChanged } => new(UninstallRefusal.BackupChanged) { Path = refused.Path },
         _ => new(UninstallRefusal.PlanConflict),
     };
 }

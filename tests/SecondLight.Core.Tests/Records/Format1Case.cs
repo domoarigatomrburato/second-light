@@ -4,7 +4,6 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
 using System.Text.RegularExpressions;
 using SecondLight.Core.Install;
-using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
 using SecondLight.Core.Tests.Install;
 using SecondLight.Core.Tests.Net;
@@ -475,13 +474,8 @@ internal static class WholeRecordUninstall
         string gameFolder = bed.Tree.Root;
         string installFolder = bed.Tree.PathOf(bed.InstallFolder);
         RecordedInstall? recorded = await bed.Records().FindAsync(installFolder, cancellationToken);
-        if (Uninstaller.RecordRefusal(gameFolder, recorded) is { } refused)
-        {
-            return refused;
-        }
-
-        return RunningGames.Of(bed.Processes, gameFolder, installFolder) is { } running
-            ? new UninstallRefused(UninstallRefusal.GameRunning) { Program = running.ImagePath }
+        return LayerTakeBack.Refusal(bed.Processes, gameFolder, installFolder, recorded) is { } refused
+            ? refused
             : await new Uninstaller(bed.Parts()).RunAsync(gameFolder, installFolder, "1.0.0-test", recorded, cancellationToken);
     }
 }

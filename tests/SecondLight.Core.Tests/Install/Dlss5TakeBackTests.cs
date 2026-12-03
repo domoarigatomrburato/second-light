@@ -26,7 +26,7 @@ public sealed class Dlss5TakeBackTests(TestContext testContext)
         bed.Plant(Log);
         bed.SetAttempts();
 
-        UninstallFinished finished = await bed.TookBackAsync(RecordLayer.Dlss5, Ct);
+        UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);
 
         Assert.AreEqual($"removed: {RouteDxgi}|removed: {RouteShader}|removed: {Log}|restored: Windows graphics setting for Game.exe", string.Join("|", finished.Lines));
         Assert.AreEqual(0, bed.Attempts(), "the per-game state is dropped");
@@ -41,7 +41,7 @@ public sealed class Dlss5TakeBackTests(TestContext testContext)
         using TransactionBed bed = await InstalledAsync(route: true, Ct);
         _ = bed.Processes.Run(bed.Tree.PathOf(Program));
 
-        UninstallOutcome outcome = await bed.TakeBackAsync(RecordLayer.Dlss5, Ct);
+        UninstallOutcome outcome = await bed.UninstallAsync(Ct);
 
         Assert.IsTrue(outcome is UninstallRefused { Reason: UninstallRefusal.GameRunning }, outcome.ToString());
         Assert.IsTrue(bed.Exists(RouteDxgi));
@@ -54,7 +54,7 @@ public sealed class Dlss5TakeBackTests(TestContext testContext)
         InstallRecord installed = await bed.RecordAsync(Ct);
         await bed.Records().SaveAsync(bed.Tree.PathOf(bed.InstallFolder), installed with { State = RecordState.Installing, Previous = installed }, Ct);
 
-        UninstallFinished finished = await bed.TookBackAsync(RecordLayer.Dlss5, Ct);
+        UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);
 
         Assert.IsTrue(finished.Recovered);
         Assert.AreEqual($"{Dlss} update|{Dlssg} update", await bed.LayersAsync(Ct));
@@ -67,7 +67,7 @@ public sealed class Dlss5TakeBackTests(TestContext testContext)
         _ = await bed.CommitAsync(bed.UpdateBoth(), Ct);
         string before = await bed.LayersAsync(Ct);
 
-        UninstallFinished finished = await bed.TookBackAsync(RecordLayer.Dlss5, Ct);
+        UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);
 
         Assert.AreEqual(0, finished.Removed);
         Assert.AreEqual(before, await bed.LayersAsync(Ct));

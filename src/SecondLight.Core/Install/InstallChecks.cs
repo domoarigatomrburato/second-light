@@ -121,7 +121,7 @@ internal static class InstallChecks
             }
 
             string full = step.FullIn(paths);
-            if (!named.Add(full) || (step is RecordedEntryStep && prior.At(full) is null) || (plan.Kind.ChecksUpdateConflicts && UpdateConflicts(step, full, prior)))
+            if (!named.Add(full) || (step is RecordedEntryStep && prior.At(full) is null) || (plan.Kind.KeepsRecordParts && UpdateConflicts(step, full, prior)))
             {
                 return true;
             }

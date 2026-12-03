@@ -31,7 +31,7 @@ internal sealed record DlssJobParts(InstallRecords Records, InstallRefusals Refu
             return new(DlssRefusalKind.ReadOnly, note.OneLine);
         }
 
-        string nothingChanged = (failed.Cause?.Text ?? note.OneLine) + " " + Texts.Text("DlssNothingChanged");
+        string nothingChanged = failed.Cause.Text + " " + Texts.Text("DlssNothingChanged");
         return note switch
         {
             { Kind: FailureKind.DiskFull } => new(DlssRefusalKind.Space, nothingChanged),
@@ -43,18 +43,20 @@ internal sealed record DlssJobParts(InstallRecords Records, InstallRefusals Refu
 
     /// <summary>
     /// The record in <paramref name="installFolder"/> past one an earlier run left open (<see cref="InstallTransaction.FinishedRecordAsync"/>),
-    /// and, when it could not be finished, why, in install's words; the record's own refusal stays on the record for the job to word.
+    /// and why it refuses the job: the game running in <paramref name="runningTextId"/>'s words, a recovery that failed in
+    /// install's, the record's own refusal as <paramref name="said"/> words it.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled before the record was read.</exception>
-    public async Task<(FinishedRecord Finished, DlssRefusal? Stopped)> FinishedRecordAsync(string gameFolder, string installFolder, CancellationToken cancellationToken)
+    public async Task<(FinishedRecord Finished, DlssRefusal? Refusal)> FinishedRecordAsync(string gameFolder, string installFolder, string runningTextId, Func<InstallRefused, DlssRefusal> said, CancellationToken cancellationToken)
     {
         FinishedRecord finished = await Transaction.FinishedRecordAsync(gameFolder, installFolder, ToolVersion, await Records.FindAsync(installFolder, cancellationToken), cancellationToken);
-        return finished.Stopped switch
+        return (finished, finished switch
         {
-            InstallFailed failed => (finished, new(DlssRefusalKind.Record, failed.Note.OneLine)),
-            InstallRefused refused => (finished, Refused(refused)),
-            _ => (finished, null),
-        };
+            { Running: { } running } => Running(running, runningTextId),
+            { Stopped: { } failed } => new(DlssRefusalKind.Record, failed.Note.OneLine),
+            { Refused: { } refused } => said(refused),
+            _ => null,
+        });
     }
 
     /// <summary>A refusal of the record or the plan before anything was written, in install's words.</summary>

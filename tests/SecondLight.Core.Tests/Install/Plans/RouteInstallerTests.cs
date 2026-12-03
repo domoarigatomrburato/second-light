@@ -4,7 +4,6 @@ using SecondLight.Core.Install;
 using SecondLight.Core.Install.Plans;
 using SecondLight.Core.Records;
 using SecondLight.Core.Routes;
-using SecondLight.Core.Storage;
 using SecondLight.Core.Tests.Components;
 using SecondLight.Core.Tests.Executables;
 
@@ -70,5 +69,5 @@ internal static class AppInstallers
 
     // The transaction over the bed's state, with no write points or shared places.
     private static InstallTransaction Transaction(RefusalBed bed, InstallRecords records) =>
-        new(new TransactionParts(records, bed.Bed.Store, bed.Space, bed.Processes, bed.Bed.Time, NullLogger<InstallTransaction>.Instance, NoWriteSteps.Instance, DiskSeam.Real));
+        new(TransactionParts.Real(records, bed.Bed.Store, bed.Space, bed.Processes, bed.Bed.Time, NullLogger<InstallTransaction>.Instance));
 }

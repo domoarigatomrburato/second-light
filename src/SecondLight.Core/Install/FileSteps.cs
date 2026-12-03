@@ -29,12 +29,12 @@ internal sealed class FileSteps(InstallPaths paths, PriorInstall prior, PriorRel
 
     /// <summary>
     /// Carries every entry of the other layer outside <paramref name="named"/> as it is, as <see cref="KeepEntry"/> would, and
-    /// those leading outside the game folder unchanged, never followed.
+    /// those leading outside the game folder unchanged, never followed, with those of the plan's layer it keeps.
     /// </summary>
     public void CarryOtherLayer(IReadOnlySet<string> named)
     {
         _carried.AddRange(prior.Other(_layer).Where(entry => !named.Contains(entry.Key)).Select(entry => entry.Value.Entry));
-        _carried.AddRange(prior.Outside.Where(entry => entry.Layer != _layer));
+        _carried.AddRange(prior.Outside.Where(entry => entry.Layer != _layer || kind.KeepsOutside(entry)));
     }
 
     public async Task<IReadOnlyList<InstallAction>> PlaceAsync(PlaceFile place, string full, CancellationToken cancellationToken) =>
@@ -119,7 +119,7 @@ internal sealed class FileSteps(InstallPaths paths, PriorInstall prior, PriorRel
         bool ours = prior.IsOurs(before, full, current);
         if (ours || await _backups.IsOriginalAgainAsync(before, current, cancellationToken))
         {
-            return [new ReplaceOurs(paths.Relative(full), place.Class, place.Facts, place.Source, before!.Entry) { TakesOver = ours && kind.TakesOverUpdate ? await ReplaceOurs.TakesOverAsync(before.Entry, full, cancellationToken) : null }];
+            return [new ReplaceOurs(paths.Relative(full), place.Class, place.Facts, place.Source, before!.Entry) { TakesOver = ours && kind.InstallsDlss5 ? await ReplaceOurs.TakesOverAsync(before.Entry, full, cancellationToken) : null }];
         }
 
         return await _backups.BackUpThenWriteAsync(place, full, InstallPaths.Original(full, current, BackupKind.Backup), before, cancellationToken);

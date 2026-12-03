@@ -45,7 +45,8 @@ internal sealed class InstallTransaction(TransactionParts parts)
         }
 
         string installFolder = Path.GetFullPath(plan.InstallFolder);
-        return Refusal(plan, recorded) is { } refused
+        // A plan the checks made concrete over this record passed its refusals there.
+        return resolved is null && Refusal(plan, recorded) is { } refused
             ? refused
             : await RunCheckedAsync(new(plan, recorded, resolved), installFolder, progress, cancellationToken);
     }
@@ -85,41 +86,16 @@ internal sealed class InstallTransaction(TransactionParts parts)
     public async Task<InstallOutcome?> RecoverAsync(string gameFolder, string installFolder, string toolVersion, CancellationToken cancellationToken)
     {
         installFolder = Path.GetFullPath(installFolder);
-        return await RecoverAsync(gameFolder, installFolder, toolVersion, await parts.Records.FindAsync(installFolder, cancellationToken));
-    }
-
-    /// <summary>Finishes what <paramref name="recorded"/>, the record of the full <paramref name="installFolder"/> as just read, left open, as <see cref="RecoverAsync(string, string, string, CancellationToken)"/> does.</summary>
-    internal async Task<InstallOutcome?> RecoverAsync(string gameFolder, string installFolder, string toolVersion, RecordedInstall? recorded) =>
-        InstallChecks.RecordRefusal(new(gameFolder), recorded) is { } refused
+        RecordedInstall? recorded = await parts.Records.FindAsync(installFolder, cancellationToken);
+        return InstallChecks.RecordRefusal(new(gameFolder), recorded) is { } refused
             ? refused
-            : (await Recovery(installFolder, parts.Failures(FailureSubject.Of(gameFolder, installFolder, recorded, toolVersion)), removal: false).RunAsync(recorded, CancellationToken.None)).Failed is { } failed
-                ? failed with { Recovered = true }
-                : null;
-
-    /// <summary>
-    /// The record of the full <paramref name="installFolder"/>, <paramref name="recorded"/> as just read, past a transaction an
-    /// earlier run left open (an install or a removal part way): finished first, as <see cref="RecoverAsync(string, string, string, RecordedInstall?)"/>
-    /// does, and read again; then the record's own refusals: it cannot be read, names a game folder outside
-    /// <paramref name="gameFolder"/>, or is a removal left part way.
-    /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled before the record was read again.</exception>
-    internal async Task<FinishedRecord> FinishedRecordAsync(string gameFolder, string installFolder, string toolVersion, RecordedInstall? recorded, CancellationToken cancellationToken)
-    {
-        bool open = recorded?.State is InstallState.Installing or InstallState.Removing;
-        if (open)
-        {
-            if (await RecoverAsync(gameFolder, installFolder, toolVersion, recorded) is { } stopped)
-            {
-                return new(recorded, Recovered: true) { Stopped = stopped };
-            }
-
-            recorded = await parts.Records.FindAsync(installFolder, cancellationToken);
-        }
-
-        InstallRefused? refused = InstallChecks.RecordRefusal(new(gameFolder), recorded)
-            ?? (recorded?.State == InstallState.Removing ? new InstallRefused(InstallRefusal.RemovalUnfinished) : null);
-        return new(recorded, open) { Refused = refused };
+            : await new OpenRecords(parts).RecoverAsync(gameFolder, installFolder, toolVersion, recorded);
     }
+
+    /// <summary>The record of the full <paramref name="installFolder"/> past a transaction an earlier run left open (<see cref="OpenRecords.FinishedRecordAsync"/>).</summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled before the record was read again.</exception>
+    internal Task<FinishedRecord> FinishedRecordAsync(string gameFolder, string installFolder, string toolVersion, RecordedInstall? recorded, CancellationToken cancellationToken) =>
+        new OpenRecords(parts).FinishedRecordAsync(gameFolder, installFolder, toolVersion, recorded, cancellationToken);
 
     /// <summary>
     /// Deletes the layer folder's files no registration needs any more, which an uninstall left because a running Vulkan or
@@ -133,16 +109,4 @@ internal sealed class InstallTransaction(TransactionParts parts)
 
     // A plan past its refusals, over the record as read, and the plan made concrete over it when the checks did.
     private sealed record Checked(InstallPlan Plan, RecordedInstall? Recorded, ResolvedInstall? Resolved);
-}
-
-/// <summary>A folder's record past a transaction an earlier run left open, or why it stopped.</summary>
-/// <param name="Recorded">The record as it now is: read again after the recovery, as read when none was open.</param>
-/// <param name="Recovered">Whether a transaction left open was finished, or tried, first.</param>
-internal sealed record FinishedRecord(RecordedInstall? Recorded, bool Recovered)
-{
-    /// <summary>Why the open transaction was not finished: its record refused it before (in install's words), or its recovery failed; null when it was, or none was open.</summary>
-    public InstallOutcome? Stopped { get; init; }
-
-    /// <summary>Why the record, as it now is, refuses any job over it: unreadable, elsewhere, a removal left part way; null when none.</summary>
-    public InstallRefused? Refused { get; init; }
 }

@@ -24,7 +24,7 @@ public sealed class LayerCrashTests(TestContext testContext)
     {
         using TransactionBed before = await InstalledAsync(route, Ct);
         using TransactionBed uninterrupted = await InstalledAsync(route, Ct);
-        int changes = await CrashReplays.ChangesAsync(uninterrupted, async () => _ = await uninterrupted.TookBackAsync(layer, Ct));
+        int changes = await CrashReplays.ChangesAsync(uninterrupted, () => uninterrupted.TookBackAsync(layer, Ct));
         Assert.IsGreaterThan(2, changes);
         for (int survives = 0; survives < changes; survives++)
         {
@@ -56,12 +56,12 @@ public sealed class LayerCrashTests(TestContext testContext)
         using (TransactionBed twin = await InstalledAsync(route: true, cancellationToken))
         {
             twin.Steps = watch;
-            _ = await twin.TookBackAsync(RecordLayer.Dlss5, cancellationToken);
+            await twin.TookBackAsync(RecordLayer.Dlss5, cancellationToken);
             watch.Before(new(WriteKind.SaveRecord, "the run's end"));
         }
 
         bed.Steps = CrashPoints.After(watch.Commit);
-        _ = await bed.TakeBackAsync(RecordLayer.Dlss5, cancellationToken);
+        await bed.TakeBackAsync(RecordLayer.Dlss5, cancellationToken);
         return await bed.RecordAsync(cancellationToken);
     }
 
@@ -69,7 +69,7 @@ public sealed class LayerCrashTests(TestContext testContext)
     {
         using TransactionBed bed = await InstalledAsync(route, cancellationToken);
         bed.Steps = CrashPoints.After(survives);
-        _ = await bed.TakeBackAsync(layer, cancellationToken);
+        await bed.TakeBackAsync(layer, cancellationToken);
         bool committed = await bed.FindAsync(cancellationToken) is not { Record: { } record } || (record.State == RecordState.Installed && !Holds(record, layer));
 
         bed.Steps = NoWriteSteps.Instance;

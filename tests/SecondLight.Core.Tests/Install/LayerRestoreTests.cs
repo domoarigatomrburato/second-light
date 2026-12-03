@@ -1,6 +1,4 @@
 using SecondLight.Core.DlssUpdates;
-using SecondLight.Core.Install;
-using SecondLight.Core.Records;
 using SecondLight.Core.Tests.DlssUpdates;
 using SecondLight.Core.Tests.TestBeds;
 using static SecondLight.Core.Tests.Install.UpdateLayerBed;
@@ -26,11 +24,10 @@ public sealed class LayerRestoreTests(TestContext testContext)
         using TransactionBed bed = New();
         _ = await bed.CommitAsync(bed.UpdateBoth(), Ct);
 
-        UninstallFinished finished = await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct);
+        IReadOnlyList<RestoredRuntime> restored = await bed.RestoredLayerAsync(Ct);
 
         await bed.AssertSameAsync(untouched, "the update taken back", Ct);
-        Assert.AreEqual($"restored: {Dlss} (the game's own file)|restored: {Dlssg} (the game's own file)", string.Join("|", finished.Lines));
-        Assert.IsTrue(finished.Complete, finished.Message);
+        Assert.AreEqual($"{Dlss} True|{Dlssg} True", Rows(restored));
     }
 
     [TestMethod]
@@ -38,11 +35,11 @@ public sealed class LayerRestoreTests(TestContext testContext)
     {
         using TransactionBed bed = await InstalledAsync(route: false, Ct);
 
-        UninstallFinished finished = await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct, Dlss);
+        IReadOnlyList<RestoredRuntime> restored = await bed.RestoredLayerAsync(Ct, Dlss);
 
         Assert.IsTrue(bed.Holds(Dlss, GameDlss) && !bed.Exists(LayerDisk.Backup(Dlss)));
         Assert.AreEqual(Kept, await bed.LayersAsync(Ct));
-        Assert.AreEqual($"restored: {Dlss} (the game's own file)", string.Join("|", finished.Lines));
+        Assert.AreEqual($"{Dlss} True", Rows(restored));
     }
 
     [TestMethod]
@@ -51,7 +48,7 @@ public sealed class LayerRestoreTests(TestContext testContext)
         using TransactionBed bed = await InstalledAsync(route: false, Ct);
         bed.Delete(Dlss);
 
-        _ = await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct, Dlss);
+        _ = await bed.RestoredLayerAsync(Ct, Dlss);
 
         Assert.IsTrue(bed.Holds(Dlss, GameDlss) && !bed.Exists(LayerDisk.Backup(Dlss)));
         Assert.AreEqual(Kept, await bed.LayersAsync(Ct));
@@ -63,7 +60,7 @@ public sealed class LayerRestoreTests(TestContext testContext)
         using TransactionBed bed = await InstalledAsync(route: false, Ct);
         bed.Write(Dlss, GameDlss);
 
-        _ = await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct, Dlss);
+        _ = await bed.RestoredLayerAsync(Ct, Dlss);
 
         Assert.IsTrue(bed.Holds(Dlss, GameDlss) && !bed.Exists(LayerDisk.Backup(Dlss)));
         Assert.AreEqual("", bed.Superseded(Dlss));
@@ -76,7 +73,7 @@ public sealed class LayerRestoreTests(TestContext testContext)
         using TransactionBed bed = await InstalledAsync(route: false, Ct);
         bed.Write(Dlss, PatchedDlss);
 
-        _ = await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct, Dlss);
+        _ = await bed.RestoredLayerAsync(Ct, Dlss);
 
         Assert.IsTrue(bed.Holds(Dlss, PatchedDlss) && !bed.Exists(LayerDisk.Backup(Dlss)));
         string superseded = bed.Superseded(Dlss);
@@ -91,11 +88,11 @@ public sealed class LayerRestoreTests(TestContext testContext)
         bed.Write(Dlss, GameDlss);
         bed.Write(LayerDisk.Backup(Dlss), PatchedDlss);
 
-        UninstallFinished finished = await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct, Dlss);
+        IReadOnlyList<RestoredRuntime> restored = await bed.RestoredLayerAsync(Ct, Dlss);
 
         Assert.IsTrue(bed.Holds(Dlss, GameDlss) && bed.Holds(LayerDisk.Backup(Dlss), PatchedDlss));
         Assert.AreEqual(Kept, await bed.LayersAsync(Ct));
-        Assert.AreEqual($"{Dlss} is the game's own again; {Dlss}.second-light-backup is not the file that was recorded and is left as it is", string.Join("|", finished.Lines));
+        Assert.AreEqual($"{Dlss} is the game's own again; nvngx_dlss.dll.second-light-backup is not the file that was recorded and is left as it is", restored.Single().Report);
     }
 
     [TestMethod]
@@ -112,10 +109,9 @@ public sealed class LayerRestoreTests(TestContext testContext)
         bed.Write(LayerDisk.Backup(Dlss), NewerDlss);
         TreeSnapshot before = bed.Snapshot();
 
-        UninstallOutcome outcome = await bed.TakeBackAsync(RecordLayer.DlssUpdate, Ct);
+        DlssRestoreOutcome outcome = await bed.RestoreLayerAsync(Ct);
 
-        Assert.IsTrue(outcome is UninstallRefused { Reason: UninstallRefusal.BackupChanged, Path: Dlss }, outcome.ToString());
-        Assert.AreEqual("The backup of Engine/Plugins/DLSS/Win64/nvngx_dlss.dll is not the file that was recorded, so nothing was changed. Verify the game's files in its launcher, then try again.", ((UninstallRefused)outcome).Text);
+        Assert.AreEqual(new DlssRefusal(DlssRefusalKind.BackupChanged, "The backup of Engine/Plugins/DLSS/Win64/nvngx_dlss.dll is not the file that was recorded, so nothing was changed. Verify the game's files in its launcher, then try again."), outcome.Refusal);
         before.AssertSame(bed.Snapshot());
     }
 
@@ -125,11 +121,11 @@ public sealed class LayerRestoreTests(TestContext testContext)
         using TransactionBed bed = await InstalledAsync(route: false, Ct);
         bed.Delete(LayerDisk.Backup(Dlss));
 
-        UninstallFinished finished = await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct, Dlss);
+        IReadOnlyList<RestoredRuntime> restored = await bed.RestoredLayerAsync(Ct, Dlss);
 
         Assert.IsFalse(bed.Exists(Dlss));
         Assert.AreEqual(Kept, await bed.LayersAsync(Ct));
-        Assert.Contains("its backup was missing", string.Join("|", finished.Lines));
+        Assert.Contains("is gone, so the updated file was removed", restored.Single().Report);
     }
 
     [TestMethod]
@@ -149,7 +145,7 @@ public sealed class LayerRestoreTests(TestContext testContext)
 
         bed.Delete(LayerDisk.Backup(Dlss));
 
-        _ = await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct, Dlss);
+        _ = await bed.RestoredLayerAsync(Ct, Dlss);
 
         Assert.AreEqual(another, bed.Holds(Dlss, PatchedDlss));
         Assert.AreEqual(another, bed.Exists(Dlss));
@@ -157,14 +153,14 @@ public sealed class LayerRestoreTests(TestContext testContext)
     }
 
     [TestMethod]
-    public async Task No_entry_of_the_update_for_the_paths_asked_changes_nothing()
+    public async Task No_runtime_family_asked_changes_nothing()
     {
         using TransactionBed bed = await InstalledAsync(route: false, Ct);
         TreeSnapshot before = bed.Snapshot();
 
-        UninstallFinished finished = await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct, Program);
+        DlssRestoreOutcome outcome = await bed.RestoreLayerAsync(Ct, Program);
 
-        Assert.AreEqual(0, finished.Removed);
+        Assert.AreEqual(DlssRefusalKind.Nothing, outcome.Refusal?.Kind);
         before.AssertSame(bed.Snapshot());
     }
 
@@ -180,4 +176,6 @@ public sealed class LayerRestoreTests(TestContext testContext)
         Assert.IsTrue(bed.Holds(Dlss, NvidiaDlss));
     }
 
+    // Each row as its path and whether the game's own is back.
+    private static string Rows(IReadOnlyList<RestoredRuntime> restored) => string.Join("|", restored.Select(row => $"{row.Path} {row.Restored}"));
 }

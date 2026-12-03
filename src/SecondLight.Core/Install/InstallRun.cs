@@ -13,7 +13,8 @@ internal sealed class InstallRun(Func<InstallDisk> newDisk, IOutsideWork outside
 {
     /// <summary>
     /// Applies <paramref name="plan"/> over <paramref name="recorded"/>, as <paramref name="resolved"/> made it concrete over that
-    /// record, or resolved here when null; on a failure, rolls back and keeps the note.
+    /// record, or resolved here when null; on a failure, rolls back and keeps the note. A backup a layer's taking back would put
+    /// back that is not the file recorded refuses it, nothing written.
     /// </summary>
     /// <exception cref="InstallCancelledException">The token was cancelled: rolled back, and the note kept.</exception>
     public async Task<InstallOutcome> RunAsync(InstallPlan plan, RecordedInstall? recorded, ResolvedInstall? resolved, IProgress<InstallProgress>? progress, CancellationToken cancellationToken)
@@ -28,7 +29,12 @@ internal sealed class InstallRun(Func<InstallDisk> newDisk, IOutsideWork outside
         {
             throw new InstallCancelledException(await FailAfterAsync(cancelled, apply, plan), cancelled);
         }
-        catch (Exception failure) when (failure is not (OperationCanceledException or BackupChangedException))
+        catch (BackupChangedException changed)
+        {
+            // Found while resolving, before the journal: nothing was written.
+            return new InstallRefused(InstallRefusal.BackupChanged) { Path = changed.EntryPath };
+        }
+        catch (Exception failure) when (failure is not OperationCanceledException)
         {
             return await FailAfterAsync(failure, apply, plan);
         }

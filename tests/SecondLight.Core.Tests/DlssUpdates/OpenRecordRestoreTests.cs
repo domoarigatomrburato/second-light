@@ -49,6 +49,19 @@ public sealed class OpenRecordRestoreTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task A_game_started_after_the_restore_s_own_check_still_leaves_the_record_open()
+    {
+        using TransactionBed bed = UpdateLayerBed.New();
+        await bed.CrashUpdateAsync(Ct);
+        _ = bed.Processes.RunAtListing(2, bed.Tree.PathOf(UpdateLayerBed.Program));
+
+        DlssRestoreOutcome outcome = await bed.RestoreAsync(Ct);
+
+        Assert.AreEqual(new DlssRefusal(DlssRefusalKind.Running, "Game.exe is running from this game's folder. Close it first."), outcome.Refusal);
+        Assert.AreEqual(InstallState.Installing, (await bed.FindAsync(Ct))?.State);
+    }
+
+    [TestMethod]
     public async Task A_restore_a_crash_left_open_is_rolled_back_first_then_restores_every_entry()
     {
         using TransactionBed bed = UpdateLayerBed.New();
@@ -71,7 +84,7 @@ internal static class BedCrashes
 
     /// <summary>Restore original, as install takes the update's layer back, cut short by a crash that leaves the record open.</summary>
     public static Task CrashRestoreAsync(this TransactionBed bed, CancellationToken cancellationToken) =>
-        bed.CrashedAsync(() => bed.TakeBackAsync(RecordLayer.DlssUpdate, cancellationToken), cancellationToken);
+        bed.CrashedAsync(() => bed.RestoreLayerAsync(cancellationToken), cancellationToken);
 
     // The job run while every write after the second crashes, its rollback too: the record is left open.
     private static async Task CrashedAsync<T>(this TransactionBed bed, Func<Task<T>> job, CancellationToken cancellationToken)
@@ -87,11 +100,17 @@ internal static class BedCrashes
 internal static class BedRestores
 {
     /// <summary>Restore original of every family on the bed's game, every write going ahead.</summary>
-    public static async Task<DlssRestoreOutcome> RestoreAsync(this TransactionBed bed, CancellationToken cancellationToken)
+    public static Task<DlssRestoreOutcome> RestoreAsync(this TransactionBed bed, CancellationToken cancellationToken)
     {
         bed.Steps = NoWriteSteps.Instance;
+        return bed.RestoreAsync(RuntimeFamilies.All, cancellationToken);
+    }
+
+    /// <summary>Restore original of <paramref name="families"/> on the bed's game, through the bed's steps.</summary>
+    public static Task<DlssRestoreOutcome> RestoreAsync(this TransactionBed bed, IReadOnlyCollection<RuntimeFamily> families, CancellationToken cancellationToken)
+    {
         GameEntry game = new() { Name = "Game", Folder = bed.Tree.Root, Source = GameSource.Steam, InstallFolder = bed.Tree.PathOf(bed.InstallFolder) };
-        return await new DlssRestore(Parts(bed)).RunAsync(game, RuntimeFamilies.All, cancellationToken);
+        return new DlssRestore(Parts(bed)).RunAsync(game, families, cancellationToken);
     }
 
     // Install's pieces over the bed, as the service builds them over its seams.

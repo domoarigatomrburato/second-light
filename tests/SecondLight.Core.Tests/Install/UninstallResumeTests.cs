@@ -40,6 +40,7 @@ public sealed class UninstallResumeTests(TestContext testContext)
 
         Assert.IsTrue(finished.Complete && !bed.Exists(Addon) && bed.Holds("dxgi.dll", Switches.GameDxgi));
         Assert.IsNull(await bed.FindAsync(Ct));
+        Assert.AreSequenceEqual([$"removed: {Addon}"], finished.Lines, "the removal left part way says what it finishes");
     }
 
     [TestMethod]

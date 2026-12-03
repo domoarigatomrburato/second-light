@@ -15,8 +15,6 @@ internal sealed class Uninstaller(TransactionParts parts)
     /// <summary>Where each line of the report is said as it is reached, so a cancelled uninstall has already said what it did; null for nowhere.</summary>
     public IProgress<string>? Lines { get; init; }
 
-    private TransactionParts Parts => parts;
-
     // Built once, at first use.
     private TransactionDisks Disks => field ??= parts.Disks();
 
@@ -32,7 +30,7 @@ internal sealed class Uninstaller(TransactionParts parts)
     /// <param name="cancellationToken">Stops between two paths of the record; what was not reached stays on it.</param>
     /// <exception cref="OperationCanceledException">The token was cancelled: the record lists what is left.</exception>
     public Task<UninstallOutcome> RunAsync(string gameFolder, string installFolder, string toolVersion, RecordedInstall? recorded, CancellationToken cancellationToken) =>
-        new Run(this, gameFolder, installFolder, toolVersion, recorded).RunAsync(cancellationToken);
+        new Run(this, parts, gameFolder, installFolder, toolVersion, recorded).RunAsync(cancellationToken);
 
     /// <summary>
     /// Why the record <paramref name="recorded"/> refuses its removal from <paramref name="gameFolder"/>: newer than this build, or
@@ -52,10 +50,10 @@ internal sealed class Uninstaller(TransactionParts parts)
     }
 
     /// <summary>One uninstall of one folder, past its refusals, on one disk.</summary>
-    private sealed class Run(Uninstaller owner, string gameFolder, string installFolder, string toolVersion, RecordedInstall? recorded)
+    private sealed class Run(Uninstaller owner, TransactionParts parts, string gameFolder, string installFolder, string toolVersion, RecordedInstall? recorded)
     {
         private readonly InstallDisk _disk = owner.Disks.Removal();
-        private readonly Failures _failures = owner.Parts.Failures(FailureSubject.Of(gameFolder, installFolder, recorded, toolVersion));
+        private readonly Failures _failures = parts.Failures(FailureSubject.Of(gameFolder, installFolder, recorded, toolVersion));
 
         // The note cleared first; an error that stops the uninstall is kept as the note; nothing left drops the per-game state.
         public async Task<UninstallOutcome> RunAsync(CancellationToken cancellationToken)
@@ -64,7 +62,7 @@ internal sealed class Uninstaller(TransactionParts parts)
             try
             {
                 UninstallOutcome outcome = recorded?.Record is null
-                    ? await new KnownNamesCleanup(_disk, owner.Parts.Logger, owner.Lines).RunAsync(recorded?.Problem, gameFolder, installFolder, cancellationToken)
+                    ? await new KnownNamesCleanup(_disk, parts.Logger, owner.Lines).RunAsync(recorded?.Problem, gameFolder, installFolder, cancellationToken)
                     : await FromRecordAsync(cancellationToken);
                 if (outcome is UninstallFinished { Complete: true })
                 {
@@ -102,7 +100,7 @@ internal sealed class Uninstaller(TransactionParts parts)
             }
 
             // An open install rolled back whole leaves nothing to remove.
-            RecordedInstall? found = recovery.Ran ? await owner.Parts.Records.FindAsync(installFolder, cancellationToken) : recorded;
+            RecordedInstall? found = recovery.Ran ? await parts.Records.FindAsync(installFolder, cancellationToken) : recorded;
             UninstallFinished finished = found is { Record: { } record, GameFolder: { } recordGameFolder }
                 ? await removal.RunAsync(record, recordGameFolder, installFolder, cancellationToken)
                 : UninstallFinished.Nothing;

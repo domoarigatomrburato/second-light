@@ -30,164 +30,142 @@ internal sealed class LayerTakeBack(TransactionParts parts)
         ArgumentException.ThrowIfNullOrWhiteSpace(gameFolder);
         installFolder = Path.GetFullPath(installFolder);
         RecordedInstall? recorded = await parts.Records.FindAsync(installFolder, cancellationToken);
-        if (Uninstaller.RecordRefusal(gameFolder, recorded) is { } refused)
+        if (Refusal(parts.Processes, gameFolder, installFolder, recorded) is { } refused)
         {
             return refused;
         }
 
-        if (RunningGames.Of(parts.Processes, gameFolder, installFolder) is { } running)
-        {
-            return new UninstallRefused(UninstallRefusal.GameRunning) { Program = running.ImagePath };
-        }
-
+        // Without the update, or over a removal left part way, the uninstall finishes what is open on its own disk, saying each line.
         return IsUninstall(recorded)
             ? await UninstallAsync(gameFolder, installFolder, toolVersion, recorded, cancellationToken)
-            : await FinishedAsync(gameFolder, installFolder, toolVersion, await Transaction().FinishedRecordAsync(gameFolder, installFolder, toolVersion, recorded, cancellationToken), cancellationToken);
+            : await FinishedAsync(gameFolder, installFolder, toolVersion, await new InstallTransaction(parts).FinishedRecordAsync(gameFolder, installFolder, toolVersion, recorded, cancellationToken), cancellationToken);
     }
 
     /// <summary>
+    /// Why the removal of the DLSS 5 install, or the uninstall, from <paramref name="recorded"/>, the record of the full
+    /// <paramref name="installFolder"/> as just read, is refused before anything else: the record (<see cref="Uninstaller.RecordRefusal"/>),
+    /// then a program running from the game or install folder. Null when none.
+    /// </summary>
+    internal static UninstallRefused? Refusal(IProcesses processes, string gameFolder, string installFolder, RecordedInstall? recorded) =>
+        Uninstaller.RecordRefusal(gameFolder, recorded)
+        ?? (FolderRefusals.GameRunning(processes, gameFolder, installFolder) is { } running ? Running(running) : null);
+
+    /// <summary>
     /// Takes <paramref name="kind"/>'s layer back from <paramref name="finished"/>, the record in the full
-    /// <paramref name="installFolder"/> past an open transaction and its refusals
-    /// (<see cref="InstallTransaction.FinishedRecordAsync"/>): all of its entries, or only those at <paramref name="paths"/>
-    /// (relative to the game folder) when given. Nothing of the layer to take back, or no record, changes nothing.
+    /// <paramref name="installFolder"/> past an open transaction, which neither stopped nor refused it, its layer's entries
+    /// <paramref name="placed"/>: all of them, or only those at <paramref name="paths"/> (relative to the game folder) when given.
+    /// Nothing of the layer to take back, or no record, changes nothing.
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled: the transaction was rolled back.</exception>
-    public async Task<TakeBackOutcome> TakeBackAsync(string installFolder, string toolVersion, RecordedInstall? finished, TakeBackKind kind, IReadOnlyCollection<string>? paths, CancellationToken cancellationToken)
+    public async Task<TakeBackOutcome> TakeBackAsync(string installFolder, string toolVersion, FinishedRecord finished, TakeBackKind kind, IEnumerable<PlacedEntry> placed, IReadOnlyCollection<string>? paths, CancellationToken cancellationToken)
     {
-        TakenBack takenBack = new(finished, kind, paths);
-        if (takenBack.Refusal is { } refused)
-        {
-            return new(takenBack, refused);
-        }
-
-        if (takenBack.Nothing)
-        {
-            return new(takenBack, null);
-        }
-
-        try
-        {
-            return new(takenBack, await Transaction().RunAsync(takenBack.Plan(installFolder, toolVersion), finished, resolved: null, progress: null, cancellationToken));
-        }
-        catch (BackupChangedException changed)
-        {
-            return new(takenBack, null) { BackupChanged = changed.EntryPath };
-        }
+        TakenBack takenBack = new(finished.Recorded, kind, placed, paths);
+        return new(takenBack.Outside, await takenBack.RunAsync(new InstallTransaction(parts), installFolder, toolVersion, cancellationToken));
     }
 
-    // Past an open install recovered: its failure; the record it leaves, without DLSS update entries, as the uninstall's; its
-    // refusals; then the DLSS 5 install taken back.
+    // Past an open install recovered: its failure; the record it leaves, without DLSS update entries or a removal part way, as the
+    // uninstall's; its refusals; then the DLSS 5 install taken back.
     private async Task<UninstallOutcome> FinishedAsync(string gameFolder, string installFolder, string toolVersion, FinishedRecord finished, CancellationToken cancellationToken)
     {
         UninstallOutcome outcome = finished switch
         {
-            { Stopped: { } stopped } => TakeBackReport.Stopped(stopped),
+            { Running: { } running } => Running(running),
+            { Stopped: { } stopped } => new UninstallFailed(stopped.Note),
             { Recovered: true } when IsUninstall(finished.Recorded) => await UninstallAsync(gameFolder, installFolder, toolVersion, finished.Recorded, cancellationToken),
-            { Refused: { } refused } => TakeBackReport.Stopped(refused),
-            _ => new TakeBackReport(parts.Logger, Lines).Said(await TakeBackAsync(installFolder, toolVersion, finished.Recorded, Dlss5, paths: null, cancellationToken)),
+            { Refused: { } refused } => TakeBackReport.Refused(refused),
+            _ => await TakeBackDlss5Async(installFolder, toolVersion, finished, cancellationToken),
         };
         return finished.Recovered ? outcome with { Recovered = true } : outcome;
     }
 
+    // The DLSS 5 install taken back whole, said as the uninstall says it.
+    private async Task<UninstallOutcome> TakeBackDlss5Async(string installFolder, string toolVersion, FinishedRecord finished, CancellationToken cancellationToken) =>
+        new TakeBackReport(parts.Logger, Lines).Said(await TakeBackAsync(installFolder, toolVersion, finished, Dlss5, PlacedEntries.Of(finished.Recorded, RecordLayer.Dlss5), paths: null, cancellationToken));
+
     // Removing the DLSS 5 install with no DLSS update entry, or over a removal left part way, is the uninstall from the record as
-    // read, its own recovery first, as without the update.
+    // read, as without the update.
     private static bool IsUninstall(RecordedInstall? recorded) =>
-        recorded is { State: InstallState.Removing } || !TakenBack.HoldsUpdate(recorded);
+        recorded is { State: InstallState.Removing } || !HoldsUpdate(recorded);
+
+    // Whether the record, or the install an open one was made over, holds entries of the DLSS update.
+    private static bool HoldsUpdate(RecordedInstall? recorded) =>
+        recorded?.Record is { } record && (InstallReplay.HoldsUpdateEntries(record) || (record.Previous is { } previous && InstallReplay.HoldsUpdateEntries(previous)));
+
+    private static UninstallRefused Running(InstallBlocker running) => new(UninstallRefusal.GameRunning) { Program = running.Program };
 
     private Task<UninstallOutcome> UninstallAsync(string gameFolder, string installFolder, string toolVersion, RecordedInstall? recorded, CancellationToken cancellationToken) =>
         new Uninstaller(parts) { Lines = Lines }.RunAsync(gameFolder, installFolder, toolVersion, recorded, cancellationToken);
-
-    private InstallTransaction Transaction() => new(parts);
 
     // The DLSS 5 install taken back, a cancellation said as the uninstall's.
     private static TakeBackKind Dlss5 => PlanKind.TakeBack(RecordLayer.Dlss5, Texts.Text("UninstallCancelled"));
 }
 
-/// <summary>How a layer's taking back ended, before it is worded: what it took back of the record, and the transaction's outcome.</summary>
-/// <param name="TakenBack">What it took back of the record as read.</param>
-/// <param name="Outcome">
-/// The transaction's outcome, or the refusal of the record before it; null when nothing was to be taken back, or a backup changed
-/// refused it.
-/// </param>
-internal sealed record TakeBackOutcome(TakenBack TakenBack, InstallOutcome? Outcome)
-{
-    /// <summary>
-    /// The file, relative to the game folder, whose backup is not the file recorded beside a file that is not the game's original
-    /// again: the take-back was refused before anything was written. Null otherwise.
-    /// </summary>
-    public string? BackupChanged { get; init; }
-}
+/// <summary>How a layer's taking back ended, before it is worded.</summary>
+/// <param name="Outside">The layer's entries leading outside the game folder, as recorded: never followed, dropped with the layer.</param>
+/// <param name="Outcome">The transaction's outcome; null when nothing was to be taken back.</param>
+internal sealed record TakeBackOutcome(IReadOnlyList<string> Outside, InstallOutcome? Outcome);
 
 /// <summary>What a take-back takes back of the record as read: the layer's entries, all or those at the paths asked.</summary>
 internal sealed class TakenBack
 {
+    private readonly RecordedInstall? _recorded;
+    private readonly TakeBackKind _kind;
     private readonly List<RecordEntry> _taken = [];
     private readonly List<RecordEntry> _kept = [];
     private readonly List<string> _outside = [];
 
     /// <param name="recorded">The folder's record, past its recovery and refusals.</param>
     /// <param name="kind">The layer taken back.</param>
+    /// <param name="placed">The layer's entries in <paramref name="recorded"/>.</param>
     /// <param name="paths">The paths asked, relative to the game folder; null for all of the layer.</param>
-    public TakenBack(RecordedInstall? recorded, TakeBackKind kind, IReadOnlyCollection<string>? paths)
+    public TakenBack(RecordedInstall? recorded, TakeBackKind kind, IEnumerable<PlacedEntry> placed, IReadOnlyCollection<string>? paths)
     {
-        Recorded = recorded;
-        Kind = kind;
+        _recorded = recorded;
         HashSet<string>? asked = paths is null ? null : new(paths, RecordPaths.Comparer);
 
-        // An entry leading outside the game folder is never followed: dropped with the layer, as the uninstall drops it.
-        foreach ((RecordEntry entry, string? full) in PlacedEntries.Of(recorded, kind.Layer))
+        // An entry leading outside the game folder is never followed: dropped with the layer when asked, as the uninstall drops it,
+        // else kept as it is.
+        HashSet<string> keptOutside = [with(RecordPaths.Comparer)];
+        foreach ((RecordEntry entry, string? full) in placed)
         {
-            if (full is null)
+            bool taken = asked is null || asked.Contains(entry.Path);
+            if (full is null && taken)
             {
                 _outside.Add(entry.Path);
             }
+            else if (full is null)
+            {
+                _ = keptOutside.Add(entry.Path);
+            }
             else
             {
-                (asked is null || asked.Contains(entry.Path) ? _taken : _kept).Add(entry);
+                (taken ? _taken : _kept).Add(entry);
             }
         }
+
+        _kind = kind with { KeptOutside = keptOutside };
     }
-
-    /// <summary>The folder's record.</summary>
-    public RecordedInstall? Recorded { get; }
-
-    /// <summary>The layer taken back.</summary>
-    public TakeBackKind Kind { get; }
 
     /// <summary>The layer's entries leading outside the game folder, as recorded: never followed, dropped with the layer.</summary>
     public IReadOnlyList<string> Outside => _outside;
 
-    /// <summary>Whether the record <paramref name="recorded"/>, or the install an open one was made over, holds entries of the DLSS update.</summary>
-    public static bool HoldsUpdate(RecordedInstall? recorded) =>
-        recorded?.Record is { } record && (HasUpdate(record) || (record.Previous is { } previous && HasUpdate(previous)));
+    // Whether nothing is to be taken back: no record, or nothing of the layer at the paths asked (the DLSS 5 install's parts
+    // count when it is the layer).
+    private bool Nothing => _recorded?.Record is not { } record
+        || (_taken.Count == 0 && _outside.Count == 0 && !(_kind.Taken == RecordLayer.Dlss5 && InstallReplay.HoldsDlss5Parts(record)));
 
-    /// <summary>
-    /// Why the record refuses the take-back before anything is written: a damaged record, or one a removal left part way; null
-    /// when it goes ahead or there is <see cref="Nothing"/> to take back.
-    /// </summary>
-    public InstallRefused? Refusal => Recorded switch
-    {
-        { Record: null } => new(InstallRefusal.RecordUnreadable) { Problem = Recorded.Problem },
-        { State: not InstallState.Installed } => new(InstallRefusal.RemovalUnfinished),
-        _ => null,
-    };
+    /// <summary>The transaction taking the layer back through <paramref name="transaction"/>; null when nothing is to be taken back.</summary>
+    /// <exception cref="OperationCanceledException">The token was cancelled: the transaction was rolled back.</exception>
+    public async Task<InstallOutcome?> RunAsync(InstallTransaction transaction, string installFolder, string toolVersion, CancellationToken cancellationToken) =>
+        Nothing ? null : await transaction.RunAsync(Plan(installFolder, toolVersion), _recorded, resolved: null, progress: null, cancellationToken);
 
-    /// <summary>
-    /// Whether nothing is to be taken back: no record, or nothing of the layer at the paths asked (the DLSS 5 install's parts
-    /// count when it is the layer).
-    /// </summary>
-    public bool Nothing => Recorded?.Record is not { } record
-        || (_taken.Count == 0 && Outside.Count == 0 && !(Kind.TakesBackDlss5 && InstallReplay.HoldsDlss5Parts(record)));
-
-    private static bool HasUpdate(InstallRecord record) => record.Entries.Any(entry => entry.Layer == RecordLayer.DlssUpdate);
-
-    /// <summary>The plan taking the layer back: the layer's own entries not taken back kept, nothing else named; no DLSS 5 install of its own.</summary>
-    public InstallPlan Plan(string installFolder, string toolVersion) => new(
-        Recorded!.GameFolder!,
+    // The plan taking the layer back: the layer's own entries not taken back kept, nothing else named; no DLSS 5 install of its own.
+    private InstallPlan Plan(string installFolder, string toolVersion) => new(
+        _recorded!.GameFolder!,
         installFolder,
-        new PlanHeader(toolVersion, Recorded.Record!.Game.Executables, null, new Dictionary<string, string>(), [], [], []),
+        new PlanHeader(toolVersion, _recorded.Record!.Game.Executables, null, new Dictionary<string, string>(), [], [], []),
         [new PlanGroup(Texts.Text("InstallStepSetAside"), [.. _kept.Select(entry => new KeepEntry(entry.Path))])])
     {
-        Kind = Kind,
+        Kind = _kind,
     };
 }

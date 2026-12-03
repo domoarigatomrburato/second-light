@@ -19,21 +19,22 @@ internal sealed class DlssRestore(DlssJobParts parts)
     public async Task<DlssRestoreOutcome> RunAsync(GameEntry game, IReadOnlyCollection<RuntimeFamily> families, CancellationToken cancellationToken)
     {
         string gameFolder = RecordPaths.Folder(game.Folder);
-        (RecordedInstall? recorded, DlssRefusal? refusal) = await RecordAsync(gameFolder, game.RecordFolder, cancellationToken);
+        (FinishedRecord? finished, DlssRefusal? refusal) = await RecordAsync(gameFolder, game.RecordFolder, cancellationToken);
         if (refusal is not null)
         {
             return new() { Refusal = refusal };
         }
 
-        // Read from the record the take-back will take back from: one an earlier run left open finished first.
-        IReadOnlyList<RestoreRow> rows = await RestoreRow.ReadAsync(recorded, families, cancellationToken);
-        return await TakeBackAsync(gameFolder, game.RecordFolder, recorded, rows, cancellationToken);
+        return await TakeBackAsync(gameFolder, game.RecordFolder, finished!, families, cancellationToken);
     }
 
-    // Install's taking back of the rows' entries, then each reported.
-    private async Task<DlssRestoreOutcome> TakeBackAsync(string gameFolder, string installFolder, RecordedInstall? recorded, IReadOnlyList<RestoreRow> rows, CancellationToken cancellationToken)
+    // The rows read from the record the take-back will take back from (one an earlier run left open finished first), install's
+    // taking back of their entries, then each reported.
+    private async Task<DlssRestoreOutcome> TakeBackAsync(string gameFolder, string installFolder, FinishedRecord finished, IReadOnlyCollection<RuntimeFamily> families, CancellationToken cancellationToken)
     {
-        TakeBackOutcome taken = await parts.TakeBack.TakeBackAsync(installFolder, parts.ToolVersion, recorded, Kind, [.. rows.Select(row => row.Entry.Path)], cancellationToken);
+        PlacedEntry[] placed = [.. PlacedEntries.Of(finished.Recorded, RecordLayer.DlssUpdate)];
+        IReadOnlyList<RestoreRow> rows = await RestoreRow.ReadAsync(placed, families, cancellationToken);
+        TakeBackOutcome taken = await parts.TakeBack.TakeBackAsync(installFolder, parts.ToolVersion, finished, Kind, placed, RestoreRow.Paths(rows), cancellationToken);
         return await RestoreReport.OfAsync(taken, rows, gameFolder, cancellationToken);
     }
 
@@ -42,16 +43,12 @@ internal sealed class DlssRestore(DlssJobParts parts)
 
     // A program running refuses it first, so an open record is never recovered beside the game; then the record past one an
     // earlier run left open, its failure in install's words, the record's refusal in the uninstall's.
-    private async Task<(RecordedInstall? Recorded, DlssRefusal? Refusal)> RecordAsync(string gameFolder, string installFolder, CancellationToken cancellationToken)
-    {
-        if (parts.Refusals.GameRunning(gameFolder, installFolder) is { } running)
-        {
-            return (null, DlssJobParts.Running(running, "DlssRestoreRunning"));
-        }
+    private async Task<(FinishedRecord? Finished, DlssRefusal? Refusal)> RecordAsync(string gameFolder, string installFolder, CancellationToken cancellationToken) =>
+        parts.Refusals.GameRunning(gameFolder, installFolder) is { } running
+            ? (null, DlssJobParts.Running(running, RunningTextId))
+            : await parts.FinishedRecordAsync(gameFolder, installFolder, RunningTextId, RestoreReport.Said, cancellationToken);
 
-        (FinishedRecord finished, DlssRefusal? stopped) = await parts.FinishedRecordAsync(gameFolder, installFolder, cancellationToken);
-        return (finished.Recorded, stopped ?? (finished.Refused is { } refused ? RestoreReport.Said(refused) : null));
-    }
+    private const string RunningTextId = "DlssRestoreRunning";
 }
 
 /// <summary>Restore original's take-back in the restore table's words.</summary>
@@ -61,7 +58,6 @@ internal static class RestoreReport
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<DlssRestoreOutcome> OfAsync(TakeBackOutcome taken, IReadOnlyList<RestoreRow> rows, string gameFolder, CancellationToken cancellationToken) => taken switch
     {
-        { BackupChanged: { } path } => new() { Refusal = new(DlssRefusalKind.BackupChanged, new UninstallRefused(UninstallRefusal.BackupChanged) { Path = path }.Text) },
         { Outcome: null or InstallCommitted } when rows.Count == 0 => new() { Refusal = new(DlssRefusalKind.Nothing, Texts.Text("DlssRestoreNone")) },
         { Outcome: null } => new() { Restored = await RestoredAsync(rows, [], cancellationToken) },
         { Outcome: InstallCommitted committed } => new() { Restored = await RestoredAsync(rows, committed.Released, cancellationToken) },
@@ -70,8 +66,9 @@ internal static class RestoreReport
         _ => throw new InvalidOperationException($"a restore does not end as {taken.Outcome}"),
     };
 
-    /// <summary>A record that refuses the take-back, in the uninstall's words, as a layer's taking back says it.</summary>
-    public static DlssRefusal Said(InstallRefused refused) => new(DlssRefusalKind.Record, TakeBackReport.Refused(refused).Text);
+    /// <summary>A refusal of the take-back, the record's or a changed backup's, in the uninstall's words, as a layer's taking back says it.</summary>
+    public static DlssRefusal Said(InstallRefused refused) =>
+        new(refused.Reason == InstallRefusal.BackupChanged ? DlssRefusalKind.BackupChanged : DlssRefusalKind.Record, TakeBackReport.Refused(refused).Text);
 
     private static async Task<IReadOnlyList<RestoredRuntime>> RestoredAsync(IReadOnlyList<RestoreRow> rows, IReadOnlyList<Undone> released, CancellationToken cancellationToken)
     {
@@ -103,12 +100,12 @@ internal static class RestoreReport
 /// <param name="WasVersion">The version of the file there; empty when none, or unreadable.</param>
 internal sealed record RestoreRow(RecordEntry Entry, RuntimeFamily Family, string? Full, bool Existed, string WasVersion)
 {
-    /// <summary>The DLSS update's entries of <paramref name="recorded"/> keeping an original, of <paramref name="families"/>, as the disk is now.</summary>
+    /// <summary>The DLSS update's entries <paramref name="placed"/> keeping an original, of <paramref name="families"/>, as the disk is now.</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-    public static async Task<IReadOnlyList<RestoreRow>> ReadAsync(RecordedInstall? recorded, IReadOnlyCollection<RuntimeFamily> families, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<RestoreRow>> ReadAsync(IEnumerable<PlacedEntry> placed, IReadOnlyCollection<RuntimeFamily> families, CancellationToken cancellationToken)
     {
         List<RestoreRow> rows = [];
-        foreach ((RecordEntry entry, string? full) in PlacedEntries.Of(recorded, RecordLayer.DlssUpdate).Where(at => at.Entry.Original is not null))
+        foreach ((RecordEntry entry, string? full) in placed.Where(at => at.Entry.Original is not null))
         {
             if (RuntimeFamilies.Of(Path.GetFileName(entry.Path)) is { } family && families.Contains(family))
             {
@@ -118,6 +115,9 @@ internal sealed record RestoreRow(RecordEntry Entry, RuntimeFamily Family, strin
 
         return rows;
     }
+
+    /// <summary>The paths of <paramref name="rows"/>' entries, as recorded: what the take-back takes back.</summary>
+    public static IReadOnlyCollection<string> Paths(IReadOnlyList<RestoreRow> rows) => [.. rows.Select(row => row.Entry.Path)];
 
     // The entry's row as the disk is now; one leading outside the game folder is never read.
     private static async Task<RestoreRow> RowAsync(RecordEntry entry, RuntimeFamily family, string? full, CancellationToken cancellationToken) =>

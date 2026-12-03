@@ -20,7 +20,7 @@ public sealed class LayerCommutationTests(TestContext testContext)
         using TransactionBed alone = await InstalledAsync(route: false, Ct);
         using TransactionBed bed = await InstalledAsync(route: true, Ct);
 
-        UninstallFinished finished = await bed.TookBackAsync(RecordLayer.Dlss5, Ct);
+        UninstallFinished finished = await bed.UninstallFinishedAsync(Ct);
 
         await bed.AssertSameAsync(alone, "R, U, R taken back", Ct);
         Assert.IsFalse(bed.HasFolder("Binaries/Win64/reshade-shaders"), "the folder R created goes with it");
@@ -34,7 +34,7 @@ public sealed class LayerCommutationTests(TestContext testContext)
         _ = await alone.CommitAsync(alone.Route(), Ct);
         using TransactionBed bed = await InstalledAsync(route: true, Ct);
 
-        _ = await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct);
+        await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct);
 
         await bed.AssertSameAsync(alone, "R, U, U taken back", Ct);
     }
@@ -47,7 +47,7 @@ public sealed class LayerCommutationTests(TestContext testContext)
         _ = await bed.CommitAsync(bed.UpdateBoth(), Ct);
         _ = await bed.CommitAsync(bed.Route(), Ct);
 
-        _ = await bed.TookBackAsync(RecordLayer.Dlss5, Ct);
+        _ = await bed.UninstallFinishedAsync(Ct);
 
         await bed.AssertSameAsync(alone, "U, R, R taken back", Ct);
     }
@@ -58,8 +58,8 @@ public sealed class LayerCommutationTests(TestContext testContext)
         using TransactionBed untouched = New();
         using TransactionBed bed = await InstalledAsync(route: true, Ct);
 
-        _ = await bed.TookBackAsync(RecordLayer.Dlss5, Ct);
-        _ = await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct);
+        _ = await bed.UninstallFinishedAsync(Ct);
+        await bed.TookBackAsync(RecordLayer.DlssUpdate, Ct);
 
         await bed.AssertSameAsync(untouched, "both taken back", Ct);
         Assert.IsNull(await bed.FindAsync(Ct));

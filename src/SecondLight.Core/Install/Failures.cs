@@ -95,7 +95,7 @@ internal sealed partial class Failures(GameStateStore store, IFreeSpace space, T
             cause.Kind == FailureKind.Unexpected ? failure?.ToString() : null);
         // Kept even after a cancellation: the note is what the next start reads.
         FailureNotes.Keep(store, subject.Game, note, CancellationToken.None);
-        return new InstallFailed(note) { Opening = opening, Cause = cause };
+        return new InstallFailed(note, opening, cause);
     }
 
     // A cancellation is never logged as an error.

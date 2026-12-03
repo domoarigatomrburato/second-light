@@ -24,34 +24,31 @@ internal abstract record PlanKind
     public abstract RecordLayer Layer { get; }
 
     /// <summary>
-    /// Whether the plan installs a DLSS 5 install of its own: its header's replay, notes and config edits go on the record, and a
-    /// record whose replay is unknown refuses it. Only the route install's does.
+    /// Whether the plan installs a DLSS 5 install of its own: its header's replay, notes and config edits go on the record, a
+    /// record whose replay is unknown refuses it, and a placed file over a DLSS update entry takes the update's build over. Only
+    /// the route install's does.
     /// </summary>
-    public virtual bool InstallsDlss5 => false;
-
-    /// <summary>Whether the plan's record keeps every part of the record as it is but its entries: the DLSS update's layer's.</summary>
-    public bool KeepsRecordParts => Layer == RecordLayer.DlssUpdate;
+    public abstract bool InstallsDlss5 { get; }
 
     /// <summary>
-    /// Whether the report's notes and warnings are the record's, which a step it tolerated adds to (the DLSS 5 install's layer);
-    /// else the plan's own, the record's kept as they are.
+    /// Whether the plan is the DLSS update layer's: the record keeps every part as it is but the layer's entries, with its notes
+    /// and warnings (the report says the plan's own), and a step naming a DLSS 5 install's entry, or a file in a folder that is
+    /// not there, conflicts: never taken over, never created. Otherwise the report's notes and warnings are the record's, which a
+    /// step it tolerated adds to.
     /// </summary>
-    public bool SaysRecord => Layer == RecordLayer.Dlss5;
-
-    /// <summary>Whether a step naming a DLSS 5 install's entry, or a file in a folder that is not there, conflicts: never taken over, never created.</summary>
-    public bool ChecksUpdateConflicts => Layer == RecordLayer.DlssUpdate;
+    public abstract bool KeepsRecordParts { get; }
 
     /// <summary>
     /// Whether the plan takes a layer back: a backup to put back that is not the file recorded, beside a file that is not the
-    /// game's original again, refuses it before the journal (<see cref="BackupChangedException"/>).
+    /// game's original again, refuses it before the journal (<see cref="InstallRefusal.BackupChanged"/>).
     /// </summary>
-    public virtual bool TakesBack => false;
+    public abstract bool TakesBack { get; }
 
-    /// <summary>Whether the plan takes the DLSS 5 install back, every part of it with its entries.</summary>
-    public virtual bool TakesBackDlss5 => false;
-
-    /// <summary>Whether a placed file over a DLSS update entry takes the update's build over: the route install's.</summary>
-    public virtual bool TakesOverUpdate => false;
+    /// <summary>
+    /// Whether the plan keeps <paramref name="outside"/>, an entry of its own layer leading outside the game folder, on the record
+    /// as it is: never followed, it is otherwise dropped with the layer.
+    /// </summary>
+    public virtual bool KeepsOutside(RecordEntry outside) => false;
 
     /// <summary>The note the plan's failure keeps, and the result the person sees: an install's, by default.</summary>
     public virtual InstallFailed Failed(Failures failures, Exception failure, FailureOutcome outcome) =>
@@ -66,12 +63,20 @@ internal abstract record PlanKind
 
         public override bool InstallsDlss5 => true;
 
-        public override bool TakesOverUpdate => true;
+        public override bool KeepsRecordParts => false;
+
+        public override bool TakesBack => false;
     }
 
     private sealed record UpdateInstall : PlanKind
     {
         public override RecordLayer Layer => RecordLayer.DlssUpdate;
+
+        public override bool InstallsDlss5 => false;
+
+        public override bool KeepsRecordParts => true;
+
+        public override bool TakesBack => false;
     }
 }
 
@@ -82,9 +87,16 @@ internal sealed record TakeBackKind(RecordLayer Taken, string Cancelled) : PlanK
 {
     public override RecordLayer Layer => Taken;
 
+    public override bool InstallsDlss5 => false;
+
+    public override bool KeepsRecordParts => Taken == RecordLayer.DlssUpdate;
+
     public override bool TakesBack => true;
 
-    public override bool TakesBackDlss5 => Taken == RecordLayer.Dlss5;
+    /// <summary>The layer's entries leading outside the game folder the taking back keeps, by their recorded paths: those not asked.</summary>
+    public IReadOnlySet<string> KeptOutside { get; init; } = new HashSet<string>();
+
+    public override bool KeepsOutside(RecordEntry outside) => KeptOutside.Contains(outside.Path);
 
     public override InstallFailed Failed(Failures failures, Exception failure, FailureOutcome outcome) =>
         failures.TakeBackFailed(failure, outcome, Cancelled);

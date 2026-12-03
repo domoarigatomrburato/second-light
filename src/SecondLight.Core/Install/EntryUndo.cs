@@ -243,11 +243,8 @@ internal sealed class EntryUndo(InstallDisk disk, InstallPaths paths, OwnedFiles
 internal sealed record PathEntries(string Path, RecordEntry? Placed, RecordEntry? Restored, RecordEntry? Held)
 {
     /// <summary>The entries <paramref name="record"/> has at <paramref name="path"/>, compared ignoring case and slash.</summary>
-    public static PathEntries At(InstallRecord record, string path)
-    {
-        string key = RecordPaths.Key(path);
-        return Of(path, record.Entries.Where(entry => string.Equals(RecordPaths.Key(entry.Path), key, StringComparison.OrdinalIgnoreCase)));
-    }
+    public static PathEntries At(InstallRecord record, string path) =>
+        Of(path, record.Entries.Where(entry => RecordPaths.Comparer.Equals(entry.Path, path)));
 
     /// <summary>The entries at <paramref name="path"/> among <paramref name="entries"/>, all of which name it.</summary>
     public static PathEntries Of(string path, IEnumerable<RecordEntry> entries)
@@ -267,29 +264,29 @@ internal readonly record struct PathUndo(PathEntries At, bool RestoresOriginal);
 internal sealed class EntryWalk(InstallRecord record)
 {
     private readonly Dictionary<RecordEntry, RecordEntry?> _settled = [with(ReferenceEqualityComparer.Instance)];
-    private readonly HashSet<string> _dropped = [with(StringComparer.OrdinalIgnoreCase)];
+    private readonly HashSet<string> _dropped = [with(RecordPaths.Comparer)];
 
     /// <summary>Each path's entries, grouped once, the path written last first.</summary>
     public IEnumerable<PathEntries> Paths
     {
         get
         {
-            ILookup<string, RecordEntry> byKey = record.Entries.ToLookup(entry => RecordPaths.Key(entry.Path), StringComparer.OrdinalIgnoreCase);
-            HashSet<string> walked = [with(StringComparer.OrdinalIgnoreCase)];
+            ILookup<string, RecordEntry> byKey = record.Entries.ToLookup(entry => entry.Path, RecordPaths.Comparer);
+            HashSet<string> walked = [with(RecordPaths.Comparer)];
             return record.Entries.Reverse()
-                .Where(entry => walked.Add(RecordPaths.Key(entry.Path)))
-                .Select(first => PathEntries.Of(first.Path, byKey[RecordPaths.Key(first.Path)]));
+                .Where(entry => walked.Add(entry.Path))
+                .Select(first => PathEntries.Of(first.Path, byKey[first.Path]));
         }
     }
 
     /// <summary>The record with what is left of each entry undone so far, in journal order; the others as they were.</summary>
     public InstallRecord Current => record with
     {
-        Entries = [.. record.Entries.Where(entry => !_dropped.Contains(RecordPaths.Key(entry.Path))).Select(entry => _settled.TryGetValue(entry, out RecordEntry? kept) ? kept : entry).OfType<RecordEntry>()],
+        Entries = [.. record.Entries.Where(entry => !_dropped.Contains(entry.Path)).Select(entry => _settled.TryGetValue(entry, out RecordEntry? kept) ? kept : entry).OfType<RecordEntry>()],
     };
 
     /// <summary>Drops every entry at <paramref name="path"/> from the record, undone or not.</summary>
-    public void Drop(string path) => _dropped.Add(RecordPaths.Key(path));
+    public void Drop(string path) => _dropped.Add(path);
 
     /// <summary>Takes what became of <paramref name="undone"/> onto the record.</summary>
     public void Settle(IEnumerable<Undone> undone)

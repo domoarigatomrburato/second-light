@@ -4,7 +4,6 @@ using SecondLight.Core.Install;
 using SecondLight.Core.Library;
 using SecondLight.Core.Records;
 using SecondLight.Core.State;
-using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.Games;
 
@@ -20,7 +19,7 @@ internal sealed class FolderJobs(ServiceHost host, InstallRecords records, GameS
 {
     // What the transaction, the uninstall and a layer's taking back run on, each job's logger named where the job is built.
     private readonly TransactionParts _parts =
-        new(records, store, host.Space, host.Processes, host.Time, host.Loggers.CreateLogger<InstallTransaction>(), NoWriteSteps.Instance, DiskSeam.Real) { Shared = places };
+        TransactionParts.Real(records, store, host.Space, host.Processes, host.Time, host.Loggers.CreateLogger<InstallTransaction>()) with { Shared = places };
 
     /// <summary>
     /// The DLSS 5 uninstall of <paramref name="game"/>, from the record in its install folder, each line said to
@@ -29,7 +28,7 @@ internal sealed class FolderJobs(ServiceHost host, InstallRecords records, GameS
     /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled: the record lists what is left.</exception>
     public Task<UninstallOutcome> UninstallAsync(GameEntry game, IProgress<string>? lines, CancellationToken cancellationToken) =>
-        new LayerTakeBack(_parts.For(host.Loggers.CreateLogger<LayerTakeBack>())) { Lines = lines }
+        new LayerTakeBack(_parts with { Logger = host.Loggers.CreateLogger<LayerTakeBack>() }) { Lines = lines }
             .RemoveDlss5Async(Path.GetFullPath(game.Folder), game.RecordFolder, host.ToolVersion, cancellationToken);
 
     /// <summary>The recovery of a transaction an earlier run left open in <paramref name="game"/>'s install folder.</summary>
@@ -44,7 +43,7 @@ internal sealed class FolderJobs(ServiceHost host, InstallRecords records, GameS
     public DlssJobParts Dlss<TJob>()
     {
         ILogger logger = host.Loggers.CreateLogger<TJob>();
-        TransactionParts parts = _parts.For(logger);
+        TransactionParts parts = _parts with { Logger = logger };
         return new(records, Refusals(), new(parts), new(parts), logger, host.ToolVersion, host.Processes, host.Settings);
     }
 

@@ -33,14 +33,26 @@ public sealed record InstallCommitted(IReadOnlyList<string> Notes, IReadOnlyList
 }
 
 /// <summary>The install stopped; what it had done was taken back out as far as it could be.</summary>
-/// <param name="Note">The failure note kept for the folder.</param>
-public sealed record InstallFailed(FailureNote Note) : InstallOutcome
+public sealed record InstallFailed : InstallOutcome
 {
+    /// <param name="note">The failure note kept for the folder.</param>
+    /// <param name="opening">The result card's opening sentence: what became of the folder.</param>
+    /// <param name="cause">The cause the note's text gives after <paramref name="opening"/>.</param>
+    internal InstallFailed(FailureNote note, string opening, NoteCause cause)
+    {
+        Note = note;
+        Opening = opening;
+        Cause = cause;
+    }
+
+    /// <summary>The failure note kept for the folder.</summary>
+    public FailureNote Note { get; }
+
     /// <summary>The result card's opening sentence: what became of the folder.</summary>
-    public string Opening { get; internal init; } = "";
+    public string Opening { get; }
 
     /// <summary>The cause the note's text gives after <see cref="Opening"/>: its kind, detail and paragraph.</summary>
-    internal NoteCause? Cause { get; init; }
+    internal NoteCause Cause { get; }
 }
 
 /// <summary>The install was refused before anything was written.</summary>
@@ -50,11 +62,14 @@ public sealed record InstallRefused(InstallRefusal Reason) : InstallOutcome
     /// <summary>Why the folder's record cannot be read, when that is the reason.</summary>
     public RecordProblem? Problem { get; init; }
 
+    /// <summary>For <see cref="InstallRefusal.BackupChanged"/>, the file whose backup is not the one recorded, relative to the game folder.</summary>
+    internal string? Path { get; init; }
+
     /// <summary>Whether the folder's record is what refuses it, rather than the plan: unreadable, elsewhere, or set up with a route this version no longer knows.</summary>
     internal bool ByRecord => Reason is InstallRefusal.RecordUnreadable or InstallRefusal.RecordOutsideGameFolder or InstallRefusal.ReplayUnknown;
 
     /// <summary>The refusal in words, ending with what to do.</summary>
-    public string Text => Texts.Text(Reason switch
+    public string Text => Reason == InstallRefusal.BackupChanged ? Texts.Format("UninstallRefusedBackupChanged", Path) : Texts.Text(Reason switch
     {
         InstallRefusal.RecordUnreadable => "RefusalRecordUnreadable",
         InstallRefusal.RecordOutsideGameFolder => "RefusalRecordElsewhere",
@@ -91,6 +106,12 @@ public enum InstallRefusal
 
     /// <summary>The install registers a layer or sets the graphics preference, and has no registry or layer folder to do it with.</summary>
     SharedPlacesMissing,
+
+    /// <summary>
+    /// A layer's taking back would put back a backup that is not the file recorded, beside a file that is not the game's original
+    /// again: refused before anything was written.
+    /// </summary>
+    BackupChanged,
 }
 
 /// <summary>Where an install stands, for its progress: step <paramref name="Step"/> of <paramref name="Count"/>, counted from 1.</summary>

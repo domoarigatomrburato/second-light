@@ -23,11 +23,12 @@ internal sealed record TransactionParts(InstallRecords Records, GameStateStore S
     /// </summary>
     public SharedPlaces? Shared { get; init; }
 
-    /// <summary>The same parts, the job logging to <paramref name="logger"/>.</summary>
-    public TransactionParts For(ILogger logger) => this with { Logger = logger };
+    /// <summary>The parts on the real disk, no change told to anyone first.</summary>
+    public static TransactionParts Real(InstallRecords records, GameStateStore store, IFreeSpace space, IProcesses processes, TimeProvider time, ILogger logger) =>
+        new(records, store, space, processes, time, logger, NoWriteSteps.Instance, DiskSeam.Real);
 
     /// <summary>The disks a run makes its changes through.</summary>
-    public TransactionDisks Disks() => new(Records, Steps, Time, Seam, Store, Logger, Shared);
+    public TransactionDisks Disks() => new(this);
 
     /// <summary>Keeps the failure notes of <paramref name="subject"/>.</summary>
     public Failures Failures(FailureSubject subject) => new(Store, Space, Time, Logger, subject);

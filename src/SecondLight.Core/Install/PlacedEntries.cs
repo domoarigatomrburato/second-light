@@ -14,13 +14,16 @@ internal sealed record PlacedEntry(RecordEntry Entry, string? Full);
 /// </summary>
 internal static class PlacedEntries
 {
-    /// <summary>The entries of <paramref name="owned"/>, inside or outside <paramref name="paths"/>' game folder.</summary>
-    public static IEnumerable<PlacedEntry> Of(OwnedFiles owned, InstallPaths paths) =>
-        owned.Entries.Select(at => new PlacedEntry(at.Entry, paths.Contains(at.Full) ? at.Full : null));
+    /// <summary>The entries of <paramref name="owned"/>, those of <paramref name="layer"/> when given, inside or outside <paramref name="paths"/>' game folder.</summary>
+    public static IEnumerable<PlacedEntry> Of(OwnedFiles owned, InstallPaths paths, RecordLayer? layer = null) =>
+        owned.Entries
+            .Where(at => layer is null || at.Entry.Layer == layer)
+            .Select(at => new PlacedEntry(at.Entry, paths.Contains(at.Full) ? at.Full : null));
+
+    /// <summary>The entries of <paramref name="layer"/> in <paramref name="owned"/>, the files of <paramref name="recorded"/>, over its own game folder; none without a readable record.</summary>
+    public static IEnumerable<PlacedEntry> Of(OwnedFiles owned, RecordedInstall? recorded, RecordLayer layer) =>
+        recorded is { Record: not null, GameFolder: { } folder } ? Of(owned, new InstallPaths(folder), layer) : [];
 
     /// <summary>The entries of <paramref name="layer"/> in <paramref name="recorded"/>, over its own game folder; none without a readable record.</summary>
-    public static IEnumerable<PlacedEntry> Of(RecordedInstall? recorded, RecordLayer layer) =>
-        recorded is { Record: not null, GameFolder: { } folder }
-            ? Of(new OwnedFiles(recorded), new InstallPaths(folder)).Where(at => at.Entry.Layer == layer)
-            : [];
+    public static IEnumerable<PlacedEntry> Of(RecordedInstall? recorded, RecordLayer layer) => Of(new OwnedFiles(recorded), recorded, layer);
 }
