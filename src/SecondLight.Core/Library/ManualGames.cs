@@ -47,9 +47,10 @@ public static class ManualGames
             return new NoExecutableToAdd(folder);
         }
 
-        string addedFolder = ResolvedPath.Of(entry.Folder);
-        string addedExecutable = ResolvedPath.Of(entry.Executable!);
-        return library.FirstOrDefault(game => IsAt(game.Folder, addedFolder) || IsAt(game.Executable, addedExecutable)) is { } existing
+        PathResolver resolver = new();
+        string addedFolder = resolver.Of(entry.Folder);
+        string addedExecutable = resolver.Of(entry.Executable!);
+        return library.FirstOrDefault(game => IsAt(game.Folder, addedFolder, resolver) || IsAt(game.Executable, addedExecutable, resolver)) is { } existing
             ? new AlreadyListed(existing)
             : new GameAdded(entry, read.Notes);
     }
@@ -88,6 +89,6 @@ public static class ManualGames
     private static bool IsExecutable(string path) =>
         Path.IsPathFullyQualified(path) && path.EndsWith(ExecutableExtension, StringComparison.OrdinalIgnoreCase) && DrivePaths.IsFile(path);
 
-    private static bool IsAt(string? listed, string resolved) =>
-        listed is not null && string.Equals(ResolvedPath.Of(listed), resolved, StringComparison.OrdinalIgnoreCase);
+    private static bool IsAt(string? listed, string resolved, PathResolver resolver) =>
+        listed is not null && string.Equals(resolver.Of(listed), resolved, StringComparison.OrdinalIgnoreCase);
 }

@@ -10,7 +10,10 @@ internal static class ResolvedPath
     /// Follows every link along <paramref name="path"/>, part by part from the root, and the links
     /// along each target in turn. A part that cannot be read is kept as spelled.
     /// </summary>
-    public static string Of(string path) => Of(path, MaxLinks);
+    public static string Of(string path) => Of(path, Target, MaxLinks);
+
+    /// <summary>As <see cref="Of(string)"/>, reading each link through <paramref name="target"/>: <see cref="PathResolver"/>'s memo.</summary>
+    internal static string Of(string path, Func<string, string?> target) => Of(path, target, MaxLinks);
 
     /// <summary>
     /// As <see cref="Of(string)"/>, for a path that is untrusted input (a record's, one written by hand); null when it is
@@ -33,23 +36,24 @@ internal static class ResolvedPath
         }
     }
 
-    private static string Of(string path, int linksLeft)
+    private static string Of(string path, Func<string, string?> target, int linksLeft)
     {
         string full = PathParts.FullFolder(path);
         string current = Path.GetPathRoot(full) ?? "";
         foreach (string part in full[current.Length..].Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries))
         {
             current = Path.Join(current, part);
-            if (linksLeft > 0 && Target(current) is { } target)
+            if (linksLeft > 0 && target(current) is { } linked)
             {
-                current = Of(target, --linksLeft);
+                current = Of(linked, target, --linksLeft);
             }
         }
 
         return Path.TrimEndingDirectorySeparator(current);
     }
 
-    private static string? Target(string path)
+    /// <summary>The full path the link at <paramref name="path"/> points to; null when it is no link or cannot be read.</summary>
+    internal static string? Target(string path)
     {
         try
         {

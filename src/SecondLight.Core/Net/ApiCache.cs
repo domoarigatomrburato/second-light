@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using SecondLight.Core.Storage;
 
@@ -32,7 +31,7 @@ internal sealed partial class ApiCache(string cacheRoot, long maxTextBytes, Time
     {
         try
         {
-            await AtomicFile.WriteAsync(PathFor(url), (file, token) => JsonSerializer.SerializeAsync(file, entry, NetJsonContext.Default.CachedText, token), check: null, time, cancellationToken);
+            await AtomicFile.WriteJsonAsync(PathFor(url), entry, NetJsonContext.Default.CachedText, time, cancellationToken);
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {

@@ -14,6 +14,9 @@ internal sealed record RuntimeHit(string Path, bool UnderUpscalerSkip)
 /// <summary>The files a walk found, and whether its folder budget ended it with folders left unlisted, so more may exist.</summary>
 internal sealed record RuntimeSearch(List<RuntimeHit> Hits, bool StoppedEarly);
 
+/// <summary>The files found directly in the folders beside the executable, and those the walk of the game folder found besides.</summary>
+internal sealed record BesideSearch(List<RuntimeHit> Beside, List<RuntimeHit> Walked, bool StoppedEarly);
+
 /// <summary>
 /// The bounded walk of a game folder for runtime DLLs by name: breadth first, children in name
 /// order, links not followed, the asset-only folders skipped. Games keep DLSS deeper than beside the
@@ -22,9 +25,7 @@ internal sealed record RuntimeSearch(List<RuntimeHit> Hits, bool StoppedEarly);
 internal static class RuntimeWalk
 {
     // Bounds, from the reference's walk: nine levels below the game folder and 6000 folders listed.
-    // Only counts and the token end it; no clock does, so the same tree always gives the same answer.
-    private const int MaxDepth = 9;
-    private const int MaxFolders = 6000;
+    private static readonly WalkBounds _bounds = new(MaxDepth: 9, MaxFolders: 6000);
 
     /// <summary>
     /// Asset-only folders, which both game walks skip: they never hold DLLs and can hold hundreds of
@@ -49,66 +50,61 @@ internal static class RuntimeWalk
     // OptiScaler's own package carries its bundled FSR and XeSS: never the game's upscaler.
     private static readonly FrozenSet<string> _upscalerSkipped = KnownFiles.Set("optiscaler", "licenses");
 
-    private readonly record struct Pending(string Path, int Depth, bool Narrow, bool UnderUpscalerSkip);
-
     /// <summary>
-    /// The files under <paramref name="root"/> named in <paramref name="names"/>, leaving out the files
-    /// directly in <paramref name="listed"/> (already looked at), though their subfolders are walked.
+    /// The files whose name <paramref name="matches"/> directly in each of the <paramref name="beside"/> folders, one folder reached
+    /// two ways looked in once, then those the walk of <paramref name="root"/> finds outside them.
     /// </summary>
-    public static List<RuntimeHit> Find(string root, FrozenSet<string> names, IReadOnlyList<string> listed, SharedListings listings, CancellationToken cancellationToken) =>
-        Search(root, names.Contains, listed, listings, cancellationToken).Hits;
+    public static BesideSearch SearchBeside(
+        string root, IReadOnlyList<string> beside, Func<string, bool> matches, SharedListings listings, CancellationToken cancellationToken)
+    {
+        List<RuntimeHit> near =
+        [
+            .. beside.DistinctBy(ResolvedPath.Of, StringComparer.OrdinalIgnoreCase)
+                .SelectMany(folder => listings.Files(folder, cancellationToken))
+                .Where(path => matches(Path.GetFileName(path)))
+                .Select(path => new RuntimeHit(path, UnderUpscalerSkip: false)),
+        ];
+        RuntimeSearch walk = Search(root, matches, beside, listings, cancellationToken);
+        return new(near, walk.Hits, walk.StoppedEarly);
+    }
 
     /// <summary>
-    /// The files under <paramref name="root"/> whose name <paramref name="matches"/>, within the same bounds, leaving
-    /// out the files directly in <paramref name="listed"/>, and whether the folder budget, not the tree, ended the walk.
+    /// The files under <paramref name="root"/> whose name <paramref name="matches"/>, leaving out the files directly in
+    /// <paramref name="listed"/> (already looked at), though their subfolders are walked; and whether the folder budget, not
+    /// the tree, ended the walk.
     /// </summary>
     public static RuntimeSearch Search(string root, Func<string, bool> matches, IReadOnlyList<string> listed, SharedListings listings, CancellationToken cancellationToken)
     {
         FrozenSet<string> seen = KnownFiles.Set(listed.Select(PathParts.FullFolder));
-        List<RuntimeHit> hits = [];
-        Queue<Pending> pending = new([new Pending(root, 0, false, false)]);
-        for (int folders = 0; folders < MaxFolders && pending.Count > 0; folders++)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            Pending folder = pending.Dequeue();
-            if (!seen.Contains(PathParts.FullFolder(folder.Path)))
-            {
-                hits.AddRange(FolderListing.Files(folder.Path, cancellationToken)
-                    .Where(path => matches(Path.GetFileName(path)))
-                    .Select(path => new RuntimeHit(path, folder.UnderUpscalerSkip)));
-            }
-
-            if (folder.Depth < MaxDepth)
-            {
-                foreach (Pending child in Children(folder, listings, cancellationToken))
-                {
-                    pending.Enqueue(child);
-                }
-            }
-        }
-
-        return new(hits, pending.Count > 0);
+        WalkResult<string> walk = FolderWalk.Run(
+            root,
+            _bounds,
+            folder => Listing(folder, seen, listings, cancellationToken),
+            (parent, depth, child) => Enters(parent, depth, child, listings, cancellationToken),
+            path => matches(Path.GetFileName(path)),
+            cancellationToken);
+        return new([.. walk.Matches.Select(path => new RuntimeHit(path, UnderUpscalerSkip(root, path)))], walk.StoppedEarly);
     }
 
-    /// <summary>The files directly in <paramref name="folder"/> whose name <paramref name="matches"/>; none when it cannot be listed.</summary>
-    public static IEnumerable<string> FilesIn(string folder, Func<string, bool> matches, CancellationToken cancellationToken) =>
-        FolderListing.Files(folder, cancellationToken).Where(path => matches(Path.GetFileName(path)));
-
-    private static IEnumerable<Pending> Children(Pending parent, SharedListings listings, CancellationToken cancellationToken)
+    private static WalkListing<string> Listing(string folder, FrozenSet<string> seen, SharedListings listings, CancellationToken cancellationToken)
     {
-        foreach (string child in listings.RealFolders(parent.Path, cancellationToken))
-        {
-            string name = Path.GetFileName(child);
-            bool skipped = _skipped.Contains(name);
-            if (parent.Narrow ? !_runtimeHomes.Contains(name) : name.StartsWith('.', StringComparison.Ordinal) || (skipped && !HoldsRuntimeHome(child, listings, cancellationToken)))
-            {
-                continue;
-            }
+        FolderEntries entries = listings.Of(folder, cancellationToken);
+        return new(seen.Contains(PathParts.FullFolder(folder)) ? [] : entries.Files, entries.RealFolders);
+    }
 
-            yield return new Pending(child, parent.Depth + 1, skipped, parent.UnderUpscalerSkip || _upscalerSkipped.Contains(name));
-        }
+    // Below the root, a skipped folder was entered only for its runtime homes, and inside it only they are followed.
+    private static bool Enters(string parent, int parentDepth, string child, SharedListings listings, CancellationToken cancellationToken)
+    {
+        string name = Path.GetFileName(child);
+        bool narrow = parentDepth > 0 && _skipped.Contains(Path.GetFileName(parent));
+        return narrow
+            ? _runtimeHomes.Contains(name)
+            : !name.StartsWith('.', StringComparison.Ordinal) && (!_skipped.Contains(name) || HoldsRuntimeHome(child, listings, cancellationToken));
     }
 
     private static bool HoldsRuntimeHome(string folder, SharedListings listings, CancellationToken cancellationToken) =>
         listings.RealFolders(folder, cancellationToken).Any(child => _runtimeHomes.Contains(Path.GetFileName(child)));
+
+    private static bool UnderUpscalerSkip(string root, string file) =>
+        PathParts.RelativeParts(root, Path.GetDirectoryName(file)!)?.Any(_upscalerSkipped.Contains) == true;
 }

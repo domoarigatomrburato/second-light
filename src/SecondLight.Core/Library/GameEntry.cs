@@ -73,7 +73,7 @@ public sealed record GameEntry
     /// <c>WindowsApps</c>, any case). It says nothing about write access.
     /// </summary>
     public bool InLockedStoreFolder =>
-        Folder.Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries)
+        PathParts.Split(Folder)
             .Any(segment => segment.Equals("XboxGames", StringComparison.OrdinalIgnoreCase) || segment.Equals("WindowsApps", StringComparison.OrdinalIgnoreCase));
 
     private string? UnsupportedReading()

@@ -12,9 +12,9 @@ internal static class QuickScan
     /// (an emulator, a folder added by hand), or that hold an install of ours, so they can be uninstalled.
     /// A game a store listed before and lists no more is dropped: a removed game often leaves its folder.
     /// </summary>
-    public static async Task<List<GameEntry>> KeptAsync(IReadOnlyList<GameEntry> known, IReadOnlyList<StoreGame> listed, IInstallRecords records, CancellationToken cancellationToken)
+    public static async Task<List<GameEntry>> KeptAsync(IReadOnlyList<GameEntry> known, IReadOnlyList<StoreGame> listed, PathResolver resolver, IInstallRecords records, CancellationToken cancellationToken)
     {
-        ResolvedPathSet seen = new(listed.Select(game => game.Folder));
+        ResolvedPathSet seen = new(listed.Select(game => game.Folder), resolver);
         List<GameEntry> kept = [];
         foreach (GameEntry game in known)
         {
@@ -28,9 +28,9 @@ internal static class QuickScan
     }
 
     /// <summary>The listed games whose folder no known game has.</summary>
-    public static IEnumerable<StoreGame> NotSeenBefore(IReadOnlyList<GameEntry> known, IReadOnlyList<StoreGame> listed)
+    public static IEnumerable<StoreGame> NotSeenBefore(IReadOnlyList<GameEntry> known, IReadOnlyList<StoreGame> listed, PathResolver resolver)
     {
-        ResolvedPathSet have = new(known.Select(game => game.Folder));
+        ResolvedPathSet have = new(known.Select(game => game.Folder), resolver);
         return listed.Where(game => !have.Contains(game.Folder));
     }
 

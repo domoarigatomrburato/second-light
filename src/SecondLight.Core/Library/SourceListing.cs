@@ -7,9 +7,9 @@ namespace SecondLight.Core.Library;
 internal static class SourceListing
 {
     public static async Task<IReadOnlyList<StoreGame>> ListAsync(
-        IReadOnlyList<IGameSource> sources, IProgress<ScanProgress>? progress, List<LibraryNote> notes, CancellationToken cancellationToken)
+        IReadOnlyList<IGameSource> sources, PathResolver resolver, IProgress<ScanProgress>? progress, List<LibraryNote> notes, CancellationToken cancellationToken)
     {
-        ResolvedPathSet folders = new();
+        ResolvedPathSet folders = new(resolver);
         List<StoreGame> games = [];
         foreach (IGameSource source in sources)
         {

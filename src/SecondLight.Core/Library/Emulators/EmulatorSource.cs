@@ -15,9 +15,10 @@ public sealed class EmulatorSource(IRegistry registry, IDrives drives, HostFolde
     public async Task<IReadOnlyList<StoreGame>> FindAsync(CancellationToken cancellationToken)
     {
         FoundGames found = new(GameSource.Emulator);
+        EmulatorWalk walk = new();
         foreach (EmulatorRoot root in await new EmulatorRoots(registry, drives, folders).ListAsync(cancellationToken))
         {
-            foreach (string executable in EmulatorWalk.Executables(root.Folder, cancellationToken))
+            foreach (string executable in walk.Executables(root.Folder, cancellationToken))
             {
                 if (EmulatorProfiles.For(executable, genericNamesCount: root.Dedicated) is { } profile)
                 {

@@ -22,7 +22,7 @@ internal static class RemixRuntime
     // Never entered, compared ignoring case, and neither is any other folder starting with '.':
     // the asset folders and this search's own.
     private static readonly FrozenSet<string> _skipped =
-        RuntimeWalk.AssetFolders.Concat(["rtx-remix", "rtx_comp", "common", "update", "pc"]).ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+        KnownFiles.Set([.. RuntimeWalk.AssetFolders, "rtx-remix", "rtx_comp", "common", "update", "pc"]);
 
     /// <summary>The first <c>.trex</c> found under the folders, tried in order, or null.</summary>
     public static string? Find(IEnumerable<string> folders, SharedListings listings, CancellationToken cancellationToken) =>

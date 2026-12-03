@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using System.Text.RegularExpressions;
 using Microsoft.Win32.SafeHandles;
 using SecondLight.Core.Platform;
@@ -39,6 +41,16 @@ internal static partial class AtomicFile
         TimeProvider time,
         CancellationToken cancellationToken) =>
         WriteAsync(path, write, check, time, static (temporary, target) => File.Move(temporary, target, overwrite: true), RandomAccess.FlushToDisk, cancellationToken);
+
+    /// <summary>Writes <paramref name="value"/> as JSON through <see cref="WriteAsync(string, Func{Stream, CancellationToken, Task}, Func{string, CancellationToken, Task}?, TimeProvider, CancellationToken)"/>.</summary>
+    /// <exception cref="IOException">The write or the move failed.</exception>
+    /// <exception cref="UnauthorizedAccessException">The folder or the target cannot be written.</exception>
+    public static Task WriteJsonAsync<T>(string path, T value, JsonTypeInfo<T> type, TimeProvider time, CancellationToken cancellationToken) =>
+        WriteJsonAsync(path, value, type, static file => file, time, cancellationToken);
+
+    /// <summary>As <see cref="WriteJsonAsync{T}(string, T, JsonTypeInfo{T}, TimeProvider, CancellationToken)"/>, through <paramref name="through"/>, which wraps the temporary file's stream.</summary>
+    public static Task WriteJsonAsync<T>(string path, T value, JsonTypeInfo<T> type, Func<Stream, Stream> through, TimeProvider time, CancellationToken cancellationToken) =>
+        WriteAsync(path, (file, token) => JsonSerializer.SerializeAsync(through(file), value, type, token), check: null, time, cancellationToken);
 
     /// <summary>
     /// The same, replacing the target through <paramref name="move"/> and putting the temporary file on the disk through

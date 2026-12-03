@@ -107,26 +107,13 @@ internal static class ExecutablePicker
     // A name the record holds is a file name; anything that would leave the folder is not followed.
     private static string? Named(string folder, RecordedInstall record) =>
         record.Executables
-            .Where(IsFileName)
+            .Where(SafePath.IsFileName)
             .Select(name => Path.Join(folder, name))
             .FirstOrDefault(DrivePaths.IsFile);
 
-    private static bool IsFileName(string name)
-    {
-        try
-        {
-            SafePath.ValidateFileName(name);
-            return true;
-        }
-        catch (UnsafePathException)
-        {
-            return false;
-        }
-    }
-
     // Below the game folder only: a library kept under a folder named Binaries says nothing.
     private static bool UnderBinaries(string gameFolder, string path) =>
-        Path.GetRelativePath(gameFolder, path).Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries).Any(part => part.Equals(Binaries, StringComparison.OrdinalIgnoreCase));
+        PathParts.RelativeParts(gameFolder, path)?.Contains(Binaries, StringComparer.OrdinalIgnoreCase) == true;
 
     private static string FolderOf(string path) => Path.GetDirectoryName(Path.GetFullPath(path)) ?? path;
 

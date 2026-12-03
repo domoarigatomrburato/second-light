@@ -26,6 +26,33 @@ public static class SafePath
     public static string Join(string root, string relative) =>
         Path.Join(root, string.Join(Path.DirectorySeparatorChar, NonEmptyParts(relative)));
 
+    /// <summary>As <see cref="Join"/>; null for a name it refuses.</summary>
+    public static string? TryJoin(string root, string relative)
+    {
+        try
+        {
+            return Join(root, relative);
+        }
+        catch (UnsafePathException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Whether <paramref name="name"/> passes <see cref="ValidateFileName"/>.</summary>
+    public static bool IsFileName(string name)
+    {
+        try
+        {
+            ValidateFileName(name);
+            return true;
+        }
+        catch (UnsafePathException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Checks a single file name by the same rules, with no separators at all.</summary>
     /// <exception cref="UnsafePathException">The name is a path, a device or not a valid Windows name.</exception>
     public static void ValidateFileName(string name)

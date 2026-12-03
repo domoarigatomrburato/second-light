@@ -39,6 +39,13 @@ internal static class ExecutableFacts
     }
 
     /// <summary>
+    /// A saved entry as a scan would find it today without reading its executable again: the emulator by its one rule, then
+    /// the person's choices.
+    /// </summary>
+    public static GameEntry Rederive(GameEntry entry, GameChoices? choices) =>
+        WithChoices(entry with { Emulator = entry.Executable is { } executable ? EmulatorProfiles.For(executable, entry.Source) : null }, choices);
+
+    /// <summary>
     /// Applies the person's choices to an entry whose executable was read: the chosen API, else the
     /// automatic one by the entry's emulator; and for a protected executable, the chosen
     /// architecture. An entry whose executable was not read is returned as it is.

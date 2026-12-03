@@ -133,6 +133,17 @@ public sealed class CandidateScoreTests(TestContext testContext) : LibraryTestBa
     }
 
     [TestMethod]
+    public async Task A_unity_data_folder_reached_through_a_link_counts_and_a_dangling_one_does_not()
+    {
+        using GameFolder game = new();
+        _ = game.Exe("alpha.exe").Exe("bravo.exe", 100 * Mb).Exe("charlie.exe").Folder("elsewhere/data");
+        TestFiles.LinkOrSkip(game.PathOf("alpha_Data"), game.PathOf("elsewhere/data"));
+        TestFiles.LinkOrSkip(game.PathOf("charlie_Data"), game.PathOf("elsewhere/gone"));
+
+        AssertOrder(await game.RankedAsync(Ct), "alpha.exe", "bravo.exe", "charlie.exe");
+    }
+
+    [TestMethod]
     [DataRow("srcds")]
     [DataRow("unins")]
     [DataRow("setup")]

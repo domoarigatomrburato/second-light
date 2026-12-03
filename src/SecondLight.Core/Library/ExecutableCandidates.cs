@@ -16,11 +16,11 @@ internal static class ExecutableCandidates
     public static async Task<CandidateSearch> RankAsync(string gameFolder, CancellationToken cancellationToken)
     {
         string folder = PathParts.FullFolder(gameFolder);
-        var walk = ExecutableWalk.Run(folder, cancellationToken);
-        List<Candidate> candidates = [.. walk.Executables.Select(file => Candidate.Read(file, folder)).OfType<Candidate>()];
-        ExecutableScore.Rate(candidates, Path.GetFileName(folder));
+        (WalkResult<FileInfo> walk, ListedFolders listed) = ExecutableWalk.Run(folder, cancellationToken);
+        List<Candidate> candidates = [.. walk.Matches.Select(file => Candidate.Read(file, folder)).OfType<Candidate>()];
+        ExecutableScore.Rate(candidates, Path.GetFileName(folder), listed.Exists);
         await ScoreAdjustments.ApplyAsync(folder, candidates, cancellationToken);
-        return new CandidateSearch([.. Ranked(candidates).Select(candidate => candidate.Path)], walk.FoldersSearched, walk.StoppedEarly);
+        return new CandidateSearch([.. Ranked(candidates).Select(candidate => candidate.Path)], walk.FoldersListed, walk.StoppedEarly);
     }
 
     // A game folder holding only helpers still answers: dropping them all would leave nothing to pick.

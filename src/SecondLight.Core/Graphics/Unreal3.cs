@@ -1,4 +1,5 @@
 using SecondLight.Core.Executables;
+using SecondLight.Core.Platform;
 using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Graphics;
@@ -28,7 +29,7 @@ internal static class Unreal3
             return null;
         }
 
-        List<(string Project, string Cooked)> projects = [.. FolderListing.Folders(root, MaxEntries, cancellationToken)
+        List<(string Project, string Cooked)> projects = [.. DrivePaths.FoldersByName(root, MaxEntries, cancellationToken)
             .Select(project => (project, Cooked: CookedFolder(project, cancellationToken)))
             .Where(project => project.Cooked is not null)
             .Select(project => (project.project, project.Cooked!))];
@@ -63,7 +64,7 @@ internal static class Unreal3
     }
 
     private static string? CookedFolder(string project, CancellationToken cancellationToken) =>
-        FolderListing.Folders(project, MaxEntries, cancellationToken)
+        DrivePaths.FoldersByName(project, MaxEntries, cancellationToken)
             .Select(Path.GetFileName)
             .FirstOrDefault(folder => folder!.StartsWith("CookedPC", StringComparison.OrdinalIgnoreCase));
 
@@ -74,14 +75,14 @@ internal static class Unreal3
         string key = Letters(Path.GetFileName(root));
         string projectName = Path.GetFileName(project);
         return game.Search.DocumentsFolders.SelectMany(documents =>
-            FolderListing.Folders(Path.Join(documents, "My Games"), MaxEntries, cancellationToken)
+            DrivePaths.FoldersByName(Path.Join(documents, "My Games"), MaxEntries, cancellationToken)
                 .Where(owner => NamedLike(key, Letters(Path.GetFileName(owner))))
                 .SelectMany(owner => EngineInis(Path.Join(owner, projectName, "Config"), cancellationToken))
                 .Take(MaxIniFiles));
     }
 
     private static IEnumerable<string> EngineInis(string config, CancellationToken cancellationToken) =>
-        FolderListing.Files(config, cancellationToken)
+        DrivePaths.FilesByName(config, cancellationToken)
             .Where(path => path.EndsWith("Engine.ini", StringComparison.OrdinalIgnoreCase))
             .Take(MaxIniFiles);
 

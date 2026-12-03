@@ -59,15 +59,14 @@ internal static class GameRuntimeFilesReader
     // Every candidate path, one per resolved path and none under the helper folder, and whether the walk's budget ended it.
     private static (List<string> Paths, bool StoppedEarly) Find(string game, string install, IReadOnlyList<string> extraPaths, CancellationToken cancellationToken)
     {
-        string resolvedGame = ResolvedPath.Of(game);
-        bool InGame(string path) => PathParts.IsAtOrBelow(resolvedGame, ResolvedPath.Of(path));
-        string[] direct = [.. new[] { game, install }.Where(InGame).DistinctBy(ResolvedPath.Of, StringComparer.OrdinalIgnoreCase)];
-        RuntimeSearch search = RuntimeWalk.Search(game, _isRuntime, direct, new SharedListings(), cancellationToken);
-        IEnumerable<string> found = search.Hits.Select(hit => hit.Path)
-            .Concat(direct.SelectMany(folder => RuntimeWalk.FilesIn(folder, _isRuntime, cancellationToken)))
+        PathResolver resolver = new();
+        string resolvedGame = resolver.Of(game);
+        bool InGame(string path) => PathParts.IsAtOrBelow(resolvedGame, resolver.Of(path));
+        BesideSearch search = RuntimeWalk.SearchBeside(game, [.. new[] { game, install }.Where(InGame)], _isRuntime, new SharedListings(), cancellationToken);
+        IEnumerable<string> found = search.Walked.Concat(search.Beside).Select(hit => hit.Path)
             .Concat(extraPaths.Select(path => Inside(game, path)).OfType<string>().Where(path => _isRuntime(Path.GetFileName(path)) && File.Exists(path) && InGame(path)));
 
-        ResolvedPathSet seen = new();
+        ResolvedPathSet seen = new(resolver);
         return ([.. found.Where(path => !UnderHelperFolder(game, path) && seen.Add(path))], search.StoppedEarly);
     }
 

@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using SecondLight.Core.Archives;
+using SecondLight.Core.Graphics;
 using SecondLight.Core.Platform;
 
 namespace SecondLight.Core.Library.Emulators;
@@ -15,12 +16,12 @@ internal static class BackendSettings
             Sync(place => [place.Marked(Portable, "settings.ini") ? place.Beside("settings.ini") : null, place.InDocuments("DuckStation", "settings.ini"), place.InLocalAppData("DuckStation", "settings.ini")]),
             bytes => ConfigText.KeyValue(bytes, "GPU", "Renderer"),
             Names(("D3D11", "D3D11"), ("D3D12", "D3D12"), ("Vulkan", "Vulkan"), ("OpenGL", "OpenGL"), ("Automatic", "Automatic"), ("Software", "Software")),
-            Set("D3D11", "D3D12")),
+            KnownFiles.Set("D3D11", "D3D12")),
         ["Pcsx2"] = new(
             Sync(place => [place.Marked("portable.ini", Portable) ? place.Beside("inis", "PCSX2.ini") : null, place.InDocuments("PCSX2", "inis", "PCSX2.ini")]),
             bytes => ConfigText.KeyValue(bytes, "EmuCore/GS", "Renderer"),
             Names(("-1", "Automatic"), ("3", "D3D11"), ("15", "D3D12"), ("12", "OpenGL"), ("14", "Vulkan"), ("13", "Software"), ("11", "Null")),
-            Set("3", "15")),
+            KnownFiles.Set("3", "15")),
         ["Dolphin"] = new(
             Sync(place =>
                 [
@@ -30,33 +31,33 @@ internal static class BackendSettings
                 ]),
             bytes => ConfigText.KeyValue(bytes, "Core", "GFXBackend"),
             Names(("D3D", "D3D11"), ("D3D12", "D3D12"), ("Vulkan", "Vulkan"), ("OGL", "OpenGL"), ("Software Renderer", "Software"), ("Null", "Null")),
-            Set("D3D", "D3D12")),
+            KnownFiles.Set("D3D", "D3D12")),
         ["Ppsspp"] = new(
             PpssppAsync,
             bytes => ConfigText.KeyValue(bytes, "Graphics", "GraphicsBackend"),
             Names(("0", "OpenGL"), ("2", "D3D11"), ("3", "Vulkan")),
-            Set("2", "2 (DIRECT3D11)", "DIRECT3D11"),
+            KnownFiles.Set("2", "2 (DIRECT3D11)", "DIRECT3D11"),
             LeadingNumber: true),
         ["Xenia"] = new(
             Sync(Xenia),
             bytes => ConfigText.KeyValue(bytes, "GPU", "gpu"),
             Names(("d3d12", "D3D12"), ("vulkan", "Vulkan"), ("any", "Automatic"), ("null", "Null")),
-            Set("d3d12")),
+            KnownFiles.Set("d3d12")),
         ["RetroArch"] = new(
             Sync(place => [place.Beside("retroarch.cfg"), place.InAppData("RetroArch", "retroarch.cfg")]),
             bytes => ConfigText.KeyValue(bytes, null, "video_driver"),
             Names(("d3d11", "D3D11"), ("d3d12", "D3D12"), ("gl", "OpenGL"), ("glcore", "OpenGL"), ("vulkan", "Vulkan"), ("d3d9", "D3D9"), ("sdl2", "SDL"), ("gdi", "GDI")),
-            Set("d3d11", "d3d12")),
+            KnownFiles.Set("d3d11", "d3d12")),
         ["Rpcs3"] = new(
             Sync(place => [place.Beside("config.yml")]),
             bytes => ConfigText.YamlValue(bytes, "Video", "Renderer"),
             Names(("vulkan", "Vulkan"), ("opengl", "OpenGL"), ("null", "Null")),
-            Set()),
+            KnownFiles.Set()),
         ["Cemu"] = new(
             Sync(place => [place.Beside("settings.xml"), place.InAppData("Cemu", "settings.xml")]),
             bytes => ConfigText.XmlValue(bytes, "Graphic", "api"),
             Names(("0", "OpenGL"), ("1", "Vulkan")),
-            Set()),
+            KnownFiles.Set()),
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>The setting of <paramref name="profile"/>; null for an emulator whose config this tool does not read.</summary>
@@ -92,14 +93,7 @@ internal static class BackendSettings
             return null;
         }
 
-        try
-        {
-            return SafePath.Join(place.Folder, named);
-        }
-        catch (UnsafePathException)
-        {
-            return Path.IsPathFullyQualified(named) && PathParts.IsAtOrBelow(place.Folder, named) ? named : null;
-        }
+        return SafePath.TryJoin(place.Folder, named) ?? (Path.IsPathFullyQualified(named) && PathParts.IsAtOrBelow(place.Folder, named) ? named : null);
     }
 
     private static Func<ConfigPlace, CancellationToken, Task<IEnumerable<string?>>> Sync(Func<ConfigPlace, IEnumerable<string?>> locate) =>
@@ -107,6 +101,4 @@ internal static class BackendSettings
 
     private static FrozenDictionary<string, string> Names(params (string Raw, string Name)[] names) =>
         names.ToFrozenDictionary(pair => pair.Raw, pair => pair.Name, StringComparer.OrdinalIgnoreCase);
-
-    private static FrozenSet<string> Set(params string[] values) => values.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 }

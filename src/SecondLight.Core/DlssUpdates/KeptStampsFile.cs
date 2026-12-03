@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using SecondLight.Core.Storage;
 
@@ -39,10 +38,9 @@ internal sealed partial class KeptStampsFile(string path, TimeProvider time, ILo
     /// <summary>Keeps the stamps. Keeping them only saves the next check its downloads, so a failure is logged and the answer stands.</summary>
     public async Task WriteAsync(RuntimeStamps stamps, CancellationToken cancellationToken)
     {
-        var kept = KeptStamps.Of(stamps);
         try
         {
-            await AtomicFile.WriteAsync(path, (file, token) => JsonSerializer.SerializeAsync(file, kept, DlssUpdatesJsonContext.Default.KeptStamps, token), check: null, time, cancellationToken);
+            await AtomicFile.WriteJsonAsync(path, KeptStamps.Of(stamps), DlssUpdatesJsonContext.Default.KeptStamps, time, cancellationToken);
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {

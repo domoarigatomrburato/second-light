@@ -14,18 +14,20 @@ internal sealed class AntiCheatScan
     // Hidden and system entries count; an unreadable folder must throw, not come back empty.
     private static readonly EnumerationOptions _listing = new() { AttributesToSkip = 0, IgnoreInaccessible = false };
 
+    // The folders searched whole: one is never listed again as another's subfolder, whose first entries it already gave.
+    private readonly HashSet<string> _whole;
+
     private readonly List<string> _products = [];
     private readonly List<string> _evidence = [];
     private bool _unreadable;
 
-    private AntiCheatScan()
-    {
-    }
+    private AntiCheatScan(IEnumerable<string> whole) => _whole = new(whole, StringComparer.OrdinalIgnoreCase);
 
     public static AntiCheatFinding Run(string installFolder, string gameFolder, CancellationToken cancellationToken)
     {
-        AntiCheatScan scan = new();
-        foreach (string folder in new[] { installFolder, gameFolder }.Select(Resolve).Distinct(StringComparer.OrdinalIgnoreCase))
+        string[] folders = [.. new[] { installFolder, gameFolder }.Select(Resolve).Distinct(StringComparer.OrdinalIgnoreCase)];
+        AntiCheatScan scan = new(folders);
+        foreach (string folder in folders)
         {
             scan.Search(folder, cancellationToken);
         }
@@ -61,7 +63,7 @@ internal sealed class AntiCheatScan
         foreach (FileSystemInfo entry in entries ?? [])
         {
             Note(entry.Name);
-            if (entry is DirectoryInfo directory && !IsHidden(directory))
+            if (entry is DirectoryInfo directory && !IsHidden(directory) && !_whole.Contains(directory.FullName))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 SearchSubfolder(directory.FullName);

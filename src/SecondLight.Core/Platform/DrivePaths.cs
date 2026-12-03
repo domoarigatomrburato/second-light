@@ -1,3 +1,5 @@
+using System.IO.Enumeration;
+
 namespace SecondLight.Core.Platform;
 
 /// <summary>
@@ -37,11 +39,37 @@ internal static class DrivePaths
         }
     }
 
-    /// <summary>The subfolders of a folder, sorted by name; none when it cannot be listed.</summary>
-    public static IReadOnlyList<string> Subfolders(string folder) => Sorted(folder, Directory.EnumerateDirectories);
+    // As Directory.EnumerateFiles lists with no options: hidden and system entries included, a folder it may not read an error.
+    private static readonly EnumerationOptions _everything = new() { AttributesToSkip = 0, IgnoreInaccessible = false };
 
-    /// <summary>The files directly in a folder, sorted by name; none when it cannot be listed.</summary>
-    public static IReadOnlyList<string> Files(string folder) => Sorted(folder, Directory.EnumerateFiles);
+    // Every entry of one folder shares its spelling up to the name, so the ordinal order of the paths is that of the names.
+    private static readonly StringComparer _byName = StringComparer.Ordinal;
+
+    /// <summary>The subfolders of a folder, sorted by name ignoring case; none when it cannot be listed.</summary>
+    public static IReadOnlyList<string> Subfolders(string folder) =>
+        List(folder, static (ref entry) => entry.IsDirectory, _everything, StringComparer.OrdinalIgnoreCase, CancellationToken.None);
+
+    /// <summary>The files directly in a folder, sorted by name ignoring case; none when it cannot be listed.</summary>
+    public static IReadOnlyList<string> Files(string folder) =>
+        List(folder, static (ref entry) => !entry.IsDirectory, _everything, StringComparer.OrdinalIgnoreCase, CancellationToken.None);
+
+    /// <summary>The files directly in a folder, in ordinal name order; none when it cannot be listed.</summary>
+    public static IReadOnlyList<string> FilesByName(string folder, CancellationToken cancellationToken) =>
+        List(folder, static (ref entry) => !entry.IsDirectory, _everything, _byName, cancellationToken);
+
+    /// <summary>The first <paramref name="limit"/> subfolders of a folder in ordinal name order, sorted before the limit applies as the reference did.</summary>
+    public static IReadOnlyList<string> FoldersByName(string folder, int limit, CancellationToken cancellationToken) =>
+        List(folder, static (ref entry) => entry.IsDirectory, _everything, _byName, cancellationToken) is var folders && folders.Count > limit ? folders[..limit] : folders;
+
+    /// <summary>
+    /// <see cref="FilesByName"/> and, from the same listing, the subfolders that are not links (symbolic links, junctions: one
+    /// can point back up the tree or at another drive), in ordinal name order; an unlistable folder gives neither.
+    /// </summary>
+    public static FolderEntries EntriesByName(string folder, CancellationToken cancellationToken)
+    {
+        List<Entry> entries = Entries(folder, static (ref entry) => !entry.IsDirectory || !entry.Attributes.HasFlag(FileAttributes.ReparsePoint), _everything, _byName, cancellationToken);
+        return new([.. entries.Where(entry => !entry.IsFolder).Select(entry => entry.Path)], [.. entries.Where(entry => entry.IsFolder).Select(entry => entry.Path)]);
+    }
 
     /// <summary>
     /// The files directly in a folder, sorted by name: none when no folder is there (nothing at its path, or a file); null when the
@@ -86,20 +114,37 @@ internal static class DrivePaths
     public static bool IsNotThere(Exception e) =>
         e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException;
 
-    private static List<string> Sorted(string folder, Func<string, IEnumerable<string>> enumerate)
+    private static List<string> List(
+        string folder, FileSystemEnumerable<Entry>.FindPredicate include, EnumerationOptions options, IComparer<string> order, CancellationToken cancellationToken) =>
+        Entries(folder, include, options, order, cancellationToken).ConvertAll(entry => entry.Path);
+
+    private static List<Entry> Entries(
+        string folder, FileSystemEnumerable<Entry>.FindPredicate include, EnumerationOptions options, IComparer<string> order, CancellationToken cancellationToken)
     {
+        List<Entry> entries = [];
         try
         {
-            List<string> entries = [.. enumerate(folder)];
-            entries.Sort(StringComparer.OrdinalIgnoreCase);
-            return entries;
+            FileSystemEnumerable<Entry> listing = new(folder, static (ref entry) => new Entry(entry.ToSpecifiedFullPath(), entry.IsDirectory), options) { ShouldIncludePredicate = include };
+            foreach (Entry entry in listing)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                entries.Add(entry);
+            }
         }
         catch (Exception e) when (IsNotThere(e))
         {
             return [];
         }
+
+        entries.Sort((a, b) => order.Compare(a.Path, b.Path));
+        return entries;
     }
+
+    private readonly record struct Entry(string Path, bool IsFolder);
 }
+
+/// <summary>The files directly in a folder and its subfolders that are not links, each in ordinal name order.</summary>
+internal sealed record FolderEntries(IReadOnlyList<string> Files, IReadOnlyList<string> RealFolders);
 
 /// <summary>Whether a file is at a path, as far as the drive can say.</summary>
 internal enum FilePresence

@@ -1,4 +1,5 @@
 using SecondLight.Core.Platform;
+using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Library;
 
@@ -51,7 +52,7 @@ internal sealed class Candidate
             length = 0;
         }
 
-        string relative = System.IO.Path.GetRelativePath(folder, file.FullName).Replace(System.IO.Path.DirectorySeparatorChar, '/');
+        string relative = RecordPaths.Key(System.IO.Path.GetRelativePath(folder, file.FullName));
         return new Candidate(file.FullName, file.Name[..^ExtensionLength], relative, length);
     }
 }

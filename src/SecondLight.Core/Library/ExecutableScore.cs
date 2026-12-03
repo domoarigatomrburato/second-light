@@ -10,12 +10,15 @@ internal static class ExecutableScore
     private const double BytesPerMegabyte = 1024 * 1024;
     private const double MegabytesCounted = 300;
 
-    public static void Rate(IReadOnlyList<Candidate> candidates, string folderName)
+    /// <param name="candidates">The executables, scored in place.</param>
+    /// <param name="folderName">The game folder's name.</param>
+    /// <param name="folderExists">Whether a folder is there, answered from the walk's listings where it can.</param>
+    public static void Rate(IReadOnlyList<Candidate> candidates, string folderName, Func<string, bool> folderExists)
     {
         string folderKey = LettersAndDigits(folderName);
         foreach (Candidate candidate in candidates)
         {
-            candidate.Score = Of(candidate, folderKey);
+            candidate.Score = Of(candidate, folderKey) + UnityData(candidate, folderExists);
         }
     }
 
@@ -27,8 +30,7 @@ internal static class ExecutableScore
         + InGameFolder(exe)
         + Helper(exe)
         + Size(exe)
-        + Depth(exe)
-        + UnityData(exe);
+        + Depth(exe);
 
     // Unreal's suffix.
     private static double Shipping(Candidate exe) => exe.Stem.Contains("shipping", StringComparison.OrdinalIgnoreCase) ? 1000 : 0;
@@ -72,8 +74,8 @@ internal static class ExecutableScore
     private static double Depth(Candidate exe) => -15 * exe.Relative.Count(character => character == '/');
 
     // Unity keeps its data in "<name>_Data" beside a player that is under a megabyte.
-    private static double UnityData(Candidate exe) =>
-        Directory.Exists(Path.Join(Path.GetDirectoryName(exe.Path), exe.Stem + "_Data")) ? 300 : 0;
+    private static double UnityData(Candidate exe, Func<string, bool> folderExists) =>
+        folderExists(Path.Join(Path.GetDirectoryName(exe.Path), exe.Stem + "_Data")) ? 300 : 0;
 
     private static string LettersAndDigits(string text) => string.Concat(text.Where(char.IsLetterOrDigit));
 }

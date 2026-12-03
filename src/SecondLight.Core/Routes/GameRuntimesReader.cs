@@ -1,6 +1,5 @@
 using System.Collections.Frozen;
 using SecondLight.Core.Graphics;
-using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Routes;
@@ -34,21 +33,16 @@ public static class GameRuntimesReader
     public static Task<GameRuntimes> ReadAsync(string executablePath, string gameFolder, string? installFolder, RecordedInstall? record, CancellationToken cancellationToken) =>
         Task.Run(() => Read(executablePath, gameFolder, installFolder, record, cancellationToken), cancellationToken);
 
-    // The executable's folder and the install folder, once when they are the same.
-    private static string[] BesideFolders(string exeFolder, string install) =>
-        [.. new[] { exeFolder, install }.DistinctBy(PathParts.FullFolder, StringComparer.OrdinalIgnoreCase)];
-
     private static GameRuntimes Read(string executablePath, string gameFolder, string? installFolder, RecordedInstall? record, CancellationToken cancellationToken)
     {
         string exeFolder = Path.GetDirectoryName(Path.GetFullPath(executablePath)) ?? "";
         string install = Path.GetFullPath(installFolder ?? exeFolder);
         string game = Path.GetFullPath(gameFolder);
-        string[] beside = BesideFolders(exeFolder, install);
         OwnedFiles owned = new(record);
-
-        List<RuntimeHit> besideHits = [.. beside.SelectMany(folder => Beside(folder, cancellationToken)).Where(hit => !owned.IsListedAsOurs(hit.Path))];
         SharedListings listings = new();
-        List<RuntimeHit> walkHits = [.. RuntimeWalk.Find(game, _names, beside, listings, cancellationToken).Where(hit => !owned.IsListedAsOurs(hit.Path))];
+        BesideSearch search = RuntimeWalk.SearchBeside(game, [exeFolder, install], _names.Contains, listings, cancellationToken);
+        List<RuntimeHit> besideHits = [.. search.Beside.Where(hit => !owned.IsListedAsOurs(hit.Path))];
+        List<RuntimeHit> walkHits = [.. search.Walked.Where(hit => !owned.IsListedAsOurs(hit.Path))];
 
         string[] dlss = Evidence(game, besideHits.Concat(walkHits).Where(hit => _dlssNames.Contains(hit.Name)));
         bool own = dlss.Any(path => _superResolution.Contains(Path.GetFileName(path)));
@@ -75,10 +69,6 @@ public static class GameRuntimesReader
         evidence.Length == 0 ? Upscaler.None
         : evidence.Any(path => _fsr.Contains(Path.GetFileName(path))) ? Upscaler.Fsr
         : Upscaler.Xess;
-
-    private static IEnumerable<RuntimeHit> Beside(string folder, CancellationToken cancellationToken) =>
-        RuntimeWalk.FilesIn(folder, _names.Contains, cancellationToken)
-            .Select(path => new RuntimeHit(path, UnderUpscalerSkip: false));
 
     private static string[] Evidence(string game, IEnumerable<RuntimeHit> hits) =>
         [.. hits.Select(hit => Path.GetRelativePath(game, hit.Path)).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];

@@ -344,6 +344,18 @@ public sealed class GameRuntimesTests(TestContext testContext) : ExecutableTestB
     }
 
     [TestMethod]
+    public async Task An_install_folder_linked_to_the_exe_folder_is_looked_in_once()
+    {
+        Ship("nvngx_dlss.dll");
+        string linked = In("Game", "Linked");
+        Link(linked, Path.GetDirectoryName(In("Game", Exe))!);
+
+        GameRuntimes runtimes = await GameRuntimesReader.ReadAsync(In("Game", Exe), In("Game"), linked, null, Ct);
+
+        CollectionAssert.AreEqual(new[] { Rel("nvngx_dlss.dll") }, runtimes.DlssEvidence.ToList());
+    }
+
+    [TestMethod]
     public async Task A_cancelled_read_throws()
     {
         Ship("nvngx_dlss.dll");

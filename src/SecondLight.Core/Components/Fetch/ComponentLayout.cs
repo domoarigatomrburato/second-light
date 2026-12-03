@@ -1,4 +1,5 @@
 using SecondLight.Core.Executables;
+using SecondLight.Core.Records;
 using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Components.Fetch;
@@ -15,7 +16,7 @@ internal static class ComponentLayout
 {
     public static IEnumerable<UnpackedFile> Unpacked(string folder) =>
         Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
-            .Select(path => new UnpackedFile(Path.GetRelativePath(folder, path).Replace('\\', '/'), path));
+            .Select(path => new UnpackedFile(RecordPaths.Key(Path.GetRelativePath(folder, path)), path));
 
     /// <summary>Each expected file, the one nearest the root when several match.</summary>
     /// <exception cref="ComponentException">A required file is missing: the release changed its layout.</exception>

@@ -13,18 +13,7 @@ internal static class SourceLayout
 
     public static bool IsIn(string folder)
     {
-        if (!_engineFolders.Any(sub => File.Exists(Path.Join(folder, "bin", sub, "engine.dll"))))
-        {
-            return false;
-        }
-
-        try
-        {
-            return Directory.EnumerateDirectories(folder).Any(game => File.Exists(Path.Join(game, "gameinfo.txt")));
-        }
-        catch (Exception e) when (DrivePaths.IsNotThere(e))
-        {
-            return false;
-        }
+        return _engineFolders.Any(sub => File.Exists(Path.Join(folder, "bin", sub, "engine.dll")))
+            && DrivePaths.Subfolders(folder).Any(game => File.Exists(Path.Join(game, "gameinfo.txt")));
     }
 }

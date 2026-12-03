@@ -1,4 +1,3 @@
-using System.Text.Json;
 using SecondLight.Core.Executables;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Library.Stores;
@@ -21,29 +20,14 @@ internal sealed record CacheFile(int Schema, string ToolVersion, int? GpuSm, IRe
     public bool IsWellFormed() => Games.All(game => game is not null && game.IsWellFormed());
 
     /// <summary>The file at <paramref name="path"/>, or null when it cannot be opened, is too large or does not parse.</summary>
-    public static async Task<CacheFile?> ReadAsync(string path, CancellationToken cancellationToken)
-    {
-        byte[]? bytes = await BoundedFile.ReadAsync(path, MaxBytes, cancellationToken);
-        if (bytes is null)
-        {
-            return null;
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize(UntrustedJson.Utf8(bytes).Span, LibraryJsonContext.Default.CacheFile);
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-    }
+    public static Task<CacheFile?> ReadAsync(string path, CancellationToken cancellationToken) =>
+        UntrustedJson.ReadAsync(path, MaxBytes, LibraryJsonContext.Default.CacheFile, cancellationToken);
 
     /// <summary>Writes the file atomically, through <paramref name="through"/>, which wraps the temporary file's stream.</summary>
     /// <exception cref="IOException">The write or the move failed.</exception>
     /// <exception cref="UnauthorizedAccessException">The folder or the file cannot be written.</exception>
     public Task WriteAsync(string path, Func<Stream, Stream> through, TimeProvider clock, CancellationToken cancellationToken) =>
-        AtomicFile.WriteAsync(path, (file, token) => JsonSerializer.SerializeAsync(through(file), this, LibraryJsonContext.Default.CacheFile, token), check: null, clock, cancellationToken);
+        AtomicFile.WriteJsonAsync(path, this, LibraryJsonContext.Default.CacheFile, through, clock, cancellationToken);
 }
 
 /// <summary>One game as saved: its entry without the emulator profile, which is found again from the executable, and its stamp.</summary>

@@ -9,15 +9,21 @@ namespace SecondLight.Core.Library;
 /// </summary>
 internal sealed record GameStamp(FileMark? Executable, FileMark? ExecutableFolder, FileMark? Folder, FileMark? InstallFolder)
 {
-    public static GameStamp Of(GameEntry game) => new(
-        OfFile(game.Executable),
-        OfFolder(game.Executable is { } executable ? Path.GetDirectoryName(executable) : null),
-        OfFolder(game.Folder),
-        OfFolder(game.InstallFolder));
+    public static GameStamp Of(GameEntry game)
+    {
+        // The executable's folder is often the install folder, and at times the game folder: each is asked once.
+        Dictionary<string, FileMark?> folders = [with(StringComparer.Ordinal)];
+        FileMark? Folder(string? path) =>
+            path is null ? null
+            : folders.TryGetValue(Path.TrimEndingDirectorySeparator(path), out FileMark? mark) ? mark
+            : folders[Path.TrimEndingDirectorySeparator(path)] = OfFolder(path);
+
+        return new(OfFile(game.Executable), Folder(game.Executable is { } executable ? Path.GetDirectoryName(executable) : null), Folder(game.Folder), Folder(game.InstallFolder));
+    }
 
     private static FileMark? OfFile(string? path) => Mark(path, path => new FileInfo(path) is { Exists: true } file ? new(Seconds(file.LastWriteTimeUtc), file.Length) : null);
 
-    private static FileMark? OfFolder(string? path) => Mark(path, path => new DirectoryInfo(path) is { Exists: true } folder ? new(Seconds(folder.LastWriteTimeUtc), null) : null);
+    private static FileMark? OfFolder(string path) => Mark(path, path => new DirectoryInfo(path) is { Exists: true } folder ? new(Seconds(folder.LastWriteTimeUtc), null) : null);
 
     private static FileMark? Mark(string? path, Func<string, FileMark?> read)
     {

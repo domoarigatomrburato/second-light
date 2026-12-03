@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using SecondLight.Core.Executables;
+using SecondLight.Core.Platform;
 using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Graphics;
@@ -57,7 +58,7 @@ internal sealed class GameFolder
     {
         string full = Path.GetFullPath(executable);
         string folder = Path.GetDirectoryName(full) ?? "";
-        var files = FolderListing.Files(folder, cancellationToken)
+        var files = DrivePaths.FilesByName(folder, cancellationToken)
             .ToFrozenDictionary(path => Path.GetFileName(path), path => path, StringComparer.OrdinalIgnoreCase);
         return new GameFolder(full, reading, search, files, new OwnedFiles(record));
     }

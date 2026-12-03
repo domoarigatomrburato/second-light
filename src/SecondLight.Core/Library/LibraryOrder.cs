@@ -14,7 +14,7 @@ internal static class LibraryOrder
     /// executable and are never merged. Sorted by name ignoring
     /// case, then by folder.
     /// </summary>
-    public static List<GameEntry> Arrange(IEnumerable<GameEntry> games, IGameChoices choices)
+    public static List<GameEntry> Arrange(IEnumerable<GameEntry> games, IGameChoices choices, PathResolver resolver)
     {
         Dictionary<string, int> at = [with(StringComparer.OrdinalIgnoreCase)];
         List<GameEntry> once = [];
@@ -24,7 +24,7 @@ internal static class LibraryOrder
             {
                 once.Add(game);
             }
-            else if (ResolvedPath.Of(game.Executable) is var executable && at.TryGetValue(executable, out int index))
+            else if (resolver.Of(game.Executable) is var executable && at.TryGetValue(executable, out int index))
             {
                 once[index] = Weight(game, choices) > Weight(once[index], choices) ? game : once[index];
             }

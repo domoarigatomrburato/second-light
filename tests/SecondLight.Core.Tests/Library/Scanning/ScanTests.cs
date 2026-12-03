@@ -68,6 +68,18 @@ public sealed class ScanTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
+    public async Task A_folder_two_sources_list_one_through_a_link_is_one_game()
+    {
+        _ = _bed.Exe("Games/Game/Game.exe");
+        TestFiles.LinkOrSkip(_bed.PathOf("Linked"), _bed.PathOf("Games"));
+        ScanRequest request = _bed.Full(_bed.Lists(GameSource.Folder, "Games/Game"), _bed.Lists(GameSource.Gog, "Linked/Game"));
+
+        LibraryScan scan = await Scans.ScanAsync(request, Ct);
+
+        Assert.AreEqual(GameSource.Gog, scan.Games.Single().Source);
+    }
+
+    [TestMethod]
     public async Task Progress_names_every_game_read_out_of_the_right_total()
     {
         ScanRequest request = _bed.Full(_bed.Lists(GameSource.Steam, "A", "B")) with { HandAddedFolders = [_bed.Folder("Mine")] };

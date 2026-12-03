@@ -1,4 +1,5 @@
 using SecondLight.Core.Library.Stores;
+using SecondLight.Core.Platform;
 
 namespace SecondLight.Core.Library;
 
@@ -15,10 +16,11 @@ public static class Scanner
     public static async Task<LibraryScan> ScanAsync(ScanRequest request, IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
     {
         List<LibraryNote> notes = [];
-        ScanPlan plan = await ScanPlan.MakeAsync(request, progress, notes, cancellationToken);
+        PathResolver resolver = new();
+        ScanPlan plan = await ScanPlan.MakeAsync(request, resolver, progress, notes, cancellationToken);
         Reader reader = new(request.Reading, request.Clock, progress, notes, plan.ToRead.Count + plan.HandAdded.Count);
         List<GameEntry> games = [.. plan.Kept, .. await reader.ReadAllAsync(plan.ToRead, plan.HandAdded, cancellationToken)];
-        return new LibraryScan(LibraryOrder.Arrange(games, request.Reading.Choices), notes);
+        return new LibraryScan(LibraryOrder.Arrange(games, request.Reading.Choices, resolver), notes);
     }
 
     // Reads the games one at a time, in order, reporting and timing each.

@@ -1,4 +1,3 @@
-using SecondLight.Core.Library.Emulators;
 using SecondLight.Core.Library.Stores;
 using SecondLight.Core.Platform;
 
@@ -19,12 +18,18 @@ internal sealed class CacheReload(GameReading reading, TimeProvider clock)
     {
         List<GameEntry> games = [];
         HashSet<GameEntry> readAgain = [with(ReferenceEqualityComparer.Instance)];
-        foreach (CachedEntry game in saved.Where(game => DrivePaths.IsDirectory(game.Folder)))
+        foreach (CachedEntry game in saved)
         {
             GameEntry entry = game.ToEntry();
-            if (!entry.Protected && GameStamp.Of(entry) == game.Stamp)
+            var stamp = GameStamp.Of(entry);
+            if (stamp.Folder is null)
             {
-                games.Add(Restored(entry));
+                continue;
+            }
+
+            if (!entry.Protected && stamp == game.Stamp)
+            {
+                games.Add(ExecutableFacts.Rederive(entry, reading.Choices.ForFolder(entry.Folder)));
             }
             else if (await ReadAgainAsync(entry, cancellationToken) is { } read)
             {
@@ -33,16 +38,12 @@ internal sealed class CacheReload(GameReading reading, TimeProvider clock)
             }
         }
 
-        List<GameEntry> arranged = LibraryOrder.Arrange(games, reading.Choices);
+        List<GameEntry> arranged = Arranged(games);
         return arranged.Count == 0 ? null : new CachedLibrary(arranged, [.. arranged.Where(readAgain.Contains)], _notes);
     }
 
-    // As a scan finds it: the emulator by its one rule, then the person's choices.
-    private GameEntry Restored(GameEntry entry)
-    {
-        GameEntry withEmulator = entry with { Emulator = entry.Executable is { } executable ? EmulatorProfiles.For(executable, entry.Source) : null };
-        return ExecutableFacts.WithChoices(withEmulator, reading.Choices.ForFolder(entry.Folder));
-    }
+    // One entry per executable, with links resolved once for the whole reload.
+    private List<GameEntry> Arranged(List<GameEntry> games) => LibraryOrder.Arrange(games, reading.Choices, new PathResolver());
 
     // A folder added by hand is read as a full scan reads a remembered folder, and left out when it
     // no longer holds an executable; any other game as its source listed it.

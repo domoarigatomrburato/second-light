@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using SecondLight.Core.Graphics;
 using SecondLight.Core.Library.Stores;
+using SecondLight.Core.Platform;
 
 namespace SecondLight.Core.Library.Emulators;
 
@@ -36,7 +37,7 @@ internal static class EmulatorProfiles
     ];
 
     // Names other programs use too: a game called Play.exe from a store is not Play!.
-    private static readonly FrozenSet<string> _generic = new[] { "Play.exe", "Dolphin.exe", "Cemu.exe", "xenia.exe" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+    private static readonly FrozenSet<string> _generic = KnownFiles.Set("Play.exe", "Dolphin.exe", "Cemu.exe", "xenia.exe");
 
     private static readonly FrozenDictionary<string, EmulatorProfile> _byExecutable =
         All.SelectMany(profile => profile.Executables.Select(executable => KeyValuePair.Create(executable, profile))).ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
@@ -54,7 +55,7 @@ internal static class EmulatorProfiles
     /// </summary>
     public static EmulatorProfile? For(string path, bool genericNamesCount)
     {
-        string name = Path.GetFileName(path.Replace('\\', '/'));
+        string name = PathParts.FileName(path);
         if (!_byExecutable.TryGetValue(name, out EmulatorProfile? profile))
         {
             return null;
