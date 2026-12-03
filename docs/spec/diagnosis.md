@@ -799,7 +799,9 @@ copied, linked or zipped:
    itself anywhere in the text (case-insensitive, whole word) become `<user>` /
    `<pc>`;
 3. UNC prefixes `\\host\share` become `\\<host>\share`;
-4. what survives of a path keeps its file name so the module names stay
+4. the account number in Steam's `userdata\<digits>` (either slash) becomes
+   `<id>`;
+5. what survives of a path keeps its file name so the module names stay
    readable.
 The replayer (below) must accept redacted text as input.
 
