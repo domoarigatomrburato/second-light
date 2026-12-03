@@ -37,9 +37,11 @@ public sealed class LogReadingTests
     }
 
     [TestMethod]
-    public void A_log_written_with_crlf_is_read_line_by_line_without_the_carriage_returns()
+    [DataRow("\r\n")]
+    [DataRow("\r\r\n")]
+    public void A_log_written_with_crlf_is_read_line_by_line_without_the_carriage_returns(string end)
     {
-        FeedEvidence evidence = FeedLog.Read(LogText.Of("10:00:00.000  dlss5-feed 1 attached.\r\n10:00:01.000  [feed] frame 7 delivered\r\n", _installed), _installed).Evidence!;
+        FeedEvidence evidence = FeedLog.Read(LogText.Of($"10:00:00.000  dlss5-feed 1 attached.{end}10:00:01.000  [feed] frame 7 delivered{end}", _installed), _installed).Evidence!;
 
         Fact<long>? delivered = evidence.Session.Last(FeedLog.Decisive.FrameDelivered);
         Assert.AreEqual(7, delivered?.Value);

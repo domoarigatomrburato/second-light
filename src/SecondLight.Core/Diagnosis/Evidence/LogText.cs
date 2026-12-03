@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using SecondLight.Core.Platform;
 
 namespace SecondLight.Core.Diagnosis.Evidence;
@@ -17,10 +18,10 @@ internal enum LogState
 
 /// <summary>
 /// A log as read (diagnosis.md, "Every log and file the tool reads"): its text, decoded as UTF-8 with replacement (the add-ons
-/// write other code pages) with CRLF turned into LF, the file's last write time, and whether the cap cut it. Logs are read from
+/// write other code pages) with the carriage returns at line ends dropped, the file's last write time, and whether the cap cut it. Logs are read from
 /// their end: only the last launch describes what the person just saw.
 /// </summary>
-internal sealed class LogText
+internal sealed partial class LogText
 {
     /// <summary>The bridge log's head: its <c>attached.</c> line is the first line.</summary>
     public const int BridgeHead = 64 * 1024;
@@ -109,5 +110,9 @@ internal sealed class LogText
 
     private static string Decode(byte[] bytes) => Encoding.UTF8.GetString(bytes).TrimStart('﻿');
 
-    private static string Normalise(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal);
+    private static string Normalise(string text) => LineEndCarriageReturns().Replace(text, "");
+
+    // A text-mode C runtime writes "\r\n" as "\r\r\n", so a line can end in more than one.
+    [GeneratedRegex(@"\r+(?=\n|\z)", RegexOptions.CultureInvariant)]
+    private static partial Regex LineEndCarriageReturns();
 }

@@ -45,6 +45,10 @@ public sealed partial class CardTests
     }
 
     [TestMethod]
+    public void An_architecture_newer_than_rtx_50_is_told_what_rtx_50_costs() =>
+        Assert.StartsWith("full speed", new GpuCard("NVIDIA GeForce RTX 6080", 130, HasTensorCores: true).NeuralCost);
+
+    [TestMethod]
     [DataRow("NVIDIA GeForce GTX 1660 SUPER")]
     [DataRow("NVIDIA GeForce GTX 1080")]
     [DataRow("NVIDIA GeForce RTX 9999 Hypothetical")]

@@ -77,7 +77,6 @@ internal sealed class ServiceFakes
             Settings = Settings(data, time),
             GameStates = new(data, time),
             SystemFolder = system,
-            ToolVersion = "1.0.0-test",
         };
     }
 

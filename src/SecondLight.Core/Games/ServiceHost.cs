@@ -75,5 +75,5 @@ public sealed record ServiceHost
     public required string SystemFolder { get; init; }
 
     /// <summary>The build running, as records, notes and the user agent name it.</summary>
-    public required string ToolVersion { get; init; }
+    public string ToolVersion => Net.Version;
 }

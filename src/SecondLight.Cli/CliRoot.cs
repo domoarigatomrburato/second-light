@@ -54,7 +54,6 @@ internal static class CliRoot
             Settings = Settings(dataFolder, seams.Time),
             GameStates = new(dataFolder, seams.Time),
             SystemFolder = seams.SystemFolder,
-            ToolVersion = net.Version,
         };
     }
 

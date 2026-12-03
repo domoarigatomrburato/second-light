@@ -32,8 +32,14 @@ internal static partial class CardNames
 
     public static string? Family(int sm) => _architectures.GetValueOrDefault(sm)?.Family;
 
-    /// <summary>The text id of what neural rendering costs on the architecture; null for one without a known cost.</summary>
-    public static string? NeuralCostTextId(int sm) => _architectures.GetValueOrDefault(sm)?.CostTextId;
+    /// <summary>
+    /// The text id of what neural rendering costs on the architecture; null for one without a known cost. One newer than the
+    /// table costs what RTX 50 does: no card is slower at it than the generation before.
+    /// </summary>
+    public static string? NeuralCostTextId(int sm) =>
+        _architectures.TryGetValue(sm, out Architecture? architecture) ? architecture.CostTextId
+        : sm > Rtx50 ? _architectures[Rtx50].CostTextId
+        : null;
 
     /// <summary>The card a name describes: its architecture and whether it has tensor cores, each null when the name does not say.</summary>
     public static GpuCard Read(string name)
