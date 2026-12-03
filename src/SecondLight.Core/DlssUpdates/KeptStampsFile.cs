@@ -14,7 +14,6 @@ internal sealed partial class KeptStampsFile(string path, TimeProvider time, ILo
     private const long MaxFileBytes = 64 * 1024;
 
     /// <summary>The kept stamps; a missing, damaged or foreign file is none.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<RuntimeStamps?> ReadAsync(CancellationToken cancellationToken)
     {
         KeptStamps? kept = await UntrustedJson.ReadAsync(path, MaxFileBytes, DlssUpdatesJsonContext.Default.KeptStamps, cancellationToken);
@@ -38,7 +37,6 @@ internal sealed partial class KeptStampsFile(string path, TimeProvider time, ILo
     }
 
     /// <summary>Keeps the stamps. Keeping them only saves the next check its downloads, so a failure is logged and the answer stands.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task WriteAsync(RuntimeStamps stamps, CancellationToken cancellationToken)
     {
         var kept = KeptStamps.Of(stamps);

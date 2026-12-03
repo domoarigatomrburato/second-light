@@ -5,100 +5,68 @@ namespace SecondLight.Core.Routes;
 /// <summary>The settings a game's page can show, one per row of routes.md's "Per-route settings the person sees".</summary>
 public enum RouteSetting
 {
-    /// <summary>The route.</summary>
     Route,
 
-    /// <summary>The architecture.</summary>
     Architecture,
 
-    /// <summary>The executable.</summary>
     Executable,
 
-    /// <summary>The graphics API.</summary>
     GraphicsApi,
 
-    /// <summary>The name OptiScaler loads as.</summary>
     OptiScalerLoadsAs,
 
-    /// <summary>The OptiScaler build.</summary>
     OptiScalerBuild,
 
-    /// <summary>OptiScaler's preset.</summary>
     OptiScalerPreset,
 
-    /// <summary>OptiScaler's style.</summary>
     OptiScalerStyle,
 
-    /// <summary>OptiScaler's passes.</summary>
     OptiScalerPasses,
 
-    /// <summary>The model-resolution dial.</summary>
     ModelResolution,
 
-    /// <summary>OptiScaler's frame generation.</summary>
     FrameGeneration,
 
-    /// <summary>The frame generation files the person downloaded.</summary>
     OwnFrameGeneration,
 
-    /// <summary>Forgetting those files.</summary>
     ForgetOwnFrameGeneration,
 
-    /// <summary>The feeder's motion-vector provider.</summary>
     MotionProvider,
 
-    /// <summary>The feeder's preset.</summary>
     FeederPreset,
 
-    /// <summary>The feeder's HDR mode.</summary>
     FeederHdr,
 
-    /// <summary>The feeder build.</summary>
     FeederBuild,
 
-    /// <summary>The 64-bit helper process.</summary>
     HelperProcess,
 
-    /// <summary>The name ReShade loads as.</summary>
     ReShadeLoadsAs,
 
-    /// <summary>The <c>renodx-dlss5</c> build.</summary>
     RenodxBuild,
 
-    /// <summary>The <c>nvngx_dlssnr.dll</c> build.</summary>
     DlssnrBuild,
 
-    /// <summary>The <c>nvngx_dlss.dll</c> build.</summary>
     DlssBuild,
 
-    /// <summary>Keeping the game's own <c>nvngx_dlss.dll</c>.</summary>
     KeepGameDlss,
 
-    /// <summary>The ray-reconstruction build.</summary>
     RayReconstruction,
 
-    /// <summary>The DXVK box.</summary>
     Dxvk,
 
-    /// <summary>RTX 40 multi-frame generation.</summary>
     MultiFrameGeneration,
 
-    /// <summary>The overlay key.</summary>
     OverlayKey,
 
-    /// <summary>The bridge's optical-flow grid.</summary>
     OfaGrid,
 
-    /// <summary>The bridge's optical-flow performance level.</summary>
     OfaPerf,
 
-    /// <summary>The VR headset.</summary>
     VrHeadset,
 
-    /// <summary>Swapping the Remix runtime.</summary>
     SwapRemixRuntime,
 
-    /// <summary>The Windows graphics preference.</summary>
     GraphicsPreference,
 }
 

@@ -22,7 +22,6 @@ public sealed record ComponentRelease(
     IReadOnlyList<ExpectedFile> Files,
     ReleaseSource? Source)
 {
-    /// <summary>The catalog id (<see cref="Catalog.ComponentIds"/>).</summary>
     public string Id => Entry.Id;
 
     /// <summary>
@@ -32,7 +31,6 @@ public sealed record ComponentRelease(
     public string? Notice => Source?.Notice ?? (Version.IsComparable ? null : Texts.Text("ReleasesFromLatestRedirect"));
 }
 
-/// <summary>One download of a component.</summary>
 /// <param name="FileName">The publisher's own name for it, which is also its readable name in the cache.</param>
 /// <param name="Url">Where it downloads from.</param>
 /// <param name="Verification">How it proves itself before it enters the cache.</param>
@@ -50,7 +48,6 @@ public sealed record ComponentDownload(string FileName, Uri Url, Verification Ve
     public bool IsArchive => AppendedArchive || Array.Exists(_archiveEndings, ending => FileName.EndsWith(ending, StringComparison.OrdinalIgnoreCase));
 }
 
-/// <summary>A file a component's downloads must hold.</summary>
 /// <param name="Path">
 /// Its name, or the end of its path inside the archive (<c>x64/d3d11.dll</c>, <c>Shaders/vort_Motion.fx</c>),
 /// with <c>/</c> between folders and case ignored.
@@ -65,7 +62,6 @@ public sealed record ExpectedFile(string Path, bool Optional = false)
     public string Name => PlacedAs ?? Path;
 }
 
-/// <summary>Why a component could not be resolved or fetched.</summary>
 public enum ComponentFailure
 {
     /// <summary>The repository has no release, or none of the releases read carries the component.</summary>

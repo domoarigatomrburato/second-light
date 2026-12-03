@@ -16,7 +16,6 @@ public sealed class FindingKind
     /// <summary>The resource id of the finding's text, which takes numbered placeholders for what it names.</summary>
     public string TextId => "Finding." + Id;
 
-    /// <summary>The finding's title with <paramref name="values"/> in its placeholders.</summary>
     /// <exception cref="ArgumentException">The text takes another count of values.</exception>
     public string Text(params object?[] values) => CatalogueText.Format(TextId, values);
 }

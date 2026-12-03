@@ -9,7 +9,6 @@ namespace SecondLight.Core.Routes;
 /// </summary>
 internal static class RouteWarnings
 {
-    /// <summary>The warnings shown with <paramref name="route"/> for this card and driver.</summary>
     public static RouteMessage[] For(RouteId route, GpuFacts? gpu, bool standaloneOffered)
     {
         RouteMessage[] driver = Driver(route, gpu?.Driver, standaloneOffered);

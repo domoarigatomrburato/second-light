@@ -2,20 +2,17 @@ using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Library.Protection;
 
-/// <summary>Whether a game folder holds an anti-cheat.</summary>
 public enum AntiCheatVerdict
 {
     /// <summary>Every folder was read and none holds an anti-cheat.</summary>
     None,
 
-    /// <summary>A marker file was found.</summary>
     Present,
 
     /// <summary>A folder could not be read, so there is no answer: callers treat it as <see cref="Present"/>.</summary>
     Unknown,
 }
 
-/// <summary>What <see cref="AntiCheat.DetectAsync"/> found.</summary>
 /// <param name="Verdict">The answer.</param>
 /// <param name="Products">The products found, sorted and unique.</param>
 /// <param name="Evidence">The names of the files the products rest on, sorted, unique, at most four.</param>

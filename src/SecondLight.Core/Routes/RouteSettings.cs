@@ -19,7 +19,6 @@ public sealed record RouteSettings
     private const int ModelResolutionStep = 5;
     private const int MaxVirtualKey = 0xFF;
 
-    /// <summary>Every setting at its default.</summary>
     public static RouteSettings Default { get; } = new();
 
     /// <summary>The name ReShade loads as; <see langword="null"/> for the name the API gives.</summary>
@@ -88,7 +87,6 @@ public sealed record RouteSettings
     /// <summary>The ray-reconstruction build swapped over the game's own <c>nvngx_dlssd.dll</c>; <see langword="null"/> for no swap.</summary>
     public string? RayReconstructionLabel { get; init; }
 
-    /// <summary>The RTX 40 multi-frame-generation unlock.</summary>
     public bool MultiFrameGeneration { get; init; }
 
     /// <summary>The Windows virtual-key code of the key that opens the overlay; <see langword="null"/> for the route's default.</summary>
@@ -133,44 +131,32 @@ public sealed record RouteSettings
 /// <summary>The names ReShade can load as on a route that places it beside the executable.</summary>
 public enum ReShadeProxy
 {
-    /// <summary><c>dxgi.dll</c>.</summary>
     Dxgi,
 
-    /// <summary><c>d3d11.dll</c>.</summary>
     D3d11,
 
-    /// <summary><c>d3d12.dll</c>.</summary>
     D3d12,
 
-    /// <summary><c>d3d10.dll</c>.</summary>
     D3d10,
 
-    /// <summary><c>opengl32.dll</c>.</summary>
     Opengl32,
 }
 
 /// <summary>The names OptiScaler can load as, in the order a blank choice tries them.</summary>
 public enum OptiScalerProxy
 {
-    /// <summary><c>dxgi.dll</c>.</summary>
     Dxgi,
 
-    /// <summary><c>winmm.dll</c>.</summary>
     Winmm,
 
-    /// <summary><c>version.dll</c>.</summary>
     Version,
 
-    /// <summary><c>dbghelp.dll</c>.</summary>
     Dbghelp,
 
-    /// <summary><c>d3d12.dll</c>.</summary>
     D3d12,
 
-    /// <summary><c>wininet.dll</c>.</summary>
     Wininet,
 
-    /// <summary><c>winhttp.dll</c>.</summary>
     Winhttp,
 }
 
@@ -199,13 +185,10 @@ public enum NeuralPreset
     /// <summary>0, the build's default.</summary>
     Default,
 
-    /// <summary>Preset 1.</summary>
     Preset1,
 
-    /// <summary>Preset 2.</summary>
     Preset2,
 
-    /// <summary>Preset 3.</summary>
     Preset3,
 }
 
@@ -228,10 +211,8 @@ public enum NeuralPasses
     /// <summary>Auto, written as 1.</summary>
     Auto,
 
-    /// <summary>Two passes.</summary>
     Two,
 
-    /// <summary>Three passes.</summary>
     Three,
 }
 
@@ -338,11 +319,9 @@ public static class SettingNames
     /// <summary>The tool's store of the person's own frame generation files, below its data folder <paramref name="dataFolder"/>.</summary>
     public static string OwnFrameGenerationStore(string dataFolder) => Path.Join(dataFolder, OwnFrameGenerationFolder);
 
-    /// <summary>Whether <paramref name="store"/> keeps every file of <paramref name="files"/>.</summary>
     public static bool IsStoredIn(this OwnFrameGeneration files, string store) => files.FileNames().All(name => File.Exists(files.StoredAt(store, name)));
 
     /// <summary>The set whose store name (<see cref="StoreFolder"/>, <c>sm86-winmm</c>) is <paramref name="name"/>, case ignored.</summary>
-    /// <returns>Whether <paramref name="name"/> names one.</returns>
     public static bool TryParse(string? name, out OwnFrameGeneration files)
     {
         OwnFrameGeneration[] named = [.. Enum.GetValues<OwnFrameGeneration>().Where(set => string.Equals(set.StoreFolder(), name, StringComparison.OrdinalIgnoreCase))];
@@ -351,7 +330,6 @@ public static class SettingNames
     }
 
     /// <summary>The OptiScaler build besides the default one whose key (<see cref="OptiScalerBuild.ByKey"/>) is <paramref name="key"/>.</summary>
-    /// <returns>Whether <paramref name="key"/> names one.</returns>
     public static bool TryParse(string? key, out OptiScalerBuildKey build)
     {
         OptiScalerBuild? named = key is null ? null : OptiScalerBuild.ByKey(key);
@@ -387,7 +365,6 @@ public static class SettingNames
         _ => -1,
     };
 
-    /// <summary>The file ReShade loads as.</summary>
     public static string FileName(this ReShadeProxy proxy) => proxy switch
     {
         ReShadeProxy.Dxgi => KnownFiles.Dxgi,
@@ -398,7 +375,6 @@ public static class SettingNames
         _ => throw new ArgumentOutOfRangeException(nameof(proxy), proxy, "not a ReShade proxy name"),
     };
 
-    /// <summary>The file OptiScaler loads as.</summary>
     public static string FileName(this OptiScalerProxy proxy) => proxy switch
     {
         OptiScalerProxy.Dxgi => KnownFiles.Dxgi,

@@ -9,6 +9,5 @@ namespace SecondLight.Core.Library;
 /// <param name="Record">The record found, or null when none was.</param>
 internal sealed record PickedExecutable(string? Executable, IReadOnlyList<string> Candidates, string? InstallFolder, RecordedInstall? Record)
 {
-    /// <summary>What the record says, or null when none was found.</summary>
     public InstallState? Install => Record?.State;
 }

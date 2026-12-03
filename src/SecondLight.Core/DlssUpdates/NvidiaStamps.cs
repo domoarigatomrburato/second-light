@@ -19,7 +19,6 @@ public sealed record RuntimeStamps(string Tag, IReadOnlyDictionary<RuntimeFamily
     public string? VersionOf(RuntimeFamily family) => Versions.TryGetValue(family, out string? version) ? version : null;
 }
 
-/// <summary>NVIDIA's newest runtimes as one check found them.</summary>
 /// <param name="Newest">The stamps at the tag NVIDIA named now; <see langword="null"/> when NVIDIA did not answer.</param>
 /// <param name="Earlier">
 /// When NVIDIA did not answer, or answered a tag none of whose files could be read, the stamps an earlier check kept, with the
@@ -65,7 +64,6 @@ public sealed partial class NvidiaStamps
     /// Asked once per instance, a new run's being "check again": every later call gets the same answer, so a pass decides each
     /// game against the newest it started with. A failed or cancelled check is forgotten and asked again.
     /// </remarks>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<NewestRuntimes> GetAsync(CancellationToken cancellationToken) => _answer.GetAsync(true, ResolveAsync, cancellationToken);
 
     private async Task<NewestRuntimes> ResolveAsync(CancellationToken cancellationToken)

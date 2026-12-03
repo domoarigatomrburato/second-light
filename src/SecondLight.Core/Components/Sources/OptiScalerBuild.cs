@@ -39,7 +39,6 @@ public sealed record OptiScalerBuild(string Key, CatalogEntry Row, IReadOnlyList
     /// <summary>The build runs its neural pass before super resolution, so the person chooses its passes (routes.md).</summary>
     public bool RunsBeforeSuperResolution { get; init; }
 
-    /// <summary>The GitHub repository whose releases carry it, as its row names it.</summary>
     internal GitHubRepository Repository => Row.Repository;
 
     /// <summary>The publisher puts a <c>SHA256SUMS</c> file in every release: without one readable, nothing is installed.</summary>

@@ -24,7 +24,6 @@ internal delegate Task<IDisposable> TurnLock(GameEntry game, CancellationToken c
 internal sealed class UpdateAllChoice(InstallRecords records, IProcesses processes, SettingsStore settings, ILogger logger)
 {
     /// <summary>The games of <paramref name="games"/> update all takes against <paramref name="newest"/>, in their order; none without a newest.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<IReadOnlyList<GameEntry>> TakenAsync(IReadOnlyList<GameEntry> games, RuntimeStamps? newest, CancellationToken cancellationToken)
     {
         if (newest is null)

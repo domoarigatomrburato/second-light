@@ -10,7 +10,6 @@ internal static partial class FeedLog
 {
     public const string Reader = "feed";
 
-    /// <summary>The log's file name, beside the exe.</summary>
     public const string FileName = "dlss5-feed.log";
 
     /// <summary>How much of the log's end is read.</summary>
@@ -70,7 +69,6 @@ internal static partial class FeedLog
     /// <summary>Lines only a runtime that reached the add-on writes.</summary>
     public static readonly LineKind GotRuntime = DecisiveKinds.GotRuntime(Reader);
 
-    /// <summary>The decisive lines, as the feed writes them.</summary>
     public static readonly DecisiveKinds Decisive = new(Reader);
 
     /// <summary>The kinds the reader declares, the decisive ones included.</summary>
@@ -84,7 +82,6 @@ internal static partial class FeedLog
     public static LogReading<FeedEvidence> Read(string gameFolder, DateTimeOffset? installed) =>
         Read(LogText.Read(Path.Join(gameFolder, FileName), Cap), installed);
 
-    /// <summary><paramref name="log"/> as this reader reads it.</summary>
     public static LogReading<FeedEvidence> Read(LogText log, DateTimeOffset? installed) => LogReading.Of(log, installed, FeedEvidence.Of);
 
     /// <summary>The last session of <paramref name="text"/> without NGX's copied block: from the last line that says the add-on attached.</summary>

@@ -69,9 +69,6 @@ public static class RouteIds
         _ids.TryGetValue(route, out string? id) ? id : throw new ArgumentOutOfRangeException(nameof(route), route, "not a route");
 
     /// <summary>The route whose stable id is <paramref name="id"/>, compared exactly.</summary>
-    /// <param name="id">The id as stored.</param>
-    /// <param name="route">The route, when the id names one.</param>
-    /// <returns>Whether <paramref name="id"/> is one of the nine ids.</returns>
     public static bool TryParse(string? id, out RouteId route)
     {
         route = default;

@@ -117,7 +117,6 @@ internal static class ReleaseAssets
     public static Task<ReleaseAnswer?> LatestOrNoneAsync(GitHubReleases releases, string id, CancellationToken cancellationToken) =>
         NetFallback.OrNullAsync(LatestAsync(releases, id, cancellationToken));
 
-    /// <summary>The newest release.</summary>
     /// <exception cref="ComponentException">The repository has no release.</exception>
     public static async Task<ReleaseAnswer> LatestAsync(GitHubReleases releases, string id, CancellationToken cancellationToken)
     {

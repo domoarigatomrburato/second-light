@@ -21,7 +21,6 @@ internal sealed record CacheFile(int Schema, string ToolVersion, int? GpuSm, IRe
     public bool IsWellFormed() => Games.All(game => game is not null && game.IsWellFormed());
 
     /// <summary>The file at <paramref name="path"/>, or null when it cannot be opened, is too large or does not parse.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<CacheFile?> ReadAsync(string path, CancellationToken cancellationToken)
     {
         byte[]? bytes = await BoundedFile.ReadAsync(path, MaxBytes, cancellationToken);

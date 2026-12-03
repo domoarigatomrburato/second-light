@@ -115,11 +115,8 @@ public static class FindingCatalogue
 
     private static readonly FrozenDictionary<string, FindingKind> _byId = _all.ToFrozenDictionary(kind => kind.Id, StringComparer.Ordinal);
 
-    /// <summary>Every finding, by id.</summary>
     public static IReadOnlyList<FindingKind> All => _all;
 
-    /// <summary>The finding with the id <paramref name="id"/>.</summary>
-    /// <exception cref="KeyNotFoundException">No finding has that id.</exception>
     public static FindingKind Get(string id) =>
         _byId.TryGetValue(id, out FindingKind? kind) ? kind : throw new KeyNotFoundException($"no finding with id {id} in the catalogue");
 }

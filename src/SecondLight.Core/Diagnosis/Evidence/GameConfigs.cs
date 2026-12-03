@@ -17,7 +17,6 @@ internal enum AddonSwitch
     Off,
 }
 
-/// <summary><c>ReShade.ini</c> beside the game, as the diagnosis reads it.</summary>
 /// <param name="State">What reading it found.</param>
 /// <param name="Value">The add-on's switch, <c>[RenoDX.DLSS5] NeuralUplift</c>, as written; null when the key is not there.</param>
 /// <param name="OverlaySeen">Whether ReShade's overlay has been opened (<c>[ADDON] OverlayCollapsed</c> holds a value).</param>
@@ -25,7 +24,6 @@ internal sealed record ReShadeIniFacts(LogState State, string? Value, bool Overl
 {
     private static readonly string[] _offValues = ["0", "false", "off", "no"];
 
-    /// <summary>The add-on's switch, read off <see cref="Value"/>.</summary>
     public AddonSwitch Switch => Value?.Trim() switch
     {
         null or "" => AddonSwitch.Absent,
@@ -41,7 +39,6 @@ internal sealed record ReShadeIniFacts(LogState State, string? Value, bool Overl
 /// <param name="WorkingScale"><c>[DlssNr] WorkingScale</c>, a fraction of the output.</param>
 internal sealed record OptiScalerIniFacts(LogState State, bool? LogToFile, bool? NeuralRendering, double? WorkingScale);
 
-/// <summary><c>dlss5-feed.cfg</c> beside the game, as the diagnosis reads it.</summary>
 /// <param name="State">What reading it found.</param>
 /// <param name="WorkResolution"><c>work_resolution</c>, a percentage; null when it is not there or not a number.</param>
 internal sealed record FeedCfgFacts(LogState State, double? WorkResolution);
@@ -55,7 +52,6 @@ internal static class GameConfigs
     // A config file larger than this is no config of ours.
     private const int MaxBytes = 1024 * 1024;
 
-    /// <summary><c>ReShade.ini</c> in <paramref name="folder"/>.</summary>
     public static EvidenceReading<ReShadeIniFacts> ReShadeIni(string folder) => EvidenceReading.Of(() =>
     {
         (LogState state, byte[]? bytes) = Read(folder, PlanNames.ReShadeIni);
@@ -68,7 +64,6 @@ internal static class GameConfigs
         return new ReShadeIniFacts(state, ini.Value("RenoDX.DLSS5", "NeuralUplift"), !string.IsNullOrWhiteSpace(ini.Value("ADDON", "OverlayCollapsed")));
     });
 
-    /// <summary><c>OptiScaler.ini</c> in <paramref name="folder"/>.</summary>
     public static EvidenceReading<OptiScalerIniFacts> OptiScalerIni(string folder) => EvidenceReading.Of(() =>
     {
         (LogState state, byte[]? bytes) = Read(folder, KnownFiles.OptiScalerIni);
@@ -81,7 +76,6 @@ internal static class GameConfigs
         return new OptiScalerIniFacts(state, Flag(ini.Value("Log", "LogToFile")), Flag(ini.Value("DlssNr", "Enabled")), Number(ini.Value("DlssNr", "WorkingScale")));
     });
 
-    /// <summary><c>dlss5-feed.cfg</c> in <paramref name="folder"/>.</summary>
     public static EvidenceReading<FeedCfgFacts> FeedCfg(string folder) => EvidenceReading.Of(() =>
     {
         (LogState state, byte[]? bytes) = Read(folder, PlanNames.FeederConfig);

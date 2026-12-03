@@ -16,7 +16,6 @@ public static class ManualGames
     /// A full path is taken in the host's form, so the entry's executable and folder agree whichever separator was given.
     /// Remembering the folder is the caller's.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<AddResult> AddAsync(string path, IReadOnlyList<GameEntry> library, GameReading context, CancellationToken cancellationToken)
     {
         if (HostForm(path) is not { } given)
@@ -63,7 +62,6 @@ public static class ManualGames
     /// A folder read as a <c>Manual</c> game, named; one holding no executable comes back as read, its
     /// <see cref="GameEntry.Unsupported"/> saying so, with the record found at its root.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     internal static async Task<GameEntry> ReadEntryAsync(string folder, GameReading context, CancellationToken cancellationToken) =>
         (await ReadAsync(folder, context, cancellationToken)).Entry;
 

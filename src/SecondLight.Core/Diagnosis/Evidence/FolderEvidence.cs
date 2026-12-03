@@ -8,12 +8,10 @@ using SecondLight.Core.State;
 
 namespace SecondLight.Core.Diagnosis.Evidence;
 
-/// <summary>A file the record lists as placed, and whether it is there.</summary>
 /// <param name="Entry">The record's entry, its path relative to the game folder.</param>
 /// <param name="Presence">Whether a file is at its path; unknown when the drive cannot say, never gone then.</param>
 internal sealed record RecordedFile(RecordEntry Entry, FilePresence Presence);
 
-/// <summary>The folder's evidence: the record, the failure note, the recorded files, our markers and the route the files say.</summary>
 /// <param name="Recorded">The record as install's reader answers it (<c>State</c>: installing, installed, removing, unreadable); null when the folder has none.</param>
 /// <param name="FailureNote">Why the last install or uninstall of the folder stopped, from the per-game state; null when none.</param>
 /// <param name="Files">The files the record lists as placed, each with whether it is there; none without a readable record.</param>
@@ -78,7 +76,6 @@ internal static class FolderReader
     /// <paramref name="store"/>, its Remix runtime searched through <paramref name="listings"/>, the listings the game's other
     /// readers share.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static Task<EvidenceReading<FolderEvidence>> ReadAsync(
         string folder, IInstallRecords records, GameStateStore store, SharedListings listings, CancellationToken cancellationToken)
     {
@@ -89,7 +86,6 @@ internal static class FolderReader
     }
 
     /// <summary>The evidence of <paramref name="folder"/> with its record and note already read.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static FolderEvidence Of(string folder, RecordedInstall? recorded, FailureNote? note, SharedListings listings, CancellationToken cancellationToken)
     {
         string? remix = RemixRuntime.Find([folder], listings, cancellationToken);

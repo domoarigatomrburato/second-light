@@ -3,12 +3,8 @@ using SecondLight.Core.Platform;
 namespace SecondLight.Core.Library.Emulators;
 
 /// <summary>Where an emulator looks for its config: beside its executable, or in the person's folders.</summary>
-/// <param name="Folder">The executable's folder.</param>
-/// <param name="ExecutableName">The executable's file name.</param>
-/// <param name="Folders">The machine's well-known folders.</param>
 internal sealed record ConfigPlace(string Folder, string ExecutableName, HostFolders Folders)
 {
-    /// <summary>A file beside the executable.</summary>
     public string Beside(params string[] parts) => Path.Join([Folder, .. parts]);
 
     /// <summary>Whether a marker file (<c>portable.txt</c>) sits beside the executable.</summary>

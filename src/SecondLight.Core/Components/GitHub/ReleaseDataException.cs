@@ -6,6 +6,5 @@ namespace SecondLight.Core.Components.GitHub;
 /// </summary>
 public sealed class ReleaseDataException(Uri url, string message, Exception? innerException = null) : Exception(message, innerException)
 {
-    /// <summary>The API address that was asked.</summary>
     public Uri Url { get; } = url;
 }

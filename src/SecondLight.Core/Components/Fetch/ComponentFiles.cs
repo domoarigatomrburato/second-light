@@ -36,11 +36,6 @@ public sealed class ComponentFiles(DownloadCache cache)
     /// is not a runtime is deleted from the cache, so the next fetch takes it again rather than trusting it), and the file's
     /// own (<see cref="BuildEntry.Contents"/>, a pinned digest or NVIDIA's signer).
     /// </summary>
-    /// <param name="entry">The build.</param>
-    /// <param name="file">The file its download holds.</param>
-    /// <param name="source">Where the build list came from.</param>
-    /// <param name="progress">Where the download reports.</param>
-    /// <param name="cancellationToken">Cancels the fetch.</param>
     /// <exception cref="ComponentException">The download lacks the file, or NVIDIA's raw DLL is not a runtime (<see cref="ComponentFailure.NotARuntime"/>).</exception>
     /// <exception cref="NetException">A download failed, or the file fails its own check (with a <see cref="VerificationFailedDetail"/>).</exception>
     /// <exception cref="Archives.ArchiveException">The archive was refused.</exception>
@@ -87,7 +82,6 @@ public sealed class ComponentFiles(DownloadCache cache)
     }
 }
 
-/// <summary>A component's files in the download cache, checked and ready to be placed.</summary>
 /// <param name="Release">What was resolved.</param>
 /// <param name="Files">Each expected file's full path in the cache, by its <see cref="ExpectedFile.Path"/>; an optional file the release lacks is absent.</param>
 /// <param name="Folders">The folders the archives unpacked to, for a component placed by folder (VORT's includes).</param>

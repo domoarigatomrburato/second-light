@@ -15,7 +15,6 @@ namespace SecondLight.Core.DlssUpdates;
 internal sealed class UpdateGuards(DlssJobParts parts)
 {
     /// <summary>The folder's record past the guards, or the first guard that refuses.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<(RecordedInstall? Recorded, DlssRefusal? Refusal)> CheckAsync(DlssUpdateRequest request, string gameFolder, string installFolder, CancellationToken cancellationToken)
     {
         if (UpdateEligibility.Refusal(request, parts.Processes, Held(request), cancellationToken) is { } guarded)

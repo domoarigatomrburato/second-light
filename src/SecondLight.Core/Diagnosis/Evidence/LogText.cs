@@ -12,7 +12,6 @@ internal enum LogState
     /// <summary>The file is there and could not be opened or read (held, refused, not a file): never the same as an empty log.</summary>
     Unreadable,
 
-    /// <summary>The file was read, up to the cap.</summary>
     Read,
 }
 

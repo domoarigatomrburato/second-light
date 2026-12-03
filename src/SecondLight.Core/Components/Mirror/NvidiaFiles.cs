@@ -3,7 +3,6 @@ using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Components.Mirror;
 
-/// <summary>Why a raw NVIDIA DLL was refused.</summary>
 internal enum RawDllProblem
 {
     /// <summary>Under 200,000 bytes: an error page or a stub, not a runtime.</summary>
@@ -16,7 +15,6 @@ internal enum RawDllProblem
     Not64Bit,
 }
 
-/// <summary>A raw NVIDIA DLL that failed its checks, and why in words.</summary>
 internal sealed record RawDllRejection(RawDllProblem Problem, string Message);
 
 /// <summary>

@@ -5,7 +5,6 @@ using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Components.Catalog;
 
-/// <summary>The ids of the components, as the install record stores them and the catalog lists them.</summary>
 public static class ComponentIds
 {
     public const string ReShade = "reshade";
@@ -85,10 +84,8 @@ public abstract record ComponentSource
 }
 
 /// <summary>A GitHub repository: its releases, branches or raw files.</summary>
-/// <param name="Repository">The repository.</param>
 internal sealed record GitHubSource(GitHubRepository Repository) : ComponentSource
 {
-    /// <summary>The source for <c>owner/name</c>.</summary>
     /// <exception cref="ArgumentException"><paramref name="repository"/> is not <c>owner/name</c>.</exception>
     public static GitHubSource Parse(string repository) => new(GitHubRepository.Parse(repository));
 
@@ -97,7 +94,6 @@ internal sealed record GitHubSource(GitHubRepository Repository) : ComponentSour
 }
 
 /// <summary>A web site that is not GitHub (ReShade's <c>reshade.me</c>).</summary>
-/// <param name="Site">The site's host name.</param>
 internal sealed record WebSource(string Site) : ComponentSource
 {
     /// <summary>The site's host name.</summary>
@@ -130,7 +126,6 @@ public sealed record CatalogEntry(
     /// <summary>The signer NVIDIA's runtimes carry. The one place the name is written.</summary>
     internal const string NvidiaPublisher = "NVIDIA Corporation";
 
-    /// <summary>The signer check, as one of net's verification kinds.</summary>
     internal static SignerVerification NvidiaSignerCheck { get; } = new(NvidiaPublisher);
 
     /// <summary>
@@ -259,8 +254,6 @@ public static class ComponentCatalog
         };
     }
 
-    /// <summary>The row of the component <paramref name="id"/> taken from <paramref name="source"/>.</summary>
-    /// <exception cref="ArgumentException">No row has that id and source.</exception>
     public static CatalogEntry Of(string id, ComponentSource source) =>
         All.FirstOrDefault(entry => entry.Id == id && entry.Source == source)
             ?? throw new ArgumentException($"'{id}' is not taken from {source}", nameof(source));
@@ -268,7 +261,6 @@ public static class ComponentCatalog
     private static GitHubSource GitHub(string repository) => GitHubSource.Parse(repository);
 }
 
-/// <summary>The GitHub repositories of the components this area resolves.</summary>
 internal static class ComponentRepositories
 {
     /// <summary>The mirror that carries the <c>nvngx_dlssnr.dll</c> and RenoDX builds.</summary>

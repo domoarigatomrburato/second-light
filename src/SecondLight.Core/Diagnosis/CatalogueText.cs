@@ -11,7 +11,6 @@ internal static partial class CatalogueText
     // Every translation of a text numbers the same placeholders, so the count is read once per text id.
     private static readonly ConcurrentDictionary<string, int> _placeholders = new(StringComparer.Ordinal);
 
-    /// <summary>The text under <paramref name="textId"/> with <paramref name="values"/> in its placeholders.</summary>
     /// <exception cref="ArgumentException">The template numbers another count of placeholders.</exception>
     public static string Format(string textId, object?[] values)
     {

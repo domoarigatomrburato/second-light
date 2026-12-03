@@ -12,7 +12,6 @@ public static class EmulatorConfig
     /// portable, else the person's folders), then the one setting. "unknown" when there is no file,
     /// no value, or the emulator has no config this tool reads.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<EmulatorBackend> ReadBackendAsync(EmulatorProfile profile, string executable, HostFolders folders, CancellationToken cancellationToken)
     {
         if (BackendSettings.For(profile) is not { } setting)

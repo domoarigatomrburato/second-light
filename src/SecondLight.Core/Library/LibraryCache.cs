@@ -16,7 +16,6 @@ public static class LibraryCache
     /// failure is the result, never an exception, and leaves no temporary file behind. A file another
     /// program holds for a moment is waited for on <paramref name="clock"/>.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static Task<CacheSaveResult> SaveAsync(string path, CacheKey key, IReadOnlyList<GameEntry> games, TimeProvider clock, CancellationToken cancellationToken) =>
         SaveAsync(path, key, games, static file => file, clock, cancellationToken);
 
@@ -48,7 +47,6 @@ public static class LibraryCache
     /// executable, in the library's order. Games are read on the calling thread, so call it from a
     /// background thread.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<CachedLibrary?> LoadAsync(string path, CacheKey key, GameReading reading, TimeProvider clock, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(key);

@@ -26,7 +26,6 @@ internal static class GameRuntimeFilesReader
 {
     private static readonly Func<string, bool> _isRuntime = name => RuntimeFamilies.Of(name) is not null;
 
-    /// <summary>The game's runtime files.</summary>
     /// <param name="gameFolder">The game's library folder, walked; made full and without a trailing separator here.</param>
     /// <param name="installFolder">The folder the tool installs into, looked in directly when it lies inside the game folder.</param>
     /// <param name="extraPaths">
@@ -34,7 +33,6 @@ internal static class GameRuntimeFilesReader
     /// those that exist inside the game folder count, and a path leading out of it, by its spelling or through a link, is ignored.
     /// </param>
     /// <param name="cancellationToken">Cancels the read.</param>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<GameRuntimeFiles> ReadAsync(string gameFolder, string installFolder, IReadOnlyList<string> extraPaths, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(extraPaths);

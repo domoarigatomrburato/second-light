@@ -38,7 +38,6 @@ internal sealed class MirrorPages(ReleasePages pages, GitHubRepository repositor
     private async Task<GitHubRelease?> PinnedAsync(string tag, CancellationToken cancellationToken) =>
         await pages.ReleaseAsync(repository, tag, cancellationToken) is { } release && MirrorReleases.Entry(release) is not null ? release : null;
 
-    /// <summary>What the walk has seen and kept.</summary>
     private sealed class Walk
     {
         private readonly HashSet<string> _seen = [with(StringComparer.Ordinal)];

@@ -73,7 +73,6 @@ public sealed partial class OptiScalerSource
             : new(ComponentFailure.NoPackage, Texts.Format("OptiScalerNoPackage", build.Repository));
 }
 
-/// <summary>An OptiScaler build's release and the package chosen from it.</summary>
 /// <param name="Build">The build it was resolved for.</param>
 /// <param name="Tag">The release's tag, which is the version recorded.</param>
 /// <param name="Archive">The package archive.</param>

@@ -31,7 +31,6 @@ public static class GameRuntimesReader
     /// <param name="installFolder">The folder this tool installs into; null for the executable's folder.</param>
     /// <param name="record">The install record found in <paramref name="installFolder"/>, or null: the files it lists as written over nothing of the game's are this tool's.</param>
     /// <param name="cancellationToken">Cancels the listings.</param>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static Task<GameRuntimes> ReadAsync(string executablePath, string gameFolder, string? installFolder, RecordedInstall? record, CancellationToken cancellationToken) =>
         Task.Run(() => Read(executablePath, gameFolder, installFolder, record, cancellationToken), cancellationToken);
 

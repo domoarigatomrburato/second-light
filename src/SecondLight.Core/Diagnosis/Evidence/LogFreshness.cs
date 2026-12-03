@@ -1,6 +1,5 @@
 namespace SecondLight.Core.Diagnosis.Evidence;
 
-/// <summary>A log's age against the install.</summary>
 internal enum LogAge
 {
     /// <summary>There is no install time or no write time to date it by: nothing is said about its age.</summary>

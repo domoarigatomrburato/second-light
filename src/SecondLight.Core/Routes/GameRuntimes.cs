@@ -9,7 +9,6 @@ public enum Upscaler
     /// <summary>AMD FSR 2/3; a game shipping both FSR and XeSS counts as FSR, OptiScaler's most exercised input.</summary>
     Fsr,
 
-    /// <summary>Intel XeSS.</summary>
     Xess,
 }
 

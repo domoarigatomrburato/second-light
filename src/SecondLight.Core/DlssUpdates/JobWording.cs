@@ -9,9 +9,7 @@ namespace SecondLight.Core.DlssUpdates;
 /// <param name="TakesBack">Whether the job takes a layer back.</param>
 internal sealed record JobWording(string RunningId, string ReplaceRefusedId, bool TakesBack)
 {
-    /// <summary>The update's words.</summary>
     public static JobWording Update { get; } = new("DlssUpdateRunning", "DlssUpdateReplaceRefused", TakesBack: false);
 
-    /// <summary>Restore original's words.</summary>
     public static JobWording Restore { get; } = new("DlssRestoreRunning", "DlssRestoreReplaceRefused", TakesBack: true);
 }

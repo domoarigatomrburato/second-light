@@ -40,7 +40,6 @@ internal static partial class UpstreamLines
     /// <summary>routes.py:1100: <c>resetting state (new device|swapchain recreated)</c>.</summary>
     public static readonly LineKind Reset = LineKind.Of(ReshadeLog.Reader, "nrpre-reset", ResetLine(), gate: _tagged);
 
-    /// <summary>Every kind of the add-on.</summary>
     public static IReadOnlyList<LineKind> Kinds { get; } = [Said, Settings, Hook, Create, SnippetRoute, Heartbeat, Tick, Evaluation, Reset];
 
     // A key written twice keeps its last value.

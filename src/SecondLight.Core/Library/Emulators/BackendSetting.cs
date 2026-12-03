@@ -15,10 +15,8 @@ internal sealed record BackendSetting(
     FrozenSet<string> Dxgi,
     bool LeadingNumber = false)
 {
-    /// <summary>The value in the status's words.</summary>
     public string NameOf(string raw) => Names.GetValueOrDefault(Read(raw)) ?? raw;
 
-    /// <summary>Whether the value already presents through Direct3D 11 or 12.</summary>
     public bool IsDxgi(string raw) => Dxgi.Contains(raw) || Dxgi.Contains(Read(raw));
 
     private string Read(string raw) => LeadingNumber ? raw.Split(' ', 2)[0] : raw;

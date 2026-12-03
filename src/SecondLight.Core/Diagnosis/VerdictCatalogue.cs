@@ -90,8 +90,6 @@ public static class VerdictCatalogue
     /// <summary>Every verdict, in the order of the chain.</summary>
     public static IReadOnlyList<VerdictKind> All => _all;
 
-    /// <summary>The verdict with the id <paramref name="id"/>.</summary>
-    /// <exception cref="KeyNotFoundException">No verdict has that id.</exception>
     public static VerdictKind Get(string id) =>
         _byId.TryGetValue(id, out VerdictKind? kind) ? kind : throw new KeyNotFoundException($"no verdict with id {id} in the catalogue");
 

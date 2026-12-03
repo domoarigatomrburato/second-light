@@ -33,7 +33,6 @@ internal static partial class UpliftLines
     /// <summary>routes.py:1020: <c>Enabled set to &lt;value&gt; in ReShade.ini</c>, as the value.</summary>
     public static readonly LineKind<string> Enabled = LineKind.Of(ReshadeLog.Reader, "uplift-switch", SwitchLine(), line => Trimmed(line, "value"));
 
-    /// <summary>Every kind of the add-on.</summary>
     public static IReadOnlyList<LineKind> Kinds { get; } = [Named, Registration, OtherNrLoaded, GameNgxLoaded, NoRuntime, Helper, NotStarted, NrRan, Enabled];
 
     private static string Trimmed(LogLine line, string group) => (line.Group(group) ?? string.Empty).Trim();

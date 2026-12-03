@@ -4,7 +4,6 @@ namespace SecondLight.Core.Diagnosis.Evidence;
 /// What a reader made of one log (diagnosis.md, "Every log and file the tool reads"): how the file was found, the evidence read
 /// off its text, or the exception that stopped the reader, which the diagnosis turns into a finding rather than an answer.
 /// </summary>
-/// <typeparam name="T">The reader's evidence.</typeparam>
 /// <param name="State">Whether the file was missing, unreadable or read.</param>
 /// <param name="Evidence">What the text says; null unless the file was read and the reader finished.</param>
 /// <param name="Failure">The exception the reader stopped on; null unless it failed.</param>

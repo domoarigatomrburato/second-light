@@ -2,7 +2,6 @@ using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Components;
 
-/// <summary>Where GitHub release data came from.</summary>
 public enum ReleaseOrigin
 {
     /// <summary>The API's answer, live or reused while fresh.</summary>
@@ -15,7 +14,6 @@ public enum ReleaseOrigin
     Pages,
 }
 
-/// <summary>Where release data came from, how old it is, and what the install says about it.</summary>
 /// <param name="Origin">Where the data came from.</param>
 /// <param name="Age">The answer's age: within the cache's freshness for the API, any age for a stale answer, none for the pages.</param>
 public sealed record ReleaseSource(ReleaseOrigin Origin, TimeSpan Age)

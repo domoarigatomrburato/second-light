@@ -1,6 +1,5 @@
 namespace SecondLight.Core.Routes;
 
-/// <summary>One entry of a game's route dropdown.</summary>
 /// <param name="Route">The route.</param>
 /// <param name="Usable">Whether it can work for this game on this card; <paramref name="Notes"/> says why not.</param>
 /// <param name="Notes">The short note the dropdown shows beside it ("fit"), in order.</param>

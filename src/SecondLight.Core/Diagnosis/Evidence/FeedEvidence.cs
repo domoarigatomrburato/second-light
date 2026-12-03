@@ -17,7 +17,6 @@ internal sealed record MvProvider(int Number, string Name, string? Technique, st
 /// What the feed log's last session says (diagnosis.md, "Every log and file the tool reads", the feed log's row): the session read
 /// as <see cref="FeedLog.Kinds"/>, and the facts that span its lines.
 /// </summary>
-/// <param name="Session">The session's lines, by kind.</param>
 internal sealed record FeedEvidence(SessionLines Session)
 {
     /// <summary>chain.py:2245 to 2257: the last <c>stopped: &lt;reason&gt;</c> after the last frame delivered (any, with none), as the reason; null with none.</summary>

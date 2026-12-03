@@ -26,7 +26,6 @@ public enum RenodxReason
     Newest,
 }
 
-/// <summary>What the <c>renodx-dlss5</c> choice depends on.</summary>
 /// <param name="ChosenLabel">The label the person picked under "dlss5 add-on"; null on Auto.</param>
 /// <param name="OwnFile">Whether the person brings an add-on file of their own.</param>
 /// <param name="Driver">The NVIDIA driver as people know it ("616.92"); null when not known.</param>

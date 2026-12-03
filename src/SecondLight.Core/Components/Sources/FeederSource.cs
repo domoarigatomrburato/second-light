@@ -136,8 +136,6 @@ public sealed record FeederChoice
     /// <summary>Whether the tag goes with the pick: an exact tag names one, the "newest" picks none.</summary>
     internal bool IsWhole => Pick == FeederPick.ExactTag ? !string.IsNullOrWhiteSpace(Tag) : Tag is null && Enum.IsDefined(Pick);
 
-    /// <summary>One release by its exact tag.</summary>
-    /// <exception cref="ArgumentException">The tag is empty.</exception>
     public static FeederChoice Exact(string tag)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tag);
@@ -156,13 +154,10 @@ public sealed record FeederChoice
 /// <param name="Notice">"Every recent release is a test build", when the default pick had to install one.</param>
 public sealed record FeederRelease(string Tag, GitHubAsset? Package, IReadOnlyList<GitHubAsset> LooseFiles, ReleaseSource Source, string? Notice)
 {
-    /// <summary>The feeder's 64-bit add-on.</summary>
     internal const string Addon64 = "dlss5-feed.addon64";
 
-    /// <summary>The feeder's 32-bit add-on.</summary>
     internal const string Addon32 = "dlss5-feed.addon32";
 
-    /// <summary>The feeder's helper add-on.</summary>
     internal const string HelperAddon = "dlss5-feed-helper.addon64";
 
     /// <summary>The feeder's 64-bit host process, which runs NGX for a 32-bit game or in helper mode.</summary>
@@ -171,7 +166,6 @@ public sealed record FeederRelease(string Tag, GitHubAsset? Package, IReadOnlyLi
     /// <summary>The host's name without its architecture and extension: what marks an executable as the feeder's helper.</summary>
     internal const string HostStem = "dlss5-feed-host";
 
-    /// <summary>The feeder's shader.</summary>
     internal const string Shader = "DLSS5_Feed.fx";
 
     /// <summary>The files a feeder release publishes loose, before 0.10.0 put them in one zip.</summary>

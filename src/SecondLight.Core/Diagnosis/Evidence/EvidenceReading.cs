@@ -1,7 +1,6 @@
 namespace SecondLight.Core.Diagnosis.Evidence;
 
 /// <summary>What a reader answers: its evidence, or the exception that stopped it (a reader failure the diagnosis turns into a finding).</summary>
-/// <typeparam name="T">The reader's evidence.</typeparam>
 /// <param name="Evidence">The evidence; null when the reader failed.</param>
 /// <param name="Failure">The exception caught at the reader's edge; null when it read.</param>
 internal record EvidenceReading<T>(T? Evidence, Exception? Failure);

@@ -5,13 +5,10 @@ namespace SecondLight.Core.Diagnosis.Evidence;
 /// <summary>Which lines of a kind a report's excerpt keeps.</summary>
 internal enum KeepRule
 {
-    /// <summary>The newest lines of the kind.</summary>
     Newest,
 
-    /// <summary>The first line of the kind.</summary>
     First,
 
-    /// <summary>The first line of the kind and its newest lines.</summary>
     FirstAndNewest,
 
     /// <summary>The first line of the kind with a clock.</summary>
@@ -35,7 +32,6 @@ internal sealed record LineKeep(KeepRule Rule, int Lines)
     /// <summary>The newest line, which a rule reading the last of the kind weighs: the default.</summary>
     public static LineKeep Newest { get; } = new(KeepRule.Newest, 1);
 
-    /// <summary>The first line.</summary>
     public static LineKeep First { get; } = new(KeepRule.First, 1);
 
 
@@ -48,7 +44,6 @@ internal sealed record LineKeep(KeepRule Rule, int Lines)
     /// <summary>The first line and the newest <paramref name="lines"/>: <c>FirstAndNewest(1)</c> is the first and the last.</summary>
     public static LineKeep FirstAndNewest(int lines) => new(KeepRule.FirstAndNewest, lines);
 
-    /// <summary>The newest <paramref name="lines"/> lines.</summary>
     public static LineKeep Last(int lines) => new(KeepRule.Newest, lines);
 
     /// <summary>The marker line and the <paramref name="lines"/> lines after it.</summary>
@@ -62,7 +57,6 @@ internal sealed record LineKeep(KeepRule Rule, int Lines)
 /// <param name="words">The words; a line holding any of them opens the gate.</param>
 internal sealed class LineGate(params string[] words)
 {
-    /// <summary>Whether <paramref name="line"/> holds one of the words.</summary>
     public bool Opens(string line) => words.Any(word => line.Contains(word, StringComparison.OrdinalIgnoreCase));
 }
 
@@ -92,7 +86,6 @@ internal class LineKind
     /// <summary>What one line, without its line break, must match; a <c>[GeneratedRegex]</c> of the reader.</summary>
     public Regex Pattern { get; }
 
-    /// <summary>Which of its lines a report's excerpt keeps.</summary>
     public LineKeep Keep { get; }
 
     /// <summary>Words a line must hold before the pattern is tried, or null.</summary>
@@ -112,7 +105,6 @@ internal class LineKind
 }
 
 /// <summary>A <see cref="LineKind"/> whose lines each carry a value, a <see cref="Fact{T}"/>.</summary>
-/// <typeparam name="T">The value's type.</typeparam>
 internal sealed class LineKind<T> : LineKind
 {
     private readonly Func<LogLine, T> _value;

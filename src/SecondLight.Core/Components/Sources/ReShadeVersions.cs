@@ -10,7 +10,6 @@ internal static partial class ReShadeVersions
     /// <summary>Whether a page holds the add-on installer's link, so a 5xx carrying it is still the answer.</summary>
     public static bool HasSetupLink(string page) => SetupLink().IsMatch(page);
 
-    /// <summary>The version of the first add-on installer link on reshade.me's page.</summary>
     public static ComponentVersion? FromHomePage(string page) =>
         SetupLink().Match(page) is { Success: true } link ? new(link.Groups["version"].Value) : null;
 
@@ -30,7 +29,6 @@ internal static partial class ReShadeVersions
         }
     }
 
-    /// <summary>The newest version among cached installer names.</summary>
     public static ComponentVersion? NewestCached(IEnumerable<string> names) => Newest(names.Select(name => CachedInstaller().Match(name)));
 
     private static ComponentVersion? Newest(IEnumerable<Match> matches) =>

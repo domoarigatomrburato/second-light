@@ -13,7 +13,6 @@ internal static partial class OptiScalerLog
     /// <summary>How much of the log is read, from its end.</summary>
     public const int Cap = 400_000;
 
-    /// <summary>The log OptiScaler writes beside itself.</summary>
     public const string FileName = "OptiScaler.log";
 
     private const string Reader = "optiscaler";
@@ -83,7 +82,6 @@ internal static partial class OptiScalerLog
     /// <summary><c>ReleaseFeature</c>: the game releasing its DLSS feature.</summary>
     public static readonly LineKind FeatureReleased = LineKind.Of(Reader, "feature-released", Released());
 
-    /// <summary>Every kind of this reader.</summary>
     public static IReadOnlyList<LineKind> Kinds { get; } =
     [
         NrRunning, NrTiming, NrFinished, NrFailure, NrFrameSkipped, NrSetting, ForwarderLoaded, InputSeen, InputNever, VulkanSwapchain,
@@ -141,7 +139,6 @@ internal static partial class OptiScalerLog
         return Read(log, installed);
     }
 
-    /// <summary><paramref name="log"/> as this reader reads it.</summary>
     public static LogReading<SessionLines> Read(LogText log, DateTimeOffset? installed) => LogReading.Of(log, installed, Evidence);
 
     /// <summary>The evidence in <paramref name="text"/>, a log as read, cut to its last run.</summary>

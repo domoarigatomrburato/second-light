@@ -15,17 +15,14 @@ public enum RouteQuestion
     Architecture,
 }
 
-/// <summary>Whose shared results moved a recommendation.</summary>
 public enum SharedScope
 {
-    /// <summary>Results for this game.</summary>
     Game,
 
     /// <summary>Results for games of its class, with ranges that do not overlap.</summary>
     Class,
 }
 
-/// <summary>A recommendation the shared results moved.</summary>
 /// <param name="Scope">Whose results moved it.</param>
 /// <param name="From">The route the tool would have picked without them.</param>
 /// <param name="Source">The list's source.</param>

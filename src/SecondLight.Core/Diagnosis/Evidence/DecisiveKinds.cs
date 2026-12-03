@@ -37,7 +37,6 @@ internal sealed partial class DecisiveKinds
     // Step 9 weighs the first match of each kind; the report also keeps the newest.
     private static readonly LineKeep _firstAndLast = LineKeep.FirstAndNewest(1);
 
-    /// <summary>The decisive kinds as <paramref name="reader"/> declares them.</summary>
     public DecisiveKinds(string reader)
     {
         // The counter only rises within a session, so its last line holds the most frames as well.
@@ -124,7 +123,6 @@ internal sealed partial class DecisiveKinds
     /// <summary>chain.py:717: the D3D12 redistributable the game asks for is not on the machine.</summary>
     public LineKind InvalidRedist { get; }
 
-    /// <summary>Every decisive kind of the reader.</summary>
     public IReadOnlyList<LineKind> All { get; }
 
     /// <summary>The kind that says a runtime reached the add-on, as <paramref name="reader"/> (the feed or the helper) declares it (chain.py:2453).</summary>

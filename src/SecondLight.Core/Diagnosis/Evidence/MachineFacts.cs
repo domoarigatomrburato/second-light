@@ -24,7 +24,6 @@ internal sealed record CompatibilityFlags(RegistryRoot Root, RegistryView View, 
 /// <param name="Fits32">Whether a 32-bit program can load it.</param>
 internal sealed record VulkanLayerRegistration(RegistryRoot Root, RegistryView View, string Manifest, bool Enabled, bool ManifestThere, bool Fits64, bool Fits32);
 
-/// <summary>What ReShade's layer registrations mean for a game.</summary>
 internal static class VulkanLayerReach
 {
     /// <summary>

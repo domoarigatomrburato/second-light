@@ -1,12 +1,10 @@
 namespace SecondLight.Core.Diagnosis;
 
-/// <summary>Who can act on a verdict.</summary>
 public enum VerdictActor
 {
     /// <summary>Nobody: nothing is wrong.</summary>
     None,
 
-    /// <summary>This tool.</summary>
     Us,
 
     /// <summary>The person's antivirus, which took a file out.</summary>

@@ -42,7 +42,6 @@ internal sealed partial record GitHubRepository(string Owner, string Name)
     /// <summary>The whole repository at one commit, as a zip.</summary>
     public Uri CommitArchive(string commit) => new($"https://codeload.github.com/{Owner}/{Name}/zip/{commit}");
 
-    /// <summary>One file of the repository at one commit.</summary>
     public Uri RawFile(string commit, string path) => new($"https://raw.githubusercontent.com/{Owner}/{Name}/{commit}/{path}");
 
     /// <summary>The tag a github.com address names as one of this repository's releases (<c>/releases/tag/&lt;tag&gt;</c>), if it does.</summary>

@@ -21,16 +21,12 @@ internal sealed record LogLine
         Match = match ?? kind.Pattern.Match(text);
     }
 
-    /// <summary>What the line was read as.</summary>
     public LineKind Kind { get; }
 
-    /// <summary>The line as written, without its line break.</summary>
     public string Text { get; }
 
-    /// <summary>The time of day the line is stamped with, or null when it has no stamp.</summary>
     public TimeSpan? Clock { get; }
 
-    /// <summary>The line's number in its session, from 0, blank lines counted.</summary>
     public int Number { get; }
 
     /// <summary>The match of the kind's pattern in the line, to read its groups from.</summary>

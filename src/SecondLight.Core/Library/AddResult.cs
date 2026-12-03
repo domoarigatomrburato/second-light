@@ -2,7 +2,6 @@ using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Library;
 
-/// <summary>What adding a game by hand did.</summary>
 public abstract record AddResult
 {
     private protected AddResult()

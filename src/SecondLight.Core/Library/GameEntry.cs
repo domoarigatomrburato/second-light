@@ -8,13 +8,11 @@ using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Library;
 
-/// <summary>One game in the library, as reading it found it.</summary>
 public sealed record GameEntry
 {
     /// <summary>What the store calls it, else a folder's name.</summary>
     public required string Name { get; init; }
 
-    /// <summary>The game's root folder.</summary>
     public required string Folder { get; init; }
 
     public required GameSource Source { get; init; }
@@ -40,7 +38,6 @@ public sealed record GameEntry
     /// <summary>What the executable said, before any choice; null when it was not read.</summary>
     public ApiDecision? Detected { get; init; }
 
-    /// <summary>Whether <see cref="Api"/> is the person's choice.</summary>
     public bool ApiSetByHand { get; init; }
 
     /// <summary>Why the executable could not be read; null when it was.</summary>

@@ -15,7 +15,6 @@ internal sealed class UpdateChecks(DlssJobParts parts)
     /// The record the checks read, the plan as they made it concrete over it (which the transaction applies), and the first check
     /// that refuses <paramref name="target"/>'s plan; null when it can run.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<CheckedUpdate> CheckAsync(UpdateTarget target, InstallPlan plan, CancellationToken cancellationToken)
     {
         RecordedInstall? recorded = await parts.Records.FindAsync(target.InstallFolder, cancellationToken);
@@ -33,7 +32,6 @@ internal sealed class UpdateChecks(DlssJobParts parts)
     }
 }
 
-/// <summary>What the update's last checks found.</summary>
 /// <param name="Recorded">The record they read.</param>
 /// <param name="Resolved">The plan made concrete over it; null when the record refused it or a file could not be read.</param>
 /// <param name="Refusal">The first check that refuses the plan; null when it can run.</param>

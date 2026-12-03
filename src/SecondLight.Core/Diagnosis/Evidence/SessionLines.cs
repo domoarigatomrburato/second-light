@@ -65,10 +65,8 @@ internal sealed class SessionLines
         return new SessionLines(lines, after, starts, count);
     }
 
-    /// <summary>The lines read as <paramref name="kind"/>, in order.</summary>
     public IReadOnlyList<LogLine> Of(LineKind kind) => _byKind.TryGetValue(kind, out LogLine[]? lines) ? lines : [];
 
-    /// <summary>Whether any line was read as <paramref name="kind"/>.</summary>
     public bool Has(LineKind kind) => _byKind.ContainsKey(kind);
 
     /// <summary>The first line read as <paramref name="kind"/>; null when there is none.</summary>
@@ -77,7 +75,6 @@ internal sealed class SessionLines
     /// <summary>The last line read as <paramref name="kind"/>; null when there is none.</summary>
     public LogLine? Last(LineKind kind) => _byKind.TryGetValue(kind, out LogLine[]? lines) ? lines[^1] : null;
 
-    /// <summary>The value each line read as <paramref name="kind"/> carries, in order.</summary>
     public IReadOnlyList<Fact<T>> Facts<T>(LineKind<T> kind)
     {
         ArgumentNullException.ThrowIfNull(kind);

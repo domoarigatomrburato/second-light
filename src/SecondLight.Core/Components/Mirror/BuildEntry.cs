@@ -42,7 +42,6 @@ public sealed record BuildEntry(BuildFamily Family, BuildPublisher Publisher, st
         new(MirrorFamilies.EntryOf(Family, Publisher), new(Label), [new(FileName, Url, Download) { Request = IsRaw ? new() { MaxBytes = NvidiaFiles.MaxRawSize } : null }], [new(file)], source);
 }
 
-/// <summary>The entry chosen from a family.</summary>
 /// <param name="Entry">The chosen entry.</param>
 /// <param name="WantedMissing">
 /// A label or tag was asked for and the family has none: the newest was taken instead, and the caller says so.

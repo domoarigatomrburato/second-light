@@ -5,16 +5,12 @@ namespace SecondLight.Core.Components.Sources;
 /// <summary>What an install asks of the feeder build, each with the first build that can do it.</summary>
 public enum FeederNeed
 {
-    /// <summary>A Direct3D 10 game.</summary>
     Direct3D10,
 
-    /// <summary>The 64-bit helper-process mode.</summary>
     HelperProcess,
 
-    /// <summary>The built-in motion-vector provider.</summary>
     BuiltInProvider,
 
-    /// <summary>An HDR display.</summary>
     HdrDisplay,
 }
 

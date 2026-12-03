@@ -10,6 +10,5 @@ public interface IGameSource
     GameSource Source { get; }
 
     /// <summary>The installed games, each folder once.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     Task<IReadOnlyList<StoreGame>> FindAsync(CancellationToken cancellationToken);
 }

@@ -4,7 +4,6 @@ namespace SecondLight.Core.Diagnosis.Evidence;
 /// What the helper's last run says (diagnosis.md, "Every log and file the tool reads", the helper log's row): the run read as
 /// <see cref="HostLog.Kinds"/>.
 /// </summary>
-/// <param name="Session">The run's lines, by kind.</param>
 internal sealed record HostEvidence(SessionLines Session)
 {
     /// <summary>How long before the feed's <c>host spawned</c> the helper's run may start and still be that launch's.</summary>

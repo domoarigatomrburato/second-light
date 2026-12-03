@@ -19,7 +19,6 @@ public sealed record GameChoices(GraphicsApi? Api, Bitness? Bitness, string? Exe
     internal static bool IsChoosable(GraphicsApi api) => api is not (GraphicsApi.Unknown or GraphicsApi.Dxgi);
 }
 
-/// <summary>The person's choices, kept per game folder.</summary>
 public interface IGameChoices
 {
     /// <summary>The choices for <paramref name="gameFolder"/>, matched ignoring case, or null when none were made.</summary>

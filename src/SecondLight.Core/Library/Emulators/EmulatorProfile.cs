@@ -24,7 +24,6 @@ public sealed record EmulatorProfile
     /// <summary>What the emulator is called, as its makers spell it.</summary>
     public string Name { get; }
 
-    /// <summary>The system it plays.</summary>
     public string System { get; }
 
     /// <summary>The executable file names it ships as; any case matches.</summary>

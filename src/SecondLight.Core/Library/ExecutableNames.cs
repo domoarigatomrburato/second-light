@@ -19,7 +19,6 @@ internal static partial class ExecutableNames
         FeederRelease.HostStem, "digitalextras", "extrasapp", "artbook", "soundtrack",
     ];
 
-    /// <summary>The negation of "looks like a helper".</summary>
     public static bool LooksLikeGame(string stem) =>
         !_helperParts.Any(part => stem.Contains(part, StringComparison.OrdinalIgnoreCase));
 

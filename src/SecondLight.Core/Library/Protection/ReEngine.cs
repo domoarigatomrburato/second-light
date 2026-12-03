@@ -15,7 +15,6 @@ public static class ReEngine
         IgnoreInaccessible = true,
     };
 
-    /// <summary>The warning to show for an RE Engine game.</summary>
     public static string Warning => Texts.Format("ReEngineWarning", MarkerFile);
 
     /// <summary>

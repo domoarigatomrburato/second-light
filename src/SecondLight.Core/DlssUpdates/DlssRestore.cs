@@ -50,7 +50,6 @@ internal sealed class DlssRestore(DlssJobParts parts)
 internal static class RestoreReport
 {
     /// <summary>Each row from what <paramref name="taken"/> did with its entry, or why it stopped, in restore original's words.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<DlssRestoreOutcome> OfAsync(TakeBackOutcome taken, IReadOnlyList<RestoreRow> rows, string gameFolder, CancellationToken cancellationToken) => taken switch
     {
         { Outcome: null or InstallCommitted } when rows.Count == 0 => new() { Refusal = new(DlssRefusalKind.Nothing, Texts.Text("DlssRestoreNone")) },
@@ -90,7 +89,6 @@ internal static class RestoreReport
 internal sealed record RestoreRow(RecordEntry Entry, RuntimeFamily Family, string? Full, bool Existed, string WasVersion)
 {
     /// <summary>The DLSS update's entries <paramref name="placed"/> keeping an original, of <paramref name="families"/>, as the disk is now.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<IReadOnlyList<RestoreRow>> ReadAsync(IEnumerable<PlacedEntry> placed, IReadOnlyCollection<RuntimeFamily> families, CancellationToken cancellationToken)
     {
         List<RestoreRow> rows = [];

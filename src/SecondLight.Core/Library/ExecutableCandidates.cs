@@ -13,7 +13,6 @@ internal static class ExecutableCandidates
     /// A folder that does not exist or cannot be listed gives no candidates. The folders are listed
     /// on the calling thread, so call it from a background thread.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<CandidateSearch> RankAsync(string gameFolder, CancellationToken cancellationToken)
     {
         string folder = PathParts.FullFolder(gameFolder);

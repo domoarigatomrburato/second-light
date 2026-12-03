@@ -10,7 +10,6 @@ public abstract record LibraryNote
     {
     }
 
-    /// <summary>The note in words.</summary>
     public abstract string Explain();
 }
 

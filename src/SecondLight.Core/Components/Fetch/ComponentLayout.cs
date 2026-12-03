@@ -13,7 +13,6 @@ internal sealed record UnpackedFile(string Relative, string Full);
 /// </summary>
 internal static class ComponentLayout
 {
-    /// <summary>Every file under an unpacked archive's folder.</summary>
     public static IEnumerable<UnpackedFile> Unpacked(string folder) =>
         Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
             .Select(path => new UnpackedFile(Path.GetRelativePath(folder, path).Replace('\\', '/'), path));
@@ -47,7 +46,6 @@ internal static class ComponentLayout
     }
 
     /// <summary>Every <c>.addon64</c> must be a 64-bit Windows binary and every <c>.addon32</c> a 32-bit one.</summary>
-    /// <exception cref="ComponentException">An add-on is not.</exception>
     public static async Task CheckAddonsAsync(ComponentRelease release, IReadOnlyDictionary<string, string> found, CancellationToken cancellationToken)
     {
         foreach ((string name, string path) in found)

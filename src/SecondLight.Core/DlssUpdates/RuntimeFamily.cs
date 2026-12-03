@@ -31,7 +31,6 @@ public static class RuntimeFamilies
         return families.Count == 0 ? All : families;
     }
 
-    /// <summary>The family's file name.</summary>
     public static string FileNameOf(RuntimeFamily family) => family switch
     {
         RuntimeFamily.SuperResolution => KnownFiles.Dlss,

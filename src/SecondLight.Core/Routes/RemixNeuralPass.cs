@@ -33,7 +33,6 @@ internal static class RemixNeuralPass
     public static string RuntimeOf(string trex) => Path.Join(trex, KnownFiles.D3d9);
 
     /// <summary>Which fork the runtime file at <paramref name="runtime"/> is; null when it is missing or cannot be read.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<RemixFlavour?> FlavourAsync(string runtime, CancellationToken cancellationToken)
     {
         try

@@ -18,7 +18,6 @@ namespace SecondLight.Core.DlssUpdates;
 internal sealed class UpdateFiles(NvidiaRuntimes runtimes, ComponentFiles files)
 {
     /// <summary>Each family's file in the cache, fetched side by side, or why one could not be had (the first in family order): nothing is written then.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<(IReadOnlyDictionary<RuntimeFamily, string> Files, DlssRefusal? Failed)> GatherAsync(IEnumerable<RuntimeFamily> families, CancellationToken cancellationToken)
     {
         IReadOnlyList<BuildEntry> entries = await runtimes.GetAsync(cancellationToken);
@@ -65,7 +64,6 @@ internal sealed class UpdateFiles(NvidiaRuntimes runtimes, ComponentFiles files)
     /// Step 7: each of <paramref name="replaced"/> still there with the version step 2 read; another writer may have been at it
     /// during the download. Null when every one is.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<DlssRefusal?> ChangedAsync(IReadOnlyList<GameRuntime> replaced, CancellationToken cancellationToken)
     {
         foreach (GameRuntime file in replaced)

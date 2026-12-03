@@ -3,7 +3,6 @@ using SecondLight.Core.Platform;
 
 namespace SecondLight.Core.Diagnosis.Evidence;
 
-/// <summary>A frame-rate line of the bridge.</summary>
 /// <param name="Fps">The frame rate, null when it is not a number.</param>
 /// <param name="Unfocused">The line says the window was not in focus.</param>
 internal sealed record BridgeRate(double? Fps, bool Unfocused);
@@ -18,7 +17,6 @@ internal static partial class BridgeLog
 {
     public const string Reader = "bridge";
 
-    /// <summary>The log's file name, beside the exe.</summary>
     public const string FileName = "dlss5-bridge.log";
 
     /// <summary>model.py:175: the crash block's code is on one of the lines this many after its marker.</summary>
@@ -84,7 +82,6 @@ internal static partial class BridgeLog
     /// <summary>live.py:72: the Vulkan mirror saw ReShade's runtime made on D3D12.</summary>
     public static readonly LineKind OnD3d12 = LineKind.Of(Reader, "on-d3d12", OnD3d12Line());
 
-    /// <summary>The kinds the reader declares.</summary>
     public static IReadOnlyList<LineKind> Kinds { get; } =
     [
         Attached, Frame, MirrorFrame, FeatureReady, EvaluateCalls, NoCalls, CreateFailed, EvaluateFailed, Rate, Stopped, EvaluateRaised,
@@ -98,7 +95,6 @@ internal static partial class BridgeLog
     public static LogReading<BridgeEvidence> Read(string gameFolder, DateTimeOffset? installed) =>
         Read(LogText.ReadBridge(Path.Join(gameFolder, FileName)), installed);
 
-    /// <summary><paramref name="log"/> as this reader reads it.</summary>
     public static LogReading<BridgeEvidence> Read(LogText log, DateTimeOffset? installed) => LogReading.Of(log, installed, BridgeEvidence.Of);
 
     /// <summary>

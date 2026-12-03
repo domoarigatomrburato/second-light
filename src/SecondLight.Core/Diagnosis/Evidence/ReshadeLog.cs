@@ -10,7 +10,6 @@ internal sealed record AddOn(string Name, string Version);
 /// <param name="Level">INFO, WARN, ERROR or DEBUG.</param>
 internal sealed record AddOnVoice(string Name, string Level);
 
-/// <summary>A file ReShade failed to compile or load.</summary>
 /// <param name="Compile">It failed to compile, else to load.</param>
 /// <param name="File">The file's name (<c>DLSS5_Feed.fx</c>), or the start of what the line names when it names no file.</param>
 internal sealed record ShaderFailure(bool Compile, string File);
@@ -24,7 +23,6 @@ internal static partial class ReshadeLog
 {
     public const string Reader = "reshade";
 
-    /// <summary>The log's file name, beside the exe.</summary>
     public const string FileName = "ReShade.log";
 
     /// <summary>The previous session's log, which ReShade renames its log to when it starts again.</summary>
@@ -84,7 +82,6 @@ internal static partial class ReshadeLog
     /// <summary>routes.py:1106: ReShade shutting down in order.</summary>
     public static readonly LineKind Shutdown = LineKind.Of(Reader, "shutdown", ShutdownLine());
 
-    /// <summary>The decisive lines, as an add-on's voice carries them into ReShade.log.</summary>
     public static readonly DecisiveKinds Decisive = new(Reader);
 
     /// <summary>The kinds the reader declares, the add-ons' (<see cref="UpstreamLines"/>, <see cref="UpliftLines"/>) and the decisive ones included.</summary>
@@ -99,7 +96,6 @@ internal static partial class ReshadeLog
     public static LogReading<ReshadeEvidence> Read(string gameFolder, DateTimeOffset? installed) =>
         Read(LogText.Read(Path.Join(gameFolder, FileName), Cap), installed);
 
-    /// <summary><paramref name="log"/> as this reader reads it.</summary>
     public static LogReading<ReshadeEvidence> Read(LogText log, DateTimeOffset? installed) => LogReading.Of(log, installed, ReshadeEvidence.Of);
 
     /// <summary>The last session of <paramref name="text"/>: from the last line that starts ReShade.</summary>

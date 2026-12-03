@@ -4,10 +4,8 @@ using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.DlssUpdates;
 
-/// <summary>How one game's turn in update all ended.</summary>
 public enum DlssUpdateAllResult
 {
-    /// <summary>Its update committed.</summary>
     Updated,
 
     /// <summary>Its update was refused or failed, and the game rolled back whole.</summary>
@@ -17,7 +15,6 @@ public enum DlssUpdateAllResult
     Nothing,
 }
 
-/// <summary>One game update all took, and how its update ended.</summary>
 /// <param name="Game">The game.</param>
 /// <param name="Outcome">Its update's outcome: the files replaced, or the refusal.</param>
 public sealed record DlssUpdateAllGame(GameEntry Game, DlssUpdateOutcome Outcome)
@@ -32,16 +29,10 @@ public sealed record DlssUpdateAllGame(GameEntry Game, DlssUpdateOutcome Outcome
 }
 
 /// <summary>Where update all stands: a game's turn starting, a step of its transaction, or its end.</summary>
-/// <param name="Game">The game whose turn it is.</param>
 public abstract record DlssUpdateAllProgress(GameEntry Game);
 
-/// <summary>A game's turn starts.</summary>
-/// <param name="Game">The game.</param>
 public sealed record DlssTurnStarted(GameEntry Game) : DlssUpdateAllProgress(Game);
 
-/// <summary>A step of the game's transaction.</summary>
-/// <param name="Game">The game.</param>
-/// <param name="Step">The step.</param>
 public sealed record DlssTurnStep(GameEntry Game, InstallProgress Step) : DlssUpdateAllProgress(Game);
 
 /// <summary>A game's turn ended, told once the job lock is released.</summary>

@@ -12,7 +12,6 @@ public static class Scanner
     /// are read. One failing source is a note, not the end of the scan. Games are read one at a time,
     /// on the calling thread, so call it from a background thread.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<LibraryScan> ScanAsync(ScanRequest request, IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
     {
         List<LibraryNote> notes = [];

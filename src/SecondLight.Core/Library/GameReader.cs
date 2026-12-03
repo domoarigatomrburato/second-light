@@ -16,7 +16,6 @@ internal static class GameReader
     /// executable, or one that cannot be read, gives an entry with the reason. The folders are listed
     /// on the calling thread, so call it from a background thread.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<GameRead> ReadAsync(StoreGame found, GameReading context, CancellationToken cancellationToken)
     {
         List<LibraryNote> notes = [];

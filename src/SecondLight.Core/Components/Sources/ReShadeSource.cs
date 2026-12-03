@@ -116,7 +116,6 @@ public sealed partial class ReShadeSource
     private static partial void LogResolved(ILogger logger, string version, ReShadeOrigin origin);
 }
 
-/// <summary>Where the ReShade version came from.</summary>
 public enum ReShadeOrigin
 {
     /// <summary>The link on reshade.me's home page.</summary>
@@ -129,19 +128,15 @@ public enum ReShadeOrigin
     Cache,
 }
 
-/// <summary>The ReShade add-on installer of one version, and where it downloads from.</summary>
 public sealed record ReShadeInstaller(ComponentVersion Version, ReShadeOrigin Origin)
 {
-    /// <summary>What an installer's name starts with, before its version.</summary>
     private const string NamePrefix = "ReShade_Setup_";
 
-    /// <summary>What an installer's name ends with, after its version.</summary>
     private const string NameSuffix = "_Addon.exe";
 
     /// <summary>The cache names of installers, for the cache-only fallback.</summary>
     internal const string CachedPattern = NamePrefix + "*" + NameSuffix;
 
-    /// <summary>Where reshade.me serves its installers.</summary>
     private const string Downloads = "https://reshade.me/downloads/";
 
     /// <summary>The installer's own name, which is also its readable name in the cache.</summary>
@@ -167,18 +162,13 @@ public sealed record ReShadeInstaller(ComponentVersion Version, ReShadeOrigin Or
         [.. Files.Select(file => new ExpectedFile(file))],
         null);
 
-    /// <summary>The 64-bit runtime in the setup.</summary>
     public const string Runtime64 = "ReShade64.dll";
 
-    /// <summary>The 32-bit runtime in the setup.</summary>
     public const string Runtime32 = "ReShade32.dll";
 
-    /// <summary>The 64-bit runtime's Vulkan layer manifest in the setup.</summary>
     public const string Manifest64 = "ReShade64.json";
 
-    /// <summary>The 32-bit runtime's Vulkan layer manifest in the setup.</summary>
     public const string Manifest32 = "ReShade32.json";
 
-    /// <summary>The files taken from the setup.</summary>
     public static IReadOnlyList<string> Files { get; } = [Runtime64, Runtime32, Manifest64, Manifest32];
 }

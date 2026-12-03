@@ -57,7 +57,6 @@ public sealed class VerdictKind
     /// <summary>The resource id of the verdict's text, which takes numbered placeholders for what it names.</summary>
     public string TextId => "Verdict." + Id;
 
-    /// <summary>The verdict's text with <paramref name="values"/> in its placeholders.</summary>
     /// <exception cref="ArgumentException">The text takes another count of values.</exception>
     public string Text(params object?[] values) => CatalogueText.Format(TextId, values);
 

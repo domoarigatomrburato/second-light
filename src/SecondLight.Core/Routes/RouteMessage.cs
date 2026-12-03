@@ -10,7 +10,6 @@ namespace SecondLight.Core.Routes;
 /// <param name="Values">The values its placeholders take, in order, already in the form a person reads.</param>
 public sealed record RouteMessage(string Key, IReadOnlyList<string> Values)
 {
-    /// <summary>A message whose text names <paramref name="values"/>.</summary>
     internal RouteMessage(string key, params string[] values)
         : this(key, (IReadOnlyList<string>)values)
     {

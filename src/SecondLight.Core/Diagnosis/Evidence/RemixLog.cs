@@ -51,7 +51,6 @@ internal static partial class RemixLog
     /// <summary>Any line under the <c>[DLSS-NR]</c> tag: the runtime knows the pass.</summary>
     public static readonly LineKind DlssnrLine = LineKind.Of(Reader, "dlssnr-line", Tagged());
 
-    /// <summary>Every kind of this reader.</summary>
     public static IReadOnlyList<LineKind> Kinds { get; } =
         [DlssnrLoaded, SnippetLoaded, SnippetInitialized, FeatureCreated, FramesEvaluated, Failure, FramesSkipped, Inactive, DlssnrLine];
 
@@ -62,7 +61,6 @@ internal static partial class RemixLog
     public static LogReading<SessionLines> Read(string? runtime, DateTimeOffset? installed) =>
         Read(runtime is null ? LogText.Absent : LogText.Read(LogPath(runtime), Cap), installed);
 
-    /// <summary><paramref name="log"/> as this reader reads it.</summary>
     public static LogReading<SessionLines> Read(LogText log, DateTimeOffset? installed) => LogReading.Of(log, installed, Evidence);
 
     /// <summary>The log of the runtime in <paramref name="runtime"/>, a <c>.trex</c> folder: in the folder Remix runs from, its parent.</summary>

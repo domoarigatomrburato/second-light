@@ -1,8 +1,5 @@
 namespace SecondLight.Core.Routes;
 
-/// <summary>How many shared results say a route worked and how many say it failed.</summary>
-/// <param name="Worked">Results that say it worked.</param>
-/// <param name="Failed">Results that say it did not.</param>
 public readonly record struct RouteTally(int Worked, int Failed);
 
 /// <summary>

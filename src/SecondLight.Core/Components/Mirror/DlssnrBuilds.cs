@@ -10,26 +10,21 @@ namespace SecondLight.Core.Components.Mirror;
 /// <param name="WantedMissing">The chosen label is not on the list and the newest stands in, for the caller to say.</param>
 public sealed record DlssnrCandidates(IReadOnlyList<BuildEntry> Entries, bool Pinned, bool WantedMissing);
 
-/// <summary>How a build's file stands against the card.</summary>
 public enum DlssnrFit
 {
-    /// <summary>The file carries code for the card's architecture.</summary>
     Compatible,
 
-    /// <summary>The file carries no code for the card's architecture.</summary>
     Incompatible,
 
     /// <summary>No architecture could be read from the file, or the card is not known.</summary>
     CannotTell,
 }
 
-/// <summary>A build's file checked against the card.</summary>
 /// <param name="Fit">How it stands.</param>
 /// <param name="Supported">The architectures (sm) the file carries code for.</param>
 /// <param name="Message">The result in words, for the log; for <see cref="DlssnrFit.CannotTell"/> the install's warning.</param>
 public sealed record DlssnrCheck(DlssnrFit Fit, IReadOnlySet<int> Supported, string Message);
 
-/// <summary>What the candidates loop ended with.</summary>
 public abstract record DlssnrOutcome
 {
     private protected DlssnrOutcome()
@@ -37,7 +32,6 @@ public abstract record DlssnrOutcome
     }
 }
 
-/// <summary>A build to place.</summary>
 /// <param name="Entry">The build.</param>
 /// <param name="Check">Its file against the card.</param>
 /// <param name="Skipped">The candidates before it that did not match the card, in order.</param>
@@ -99,7 +93,6 @@ public static class DlssnrBuilds
     private static string[] PreferredLabels(int? sm) =>
         sm is { } known ? DlssnrPins.Preferred.FirstOrDefault(row => known >= row.MinSm && known <= row.MaxSm).Labels ?? [] : [];
 
-    /// <summary>A file's architectures against the card.</summary>
     /// <param name="supported">The sm the file carries code for, as its fatbin records list them.</param>
     /// <param name="card">The card; null when none was detected.</param>
     public static DlssnrCheck Check(IReadOnlySet<int> supported, GpuCard? card)

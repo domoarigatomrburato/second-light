@@ -3,14 +3,12 @@ using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.Library;
 
-/// <summary>How far a scan has got.</summary>
 public abstract record ScanProgress
 {
     private protected ScanProgress()
     {
     }
 
-    /// <summary>The step in words.</summary>
     public abstract string Explain();
 }
 

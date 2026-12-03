@@ -25,7 +25,6 @@ public enum BuildFamily
     Dlssd,
 }
 
-/// <summary>Who publishes a build.</summary>
 public enum BuildPublisher
 {
     /// <summary><c>RankFTW/rhi-repo</c>: a release's <c>.zip</c> holding the file.</summary>
@@ -55,7 +54,6 @@ internal static class MirrorFamilies
         (BuildFamily.Dlss, "dlss-", ComponentIds.Dlss, KnownFiles.Dlss),
     ];
 
-    /// <summary>The families the mirror serves: every one.</summary>
     public static IEnumerable<BuildFamily> All => _families.Select(row => row.Family);
 
     /// <summary>The family as a person knows it, for messages; for NVIDIA's runtimes, the file's name.</summary>

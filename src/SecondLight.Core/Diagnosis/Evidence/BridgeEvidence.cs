@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 
 namespace SecondLight.Core.Diagnosis.Evidence;
 
-/// <summary>How the bridge stopped delivering.</summary>
 internal enum BridgeStopKind
 {
     /// <summary>BridgeDisable's <c>stopped: &lt;why&gt;. The game renders normally</c>.</summary>
@@ -24,7 +23,6 @@ internal enum BridgeStopKind
     Crash,
 }
 
-/// <summary>Why the bridge delivered nothing more after its last frame.</summary>
 /// <param name="Kind">Which line said so.</param>
 /// <param name="Why">The reason as the line gives it, without the sentence every stop adds; empty for a crash.</param>
 /// <param name="RepeatedFailure">

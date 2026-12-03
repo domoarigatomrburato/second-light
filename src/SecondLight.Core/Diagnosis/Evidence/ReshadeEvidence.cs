@@ -4,7 +4,6 @@ namespace SecondLight.Core.Diagnosis.Evidence;
 /// What ReShade's last session says (diagnosis.md, "Every log and file the tool reads", the ReShade log's row): the session read as
 /// <see cref="ReshadeLog.Kinds"/>, and the facts that span its lines.
 /// </summary>
-/// <param name="Session">The session's lines, by kind.</param>
 internal sealed record ReshadeEvidence(SessionLines Session)
 {
     /// <summary>The name ReShade registers the bridge add-on under; its registration ties the bridge's log to this session.</summary>

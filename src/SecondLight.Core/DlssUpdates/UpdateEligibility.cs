@@ -59,7 +59,6 @@ internal static class UpdateEligibility
 /// </summary>
 internal static class KeptGames
 {
-    /// <summary>The key of <paramref name="game"/>'s mark.</summary>
     public static GameIdentity Key(GameEntry game) => GameIdentity.Of(game.Folder);
 
     /// <summary>Whether <paramref name="game"/> is among the games <paramref name="held"/>; its key, which resolves links on disk, read only when some are.</summary>

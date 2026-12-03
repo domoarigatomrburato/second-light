@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 
 namespace SecondLight.Core.Components;
 
-/// <summary>How one version stands against another.</summary>
 public enum VersionOrder
 {
     /// <summary>Either side is not a version (<c>latest</c>, <c>nightly</c>): neither current nor behind.</summary>
@@ -75,7 +74,6 @@ public sealed partial class ComponentVersion
     /// <summary>Whether the label carries a test-build word (<c>beta</c>, <c>alpha</c>, <c>-rc</c>, <c>preview</c>, <c>-pre</c>).</summary>
     public bool IsTestBuild { get; }
 
-    /// <summary>How this version stands against <paramref name="other"/>.</summary>
     public VersionOrder CompareTo(ComponentVersion other)
     {
         if (!IsComparable || !other.IsComparable)

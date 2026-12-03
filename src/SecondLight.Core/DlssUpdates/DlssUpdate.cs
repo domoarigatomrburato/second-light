@@ -8,7 +8,6 @@ using SecondLight.Core.Resources;
 
 namespace SecondLight.Core.DlssUpdates;
 
-/// <summary>What the caller asks of one game's update.</summary>
 /// <param name="Game">The game, as the library read it.</param>
 /// <param name="Families">The families to update; every family when empty.</param>
 public sealed record DlssUpdateRequest(GameEntry Game, IReadOnlyCollection<RuntimeFamily> Families)
@@ -34,7 +33,6 @@ internal sealed class DlssUpdate(DlssJobParts parts, NvidiaStamps stamps, Nvidia
     private readonly GatheredFacts _facts = new();
 
     /// <summary>NVIDIA's newest, by the versions stamped in its files; null when NVIDIA did not answer. Remembered, so every run decides against the same answer.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<RuntimeStamps?> NewestAsync(CancellationToken cancellationToken) => (await stamps.GetAsync(cancellationToken)).Newest;
 
     /// <summary>An update of <paramref name="game"/> that failed other than by a cancellation, in its cause's words.</summary>
@@ -120,7 +118,6 @@ internal sealed class UpdateTransaction(DlssJobParts parts)
     };
 }
 
-/// <summary>The update's plan and what it was made for.</summary>
 /// <param name="Target">The files it replaces.</param>
 /// <param name="Plan">The transaction's plan.</param>
 /// <param name="Dropped">A line per record entry the plan drops (both gone, a superseded backup).</param>

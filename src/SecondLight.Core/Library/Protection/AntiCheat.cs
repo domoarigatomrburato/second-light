@@ -15,7 +15,6 @@ public static class AntiCheat
     /// <see cref="AntiCheatVerdict.Unknown"/>, which callers treat as an anti-cheat being present.
     /// The folders are listed on a thread-pool thread.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static Task<AntiCheatFinding> DetectAsync(string installFolder, string gameFolder, CancellationToken cancellationToken) =>
         Task.Run(() => AntiCheatScan.Run(installFolder, gameFolder, cancellationToken), cancellationToken);
 

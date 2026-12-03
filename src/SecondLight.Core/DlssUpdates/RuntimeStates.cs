@@ -24,7 +24,6 @@ public enum RuntimeState
     Missing,
 }
 
-/// <summary>One runtime of a game as the DLSS update reads it.</summary>
 /// <param name="Family">Which of the three runtimes it is.</param>
 /// <param name="Path">Its path relative to the game folder, <c>/</c> separated.</param>
 /// <param name="FullPath">Its full path.</param>
@@ -71,7 +70,6 @@ public static class RuntimeLabels
 internal static class RuntimeStateReader
 {
     /// <summary>The runtimes of <paramref name="game"/>, its record read first: the page's read of a game, and update all's.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<GameRuntimeStates> ReadAsync(InstallRecords records, GameEntry game, ILogger logger, CancellationToken cancellationToken) =>
         await ReadAsync(game.FullFolder, game.RecordFolder, await records.FindAsync(game.RecordFolder, cancellationToken), logger, cancellationToken);
 
@@ -79,7 +77,6 @@ internal static class RuntimeStateReader
     /// The runtimes of the game in <paramref name="gameFolder"/> (made full, without a trailing separator, here), read with
     /// <paramref name="recorded"/>, the record in <paramref name="installFolder"/>.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<GameRuntimeStates> ReadAsync(string gameFolder, string installFolder, RecordedInstall? recorded, ILogger logger, CancellationToken cancellationToken)
     {
         string game = PathParts.FullFolder(gameFolder);

@@ -27,7 +27,6 @@ internal static class UpdatePlans
     /// and the lines of the entries it drops.
     /// </summary>
     /// <exception cref="IOException">A gathered file cannot be read.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<(InstallPlan Plan, IReadOnlyList<string> Dropped)> PlanAsync(UpdateTarget target, IReadOnlyDictionary<RuntimeFamily, string> gathered, GatheredFacts known, string toolVersion, ILogger logger, CancellationToken cancellationToken)
     {
         IReadOnlyDictionary<RuntimeFamily, FileFacts> facts = await FactsAsync(gathered, known, cancellationToken);
@@ -77,7 +76,6 @@ internal sealed class GatheredFacts
 
     /// <summary>The facts of the file at <paramref name="path"/>, hashed unless the same file was already.</summary>
     /// <exception cref="IOException">The file is gone, or cannot be read.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<FileFacts> OfAsync(string path, CancellationToken cancellationToken)
     {
         string full = Path.GetFullPath(path);
@@ -95,7 +93,6 @@ internal sealed class GatheredFacts
     }
 }
 
-/// <summary>The DLSS update's other entries in the update's plan.</summary>
 internal static class KeptEntries
 {
     /// <summary>Every other DLSS update entry inside the game folder kept, but one whose file and backup are both gone, dropped with its line.</summary>

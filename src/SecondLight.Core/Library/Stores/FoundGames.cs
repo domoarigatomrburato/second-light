@@ -11,7 +11,6 @@ internal sealed class FoundGames(GameSource source)
 
     public IReadOnlyList<StoreGame> Games => _games;
 
-    /// <summary>Whether a game in the folder is already listed.</summary>
     public bool Has(string folder) => _folders.Contains(folder);
 
     /// <summary>Adds the game unless its folder is already listed.</summary>

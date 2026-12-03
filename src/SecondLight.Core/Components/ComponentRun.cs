@@ -31,7 +31,6 @@ public sealed class ComponentRun
     /// <summary>GitHub's releases, each list read once per run.</summary>
     public GitHubReleases Releases { get; }
 
-    /// <summary>NVIDIA's own DLSS runtimes.</summary>
     public NvidiaRuntimes Nvidia { get; }
 
     /// <summary>The mirror's builds by family, NVIDIA's in front.</summary>
@@ -40,12 +39,9 @@ public sealed class ComponentRun
     /// <summary>The components resolved by their catalog rule.</summary>
     public ComponentSources Sources { get; }
 
-    /// <summary>The ReShade add-on installer.</summary>
     public ReShadeSource ReShade { get; }
 
-    /// <summary>The DLSS5-Feeder builds.</summary>
     public FeederSource Feeder { get; }
 
-    /// <summary>The OptiScaler builds.</summary>
     public OptiScalerSource OptiScaler { get; }
 }

@@ -6,12 +6,10 @@ using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Diagnosis.Evidence;
 
-/// <summary>A file the game wrote after the install.</summary>
 /// <param name="Path">Where it is, relative to the folder named after the game (or the executable's folder) it was found under.</param>
 /// <param name="LastWrite">Its last write time.</param>
 internal sealed record GameWrite(string Path, DateTimeOffset LastWrite);
 
-/// <summary>What the walk of the game's own files found.</summary>
 /// <param name="Newest">The newest file the game wrote after the install; null when the walk found none.</param>
 /// <param name="Entries">How many entries the walk looked at.</param>
 /// <param name="Stopped">Whether a cap or the time budget left an entry or a folder unvisited.</param>
@@ -24,7 +22,6 @@ internal sealed record GameWrites(GameWrite? Newest, int Entries, bool Stopped);
 /// </summary>
 internal static class GameWritesWalk
 {
-    /// <summary>The most entries the walk looks at.</summary>
     public const int MaxEntries = 4_000;
 
     /// <summary>The most entries it looks at in one folder.</summary>
@@ -34,7 +31,6 @@ internal static class GameWritesWalk
     private const int Parents = 3;
     private const int MaxNames = 6;
 
-    /// <summary>How long the walk may take.</summary>
     public static readonly TimeSpan Budget = TimeSpan.FromSeconds(1);
 
     /// <summary>A file counts when written this long after the install.</summary>

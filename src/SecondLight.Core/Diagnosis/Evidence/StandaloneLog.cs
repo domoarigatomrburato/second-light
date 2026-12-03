@@ -26,7 +26,6 @@ internal enum StandaloneOwner
     Unknown,
 }
 
-/// <summary>The standalone add-on's log as read, and whose it can be.</summary>
 /// <param name="Log">The log, cut to its last session.</param>
 /// <param name="Owner">Whose it can be, by the installs the tool made.</param>
 /// <param name="AboutThisFolder">
@@ -88,7 +87,6 @@ internal static partial class StandaloneLog
     /// <summary><c>clean process shutdown</c>: the process ended in order.</summary>
     public static readonly LineKind CleanShutdown = LineKind.Of(Reader, "clean-shutdown", Clean());
 
-    /// <summary>Every kind of this reader.</summary>
     public static IReadOnlyList<LineKind> Kinds { get; } =
     [
         ContractReady, Frame, PipelineFailed, RuntimeMissing, NoNgxCore, VortFlow, ZeroMotion, FgUnavailable, FgDisabled, PresentationFailed,
@@ -106,7 +104,6 @@ internal static partial class StandaloneLog
     /// The log, dated against <paramref name="installed"/>, and whose it can be: the folders <paramref name="store"/> knows other than
     /// <paramref name="folder"/>, each asked of <paramref name="records"/> whether it holds a standalone install.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static Task<EvidenceReading<StandaloneReading>> ReadAsync(
         HostFolders folders, string folder, DateTimeOffset? installed, GameStateStore store, IInstallRecords records, CancellationToken cancellationToken)
     {
@@ -174,7 +171,6 @@ internal static partial class StandaloneLog
     private static partial Regex Clean();
 }
 
-/// <summary>Whose the standalone add-on's log can be, by the installs the tool made.</summary>
 internal static class StandaloneOwners
 {
     // Whose the log can be: another standalone install wins; else an unreadable record or an incomplete list leaves it unknown; else

@@ -2,7 +2,6 @@ using System.Collections.Frozen;
 
 namespace SecondLight.Core.Library;
 
-/// <summary>What a game added by hand is called.</summary>
 internal static class GameNames
 {
     private static readonly FrozenSet<string> _generic = new[]

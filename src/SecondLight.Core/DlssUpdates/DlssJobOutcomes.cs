@@ -43,12 +43,10 @@ public enum DlssRefusalKind
     BackupChanged,
 }
 
-/// <summary>Why a DLSS job wrote nothing or stopped, in words.</summary>
 /// <param name="Kind">The refusal's kind.</param>
 /// <param name="Text">The text, saying "Nothing was changed" only when that is true.</param>
 public sealed record DlssRefusal(DlssRefusalKind Kind, string Text);
 
-/// <summary>A runtime the update replaced.</summary>
 /// <param name="Family">Which runtime.</param>
 /// <param name="Path">Relative to the game folder.</param>
 /// <param name="OldVersion">The version replaced; empty when it had none readable.</param>
@@ -56,7 +54,6 @@ public sealed record DlssRefusal(DlssRefusalKind Kind, string Text);
 /// <param name="BackedUp">Whether this run backed up the game's own file (it is kept beside the new one).</param>
 public sealed record ReplacedRuntime(RuntimeFamily Family, string Path, string OldVersion, string NewVersion, bool BackedUp);
 
-/// <summary>A runtime the update did not replace, and why.</summary>
 /// <param name="Family">Which runtime.</param>
 /// <param name="Path">Relative to the game folder.</param>
 /// <param name="Reason">Why, in the words of the update's step 4.</param>
@@ -71,7 +68,6 @@ public sealed record DlssUpdateOutcome
     /// <summary>The runtimes replaced; empty unless the update committed.</summary>
     public IReadOnlyList<ReplacedRuntime> Replaced { get; init; } = [];
 
-    /// <summary>The runtimes left as they are, each with its reason.</summary>
     public IReadOnlyList<SkippedRuntime> Skipped { get; init; } = [];
 
     /// <summary>The lines of the entries dropped and the backups superseded.</summary>
@@ -84,7 +80,6 @@ public sealed record DlssUpdateOutcome
     public DlssRefusal? Refusal { get; init; }
 }
 
-/// <summary>What became of one DLSS update entry restore original took back.</summary>
 /// <param name="Family">Which runtime.</param>
 /// <param name="Path">Relative to the game folder.</param>
 /// <param name="Report">The restore table's report, the family left to the caller.</param>
