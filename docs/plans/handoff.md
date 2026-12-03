@@ -1,7 +1,7 @@
 # Handoff: Second Light, after M5
 
 Written 2026-11-27 when M4 was planned, updated after each group of
-sub-tasks, last on 2026-12-03 with M5 done (the work moved from the
+sub-tasks, last on 2026-12-03 with M6 b done (the work moved from the
 Mac mini to the Windows laptop on 2026-12-01 and back to the Mac on
 2026-12-02). Start the next session from this file.
 
@@ -12,9 +12,9 @@ Mac mini to the Windows laptop on 2026-12-01 and back to the Mac on
   tag `python-reference` (b84e39c).
 - The Python reference is tag `python-reference`; check it out read-only
   beside the repository as `second-light-reference` when a spec needs it.
-- M0–M5 ticked in `docs/plans/rewrite.md`; M6 next. Gate green on macOS
-  and on the Windows runner at e2: 3902 tests, 98.24% line coverage on
-  Windows (98.40% on the Mac), floor 98
+- M0–M5 ticked in `docs/plans/rewrite.md`; M6 a and b done, c next. Gate
+  green on macOS and on the Windows runner at 981995a: 5439 tests, 98.34%
+  line coverage on Windows (98.49% on the Mac), floor 98
   in `coverage-floor.txt`; the Windows margin is thin, so read the CI's
   coverage after every push.
 - **The tool is now Second Light** (renamed from Invidia Claritatis on
@@ -302,6 +302,15 @@ questions". Carried into later briefs from a's review:
   184 reference reports. The privacy scan's context-free patterns move into
   the production redaction pass, and the corpus test becomes
   `Redact(report) == report`.
+- **e, from b:** each line kind carries its keep policy (`LineKind.Keep`),
+  and `ExcerptReplayTests` proves that evidence built from the kept lines
+  alone matches the whole session over the corpus. e's excerpt builder keeps
+  by those policies and must keep that test green. MostFrames reads the
+  newest `frame N` line, on the bet that the counter only rises within a
+  session; if a report ever shows a reset, keep the highest line too.
+- **Windows check of b:** the access-denied tests (OptiScaler `Logs` folder,
+  the state store's listing, folder and DXVK presence) were written on the
+  Mac and pass on the Windows runner at 981995a.
 
 ## Where we worked before
 

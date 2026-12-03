@@ -72,6 +72,39 @@ and is not evidence about this one (it may still be shown as a finding).
 | The game's own files | per-user data folders and the exe's folder tree | bounded walk | | "did the game write anything after the install" (below) |
 | The Windows compatibility flags | the exe's value under `HKCU` / `HKLM` `...\AppCompatFlags\Layers` (both registry views) | | | `RUNASADMIN` means every start is elevated |
 
+The readers also read these lines, which the table does not name:
+
+- **The decisive lines** (step 9: frames delivered or evaluated, `first frame
+  fed`, the feed's rate line, `feature ready`, the crash and evaluate-fault
+  stacks, the recorded crash and its dump, `evaluate raised`, `CreateFeature
+  raised`, `FeatureInitResult`, the stand-down lines, `stopped:`, the old
+  compiler, the external frame pacer, `SuperSampling.Available`, NGX's
+  `-> 0x00000001`, `failure: resource build`, `D3D12CreateDevice failed
+  0x887e0003`, and the lines that say a runtime got going) are read in the
+  feed, helper and ReShade logs alike, since an add-on may write them to any
+  of the three. The excerpt keeps the first and the newest line of each, and
+  the first and the newest three of the feed's rate line.
+- **Feed:** `host lost: pipe never appeared`, `present probe: 0 presents / N
+  frames fed`, `the game kept presenting`, `is not loaded` (the feed effect),
+  and the `DLSS 5 add-on: <file> v<ver> -- <engine>` line, which names an
+  add-on such as `renodx`.
+- **ReShade:** the lines that say it got going (`Registered add-on`,
+  `Redirecting`, `Initialized runtime`, a swap chain, `compiled`, an effect,
+  `created`), the first and last stamped line, and the shutdown lines
+  (`Unloading add-on`, `Exiting`, `Destroyed ... object`, `Uninstalling ...
+  hook`). Also every `[NRPRE]` line (settings, the EvaluateFeature hook,
+  `CreateFeature id=18`, the snippet route, heartbeats, the `DIAG` run and
+  skip counts, the evaluate sizes, state resets) and every Uplift line
+  (registered with its version and bitness, another NR loaded beside it,
+  `nvngx_dlssnr.dll` loaded from the game's folder or not found, the 64-bit
+  helper failing, `could not start on this`, `NR ran on the game's frame`,
+  `Enabled set to <value> in ReShade.ini`).
+- **Helper:** the first stamped `[host]` line, which times the run when there
+  is no banner.
+- **Bridge:** `[bridge] feature ready`, `EvaluateFeature calls: <n>` with n
+  above 0, and the `exception 0x..` and `in: <module>` lines of its crash
+  block.
+
 All number formats in add-on logs may use a decimal comma (a C++ add-on takes
 the machine's locale): read `0,75` and `7.41` alike, and refuse `1.2.3`
 without raising.

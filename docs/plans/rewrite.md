@@ -255,7 +255,7 @@ specified.
         and the one-off migration of each baseline sentence to its id (a
         sentence with no id is a hole, reported). In two steps: a1 (catalogue,
         case format, reader) then a2 (the 184 cases and their expected ids);
-  - [ ] b. the evidence: each log read from its tail, cut to its last
+  - [x] b. the evidence: each log read from its tail, cut to its last
         session, with a golden log per line kind and its negative; the
         folder's evidence (the record through install's reader, files present,
         the game's own writes since the install, the configs' switches, the
