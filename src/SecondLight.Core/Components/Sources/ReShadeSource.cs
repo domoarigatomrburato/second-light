@@ -43,7 +43,7 @@ public sealed partial class ReShadeSource
     }
 
     /// <summary>The installer to download; the same answer for the rest of the run once found.</summary>
-    /// <exception cref="ComponentException">No source named an installer (<see cref="ComponentFailure.InstallerNotFound"/>); the message and <see cref="ComponentException.Reasons"/> list why.</exception>
+    /// <exception cref="ComponentException">No source named an installer (<see cref="ComponentFailure.InstallerNotFound"/>); the message lists why.</exception>
     /// <exception cref="NetException">A source was refused (a redirect off the list, a downgrade): never covered by another.</exception>
     public Task<ReShadeInstaller> ResolveAsync(CancellationToken cancellationToken) =>
         _memory.GetAsync(true, ResolveOnceAsync, cancellationToken);
@@ -54,7 +54,7 @@ public sealed partial class ReShadeSource
         ReShadeInstaller installer = await FromHomePageAsync(reasons, cancellationToken)
             ?? await FromTagsAsync(reasons, cancellationToken)
             ?? FromCache(reasons)
-            ?? throw new ComponentException(ComponentFailure.InstallerNotFound, Texts.Format("ReShadeNotFound", string.Join("; ", reasons))) { Reasons = reasons };
+            ?? throw new ComponentException(ComponentFailure.InstallerNotFound, Texts.Format("ReShadeNotFound", string.Join("; ", reasons)));
         if (_logger.IsEnabled(LogLevel.Information))
         {
             LogResolved(_logger, installer.Version.Label, installer.Origin);

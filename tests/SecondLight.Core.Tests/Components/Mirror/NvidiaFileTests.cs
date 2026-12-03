@@ -25,28 +25,25 @@ public sealed class NvidiaFileTests(TestContext testContext)
     [TestMethod]
     public async Task A_small_file_is_not_a_runtime()
     {
-        RawDllRejection? rejection = await Check(new TestPe(TestPe.Amd64));
+        string? rejection = await Check(new TestPe(TestPe.Amd64));
 
-        Assert.AreEqual(RawDllProblem.TooSmall, rejection?.Problem);
-        StringAssert.Contains(rejection!.Message, "200,000 bytes or more", StringComparison.Ordinal);
+        StringAssert.Contains(rejection, "200,000 bytes or more", StringComparison.Ordinal);
     }
 
     [TestMethod]
     public async Task A_32_bit_dll_is_refused()
     {
-        RawDllRejection? rejection = await Check(new TestPe(TestPe.I386) { Size = 300_000 });
+        string? rejection = await Check(new TestPe(TestPe.I386) { Size = 300_000 });
 
-        Assert.AreEqual(RawDllProblem.Not64Bit, rejection?.Problem);
-        Assert.AreEqual("nvngx_dlss.dll is a 32-bit DLL; NVIDIA's runtime is a 64-bit (x64) one.", rejection!.Message);
+        Assert.AreEqual("nvngx_dlss.dll is a 32-bit DLL; NVIDIA's runtime is a 64-bit (x64) one.", rejection);
     }
 
     [TestMethod]
     public async Task Another_machine_is_refused()
     {
-        RawDllRejection? rejection = await Check(new TestPe(TestPe.Arm64) { Size = 300_000 });
+        string? rejection = await Check(new TestPe(TestPe.Arm64) { Size = 300_000 });
 
-        Assert.AreEqual(RawDllProblem.NotExecutable, rejection?.Problem);
-        StringAssert.Contains(rejection!.Message, "ARM64", StringComparison.Ordinal);
+        StringAssert.Contains(rejection, "is built for an unsupported machine type: ARM64", StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -54,12 +51,12 @@ public sealed class NvidiaFileTests(TestContext testContext)
     {
         string path = Write(Encoding.UTF8.GetBytes("<!DOCTYPE html>" + new string(' ', 250_000)));
 
-        RawDllRejection? rejection = await NvidiaFiles.CheckRawAsync(path, testContext.CancellationToken);
+        string? rejection = await NvidiaFiles.CheckRawAsync(path, testContext.CancellationToken);
 
-        Assert.AreEqual(RawDllProblem.NotExecutable, rejection?.Problem);
+        StringAssert.EndsWith(rejection, " is not a Windows executable (no MZ signature).", StringComparison.Ordinal);
     }
 
-    private async Task<RawDllRejection?> Check(TestPe pe) => await NvidiaFiles.CheckRawAsync(Write(pe.ToBytes()), testContext.CancellationToken);
+    private async Task<string?> Check(TestPe pe) => await NvidiaFiles.CheckRawAsync(Write(pe.ToBytes()), testContext.CancellationToken);
 
     private string Write(byte[] content)
     {

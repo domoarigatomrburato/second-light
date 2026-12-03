@@ -18,6 +18,8 @@ public enum ReleaseOrigin
 /// <param name="Age">The answer's age: within the cache's freshness for the API, any age for a stale answer, none for the pages.</param>
 public sealed record ReleaseSource(ReleaseOrigin Origin, TimeSpan Age)
 {
+    internal static ReleaseSource FromPages { get; } = new(ReleaseOrigin.Pages, TimeSpan.Zero);
+
     /// <summary>The words the install shows about this source; <see langword="null"/> for the API's own answer.</summary>
     public string? Notice => Origin switch
     {

@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging;
-using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.GitHub;
 using SecondLight.Core.Net;
 
@@ -9,7 +8,7 @@ namespace SecondLight.Core.Components.Sources;
 /// The feeder's release list pages, walked by tag alone when the 15 newest releases are all test
 /// builds: github.com's list pages go back about twice as far as the API's 15.
 /// </summary>
-internal sealed partial class FeederPages(GitHubReleases releases, ILogger logger)
+internal sealed partial class FeederPages(GitHubReleases releases, GitHubRepository repository, ILogger logger)
 {
     private const int WalkedPages = 2;
 
@@ -19,7 +18,7 @@ internal sealed partial class FeederPages(GitHubReleases releases, ILogger logge
     /// </summary>
     public async Task<ReleaseAnswer?> NewestReleaseAsync(CancellationToken cancellationToken)
     {
-        IReadOnlyList<string>? tags = await NetFallback.OrNullAsync(releases.GetPageTagsAsync(ComponentRepositories.Feeder, WalkedPages, cancellationToken), failure =>
+        IReadOnlyList<string>? tags = await NetFallback.OrNullAsync(releases.Pages.TagsOnPagesAsync(repository, WalkedPages, cancellationToken), failure =>
         {
             if (logger.IsEnabled(LogLevel.Warning))
             {
@@ -27,7 +26,7 @@ internal sealed partial class FeederPages(GitHubReleases releases, ILogger logge
             }
         });
         string? tag = tags?.FirstOrDefault(tag => !new ComponentVersion(tag).IsTestBuild);
-        return tag is null ? null : await releases.GetByTagAsync(ComponentRepositories.Feeder, tag, cancellationToken);
+        return tag is null ? null : await releases.GetByTagAsync(repository, tag, cancellationToken);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Only test builds among the newest DLSS5-Feeder releases, and github.com's release pages failed ({Kind})")]

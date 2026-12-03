@@ -14,10 +14,11 @@ public sealed partial class NvidiaRuntimes
 {
     internal const string Folder = "lib/Windows_x86_64/rel";
 
-    private static readonly GitHubSource _source = GitHubSource.Parse(ComponentRepositories.Nvidia);
+    private static readonly GitHubRepository _repository = GitHubRepository.Parse(ComponentRepositories.Nvidia);
 
-    // The families the SDK ships a runtime of; each family's file name and component id come from its table.
-    private static readonly BuildFamily[] _families = [BuildFamily.Dlss, BuildFamily.Dlssd, BuildFamily.Dlssg];
+    // The families the SDK ships a runtime of: those the catalog takes from its repository.
+    private static readonly BuildFamily[] _families =
+        [.. ComponentCatalog.All.Where(entry => entry.Source is GitHubSource { Repository: var repository } && repository == _repository).Select(entry => MirrorFamilies.OfId(entry.Id))];
 
     // An empty list is the redirect naming no release: not kept, like a failure.
     private readonly ResolutionMemory<bool, IReadOnlyList<BuildEntry>> _memory;
@@ -37,7 +38,7 @@ public sealed partial class NvidiaRuntimes
     /// One entry per runtime, labelled <c>&lt;sdk tag&gt; (NVIDIA SDK)</c>, remembered for the run;
     /// none when the redirect fails (a refusal included: a blocked host, a downgrade) or names no
     /// release, and that is not remembered: the next call asks again. The mirror alone then serves
-    /// the families, and the catalog says so (<see cref="BuildCatalog.NvidiaListUnread"/>).
+    /// the families, and the catalog says so (<see cref="BuildCatalog.NvidiaListNote"/>).
     /// </summary>
     public async Task<IReadOnlyList<BuildEntry>> GetAsync(CancellationToken cancellationToken)
     {
@@ -59,7 +60,7 @@ public sealed partial class NvidiaRuntimes
     /// <exception cref="NetException">The redirect could not be asked.</exception>
     private async Task<IReadOnlyList<BuildEntry>> ResolveAsync(CancellationToken cancellationToken)
     {
-        if (await _releases.GetLatestTagAsync(_source.Repository, cancellationToken) is not { } tag)
+        if (await _releases.Pages.LatestTagAsync(_repository, cancellationToken) is not { } tag)
         {
             if (_logger.IsEnabled(LogLevel.Warning))
             {
@@ -84,7 +85,7 @@ public sealed partial class NvidiaRuntimes
             BuildPublisher.Nvidia,
             tag,
             label,
-            _source.Repository.RawFile(Uri.EscapeDataString(tag), $"{Folder}/{MirrorFamilies.NameOf(family)}"),
+            _repository.RawFile(Uri.EscapeDataString(tag), $"{Folder}/{MirrorFamilies.NameOf(family)}"),
             MirrorFamilies.NameOf(family),
             MirrorFamilies.EntryOf(family, BuildPublisher.Nvidia).Signer ?? throw new InvalidOperationException($"{family} is not checked by its signer"));
 

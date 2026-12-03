@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging;
-using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.Components.GitHub;
 using SecondLight.Core.Net;
 
@@ -9,7 +8,7 @@ namespace SecondLight.Core.Components.Mirror;
 /// The pinned builds the API's release list no longer reaches: the list stops at 100 releases and the
 /// pins are old builds, so each one missing from it is asked for by its tag, like any API answer.
 /// </summary>
-internal sealed partial class MirrorPins(GitHubReleases releases, ILogger logger)
+internal sealed partial class MirrorPins(GitHubReleases releases, GitHubRepository repository, ILogger logger)
 {
     /// <summary>
     /// The list with every pinned build it lacks and the API has. <c>Complete</c> is false when a pin
@@ -51,7 +50,7 @@ internal sealed partial class MirrorPins(GitHubReleases releases, ILogger logger
     // The pinned build the API has under tag; null when it does not know the tag, or when the network failed, which failed says.
     private async Task<GitHubRelease?> ByTagAsync(string tag, Action failed, CancellationToken cancellationToken)
     {
-        ReleaseAnswer? answer = await NetFallback.OrNullAsync(releases.GetByTagAsync(ComponentRepositories.Mirror, tag, cancellationToken), failure =>
+        ReleaseAnswer? answer = await NetFallback.OrNullAsync(releases.GetByTagAsync(repository, tag, cancellationToken), failure =>
         {
             failed();
             if (logger.IsEnabled(LogLevel.Warning))

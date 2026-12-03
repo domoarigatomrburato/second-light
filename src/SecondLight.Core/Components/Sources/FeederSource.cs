@@ -29,7 +29,7 @@ public sealed partial class FeederSource
     internal FeederSource(GitHubReleases releases, ILogger<FeederSource> logger, CancellationToken run)
     {
         _memory = new(run);
-        _pages = new(releases, logger);
+        _pages = new(releases, _repository, logger);
         _releases = releases;
         _logger = logger;
     }
@@ -173,9 +173,6 @@ public sealed record FeederRelease(string Tag, GitHubAsset? Package, IReadOnlyLi
         [Addon64, Addon32, HelperAddon, Host, Shader];
 
     public ComponentVersion Version => new(Tag);
-
-    /// <summary>Whether this is a test build by its tag's own words (the flag is not kept here).</summary>
-    public bool IsTestBuild => Version.IsTestBuild;
 
     /// <summary>
     /// How a file of this release proves itself: the SHA-256 GitHub's API gives for it, else

@@ -25,7 +25,7 @@ public sealed record BuildEntry(BuildFamily Family, BuildPublisher Publisher, st
     /// (the RenoDX add-ons, and NVIDIA's own DLL, whose download is that check).
     /// </summary>
     public Verification? Contents =>
-        Publisher != BuildPublisher.Mirror ? null : MirrorFamilies.EntryOf(Family).Contents switch
+        MirrorFamilies.EntryOf(Family, Publisher).Contents switch
         {
             ContentsCheck.NvidiaSigner => CatalogEntry.NvidiaSignerCheck,
             ContentsCheck.PinnedDigestOrNvidiaSigner => DlssnrPins.Of(Label)?.Verification ?? (Verification)CatalogEntry.NvidiaSignerCheck,

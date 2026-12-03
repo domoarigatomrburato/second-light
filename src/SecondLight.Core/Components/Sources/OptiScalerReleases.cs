@@ -17,7 +17,7 @@ internal sealed class OptiScalerReleases(GitHubReleases releases, ILogger logger
     public async Task<(GitHubRelease Release, GitHubAsset Archive, ReleaseSource Source)?> FirstWithPackageAsync(OptiScalerBuild build, CancellationToken cancellationToken)
     {
         string? latestTag = null;
-        if (build.Key == OptiScalerBuild.Default.Key
+        if (build.TriesLatestFirst
             && await releases.GetLatestAsync(build.Repository, cancellationToken) is { } latest)
         {
             if (Package(latest.Release, build) is { } package)

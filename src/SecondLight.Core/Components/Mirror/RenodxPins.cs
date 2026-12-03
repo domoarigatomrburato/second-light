@@ -40,11 +40,11 @@ public sealed record RenodxInputs(string? ChosenLabel, bool OwnFile, string? Dri
 public sealed record RenodxDecision(RenodxReason Reason, string? Label, string? Evidence = null)
 {
     /// <summary>Whether a pin decided, which a missing build turns into a refusal.</summary>
-    public bool IsPin => Reason is RenodxReason.DriverFault or RenodxReason.OpenGl or RenodxReason.OldFeeder;
+    public bool IsPin => RenodxPins.Table.Any(pin => pin.AppliesWhen == Reason);
 }
 
-/// <summary>One pin: the label, when it applies (the rule and its threshold), and the evidence behind it.</summary>
-internal sealed record RenodxPin(string Label, RenodxReason AppliesWhen, string? Threshold, string Evidence);
+/// <summary>One pin: the label, the rule it stands for and whether that rule applies to the inputs, and the evidence behind it.</summary>
+internal sealed record RenodxPin(string Label, RenodxReason AppliesWhen, Func<RenodxInputs, bool> Applies, string Evidence);
 
 /// <summary>
 /// The <c>renodx-dlss5</c> pins, shipped as data with the release and reviewed like code. Precedence:
@@ -59,11 +59,12 @@ public static class RenodxPins
     /// <summary>The pins, in precedence order. The 4.55 label satisfies all three.</summary>
     internal static IReadOnlyList<RenodxPin> Table { get; } =
     [
-        new(DriverFaultLabel, RenodxReason.DriverFault, NvidiaDriver.FirstWithRenodxFault,
+        new(DriverFaultLabel, RenodxReason.DriverFault, inputs => NvidiaDriver.AtLeast(inputs.Driver, NvidiaDriver.FirstWithRenodxFault) == true,
             "4.6/4.7 fault inside D3D12Core.dll on every evaluate on driver 616.64 and newer (DLSS5-Feeder #54: 4.55 passes 300/300, 4.7 passes 0/300)"),
-        new("4.60", RenodxReason.OpenGl, null,
+        new("4.60", RenodxReason.OpenGl, inputs => inputs.Api == GraphicsApi.OpenGL,
             "4.70's workset pool never recycles under OpenGL (\"NR workset pool exhausted\" after four frames), verified on six OpenGL games"),
-        new("4.55", RenodxReason.OldFeeder, "v0.8.0-beta.3",
+        new("4.55", RenodxReason.OldFeeder, inputs => inputs.FeederTag is { } feeder
+            && new ComponentVersion(feeder).CompareTo(new ComponentVersion("v0.8.0-beta.3")) == VersionOrder.Older,
             "newer builds overlap feeder releases below v0.8.0-beta.3 and CreateFeature dies with 0xC0000005"),
     ];
 
@@ -84,7 +85,7 @@ public static class RenodxPins
             return new(RenodxReason.PersonChoice, inputs.ChosenLabel);
         }
 
-        RenodxPin? pin = Table.FirstOrDefault(row => Applies(row, inputs));
+        RenodxPin? pin = Table.FirstOrDefault(row => row.Applies(inputs));
         return pin is not null ? new(pin.AppliesWhen, pin.Label, pin.Evidence) : new(RenodxReason.Newest, null);
     }
 
@@ -109,14 +110,5 @@ public static class RenodxPins
     }
 
     private static ComponentException PinMissing(string label) =>
-        new(ComponentFailure.PinMissing, Texts.Format("RenodxPinMissing", label)) { Label = label };
-
-    private static bool Applies(RenodxPin pin, RenodxInputs inputs) => pin.AppliesWhen switch
-    {
-        RenodxReason.DriverFault => NvidiaDriver.AtLeast(inputs.Driver, pin.Threshold!) == true,
-        RenodxReason.OpenGl => inputs.Api == GraphicsApi.OpenGL,
-        RenodxReason.OldFeeder => inputs.FeederTag is { } feeder
-            && new ComponentVersion(feeder).CompareTo(new ComponentVersion(pin.Threshold!)) == VersionOrder.Older,
-        _ => false,
-    };
+        new(ComponentFailure.PinMissing, Texts.Format("RenodxPinMissing", label));
 }

@@ -29,7 +29,6 @@ internal sealed class ComponentResolution
             [ComponentIds.Dlssd] = resolution => resolution._builds.RayReconstructionAsync(),
             [ComponentIds.Dlssg] = resolution => resolution._builds.FrameGenerationAsync(),
             [ComponentIds.Feeder] = resolution => resolution._releases.FeederAsync(),
-            [ComponentIds.Lumenite] = resolution => resolution._releases.LumeniteAsync(),
             [ComponentIds.OptiScaler] = resolution => resolution._releases.OptiScalerAsync(),
             [ComponentIds.OwnFrameGeneration] = _ => Task.FromResult(ReleaseResolution.OwnFrameGeneration),
 
@@ -80,8 +79,6 @@ internal sealed class ReleaseResolution(SourceAnswers answers, GatherRequest req
         answers.HasRule(id)
             ? Taken(await answers.ComponentAsync(id))
             : new(null, _ => Task.FromException(new ArgumentException($"'{id}' is not resolved here", nameof(id))));
-
-    public async Task<ResolvedComponent> LumeniteAsync() => Taken(await answers.LumeniteAsync());
 
     public async Task<ResolvedComponent> ReShadeAsync()
     {
@@ -253,8 +250,6 @@ internal sealed class SourceAnswers(ComponentRun run, CancellationToken cancella
 
     public Task<OptiScalerRelease> OptiScalerAsync(OptiScalerBuild build) =>
         OnceAsync(ComponentIds.OptiScaler, build.Key, () => run.OptiScaler.ResolveAsync(build, cancellation));
-
-    public Task<ComponentRelease> LumeniteAsync() => OnceAsync(ComponentIds.Lumenite, "", () => run.Sources.ResolveLumeniteAsync(cancellation));
 
     /// <summary>Component <paramref name="id"/> as its source's rule resolves it.</summary>
     public Task<ComponentRelease> ComponentAsync(string id) => OnceAsync(id, "", () => run.Sources.ResolveAsync(id, cancellation));

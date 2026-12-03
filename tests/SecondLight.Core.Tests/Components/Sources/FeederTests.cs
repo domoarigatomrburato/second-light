@@ -32,7 +32,6 @@ public sealed class FeederTests(TestContext testContext)
         Assert.AreEqual("DLSS5-Feeder-2.0.0.zip", release.Package.Name, "the install script and the notes beside it are not the feeder");
         Assert.IsEmpty(release.LooseFiles);
         Assert.IsNull(release.Notice);
-        Assert.IsFalse(release.IsTestBuild);
         Assert.AreEqual(ReleaseOrigin.Api, release.Source.Origin);
         Assert.IsNotNull(release.Package.Digest);
         Assert.AreSame(release.Package.Digest, FeederRelease.VerificationOf(release.Package));
@@ -59,7 +58,7 @@ public sealed class FeederTests(TestContext testContext)
         FeederRelease release = await bed.Feeder.ResolveAsync(FeederChoice.NewestPrerelease, bed.Cancellation);
 
         Assert.AreEqual("v1.16.0-beta.6", release.Tag);
-        Assert.IsTrue(release.IsTestBuild);
+        Assert.IsTrue(release.Version.IsTestBuild);
         Assert.IsNull(release.Notice, "a test build was asked for");
     }
 

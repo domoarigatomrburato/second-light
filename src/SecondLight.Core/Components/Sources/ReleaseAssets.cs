@@ -24,16 +24,6 @@ internal static class ReleaseAssets
             answer.Source);
     }
 
-    /// <summary>
-    /// The assets named, from the newest release, each also a file the downloads hold; with no
-    /// release data, each by GitHub's <c>latest/download</c> redirect.
-    /// </summary>
-    /// <exception cref="ComponentException">The release lacks one: it is of another shape.</exception>
-    public static async Task<ComponentRelease> ByNameAsync(GitHubReleases releases, string id, IReadOnlyList<string> names, CancellationToken cancellationToken) =>
-        await LatestOrNoneAsync(releases, id, cancellationToken) is { } latest
-            ? ByName(id, latest, names, [.. names.Select(name => new ExpectedFile(name))])
-            : ByLatestRedirect(id, names);
-
     /// <summary>The assets named, from the answer's release, holding <paramref name="files"/>.</summary>
     /// <exception cref="ComponentException">The release lacks one, or the publisher puts sums in every release and this one carries none.</exception>
     public static ComponentRelease ByName(string id, ReleaseAnswer answer, IReadOnlyList<string> names, IReadOnlyList<ExpectedFile> files) =>

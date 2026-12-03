@@ -58,32 +58,42 @@ internal sealed class BranchSnapshots(NetClient client, TimeProvider time, ILogg
             cancellationToken);
 
     /// <summary>The three shader headers at the head of <c>slim</c>, as raw files of that commit.</summary>
-    public async Task<ComponentRelease> HeadersAsync(CancellationToken cancellationToken)
-    {
-        CatalogEntry entry = ComponentCatalog.Of(ComponentIds.ShaderHeaders);
-        GitHubRepository repo = entry.Repository;
-        (string commit, ReleaseSource source) = await HeadAsync(repo, "slim", cancellationToken);
-        NoVerification check = entry.Unchecked();
-        return new(
-            entry,
-            new(commit),
-            [.. Headers.Select(name => new ComponentDownload(name, repo.RawFile(commit, "Shaders/" + name), check))],
+    public Task<ComponentRelease> HeadersAsync(CancellationToken cancellationToken) =>
+        SnapshotAsync(
+            ComponentIds.ShaderHeaders,
+            "slim",
+            (entry, commit) =>
+            {
+                NoVerification check = entry.Unchecked();
+                return [.. Headers.Select(name => new ComponentDownload(name, entry.Repository.RawFile(commit, "Shaders/" + name), check))];
+            },
             [.. Headers.Select(name => new ExpectedFile(name))],
-            source);
-    }
+            cancellationToken);
 
     /// <summary>The name component <paramref name="id"/>'s commit archive is kept under in the download cache, any commit.</summary>
     public static string KeptArchive(string id) => ArchiveName(ComponentCatalog.Of(id).Repository, "*");
 
     private static string ArchiveName(GitHubRepository repo, string commit) => $"{repo.Name}-{commit}.zip";
 
-    private async Task<ComponentRelease> ArchiveAsync(string id, string branch, IReadOnlyList<ExpectedFile> files, CancellationToken cancellationToken)
+    private Task<ComponentRelease> ArchiveAsync(string id, string branch, IReadOnlyList<ExpectedFile> files, CancellationToken cancellationToken) =>
+        SnapshotAsync(
+            id,
+            branch,
+            (entry, commit) => [new(ArchiveName(entry.Repository, commit), entry.Repository.CommitArchive(commit), entry.Unchecked())],
+            files,
+            cancellationToken);
+
+    // The component at the branch's head commit, with the downloads that commit gives.
+    private async Task<ComponentRelease> SnapshotAsync(
+        string id,
+        string branch,
+        Func<CatalogEntry, string, IReadOnlyList<ComponentDownload>> downloads,
+        IReadOnlyList<ExpectedFile> files,
+        CancellationToken cancellationToken)
     {
         CatalogEntry entry = ComponentCatalog.Of(id);
-        GitHubRepository repo = entry.Repository;
-        (string commit, ReleaseSource source) = await HeadAsync(repo, branch, cancellationToken);
-        ComponentDownload archive = new(ArchiveName(repo, commit), repo.CommitArchive(commit), entry.Unchecked());
-        return new(entry, new(commit), [archive], files, source);
+        (string commit, ReleaseSource source) = await HeadAsync(entry.Repository, branch, cancellationToken);
+        return new(entry, new(commit), downloads(entry, commit), files, source);
     }
 
     private Task<(string Commit, ReleaseSource Source)> HeadAsync(GitHubRepository repo, string branch, CancellationToken cancellationToken) =>

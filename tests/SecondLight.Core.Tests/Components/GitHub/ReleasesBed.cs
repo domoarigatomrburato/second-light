@@ -12,6 +12,7 @@ namespace SecondLight.Core.Tests.Components.GitHub;
 internal sealed class ReleasesBed : IDisposable
 {
     public const string Repo = "doitsujin/dxvk";
+    public static readonly GitHubRepository Repository = GitHubRepository.Parse(Repo);
     public static readonly string ApiLatest = ComponentsBed.Api(Repo, "/latest");
     public static readonly string ApiTag = ComponentsBed.Api(Repo, "/tags/v3.2");
     public static readonly string LatestPage = ComponentsBed.LatestPage(Repo);
@@ -87,11 +88,15 @@ internal sealed class ReleasesBed : IDisposable
         return this;
     }
 
-    public Task<ReleaseListAnswer> List(int count) => Releases.GetListAsync(Repo, count, _cancellation);
+    public Task<ReleaseListAnswer> List(int count) => List(Releases, count, _cancellation);
 
-    public Task<ReleaseAnswer?> Latest() => Releases.GetLatestAsync(Repo, _cancellation);
+    /// <summary>Up to <paramref name="count"/> of this bed's repository's releases, as <paramref name="releases"/> reads them.</summary>
+    public static Task<ReleaseListAnswer> List(GitHubReleases releases, int count, CancellationToken cancellationToken) =>
+        releases.GetListAsync(Repository, count, cancellationToken);
 
-    public Task<ReleaseAnswer?> ByTag(string tag) => Releases.GetByTagAsync(Repo, tag, _cancellation);
+    public Task<ReleaseAnswer?> Latest() => Releases.GetLatestAsync(Repository, _cancellation);
+
+    public Task<ReleaseAnswer?> ByTag(string tag) => Releases.GetByTagAsync(Repository, tag, _cancellation);
 
     public int RequestsTo(string url) => Server.RequestsTo(url);
 

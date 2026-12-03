@@ -77,7 +77,6 @@ public sealed class CatalogRowTests
 
         Assert.AreSame(ComponentCatalog.Of("optiscaler", GitHubSource.Parse(repository)), build.Row);
         Assert.AreEqual((check, "*SHA256SUMS*"), (build.Row.Check, build.Row.SumsPattern));
-        Assert.AreEqual(check == ComponentCheck.SumsRequired, build.PublishesSums);
     }
 
     [TestMethod]

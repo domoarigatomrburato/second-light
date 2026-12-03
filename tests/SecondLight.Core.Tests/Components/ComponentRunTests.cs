@@ -37,7 +37,7 @@ public sealed class ComponentRunTests(TestContext testContext)
         foreach (ComponentRun run in new[] { bed.NextRun(), bed.NextRun() })
         {
             _ = await run.Nvidia.GetAsync(bed.Cancellation);
-            _ = await run.Releases.GetListAsync(ReleasesBed.Repo, 5, bed.Cancellation);
+            _ = await ReleasesBed.List(run.Releases, 5, bed.Cancellation);
         }
 
         Assert.AreEqual(2, bed.Server.RequestsTo(MirrorBed.NvidiaLatest), "each run asks the redirect");
@@ -83,7 +83,7 @@ public sealed class ComponentRunTests(TestContext testContext)
 
     // The list several components pick from, read once per run.
     private static Task<ReleaseListAnswer> List(ComponentRun run, CancellationToken cancellation) =>
-        run.Releases.GetListOnceAsync(GitHubRepository.Parse(ReleasesBed.Repo), 5, cancellation);
+        run.Releases.GetListOnceAsync(ReleasesBed.Repository, 5, cancellation);
 
     private static ComponentsBed Redirecting(ComponentsBed bed)
     {

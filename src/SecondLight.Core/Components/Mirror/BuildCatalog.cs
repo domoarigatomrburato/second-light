@@ -10,29 +10,26 @@ public sealed class BuildCatalog
 {
     private readonly IReadOnlyDictionary<BuildFamily, IReadOnlyList<BuildEntry>> _families;
 
+    // NVIDIA's own runtime list could not be read this time (its redirect failed, was refused, or named no release),
+    // so the mirror alone serves nvngx_dlss.dll, nvngx_dlssd.dll and nvngx_dlssg.dll.
+    private readonly bool _nvidiaListUnread;
+
     internal BuildCatalog(IReadOnlyDictionary<BuildFamily, IReadOnlyList<BuildEntry>> families, ReleaseSource source, bool nvidiaListUnread)
     {
         _families = families;
         Source = source;
-        NvidiaListUnread = nvidiaListUnread;
+        _nvidiaListUnread = nvidiaListUnread;
     }
 
     /// <summary>Where the mirror's list came from; its notice is what the install says about it.</summary>
     public ReleaseSource Source { get; }
 
     /// <summary>
-    /// Whether NVIDIA's own runtime list could not be read this time (its redirect failed, was
-    /// refused, or named no release), so the mirror alone serves <see cref="BuildFamily.Dlss"/>,
-    /// <see cref="BuildFamily.Dlssd"/> and <see cref="BuildFamily.Dlssg"/>.
-    /// </summary>
-    public bool NvidiaListUnread { get; }
-
-    /// <summary>
     /// What the install's report notes when it takes a mirror <c>nvngx_dlss.dll</c>,
     /// <c>nvngx_dlssd.dll</c> or <c>nvngx_dlssg.dll</c> because NVIDIA's list could not be read;
     /// <see langword="null"/> when it could.
     /// </summary>
-    public string? NvidiaListNote => NvidiaListUnread ? Texts.Text("NvidiaListUnread") : null;
+    public string? NvidiaListNote => _nvidiaListUnread ? Texts.Text("NvidiaListUnread") : null;
 
     /// <summary>The family's builds, newest first; empty when none could be read.</summary>
     public IReadOnlyList<BuildEntry> Entries(BuildFamily family) => _families.GetValueOrDefault(family) ?? [];
@@ -68,23 +65,6 @@ public sealed class BuildCatalog
     /// What placing a runtime tries, in order: the chosen entry, then the next one in its family. A
     /// first that fails (a blocked host answering an HTML page) is logged and the second is used.
     /// </summary>
-    public IReadOnlyList<BuildEntry> Candidates(PickedBuild picked)
-    {
-        IReadOnlyList<BuildEntry> entries = Entries(picked.Entry.Family);
-        int at = IndexOf(entries, picked.Entry);
-        return at >= 0 && at + 1 < entries.Count ? [picked.Entry, entries[at + 1]] : [picked.Entry];
-    }
-
-    private static int IndexOf(IReadOnlyList<BuildEntry> entries, BuildEntry entry)
-    {
-        for (int i = 0; i < entries.Count; i++)
-        {
-            if (ReferenceEquals(entries[i], entry))
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
+    public IReadOnlyList<BuildEntry> Candidates(PickedBuild picked) =>
+        [picked.Entry, .. Entries(picked.Entry.Family).SkipWhile(entry => !ReferenceEquals(entry, picked.Entry)).Skip(1).Take(1)];
 }

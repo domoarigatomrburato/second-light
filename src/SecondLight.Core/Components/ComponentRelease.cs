@@ -111,10 +111,4 @@ public enum ComponentFailure
 public sealed class ComponentException(ComponentFailure reason, string message, Exception? innerException = null) : Exception(message, innerException)
 {
     public ComponentFailure Reason { get; } = reason;
-
-    /// <summary>For <see cref="ComponentFailure.InstallerNotFound"/>: why each source failed, in the order they were asked; empty otherwise.</summary>
-    public IReadOnlyList<string> Reasons { get; init; } = [];
-
-    /// <summary>For <see cref="ComponentFailure.PinMissing"/>: the pinned label that is missing.</summary>
-    public string? Label { get; init; }
 }

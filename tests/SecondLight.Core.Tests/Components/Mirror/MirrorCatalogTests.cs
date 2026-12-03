@@ -142,7 +142,6 @@ public sealed class MirrorCatalogTests(TestContext testContext)
 
         Assert.HasCount(6, catalog.Entries(BuildFamily.Dlssd));
         Assert.IsNull(catalog.Source.Notice);
-        Assert.IsFalse(catalog.NvidiaListUnread);
         Assert.IsNull(catalog.NvidiaListNote);
     }
 
@@ -180,10 +179,9 @@ public sealed class MirrorCatalogTests(TestContext testContext)
 
         Assert.AreEqual("310.9.16", first.Entries(BuildFamily.Dlss)[0].Label, "the mirror alone serves the family");
         Assert.AreEqual("dlssd-310.9.16", first.Entries(BuildFamily.Dlssd)[0].Tag, "ray reconstruction too");
-        Assert.IsTrue(first.NvidiaListUnread);
         Assert.AreEqual(NvidiaListNote, first.NvidiaListNote);
         Assert.AreEqual(NvidiaLabel, second.Entries(BuildFamily.Dlss)[0].Label);
-        Assert.IsFalse(second.NvidiaListUnread, "the failure is not remembered");
+        Assert.IsNull(second.NvidiaListNote, "the failure is not remembered");
         Assert.AreEqual(1, bed.RequestsTo(MirrorBed.Api), "the mirror's list is remembered");
     }
 
@@ -201,7 +199,6 @@ public sealed class MirrorCatalogTests(TestContext testContext)
         Assert.AreEqual("310.9.16, 310.9.1, 310.9.0, 310.7.129, 310.7.128", MirrorBed.Labels(catalog, BuildFamily.Dlssd), "the mirror alone serves ray reconstruction");
         Assert.AreEqual(BuildPublisher.Mirror, catalog.Entries(BuildFamily.Dlss)[0].Publisher);
         Assert.AreEqual(new SignerVerification("NVIDIA Corporation"), catalog.Entries(BuildFamily.Dlssg)[0].Contents);
-        Assert.IsTrue(catalog.NvidiaListUnread);
         Assert.AreEqual(NvidiaListNote, catalog.NvidiaListNote);
     }
 

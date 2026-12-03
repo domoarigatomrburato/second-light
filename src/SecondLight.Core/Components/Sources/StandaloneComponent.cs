@@ -59,7 +59,7 @@ internal sealed class StandaloneComponent(GitHubReleases releases, NetClient cli
     private async Task<ComponentRelease?> ArchiveByNameAsync(CancellationToken cancellationToken)
     {
         CatalogEntry entry = ComponentCatalog.Of(ComponentIds.Standalone);
-        if (await NetFallback.OrNullAsync(releases.GetLatestTagAsync(entry.Repository, cancellationToken)) is not { } tag)
+        if (await NetFallback.OrNullAsync(releases.Pages.LatestTagAsync(entry.Repository, cancellationToken)) is not { } tag)
         {
             return null;
         }
@@ -75,7 +75,7 @@ internal sealed class StandaloneComponent(GitHubReleases releases, NetClient cli
             new(tag),
             [new(name, url, entry.Unchecked(ReleaseAssets.NoReleaseData))],
             _standaloneLayout,
-            new(ReleaseOrigin.Pages, TimeSpan.Zero));
+            ReleaseSource.FromPages);
 
     // A HEAD is never followed: GitHub answers an asset's address with a redirect to its storage, so
     // a 3xx says the asset exists as much as a 2xx does. A network failure says it does not.

@@ -62,6 +62,14 @@ internal static class MirrorFamilies
     /// <summary>The component id the install record stores for the family's file.</summary>
     public static string IdOf(BuildFamily family) => Row(family).Id;
 
+    /// <summary>The family whose files the install record stores under <paramref name="id"/>.</summary>
+    /// <exception cref="ArgumentException">No family has that id.</exception>
+    public static BuildFamily OfId(string id)
+    {
+        int at = Array.FindIndex(_families, row => row.Id == id);
+        return at >= 0 ? _families[at].Family : throw new ArgumentException($"'{id}' is not a build family's component", nameof(id));
+    }
+
     /// <summary>The family's mirror row: where the mirror's zips come from and how they and the file inside are checked.</summary>
     public static CatalogEntry EntryOf(BuildFamily family) => ComponentCatalog.Of(Row(family).Id, _mirror);
 

@@ -56,6 +56,19 @@ public sealed class RuntimeStateTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task An_entry_recorded_with_backslashes_is_known_as_its_runtime_on_every_host()
+    {
+        using UpdateBed bed = new(testContext, At("Plugins/nvngx_dlss.dll", "3.7.20"));
+        _ = await bed.UpdatedAsync();
+        File.Delete(bed.PathOf("Plugins/nvngx_dlss.dll"));
+        await bed.EditRecordAsync(record => record with { Entries = [.. record.Entries.Select(entry => entry.Path == "Plugins/nvngx_dlss.dll" ? entry with { Path = @"Plugins\nvngx_dlss.dll" } : entry)] });
+
+        GameRuntimeStates states = await bed.ReadAsync();
+
+        Assert.AreEqual("SuperResolution Plugins/nvngx_dlss.dll  Missing own: 3.7.20 current", Text(states, await bed.NewestAsync()));
+    }
+
+    [TestMethod]
     public async Task A_runtime_the_DLSS_5_install_placed_where_the_game_had_none_is_not_listed()
     {
         using UpdateBed bed = new(testContext);

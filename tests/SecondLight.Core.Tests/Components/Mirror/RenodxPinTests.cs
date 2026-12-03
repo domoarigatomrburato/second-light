@@ -90,7 +90,6 @@ public sealed class RenodxPinTests(TestContext testContext)
         ComponentException failure = Assert.Throws<ComponentException>(() => RenodxPins.Pick(catalog, decision));
 
         Assert.AreEqual(ComponentFailure.PinMissing, failure.Reason);
-        Assert.AreEqual(pin, failure.Label);
         Assert.AreEqual(
             $"renodx-dlss5 {pin} is not on the build list; the newest build is the kind of build this pin exists to avoid. Pick the build by hand under 'dlss5 add-on' to go ahead.",
             failure.Message);

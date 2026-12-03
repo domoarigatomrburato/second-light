@@ -53,12 +53,7 @@ public sealed record GameRuntimeStates(IReadOnlyList<GameRuntime> Files, bool Se
 public static class RuntimeLabels
 {
     /// <summary>The family's label (<c>super resolution</c>).</summary>
-    public static string Of(RuntimeFamily family) => Texts.Text(family switch
-    {
-        RuntimeFamily.SuperResolution => "DlssLabelSuperResolution",
-        RuntimeFamily.FrameGeneration => "DlssLabelFrameGeneration",
-        _ => "DlssLabelRayReconstruction",
-    });
+    public static string Of(RuntimeFamily family) => Texts.Text(RuntimeFamilies.LabelKeyOf(family));
 }
 
 /// <summary>
@@ -108,7 +103,7 @@ internal sealed partial class RecordedRuntimes
     {
         _owned = new(recorded);
         _updates = [.. PlacedEntries.Of(_owned, recorded, RecordLayer.DlssUpdate).Where(at => at.Full is not null).Select(at => (at.Full!, at.Entry))];
-        foreach ((_, RecordEntry entry) in _updates.Where(at => RuntimeFamilies.Of(Path.GetFileName(at.Entry.Path)) is null))
+        foreach ((_, RecordEntry entry) in _updates.Where(at => RuntimeFamilies.Of(PathParts.FileName(at.Entry.Path)) is null))
         {
             LogNotARuntime(logger, entry.Path);
         }
@@ -148,7 +143,7 @@ internal sealed partial class RecordedRuntimes
 
     // The runtime's family when the entry's file is gone and its backup is there; null otherwise.
     private RuntimeFamily? IsMissing(string full, RecordEntry entry) =>
-        RuntimeFamilies.Of(Path.GetFileName(entry.Path)) is { } family && _owned.BackupOf(entry) is { } backup && !File.Exists(full) && File.Exists(backup) ? family : null;
+        RuntimeFamilies.Of(PathParts.FileName(entry.Path)) is { } family && _owned.BackupOf(entry) is { } backup && !File.Exists(full) && File.Exists(backup) ? family : null;
 
     // The game's own version, read from its backup; empty when unreadable.
     private async Task<string> OwnVersionAsync(RecordEntry entry, CancellationToken cancellationToken) =>

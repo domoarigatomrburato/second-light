@@ -111,7 +111,6 @@ public sealed class ReShadeTests(TestContext testContext)
             "the download cache: no ReShade add-on installer kept",
         ];
         Assert.AreEqual(ComponentFailure.InstallerNotFound, failure.Reason);
-        CollectionAssert.AreEqual(reasons, failure.Reasons.ToArray());
         Assert.AreEqual("Could not find the ReShade add-on installer: " + string.Join("; ", reasons), failure.Message);
     }
 
@@ -126,9 +125,10 @@ public sealed class ReShadeTests(TestContext testContext)
 
         ComponentException failure = await Assert.ThrowsAsync<ComponentException>(() => bed.ReShade.ResolveAsync(bed.Cancellation));
 
-        Assert.HasCount(3, failure.Reasons);
-        StringAssert.Contains(failure.Reasons[0], "reshade.me", StringComparison.Ordinal);
-        Assert.AreEqual("GitHub: no version tag on crosire/reshade (HTTP 200)", failure.Reasons[1]);
+        string[] reasons = Reasons(failure);
+        Assert.HasCount(3, reasons);
+        StringAssert.Contains(reasons[0], "reshade.me", StringComparison.Ordinal);
+        Assert.AreEqual("GitHub: no version tag on crosire/reshade (HTTP 200)", reasons[1]);
     }
 
     [TestMethod]
@@ -139,8 +139,9 @@ public sealed class ReShadeTests(TestContext testContext)
 
         ComponentException failure = await Assert.ThrowsAsync<ComponentException>(() => bed.ReShade.ResolveAsync(bed.Cancellation));
 
-        StringAssert.StartsWith(failure.Reasons[0], "reshade.me", StringComparison.Ordinal);
-        StringAssert.StartsWith(failure.Reasons[1], "api.github.com", StringComparison.Ordinal);
+        string[] reasons = Reasons(failure);
+        StringAssert.StartsWith(reasons[0], "reshade.me", StringComparison.Ordinal);
+        StringAssert.StartsWith(reasons[1], "api.github.com", StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -192,6 +193,14 @@ public sealed class ReShadeTests(TestContext testContext)
 
         Assert.AreEqual(ReShadeOrigin.Cache, offline.Origin);
         Assert.AreEqual(ReShadeOrigin.HomePage, online.Origin);
+    }
+
+    // The reasons the message lists, one per source in the order they were asked.
+    private static string[] Reasons(ComponentException failure)
+    {
+        const string Lead = "Could not find the ReShade add-on installer: ";
+        StringAssert.StartsWith(failure.Message, Lead, StringComparison.Ordinal);
+        return failure.Message[Lead.Length..].Split("; ");
     }
 
     private static void Keep(ComponentsBed bed, string entryName)

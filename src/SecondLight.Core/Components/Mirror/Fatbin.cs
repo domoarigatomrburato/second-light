@@ -24,8 +24,7 @@ internal static class Fatbin
 
     private static readonly int[] _smOffsets = [24, 28, 20];
 
-    /// <summary>Every sm the fatbin table knows.</summary>
-    public static FrozenSet<int> KnownSm { get; } = new[] { 50, 52, 53, 60, 61, 62, 70, 72, 75, 80, 86, 87, 89, 90, 100, 101, 120, 121 }.ToFrozenSet();
+    private static readonly FrozenSet<int> _knownSm = new[] { 50, 52, 53, 60, 61, 62, 70, 72, 75, 80, 86, 87, 89, 90, 100, 101, 120, 121 }.ToFrozenSet();
 
     /// <summary>The sm the file carries code for; empty when it has no readable fatbin or cannot be read.</summary>
     public static IReadOnlySet<int> Architectures(string path)
@@ -116,7 +115,7 @@ internal static class Fatbin
     private static int? SmOf(Mapped file, long entry) =>
         _smOffsets
             .Select(offset => file.U32(entry + offset))
-            .Where(value => value is { } sm && KnownSm.Contains((int)sm))
+            .Where(value => value is { } sm && _knownSm.Contains((int)sm))
             .Select(value => (int?)value)
             .FirstOrDefault();
 

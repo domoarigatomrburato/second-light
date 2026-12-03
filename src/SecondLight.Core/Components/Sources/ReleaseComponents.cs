@@ -35,8 +35,12 @@ internal sealed class ReleaseComponents(GitHubReleases releases)
         return ReleaseAssets.Of(ComponentIds.Bridge, latest, [addon], [new(addon.Name) { PlacedAs = KnownFiles.BridgeAddon }]);
     }
 
-    public Task<ComponentRelease> UpstreamAsync(CancellationToken cancellationToken) =>
-        ReleaseAssets.ByNameAsync(releases, ComponentIds.Upstream, [UpstreamAsset], cancellationToken);
+    /// <summary>The add-on from the newest release; with no release data, by GitHub's <c>latest/download</c> redirect.</summary>
+    /// <exception cref="ComponentException">The release lacks it: it is of another shape.</exception>
+    public async Task<ComponentRelease> UpstreamAsync(CancellationToken cancellationToken) =>
+        await ReleaseAssets.LatestOrNoneAsync(releases, ComponentIds.Upstream, cancellationToken) is { } latest
+            ? ReleaseAssets.ByName(ComponentIds.Upstream, latest, [UpstreamAsset], [new(UpstreamAsset)])
+            : ReleaseAssets.ByLatestRedirect(ComponentIds.Upstream, [UpstreamAsset]);
 
     /// <summary>The first <c>dxvk-*.tar.gz</c> that is not the <c>native</c> (Linux) build.</summary>
     public async Task<ComponentRelease> DxvkAsync(CancellationToken cancellationToken)

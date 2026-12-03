@@ -21,9 +21,8 @@ public enum DlssnrFit
 }
 
 /// <param name="Fit">How it stands.</param>
-/// <param name="Supported">The architectures (sm) the file carries code for.</param>
 /// <param name="Message">The result in words, for the log; for <see cref="DlssnrFit.CannotTell"/> the install's warning.</param>
-public sealed record DlssnrCheck(DlssnrFit Fit, IReadOnlySet<int> Supported, string Message);
+public sealed record DlssnrCheck(DlssnrFit Fit, string Message);
 
 public abstract record DlssnrOutcome
 {
@@ -99,18 +98,18 @@ public static class DlssnrBuilds
     {
         if (supported.Count == 0)
         {
-            return new(DlssnrFit.CannotTell, supported, Texts.Format("DlssnrCannotVerify", Texts.Text("DlssnrNoArchitectures")));
+            return new(DlssnrFit.CannotTell, Texts.Format("DlssnrCannotVerify", Texts.Text("DlssnrNoArchitectures")));
         }
 
         string listed = string.Join(", ", supported.Order().Select(Name));
         if (card?.Sm is not { } sm)
         {
-            return new(DlssnrFit.CannotTell, supported, Texts.Format("DlssnrCannotVerify", Texts.Format("DlssnrCardUnknown", listed)));
+            return new(DlssnrFit.CannotTell, Texts.Format("DlssnrCannotVerify", Texts.Format("DlssnrCardUnknown", listed)));
         }
 
         return supported.Contains(sm)
-            ? new(DlssnrFit.Compatible, supported, Texts.Format("DlssnrCompatible", listed))
-            : new(DlssnrFit.Incompatible, supported, Texts.Format("DlssnrIncompatible", Name(sm), listed));
+            ? new(DlssnrFit.Compatible, Texts.Format("DlssnrCompatible", listed))
+            : new(DlssnrFit.Incompatible, Texts.Format("DlssnrIncompatible", Name(sm), listed));
     }
 
     /// <summary>

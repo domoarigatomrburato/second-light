@@ -110,14 +110,8 @@ public sealed class ReleaseApiTests(TestContext testContext)
     [DataRow("owner/..", DisplayName = "a parent folder")]
     [DataRow("-owner/name", DisplayName = "an owner starting with a dash")]
     [DataRow("owner/na me", DisplayName = "a space")]
-    public async Task A_repository_that_is_not_owner_slash_name_is_refused_without_a_request(string repository)
-    {
-        using ReleasesBed bed = new(testContext);
-
-        _ = await Assert.ThrowsAsync<ArgumentException>(() => bed.Releases.GetLatestAsync(repository, testContext.CancellationToken));
-
-        Assert.IsEmpty(bed.Server.Requests);
-    }
+    public void A_repository_that_is_not_owner_slash_name_is_refused(string repository) =>
+        _ = Assert.ThrowsExactly<ArgumentException>(() => GitHubRepository.Parse(repository));
 
     [TestMethod]
     public async Task A_list_count_outside_what_the_api_lists_is_refused()

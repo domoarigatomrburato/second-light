@@ -45,7 +45,7 @@ public sealed class MirrorPinTests(TestContext testContext)
         BuildCatalog catalog = await bed.Get();
 
         StringAssert.Contains(MirrorBed.Labels(catalog, BuildFamily.Renodx), "4.70, 4.60, 4.5,", StringComparison.Ordinal);
-        Assert.AreEqual("4.55", Assert.Throws<ComponentException>(() => RenodxPins.Pick(catalog, _driverFault)).Label);
+        StringAssert.StartsWith(Assert.Throws<ComponentException>(() => RenodxPins.Pick(catalog, _driverFault)).Message, "renodx-dlss5 4.55 is not on the build list", StringComparison.Ordinal);
     }
 
     [TestMethod]

@@ -62,7 +62,7 @@ public sealed class ComponentFiles(DownloadCache cache)
         if (await NvidiaFiles.CheckRawAsync(path, cancellationToken) is { } rejected)
         {
             await cache.DeleteAsync(new CachedFile(path, new FileInfo(path).Length, entry.Download), cancellationToken);
-            throw new ComponentException(ComponentFailure.NotARuntime, rejected.Message);
+            throw new ComponentException(ComponentFailure.NotARuntime, rejected);
         }
     }
 

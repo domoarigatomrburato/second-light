@@ -26,7 +26,7 @@ public sealed class MirrorCatalog
     /// <summary>Built by a <see cref="ComponentRun"/>; <paramref name="run"/> is its token, which the shared resolutions run under.</summary>
     internal MirrorCatalog(GitHubReleases releases, NvidiaRuntimes nvidia, ILogger<MirrorCatalog> logger, CancellationToken run)
     {
-        _pins = new(releases, logger);
+        _pins = new(releases, _repository, logger);
         _memory = new(run, list => list.Complete);
         _releases = releases;
         _nvidia = nvidia;
@@ -40,8 +40,12 @@ public sealed class MirrorCatalog
     /// <exception cref="ReleaseDataException">The API's answer is not release data.</exception>
     public async Task<BuildCatalog> GetAsync(CancellationToken cancellationToken)
     {
-        MirrorList mirror = await _memory.GetAsync(true, ReadAsync, cancellationToken);
-        IReadOnlyList<BuildEntry> runtimes = await _nvidia.GetAsync(cancellationToken);
+        // NVIDIA's HEAD goes out while the mirror's list is read; a failure of the mirror's is the one thrown.
+        Task<IReadOnlyList<BuildEntry>> nvidia = _nvidia.GetAsync(cancellationToken);
+        Task<MirrorList> reading = _memory.GetAsync(true, ReadAsync, cancellationToken);
+        await Task.WhenAll(reading, nvidia);
+        MirrorList mirror = await reading;
+        IReadOnlyList<BuildEntry> runtimes = await nvidia;
         Dictionary<BuildFamily, IReadOnlyList<BuildEntry>> families = [with(mirror.Families)];
         foreach (IGrouping<BuildFamily, BuildEntry> own in runtimes.GroupBy(entry => entry.Family))
         {

@@ -37,7 +37,7 @@ internal sealed partial class ReleaseResolver(NetClient client, TimeProvider tim
                 throw;
             }
 
-            return (value, new(ReleaseOrigin.Pages, TimeSpan.Zero));
+            return (value, ReleaseSource.FromPages);
         }
 
         return (Read(api, answer, read), SourceOf(api, answer, time.GetUtcNow(), logger));

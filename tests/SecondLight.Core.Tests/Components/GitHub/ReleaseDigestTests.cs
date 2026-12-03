@@ -103,7 +103,7 @@ public sealed class ReleaseDigestTests(TestContext testContext)
     private Task<ReleaseListAnswer> BridgeList(ReleasesBed bed)
     {
         bed.Server.Answer(ComponentsBed.ApiList("NIGos/dlss5-bridge", 2), HttpStatusCode.OK, ReleaseFixtures.Fixture("dlss5-bridge-releases.json"));
-        return bed.Releases.GetListAsync("NIGos/dlss5-bridge", 2, testContext.CancellationToken);
+        return bed.Releases.GetListAsync(GitHubRepository.Parse("NIGos/dlss5-bridge"), 2, testContext.CancellationToken);
     }
 
     private static string ReleaseJson(string tag, string assets) => $$"""{"tag_name":"{{tag}}","prerelease":false,"draft":false,"assets":{{assets}}}""";

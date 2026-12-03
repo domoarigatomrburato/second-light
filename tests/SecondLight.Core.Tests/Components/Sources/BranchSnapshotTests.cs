@@ -14,7 +14,7 @@ public sealed class BranchSnapshotTests(TestContext testContext)
     {
         using ComponentsBed bed = new ComponentsBed(testContext).Fixture(LumeniteHead, "lumenite-mainline-head.json");
 
-        ComponentRelease release = await bed.Sources.ResolveLumeniteAsync(bed.Cancellation);
+        ComponentRelease release = await bed.Sources.ResolveAsync(ComponentIds.Lumenite, bed.Cancellation);
 
         Assert.AreEqual(Commit, release.Version.Label);
         ComponentDownload archive = release.Downloads.Single();
@@ -28,7 +28,7 @@ public sealed class BranchSnapshotTests(TestContext testContext)
     {
         using ComponentsBed bed = new ComponentsBed(testContext).Fixture(LumeniteHead, "lumenite-mainline-head.json");
 
-        ComponentRelease release = await bed.Sources.ResolveLumeniteAsync(bed.Cancellation);
+        ComponentRelease release = await bed.Sources.ResolveAsync(ComponentIds.Lumenite, bed.Cancellation);
 
         Assert.AreEqual(
             new NoVerification("umar-afzaal/LumeniteFX: a commit's archive has no published digest; the commit is the version recorded"),
@@ -43,8 +43,8 @@ public sealed class BranchSnapshotTests(TestContext testContext)
     {
         using ComponentsBed bed = new ComponentsBed(testContext).Fixture(LumeniteHead, "lumenite-mainline-head.json");
 
-        ComponentRelease kernel = await bed.Sources.ResolveLumeniteAsync(bed.Cancellation);
-        ComponentRelease again = await bed.Sources.ResolveLumeniteAsync(bed.Cancellation);
+        ComponentRelease kernel = await bed.Sources.ResolveAsync(ComponentIds.Lumenite, bed.Cancellation);
+        ComponentRelease again = await bed.Sources.ResolveAsync(ComponentIds.Lumenite, bed.Cancellation);
 
         Assert.AreSame(kernel, again);
         Assert.AreEqual(1, bed.Server.RequestsTo(LumeniteHead), "the API answer is kept like any other");

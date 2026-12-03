@@ -19,7 +19,7 @@ namespace SecondLight.Core.Components.Sources;
 public sealed record OptiScalerBuild(string Key, CatalogEntry Row, IReadOnlyList<string> SkipWords, string? VariantWord, int? OnlyCardSm = null)
 {
     /// <summary>Dagherbou's DLSS-NR build: <c>/latest</c>, then the release list.</summary>
-    public static OptiScalerBuild Default { get; } = new("", RowOf(ComponentRepositories.OptiScaler), [], null);
+    public static OptiScalerBuild Default { get; } = new("", RowOf(ComponentRepositories.OptiScaler), [], null) { TriesLatestFirst = true };
 
     /// <summary>y4my4my4m's development builds in <c>.7z</c>; the <c>with_dlss</c> archives are passed over.</summary>
     public static OptiScalerBuild Y4my4my4m { get; } = new("y4my4my4m", RowOf(ComponentRepositories.OptiScalerY4my4my4m), ["with_dlss"], null);
@@ -39,10 +39,10 @@ public sealed record OptiScalerBuild(string Key, CatalogEntry Row, IReadOnlyList
     /// <summary>The build runs its neural pass before super resolution, so the person chooses its passes (routes.md).</summary>
     public bool RunsBeforeSuperResolution { get; init; }
 
-    internal GitHubRepository Repository => Row.Repository;
+    /// <summary>The build's package is looked for in the page's <c>/latest</c> before its release list.</summary>
+    internal bool TriesLatestFirst { get; init; }
 
-    /// <summary>The publisher puts a <c>SHA256SUMS</c> file in every release: without one readable, nothing is installed.</summary>
-    public bool PublishesSums => Row.Check == ComponentCheck.SumsRequired;
+    internal GitHubRepository Repository => Row.Repository;
 
     /// <summary>The six builds, the default first.</summary>
     public static IReadOnlyList<OptiScalerBuild> All { get; } = [Default, Y4my4my4m, Wilsjo2, Wilsjo2Mfg, Janblade, Jlrouzies];
