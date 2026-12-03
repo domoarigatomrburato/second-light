@@ -35,6 +35,15 @@ internal sealed class ServiceFakes
     // The access as the host takes it.
     private IFolderAccess WriteAccess => Access;
 
+    // The fakes as the host takes them.
+    private IUserRegistry UserSeam => User;
+
+    private IRegistry MachineSeam => Machine;
+
+    private IProcesses ProcessesSeam => Processes;
+
+    private IGpuReader CardSeam => Card;
+
     /// <summary>The card Windows reports: an RTX 4070 alone.</summary>
     public FakeGpu Card { get; } = new(GpuReadings.Card("NVIDIA GeForce RTX 4070"));
 
@@ -46,22 +55,19 @@ internal sealed class ServiceFakes
     /// The host over these fakes, the clock, the person's choices and the network given, the tool's data in
     /// <paramref name="data"/>, whose parent stands for the local app data folder, so the layer folder lies in it as the app's does.
     /// </summary>
-    public ServiceHost Host(TimeProvider time, IGameChoices choices, HttpMessageHandler http, string data, string system)
+    public ServiceHost Host(TimeProvider time, IGameChoices choices, Func<NetOptions, HttpMessageHandler> http, string data, string system)
     {
-        IUserRegistry user = User;
-        IRegistry machine = Machine;
-        IProcesses processes = Processes;
-        IGpuReader gpu = Card;
         return new()
         {
             Time = time,
+            Net = new("1.0.0-test"),
             Http = http,
             Loggers = _loggers,
-            Gpu = gpu,
-            Processes = processes,
+            Gpu = CardSeam,
+            Processes = ProcessesSeam,
             Access = WriteAccess,
-            Machine = machine,
-            User = user,
+            Machine = MachineSeam,
+            User = UserSeam,
             Folders = Folders(data),
             Signatures = _signatures,
             Space = _space,

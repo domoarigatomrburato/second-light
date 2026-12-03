@@ -35,7 +35,7 @@ internal sealed class SettingsBed : IDisposable
     public StoreSeams Seams { get; } = new();
 
     /// <summary>The settings' mutex, the same in every process.</summary>
-    public string MutexName => SettingsStore.MutexNameOf(File);
+    public string MutexName => StoreFile.MutexNameOf(File);
 
     /// <summary>Another store on the same data folder, as another process has.</summary>
     public SettingsStore NewStore() => new(Root, Time, Logger, Seams.Through, Seams.Open);

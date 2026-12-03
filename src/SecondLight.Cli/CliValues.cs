@@ -1,4 +1,5 @@
 using System.CommandLine.Parsing;
+using SecondLight.Core.Components.Catalog;
 using SecondLight.Core.DlssUpdates;
 using SecondLight.Core.Routes;
 
@@ -35,9 +36,9 @@ internal static class CliValues
     // A family's name on the command line.
     private static string FamilyName(RuntimeFamily family) => family switch
     {
-        RuntimeFamily.SuperResolution => "dlss",
-        RuntimeFamily.FrameGeneration => "dlssg",
-        _ => "dlssd",
+        RuntimeFamily.SuperResolution => ComponentIds.Dlss,
+        RuntimeFamily.FrameGeneration => ComponentIds.Dlssg,
+        _ => ComponentIds.Dlssd,
     };
 
     /// <summary>The route <c>--route</c> names; a value that is no route's id the option's own list refuses.</summary>

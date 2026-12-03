@@ -17,7 +17,7 @@ public sealed record JobWaiting(string? Holder);
 /// </summary>
 /// <remarks>
 /// A mutex belongs to the thread that took it, and a job awaits across threads, so each hold runs on a thread of its own
-/// that takes the mutex, waits for the job to end, then releases it.
+/// that takes the mutex, waits for the job to end, then releases it and says so to the job, which awaits that.
 /// </remarks>
 /// <param name="name">The mutex's name, the same in every process.</param>
 /// <param name="notePath">The holder's note.</param>
@@ -33,22 +33,19 @@ internal sealed class JobLock(string name, string notePath, Func<string, Mutex> 
     // The hold's thread only waits: a small stack is enough.
     private const int StackBytes = 256 * 1024;
 
-    // How long disposing a hold waits for its thread to delete the note and release the mutex, which take no time.
-    private static readonly TimeSpan _releaseWait = TimeSpan.FromSeconds(10);
-
     // A note is one short line; anything longer was not written by the tool.
     private const int MaxNoteBytes = 4096;
 
     /// <summary>
     /// Holds the lock for a job doing <paramref name="doing"/>, waiting while another job holds it; <paramref name="waiting"/> is
-    /// told once, as the wait starts, what the holder is doing. Disposing the answer releases it.
+    /// told once, as the wait starts, what the holder is doing. Disposing the answer releases it, and returns once it is released.
     /// </summary>
     /// <exception cref="JobLockRefusedException">The mutex exists with an access list that refuses this process.</exception>
     /// <remarks>Whatever <paramref name="waiting"/> throws fails the take, the lock left as it was.</remarks>
-    public async Task<IDisposable> TakeAsync(string doing, IProgress<JobWaiting>? waiting, CancellationToken cancellationToken)
+    public async Task<IAsyncDisposable> TakeAsync(string doing, IProgress<JobWaiting>? waiting, CancellationToken cancellationToken)
     {
         Hold hold = new();
-        hold.Start(new(() => Run(hold, doing, waiting, cancellationToken), StackBytes) { IsBackground = true, Name = "second-light job lock" });
+        new Thread(() => Run(hold, doing, waiting, cancellationToken), StackBytes) { IsBackground = true, Name = "second-light job lock" }.Start();
         await hold.Taken.Task;
         return hold;
     }
@@ -57,7 +54,7 @@ internal sealed class JobLock(string name, string notePath, Func<string, Mutex> 
     private string? Note() => BoundedFile.Read(notePath, MaxNoteBytes).Bytes is { Length: > 0 } bytes ? Encoding.UTF8.GetString(bytes) : null;
 
     // On the hold's own thread, whose exceptions would end the process: whatever is thrown goes to the job instead, and the
-    // mutex, when taken, is released on the way out.
+    // mutex, when taken, is released on the way out, then the release told.
     private void Run(Hold hold, string doing, IProgress<JobWaiting>? waiting, CancellationToken cancellationToken)
     {
         try
@@ -67,6 +64,10 @@ internal sealed class JobLock(string name, string notePath, Func<string, Mutex> 
         catch (Exception failed) when (hold.Fail(failed))
         {
             // Told to the job.
+        }
+        finally
+        {
+            _ = hold.Released.TrySetResult();
         }
     }
 
@@ -142,19 +143,13 @@ internal sealed class JobLock(string name, string notePath, Func<string, Mutex> 
     /// One job's hold: taken once its thread holds the mutex; disposing it ends the job and returns once the thread has
     /// deleted the note and released the mutex, so a job started next finds the lock free.
     /// </summary>
-    private sealed class Hold : IDisposable
+    private sealed class Hold : IAsyncDisposable
     {
-        private Thread? _thread;
-
         public TaskCompletionSource Taken { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public TaskCompletionSource Ended { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public void Start(Thread thread)
-        {
-            _thread = thread;
-            thread.Start();
-        }
+        public TaskCompletionSource Released { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         /// <summary>Hands <paramref name="failed"/> to the job, when it still waits for the take; always true, so the thread ends quietly.</summary>
         public bool Fail(Exception failed)
@@ -163,10 +158,10 @@ internal sealed class JobLock(string name, string notePath, Func<string, Mutex> 
             return true;
         }
 
-        public void Dispose()
+        public async ValueTask DisposeAsync()
         {
             _ = Ended.TrySetResult();
-            _ = _thread?.Join(_releaseWait);
+            await Released.Task;
         }
     }
 }

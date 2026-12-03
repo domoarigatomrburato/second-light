@@ -96,7 +96,7 @@ public sealed class NetClient : IDisposable
     internal async Task<long> StreamToAsync(
         Uri url,
         HostAllowlist hosts,
-        Func<long, Stream> openDestination,
+        Func<long, Task<Stream>> openDestination,
         FileRequest? options,
         IProgress<DownloadProgress>? progress,
         CancellationToken cancellationToken)

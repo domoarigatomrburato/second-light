@@ -107,17 +107,15 @@ internal static class JobReports
         }
     }
 
-    // How an install that stopped ended, on one line: the opening (what became of the folder), then why.
-    private static void Failed(CliOutput output, InstallFailed failed) => output.Fail(failed.Note.OneLine);
-
     // Why an install that did not commit stopped.
     private static void Stopped(CliOutput output, RouteInstallOutcome outcome, CancellationToken cancellationToken)
     {
         switch (outcome)
         {
             case RouteTransactionRan { Outcome: InstallFailed failed }:
+                // On one line: the opening (what became of the folder), then why.
                 cancellationToken.ThrowIfCancellationRequested();
-                Failed(output, failed);
+                output.Fail(failed.Note.OneLine);
                 break;
             case RouteRefused { Check: var check }:
                 foreach (InstallBlocker blocker in check.Blockers)

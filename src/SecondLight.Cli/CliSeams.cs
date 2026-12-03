@@ -11,7 +11,7 @@ namespace SecondLight.Cli;
 /// replaces each for its own reason. Windows' running programs, folder access, machine registry and free space are not here:
 /// the root always builds them. A test also makes the service itself, with a job lock of its own.
 /// </summary>
-/// <param name="Http">Makes the one transport every request goes through: a test's serves fixtures, tests being offline.</param>
+/// <param name="Http">Makes the one transport every request goes through, from the network's limits: a test's serves fixtures, tests being offline.</param>
 /// <param name="Gpu">The graphics adapters and the driver: a test's reports a card a runner has none of.</param>
 /// <param name="Signatures">Checks the publishers' signatures on downloads: a test's passes fixtures no publisher signed.</param>
 /// <param name="User">The current user's registry: a test's is never the real one of the machine it runs on.</param>
@@ -20,7 +20,7 @@ namespace SecondLight.Cli;
 /// <param name="Folders">The machine's known folders: the tool's data folder lies below the local app data folder.</param>
 /// <param name="SystemFolder">Windows' <c>System32</c> folder, full.</param>
 internal sealed record CliSeams(
-    Func<HttpMessageHandler> Http,
+    Func<NetOptions, HttpMessageHandler> Http,
     IGpuReader Gpu,
     ISignatureVerifier Signatures,
     IUserRegistry User,

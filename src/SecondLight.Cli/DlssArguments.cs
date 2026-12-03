@@ -21,14 +21,10 @@ internal sealed class DlssArguments
     };
 
     /// <summary>
-    /// The refusals an option updates anyway, anti-cheat first: each row names its option, which the parser builds, the hint a
-    /// refusal of its kind prints and the note when it is given with another action say.
+    /// The refusals an option updates anyway, one per kind the update allows, anti-cheat first: each row names its option, which
+    /// the parser builds, the hint a refusal of its kind prints and the note when it is given with another action say.
     /// </summary>
-    public static readonly IReadOnlyList<AnywayRow> AnywayRows =
-    [
-        new(DlssRefusalKind.AntiCheat, "--anticheat-anyway", "with --dlss-update, update a game that ships an anti-cheat"),
-        new(DlssRefusalKind.Kept, "--kept-anyway", "with --dlss-update, update a game marked \"keep its own\""),
-    ];
+    public static readonly IReadOnlyList<AnywayRow> AnywayRows = [.. DlssRefusals.Allowable.Order().Select(AnywayRow.Of)];
 
     /// <summary>The options of <see cref="AnywayRows"/>, in its order.</summary>
     public IReadOnlyList<Option<bool>> Anyway { get; } =
@@ -71,4 +67,13 @@ internal sealed class DlssArguments
 }
 
 /// <summary>An option that updates a game a refusal of <paramref name="Kind"/> would stop.</summary>
-internal sealed record AnywayRow(DlssRefusalKind Kind, string Name, string Description);
+internal sealed record AnywayRow(DlssRefusalKind Kind, string Name, string Description)
+{
+    /// <summary>The row of <paramref name="kind"/>, a refusal the update allows.</summary>
+    public static AnywayRow Of(DlssRefusalKind kind) => kind switch
+    {
+        DlssRefusalKind.AntiCheat => new(kind, "--anticheat-anyway", "with --dlss-update, update a game that ships an anti-cheat"),
+        DlssRefusalKind.Kept => new(kind, "--kept-anyway", "with --dlss-update, update a game marked \"keep its own\""),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "the command line has no option to update past it"),
+    };
+}

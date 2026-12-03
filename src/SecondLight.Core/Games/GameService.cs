@@ -21,18 +21,17 @@ public sealed class GameService : IDisposable
 
     /// <summary>The service over <paramref name="host"/>'s seams, holding the job lock every process of the tool shares.</summary>
     public GameService(ServiceHost host)
-        : this(host, new NetOptions(host?.ToolVersion ?? ""), JobLock.Name, NamedMutex.Open)
+        : this(host, JobLock.Name, NamedMutex.Open)
     {
     }
 
     /// <summary>
-    /// The service with the network's limits, the job lock's name and how it is opened given: the tests' single attempt, a lock
-    /// of their own, and an open that refuses.
+    /// The service with the job lock's name and how it is opened given: the tests' lock of their own, and an open that refuses.
     /// </summary>
-    internal GameService(ServiceHost host, NetOptions net, string lockName, Func<string, Mutex> openLock)
+    internal GameService(ServiceHost host, string lockName, Func<string, Mutex> openLock)
     {
         ArgumentNullException.ThrowIfNull(host);
-        _pieces = new(host, net);
+        _pieces = new(host);
         _engines = new(_pieces);
         _reads = new(_pieces);
         _runs = new(lockName, host.DataFolder, openLock);

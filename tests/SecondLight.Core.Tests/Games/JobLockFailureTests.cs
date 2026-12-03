@@ -17,11 +17,8 @@ public sealed class JobLockFailureTests(TestContext testContext)
     {
         using ServiceBed bed = new(testContext);
         GameView view = await bed.ReadAsync(Ct);
-        IDisposable holder = await bed.HoldAsync("install on Another Game", Ct);
 
-        InvalidOperationException thrown = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => bed.Service(new ThrowingWaiting("the window is gone")).UninstallAsync(view.Entry, null, Ct));
-        holder.Dispose();
+        InvalidOperationException thrown = await ThrownWhileHeldAsync(bed, view);
         WaitRecorder waiting = new();
         await bed.Service(waiting).CleanUpLayerFilesAsync(Ct);
 
@@ -40,6 +37,14 @@ public sealed class JobLockFailureTests(TestContext testContext)
         Assert.HasCount(4, refused);
         Assert.IsTrue(refused.All(refusal => refusal.Message.Contains("as administrator", StringComparison.Ordinal)), refused[0].Message);
         Assert.IsTrue(refused.All(refusal => refusal.InnerException is UnauthorizedAccessException));
+    }
+
+    // What an uninstall whose waiting callback throws fails with, while another job holds the lock, released after.
+    private async Task<InvalidOperationException> ThrownWhileHeldAsync(ServiceBed bed, GameView view)
+    {
+        await using IAsyncDisposable holder = await bed.HoldAsync("install on Another Game", Ct);
+        return await Assert.ThrowsAsync<InvalidOperationException>(
+            () => bed.Service(new ThrowingWaiting("the window is gone")).UninstallAsync(view.Entry, null, Ct));
     }
 
     // A waiting callback that throws, on the job lock's own thread.

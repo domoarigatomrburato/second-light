@@ -13,7 +13,7 @@ public sealed class WindowsGpuReaderTests
 
     private static readonly string _nvapi = Path.Join(Environment.SystemDirectory, "nvapi64.dll");
 
-    private static readonly GpuReading _reading = new WindowsGpuReader(new WindowsRegistry()).Read();
+    private static readonly GpuReading _reading = new WindowsGpuReader(new WindowsRegistry(), Environment.SystemDirectory).Read();
 
     [TestMethod]
     public void Dxgi_lists_the_adapters_each_with_a_vendor_and_a_description()

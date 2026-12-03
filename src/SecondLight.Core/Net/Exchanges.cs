@@ -94,7 +94,7 @@ internal sealed class Exchanges(HttpClient http, NetOptions options, TimeProvide
     public async Task<long> StreamOnceAsync(
         Uri url,
         HostAllowlist hosts,
-        Func<long, Stream> openDestination,
+        Func<long, Task<Stream>> openDestination,
         long maxBytes,
         Transfer transfer,
         IProgress<DownloadProgress>? progress,
@@ -107,7 +107,7 @@ internal sealed class Exchanges(HttpClient http, NetOptions options, TimeProvide
         transfer.Total = headers.ContentRange?.Length ?? (offset + headers.ContentLength);
         Bodies.ThrowIfTooLarge(transfer.Total, maxBytes, exchange.Host);
         transfer.Done = offset;
-        await using Stream destination = openDestination(offset);
+        await using Stream destination = await openDestination(offset);
         return await Bodies.CopyAsync(exchange, destination, transfer, maxBytes, progress, attempt);
     }
 

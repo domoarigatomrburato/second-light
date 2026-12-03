@@ -143,7 +143,7 @@ internal static class LibraryRuns
     {
         RuntimeStamps? newest = await library.Bed.NewestAsync();
         IReadOnlyList<GameEntry> games = await library.GamesAsync();
-        using IDisposable held = await library.Bed.Service.HoldAsync("install on Other", library.Bed.Context.CancellationToken);
+        await using IAsyncDisposable held = await library.Bed.Service.HoldAsync("install on Other", library.Bed.Context.CancellationToken);
         var folders = TreeSnapshot.Of(library.Bed.Root);
         var data = TreeSnapshot.Of(library.Bed.Service.Host.DataFolder);
         string taken = await library.TakesAsync(games, newest);

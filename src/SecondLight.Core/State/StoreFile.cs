@@ -13,8 +13,7 @@ namespace SecondLight.Core.State;
 /// another process wrote is lost and nothing this one asked for is dropped.
 /// </summary>
 /// <param name="path">The file.</param>
-/// <param name="mutexName">The cross-process mutex guarding the file, the same in every process.</param>
-/// <param name="openMutex">Opens that mutex; one that cannot be opened is a file that cannot be written now.</param>
+/// <param name="openMutex">Opens the file's mutex (<see cref="MutexNameOf"/>); one that cannot be opened is a file that cannot be written now.</param>
 /// <param name="versionKey">The key the version is written under.</param>
 /// <param name="version">The version this build writes; a file with a higher one is never written.</param>
 /// <param name="stamp">Sets what the store writes itself besides the version, before every write.</param>
@@ -23,7 +22,6 @@ namespace SecondLight.Core.State;
 /// <param name="through">Wraps the temporary file's stream as it is written; tests fill the drive through it.</param>
 internal sealed class StoreFile(
     string path,
-    string mutexName,
     Func<string, Mutex> openMutex,
     string versionKey,
     int version,
@@ -35,6 +33,7 @@ internal sealed class StoreFile(
     /// <summary>A store file is a few KiB; anything past this was not written by the tool.</summary>
     public const long MaxBytes = 1024 * 1024;
 
+    private readonly string _mutexName = MutexNameOf(path);
     private readonly Lock _lock = new();
     private readonly Dictionary<string, JsonNode?> _set = [with(StringComparer.Ordinal)];
     private readonly HashSet<string> _removed = [with(StringComparer.Ordinal)];
@@ -141,6 +140,12 @@ internal sealed class StoreFile(
         }
     }
 
+    /// <summary>
+    /// The cross-process mutex guarding the file at <paramref name="path"/>, the same in every process (the app and the
+    /// elevated CLI): named after the file's full path.
+    /// </summary>
+    public static string MutexNameOf(string path) => NamedMutex.NameFor(@"Local\second-light-store-", path);
+
     /// <summary>A store file as read once, without a notice: its object is set when it is present or newer.</summary>
     public static VersionedRead Peek(string path, string versionKey, int version) => VersionedJson.Read(path, MaxBytes, versionKey, version);
 
@@ -177,7 +182,7 @@ internal sealed class StoreFile(
     {
         try
         {
-            return NamedMutex.Hold(mutexName, openMutex, cancellationToken);
+            return NamedMutex.Hold(_mutexName, openMutex, cancellationToken);
         }
         catch (Exception e) when (NamedMutex.IsRefusal(e))
         {
@@ -333,7 +338,7 @@ internal sealed class StoreFile(
     {
         try
         {
-            return NamedMutex.TryHold(mutexName, openMutex);
+            return NamedMutex.TryHold(_mutexName, openMutex);
         }
         catch (Exception e) when (NamedMutex.IsRefusal(e))
         {

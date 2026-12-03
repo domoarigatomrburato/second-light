@@ -19,11 +19,11 @@ internal sealed class JobSources : IDisposable
     private readonly NetClient _client;
     private readonly string _stampsFile;
 
-    public JobSources(ServiceHost host, NetOptions net)
+    public JobSources(ServiceHost host)
     {
         _host = host;
         string cacheRoot = Path.Join(host.DataFolder, CacheFolder);
-        _client = new(host.Http, net, host.Time, cacheRoot, host.Loggers.CreateLogger<NetClient>());
+        _client = new(host.Http(host.Net), host.Net, host.Time, cacheRoot, host.Loggers.CreateLogger<NetClient>());
         _stampsFile = Path.Join(cacheRoot, StampsName);
         Cache = new(_client, cacheRoot, host.Signatures, host.Time, host.Loggers.CreateLogger<DownloadCache>());
     }

@@ -90,11 +90,6 @@ internal sealed class FakeFolderAccess : IFolderAccess
         : FolderAccess.Missing;
 }
 
-internal sealed class FakeElevation : IElevation
-{
-    public bool IsElevated { get; set; }
-}
-
 /// <summary>
 /// The current user's registry in memory: keys and value names ignore case, as Windows does. A key or one value
 /// can be made to refuse writes, and a key to refuse reads, with the exceptions Windows gives.

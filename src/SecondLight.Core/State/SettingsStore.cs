@@ -1,8 +1,6 @@
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using SecondLight.Core.Platform;
-using SecondLight.Core.Resources;
-using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.State;
 
@@ -23,11 +21,8 @@ public sealed partial class SettingsStore
     private const string SchemaKey = "schema";
     private const int Schema = 1;
 
-    // Of the SHA-256's 64 hex digits, the mutex name keeps the first 32, as a game's state key does.
-    private const int MutexDigits = 32;
-
     private readonly StoreFile _file;
-    private readonly StoreNotices _notices = new();
+    private readonly StoreNotices _notices = new("Settings");
     private readonly FolderList _dlssHold;
 
     /// <param name="root">The tool's data folder, <c>%LOCALAPPDATA%\second-light</c>.</param>
@@ -45,7 +40,7 @@ public sealed partial class SettingsStore
     internal SettingsStore(string root, TimeProvider time, ILogger logger, Func<Stream, Stream> through, Func<string, Mutex> openMutex)
     {
         string path = Path.Join(root, FileName);
-        _file = new(path, MutexNameOf(path), openMutex, SchemaKey, Schema, _ => { }, time, kind => _notices.Add(new(kind, path, Explain(kind))), through);
+        _file = new(path, openMutex, SchemaKey, Schema, _ => { }, time, kind => _notices.Add(kind, path, FileName), through);
         _dlssHold = new("dlss_hold", logger);
     }
 
@@ -68,19 +63,6 @@ public sealed partial class SettingsStore
 
     /// <summary>The notices queued since the last call, oldest first; each kind is queued once per process.</summary>
     public IReadOnlyList<StoreNotice> TakeNotices() => _notices.Take();
-
-    /// <summary>The settings file's mutex, the same in every process: named after the file's full path, upper-cased invariantly.</summary>
-    internal static string MutexNameOf(string path) =>
-        @"Local\second-light-settings-" + FileDigest.Key(Path.GetFullPath(path).ToUpperInvariant(), MutexDigits).ToUpperInvariant();
-
-    private static string Explain(StoreNoticeKind kind) => kind switch
-    {
-        StoreNoticeKind.NewerVersion => Texts.Text("SettingsNewer"),
-        StoreNoticeKind.Damaged => Texts.Format("SettingsDamaged", FileName + CorruptFiles.Suffix),
-        StoreNoticeKind.Unreadable => Texts.Text("SettingsUnreadable"),
-        StoreNoticeKind.DiskFull => Texts.Text("SettingsDiskFull"),
-        _ => Texts.Text("SettingsNotSaved"),
-    };
 
     // The entry itself is not logged: the person may have typed it.
     [LoggerMessage(Level = LogLevel.Warning, Message = "settings.json's {Key} entry {Index} is no game folder: it is ignored")]

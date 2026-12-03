@@ -70,7 +70,7 @@ internal sealed class UpdateBed : IDisposable
     /// ones given, its job lock opened through <see cref="Lock"/>. Its clock fires a held file's short retry waits at once, so a refused change does not wait on the bed's still clock.
     /// </summary>
     public GameService NewService(IFolderAccess? access = null, IFreeSpace? space = null, IProgress<JobWaiting>? jobWaiting = null) =>
-        Service.ServiceOver(Service.Host with { Time = new RetriesAtOnce(Service.Host.Time, () => Waiting?.Invoke()), Http = Nvidia.Apart(Service), Signatures = Signatures, Access = access ?? Service.Host.Access, Space = space ?? Service.Host.Space }, jobWaiting, Lock.Open);
+        Service.ServiceOver(Service.Host with { Time = new RetriesAtOnce(Service.Host.Time, () => Waiting?.Invoke()), Http = _ => Nvidia.Apart(Service), Signatures = Signatures, Access = access ?? Service.Host.Access, Space = space ?? Service.Host.Space }, jobWaiting, Lock.Open);
 
     /// <summary>The job lock of the bed's new services, which a test can refuse.</summary>
     public RefusableLock Lock { get; } = new();

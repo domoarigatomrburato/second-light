@@ -65,7 +65,7 @@ internal static class GameRun
 
         if (request.Route is { } asked && view.Offer is { } offer && !offer.Allows(asked))
         {
-            output.Fail($"route '{asked.Id()}' is not available for this game (options: {string.Join(" ", offer.Options.Select(option => option.Route.Id()))})");
+            output.Fail($"route '{asked.Id()}' is not available for this game (options: {Options(offer)})");
             return true;
         }
 
@@ -82,7 +82,7 @@ internal static class GameRun
         }
         else if (view.Offer is { Options: [_, ..] } offer)
         {
-            output.Fail($"no route is recommended for this game - choose one with --route (options: {string.Join(" ", offer.Options.Select(option => option.Route.Id()))})");
+            output.Fail($"no route is recommended for this game - choose one with --route (options: {Options(offer)})");
         }
         else
         {
@@ -91,6 +91,9 @@ internal static class GameRun
 
         return CliRunner.Failed;
     }
+
+    // The routes the game is offered, as --route takes them.
+    private static string Options(RouteChoice offer) => string.Join(" ", offer.Options.Select(option => option.Route.Id()));
 
     // The settings the options ask for, as given: the install reads only those the route shows.
     private static RouteSettings Settings(CliRequest request) => RouteSettings.Default with
@@ -113,8 +116,7 @@ internal static class GameRun
             return true;
         }
 
-        IReadOnlySet<RouteSetting> shown = ShownSettings.For(route, facts, settings);
-        if (settings.OptiScalerBuild is not null && !shown.Contains(RouteSetting.OptiScalerBuild))
+        if (settings.OptiScalerBuild is not null && !ShownSettings.For(route, facts, settings).Contains(RouteSetting.OptiScalerBuild))
         {
             output.Error.WriteLine("note: --opti-build applies to --route optiscaler only; ignored here");
         }
@@ -124,9 +126,9 @@ internal static class GameRun
             return true;
         }
 
-        if (!shown.Contains(RouteSetting.OwnFrameGeneration))
+        if (ShownSettings.WhyHidden(route, facts, settings, RouteSetting.OwnFrameGeneration) is { } hidden)
         {
-            output.Error.WriteLine(route == RouteId.OptiScaler
+            output.Error.WriteLine(hidden == SettingHiddenBy.GraphicsApi
                 ? $"note    : --own-fg applies to D3D12 games only ({ApiNames.Of(facts.Api)} here); ignored"
                 : "note    : --own-fg applies to --route optiscaler only; ignored here");
             return true;

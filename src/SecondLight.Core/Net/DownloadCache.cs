@@ -118,7 +118,7 @@ public sealed class DownloadCache
     internal Task CheckContentsAsync(string path, Uri from, Verification contents, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(from);
-        return _verifier.CheckAsync(path, Path.GetFileName(path), from.Host, contents, cancellationToken);
+        return _verifier.CheckAsync(path, Path.GetFileName(path), from.Host, contents, sha256: null, cancellationToken);
     }
 
     /// <summary>

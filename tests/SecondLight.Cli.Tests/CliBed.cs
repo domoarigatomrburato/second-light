@@ -53,7 +53,7 @@ internal sealed class CliBed : IDisposable
     public CliHost Windows()
     {
         ServiceHost fakes = Bed.Host;
-        ServiceHost host = CliRoot.Service(new CliSeams(() => fakes.Http, fakes.Gpu, fakes.Signatures, fakes.User, fakes.Time, fakes.Choices, fakes.Folders, fakes.SystemFolder));
+        ServiceHost host = CliRoot.Service(new CliSeams(fakes.Http, fakes.Gpu, fakes.Signatures, fakes.User, fakes.Time, fakes.Choices, fakes.Folders, fakes.SystemFolder));
         return new(host.DataFolder, waiting => Bed.ServiceOver(host, waiting));
     }
 #endif

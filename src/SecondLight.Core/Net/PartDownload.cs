@@ -1,4 +1,4 @@
-using SecondLight.Core.Storage;
+using SecondLight.Core.Archives;
 
 namespace SecondLight.Core.Net;
 
@@ -8,23 +8,24 @@ namespace SecondLight.Core.Net;
 /// </summary>
 internal sealed class PartDownload(NetClient client, Verifier verifier, TimeProvider time)
 {
-    public static string PartOf(string entry) => entry + ".part";
+    public static string PartOf(string entry) => PartDestination.PathFor(entry);
 
     public async Task<CachedFile> FetchAsync(Download download, FileRequest? options, IProgress<DownloadProgress>? progress, CancellationToken cancellationToken)
     {
-        string part = PartOf(download.Entry);
-        await HeldFileRetry.DeleteAsync(part, time, cancellationToken);
+        var part = PartDestination.ForFile(download.Entry, time);
+        await part.DiscardAsync(cancellationToken);
         try
         {
-            long size = await client.StreamToAsync(download.Url, download.Hosts, PartStream.Opener(part), options, progress, cancellationToken);
-            await verifier.CheckAsync(part, download.FileName, download.Url.Host, download.Expected, cancellationToken);
-            PartStream.FlushToDisk(part);
-            await HeldFileRetry.RetryWhileHeldAsync(() => File.Move(part, download.Entry), time, cancellationToken);
+            using PartFile file = new(part.Path);
+            long size = await client.StreamToAsync(download.Url, download.Hosts, offset => file.OpenAsync(offset, cancellationToken), options, progress, cancellationToken);
+            await verifier.CheckAsync(part.Path, download.FileName, download.Url.Host, download.Expected, file.Sha256, cancellationToken);
+            file.FlushToDisk();
+            await part.CommitAsync(cancellationToken);
             return new(download.Entry, size, download.Expected);
         }
         catch
         {
-            await HeldFileRetry.DeleteAsync(part, time, CancellationToken.None);
+            await part.DiscardAsync(CancellationToken.None);
             throw;
         }
     }

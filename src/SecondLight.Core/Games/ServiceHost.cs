@@ -18,8 +18,14 @@ public sealed record ServiceHost
     /// <summary>The clock of every wait, age and note.</summary>
     public required TimeProvider Time { get; init; }
 
-    /// <summary>The handler every request goes through; the service's network client owns it and disposes it.</summary>
-    public required HttpMessageHandler Http { get; init; }
+    /// <summary>The network's limits: the handler's connect timeout and the network client's own, from one instance.</summary>
+    public required NetOptions Net { get; init; }
+
+    /// <summary>
+    /// Makes the handler every request goes through, from <see cref="Net"/>; the service's network client owns it and
+    /// disposes it.
+    /// </summary>
+    public required Func<NetOptions, HttpMessageHandler> Http { get; init; }
 
     public required ILoggerFactory Loggers { get; init; }
 

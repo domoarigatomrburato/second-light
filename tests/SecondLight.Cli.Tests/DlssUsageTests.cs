@@ -1,3 +1,5 @@
+using SecondLight.Core.DlssUpdates;
+
 namespace SecondLight.Cli.Tests;
 
 /// <summary>The DLSS update's options given wrongly (cli.md, "The DLSS update" and the option rows): usage errors and notes.</summary>
@@ -5,6 +7,10 @@ namespace SecondLight.Cli.Tests;
 public sealed class DlssUsageTests(TestContext testContext)
 {
     private CancellationToken Ct => testContext.CancellationToken;
+
+    [TestMethod]
+    public void Every_refusal_an_update_may_go_past_has_its_anyway_option() =>
+        CollectionAssert.AreEquivalent(DlssRefusals.Allowable.ToArray(), DlssArguments.AnywayRows.Select(row => row.Kind).ToArray());
 
     [TestMethod]
     [DataRow("error: --route applies to an install, not to --dlss-update", "--dlss-update", "--route", "native")]

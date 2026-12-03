@@ -8,7 +8,7 @@ using SecondLight.Core.State;
 namespace SecondLight.Core.DlssUpdates;
 
 /// <summary>Takes the job lock for <paramref name="game"/>'s turn alone; disposing the answer releases it.</summary>
-internal delegate Task<IDisposable> TurnLock(GameEntry game, CancellationToken cancellationToken);
+internal delegate Task<IAsyncDisposable> TurnLock(GameEntry game, CancellationToken cancellationToken);
 
 /// <summary>
 /// Which games update all takes (dlss-updates.md, "Update all"), each decided from a fresh read of the game, not a stored row: the
@@ -100,7 +100,7 @@ internal sealed partial class DlssUpdateAll(UpdateAllChoice choice, TurnLock tak
     {
         progress?.Report(new DlssTurnStarted(game));
         DlssUpdateAllGame ended;
-        using (await take(game, cancellationToken))
+        await using (await take(game, cancellationToken))
         {
             ended = new(game, await OutcomeAsync(game, progress, cancellationToken));
         }

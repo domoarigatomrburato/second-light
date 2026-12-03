@@ -19,7 +19,7 @@ internal sealed class LockedRuns(string lockName, string dataFolder, Func<string
         Task.Run(
             async () =>
             {
-                using IDisposable held = await TakeAsync(job, game, cancellationToken);
+                await using IAsyncDisposable held = await TakeAsync(job, game, cancellationToken);
                 return await run();
             },
             cancellationToken);
@@ -30,14 +30,14 @@ internal sealed class LockedRuns(string lockName, string dataFolder, Func<string
         Task.Run(
             async () =>
             {
-                using IDisposable held = await _lock.TakeAsync(doing, Waiting, cancellationToken);
+                await using IAsyncDisposable held = await _lock.TakeAsync(doing, Waiting, cancellationToken);
                 await run();
             },
             cancellationToken);
 
     /// <summary>Takes the job lock for <paramref name="job"/> on <paramref name="game"/>; disposing the answer releases it.</summary>
     /// <exception cref="JobLockRefusedException">Another copy of the tool running as administrator holds the job lock.</exception>
-    public Task<IDisposable> TakeAsync(string job, GameEntry game, CancellationToken cancellationToken) =>
+    public Task<IAsyncDisposable> TakeAsync(string job, GameEntry game, CancellationToken cancellationToken) =>
         _lock.TakeAsync($"{job} on {game.Name}", Waiting, cancellationToken);
 
     /// <summary>The jobs as the lock's note names them.</summary>

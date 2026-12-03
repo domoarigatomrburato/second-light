@@ -30,6 +30,9 @@ internal sealed class StateBed : IDisposable
     /// <summary>The game's file, <c>games\&lt;key&gt;.json</c>.</summary>
     public string File => Path.Join(Root, "games", Game.Key + ".json");
 
+    /// <summary>The game's mutex, the same in every process.</summary>
+    public string MutexName => StoreFile.MutexNameOf(File);
+
     /// <summary>The drive, the mutexes and the points to act at, shared by every store of the bed.</summary>
     public StoreSeams Seams { get; } = new();
 

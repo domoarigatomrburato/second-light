@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 using SecondLight.Core.Install;
-using SecondLight.Core.Net;
 using SecondLight.Core.Records;
 
 namespace SecondLight.Core.Games;
@@ -12,11 +11,11 @@ namespace SecondLight.Core.Games;
 /// </summary>
 internal sealed class JobPieces : IDisposable
 {
-    public JobPieces(ServiceHost host, NetOptions net)
+    public JobPieces(ServiceHost host)
     {
         Host = host;
         Records = new(host.Loggers.CreateLogger<InstallRecords>(), host.Time);
-        Sources = new(host, net);
+        Sources = new(host);
         Parts = TransactionParts.Real(Records, host.GameStates, host.Space, host.Processes, host.Time, host.Loggers.CreateLogger<InstallTransaction>()) with
         {
             Shared = new(host.User, host.Machine, SharedPlaces.LayerFolderOf(host.Folders)),

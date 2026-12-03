@@ -49,7 +49,7 @@ internal sealed class ServiceBed : IDisposable
         _server = new(_gather);
         Root = root;
         FakeTimeProvider time = new(new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero));
-        Host = Fakes.Host(time, new FakeChoices(time), _server, dataFolder, _system.Root);
+        Host = Fakes.Host(time, new FakeChoices(time), _ => _server, dataFolder, _system.Root);
     }
 
     /// <summary>A bed whose game folder holds no executable: a readme alone.</summary>
@@ -81,17 +81,17 @@ internal sealed class ServiceBed : IDisposable
     public GameService Service(IProgress<JobWaiting>? waiting = null) => ServiceOver(Host, waiting);
 
     /// <summary>A new service over the bed, disposed with it, its requests sent through <paramref name="http"/> instead of the bed's server.</summary>
-    public GameService ServiceThrough(HttpMessageHandler http, IProgress<JobWaiting>? waiting = null) => ServiceOver(Host with { Http = http }, waiting);
+    public GameService ServiceThrough(HttpMessageHandler http, IProgress<JobWaiting>? waiting = null) => ServiceOver(Host with { Http = _ => http }, waiting);
 
     /// <summary>
     /// A new service over <paramref name="host"/>, a composition root's, holding the bed's job lock, opened through
     /// <paramref name="openLock"/> when given; disposed with the bed.
     /// </summary>
     public GameService ServiceOver(ServiceHost host, IProgress<JobWaiting>? waiting, Func<string, Mutex>? openLock = null) =>
-        Kept(new(host, TestBed.SingleAttempt, LockName, openLock ?? NamedMutex.Open) { Waiting = waiting });
+        Kept(new(host with { Net = TestBed.SingleAttempt }, LockName, openLock ?? NamedMutex.Open) { Waiting = waiting });
 
     /// <summary>A new service over the bed, disposed with it, its job lock opened through <paramref name="openLock"/>.</summary>
-    public GameService ServiceOpening(Func<string, Mutex> openLock) => Kept(new(Host, TestBed.SingleAttempt, LockName, openLock));
+    public GameService ServiceOpening(Func<string, Mutex> openLock) => Kept(new(Host with { Net = TestBed.SingleAttempt }, LockName, openLock));
 
     /// <summary>The game folder as it is now.</summary>
     public TreeSnapshot Folder() => TreeSnapshot.Of(Root);
@@ -100,7 +100,7 @@ internal sealed class ServiceBed : IDisposable
     public Task<GameView> ReadAsync(CancellationToken cancellationToken) => Service().ReadFolderAsync(Root, cancellationToken);
 
     /// <summary>The job lock as another process holds it, doing <paramref name="doing"/>.</summary>
-    public Task<IDisposable> HoldAsync(string doing, CancellationToken cancellationToken) =>
+    public Task<IAsyncDisposable> HoldAsync(string doing, CancellationToken cancellationToken) =>
         new JobLock(LockName, Path.Join(Host.DataFolder, JobLock.NoteName), NamedMutex.Open).TakeAsync(doing, null, cancellationToken);
 
     public void Dispose()

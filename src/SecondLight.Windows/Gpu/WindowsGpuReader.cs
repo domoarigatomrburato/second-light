@@ -17,7 +17,9 @@ namespace SecondLight.Windows.Gpu;
 /// DXGI goes through CsWin32's classic COM interop (<c>[ComImport]</c> interfaces), which needs the runtime's built-in COM
 /// marshalling: the release is a single-file, self-contained publish, neither trimmed nor NativeAOT (self-update.md).
 /// </remarks>
-public sealed class WindowsGpuReader(IRegistry registry) : IGpuReader
+/// <param name="registry">The machine's registry, read for the display class.</param>
+/// <param name="systemFolder">Windows' <c>System32</c> folder, full, where <c>nvapi64.dll</c> is.</param>
+public sealed class WindowsGpuReader(IRegistry registry, string systemFolder) : IGpuReader
 {
     // The display adapters' device class, in the machine's own view.
     private const RegistryRoot ClassRoot = RegistryRoot.LocalMachine;
@@ -25,7 +27,7 @@ public sealed class WindowsGpuReader(IRegistry registry) : IGpuReader
     private const string DisplayClassKey = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
 
     /// <inheritdoc/>
-    public GpuReading Read() => new(Adapters(), FileVersion(Path.Join(Environment.SystemDirectory, "nvapi64.dll")), DisplayClass());
+    public GpuReading Read() => new(Adapters(), FileVersion(Path.Join(systemFolder, "nvapi64.dll")), DisplayClass());
 
     /// <summary>The file version of <paramref name="path"/> as four dotted numbers; null when it is missing or carries none.</summary>
     internal static string? FileVersion(string path)

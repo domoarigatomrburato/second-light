@@ -20,13 +20,13 @@ public sealed class JobLockTests(TestContext testContext)
     {
         using ServiceBed bed = new(testContext);
         GameView view = await bed.ReadAsync(Ct);
-        IDisposable holder = await bed.HoldAsync("install on Another Game", Ct);
+        IAsyncDisposable holder = await bed.HoldAsync("install on Another Game", Ct);
         WaitRecorder waiting = new();
 
         Task<UninstallOutcome> uninstall = bed.Service(waiting).UninstallAsync(view.Entry, null, Ct);
         JobWaiting told = await waiting.Told.WaitAsync(Ct);
         bool waited = !uninstall.IsCompleted;
-        holder.Dispose();
+        await holder.DisposeAsync();
 
         Assert.AreEqual("install on Another Game", told.Holder);
         Assert.IsTrue(waited);
@@ -39,7 +39,7 @@ public sealed class JobLockTests(TestContext testContext)
     {
         using ServiceBed bed = new(testContext);
         GameView view = await bed.ReadAsync(Ct);
-        using IDisposable holder = await bed.HoldAsync("uninstall on Another Game", Ct);
+        await using IAsyncDisposable holder = await bed.HoldAsync("uninstall on Another Game", Ct);
         WaitRecorder waiting = new();
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(Ct);
 
@@ -69,7 +69,7 @@ public sealed class JobLockTests(TestContext testContext)
     {
         using ServiceBed bed = new(testContext);
         GameView view = await bed.ReadAsync(Ct);
-        using IDisposable holder = await bed.HoldAsync("install on Another Game", Ct);
+        await using IAsyncDisposable holder = await bed.HoldAsync("install on Another Game", Ct);
 
         RoutePreview preview = await bed.PreviewAsync(view, RouteId.Bridge, Ct);
 
@@ -81,7 +81,7 @@ public sealed class JobLockTests(TestContext testContext)
     {
         using ServiceBed bed = new(testContext);
         GameView view = await bed.ReadAsync(Ct);
-        using IDisposable holder = await bed.HoldAsync("install on Another Game", Ct);
+        await using IAsyncDisposable holder = await bed.HoldAsync("install on Another Game", Ct);
 
         IReadOnlyList<GameVersions> versions = await bed.Service().CheckVersionsAsync([view], Ct);
 

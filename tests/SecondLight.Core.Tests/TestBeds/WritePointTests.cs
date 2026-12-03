@@ -48,12 +48,10 @@ public sealed class WritePointTests
     {
         using GameTree game = new();
         FakeFolderAccess access = new FakeFolderAccess().Deny(game.PathOf("Xbox") + Path.DirectorySeparatorChar);
-        FakeElevation elevation = new() { IsElevated = true };
 
         Assert.AreEqual(FolderAccess.Writable, access.CanWrite(game.Root));
         Assert.AreEqual(FolderAccess.Denied, access.CanWrite(game.PathOf("Xbox")));
         Assert.AreEqual(FolderAccess.Missing, access.CanWrite(game.PathOf("gone")));
-        Assert.IsTrue(elevation.IsElevated);
         Assert.HasCount(2, new FakeProcesses().Run(null).Run(game.PathOf("Game.exe")).List());
     }
 }

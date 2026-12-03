@@ -70,6 +70,16 @@ public enum RouteSetting
     GraphicsPreference,
 }
 
+/// <summary>Why a route hides a setting for a game.</summary>
+public enum SettingHiddenBy
+{
+    /// <summary>The route hides it for this game whatever its graphics API.</summary>
+    Route,
+
+    /// <summary>The route shows it for this game with another graphics API.</summary>
+    GraphicsApi,
+}
+
 /// <summary>
 /// The one rule set for which settings a route shows for a game: the page, the install and the reset on a
 /// route change all read it. A hidden setting is not read by the install and is back at its default.
@@ -118,6 +128,18 @@ public static class ShownSettings
     {
         Game game = new(route, facts, Reset(route, facts, settings));
         return _rows.Where(row => row.Shown(game)).Select(row => row.Setting).ToHashSet();
+    }
+
+    /// <summary>
+    /// Why <paramref name="route"/> hides <paramref name="setting"/> for the game in <paramref name="facts"/>, with
+    /// <paramref name="settings"/>; null when it shows it.
+    /// </summary>
+    public static SettingHiddenBy? WhyHidden(RouteId route, RouteFacts facts, RouteSettings settings, RouteSetting setting)
+    {
+        ArgumentNullException.ThrowIfNull(facts);
+        return For(route, facts, settings).Contains(setting) ? null
+            : Enum.GetValues<Graphics.GraphicsApi>().Any(api => For(route, facts with { Api = api }, settings).Contains(setting)) ? SettingHiddenBy.GraphicsApi
+            : SettingHiddenBy.Route;
     }
 
     /// <summary>

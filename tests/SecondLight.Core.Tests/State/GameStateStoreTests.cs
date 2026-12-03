@@ -99,7 +99,7 @@ public sealed class GameStateStoreTests(TestContext testContext)
     {
         using StateBed bed = new();
         using CancellationTokenSource impatient = new();
-        using var held = HeldMutex.Take(MutexName(bed.Game));
+        using var held = HeldMutex.Take(bed.MutexName);
 
         Task<bool> writer = Task.Run(() =>
         {
@@ -110,6 +110,41 @@ public sealed class GameStateStoreTests(TestContext testContext)
 
         _ = await Assert.ThrowsAsync<OperationCanceledException>(() => writer);
         Assert.IsFalse(File.Exists(bed.File));
+    }
+
+    [TestMethod]
+    [DataRow("upper case")]
+    [DataRow("the other slash")]
+    public async Task Every_spelling_of_a_game_s_folder_waits_on_the_one_mutex(string spelling)
+    {
+        using StateBed bed = new();
+        using CancellationTokenSource impatient = new();
+        string folder = bed.Game.Folder;
+        var spelled = GameIdentity.Of(spelling == "upper case" ? folder.ToUpperInvariant()
+            : folder.Contains('\\', StringComparison.Ordinal) ? folder.Replace('\\', '/') : folder.Replace('/', '\\'));
+        using var held = HeldMutex.Take(bed.MutexName);
+
+        Task<bool> writer = Task.Run(() =>
+        {
+            bed.Store.Update(spelled, state => state.Set("attempts", 1, StateJson.Default.Int32), impatient.Token);
+            return true;
+        }, Cancellation);
+        impatient.CancelAfter(TimeSpan.FromMilliseconds(250));
+
+        _ = await Assert.ThrowsAsync<OperationCanceledException>(() => writer);
+        Assert.IsFalse(File.Exists(bed.File));
+    }
+
+    [TestMethod]
+    public void A_listing_reads_again_a_state_file_changed_since_the_last_one()
+    {
+        using StateBed bed = new();
+        bed.Plant(/*lang=json,strict*/ """{"schema": 1, "folder": "D:\\Games\\First"}""");
+        Assert.AreEqual(@"D:\Games\First", bed.Store.Folders().Single());
+
+        bed.Plant(/*lang=json,strict*/ """{"schema": 1, "folder": "D:\\Games\\Renamed"}""");
+
+        Assert.AreEqual(@"D:\Games\Renamed", bed.Store.Folders().Single());
     }
 
     [TestMethod]
@@ -132,7 +167,7 @@ public sealed class GameStateStoreTests(TestContext testContext)
     public void A_mutex_its_owner_left_without_releasing_is_taken_over()
     {
         using StateBed bed = new();
-        DeadOwners.Abandon(MutexName(bed.Game));
+        DeadOwners.Abandon(bed.MutexName);
 
         bed.Set("attempts", 1, Cancellation);
 
@@ -176,6 +211,4 @@ public sealed class GameStateStoreTests(TestContext testContext)
             store.Update(game, state => state.Set(key, state.Get(key, StateJson.Default.Int32) + 1, StateJson.Default.Int32), cancellation);
         }
     }
-
-    private static string MutexName(GameIdentity game) => @"Local\second-light-games-" + game.Key;
 }

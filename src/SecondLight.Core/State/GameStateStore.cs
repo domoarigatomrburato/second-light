@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
 using SecondLight.Core.Platform;
-using SecondLight.Core.Resources;
 using SecondLight.Core.Storage;
 
 namespace SecondLight.Core.State;
@@ -14,7 +13,7 @@ namespace SecondLight.Core.State;
 /// </summary>
 /// <remarks>
 /// One writer: a process makes one instance and shares it, and across processes (the app and the
-/// CLI) each file is written under a named mutex, <c>Local\second-light-games-&lt;key&gt;</c>,
+/// CLI) each file is written under a named mutex derived from its path (<see cref="StoreFile.MutexNameOf"/>),
 /// re-read inside it. The calls are synchronous (the files are small, and the mutex belongs to the
 /// thread that took it), and <see cref="Update"/> and <see cref="Drop"/> block while another writer
 /// holds the file: call them off the UI thread.
@@ -29,7 +28,10 @@ public sealed class GameStateStore
     private readonly Func<Stream, Stream> _through;
     private readonly Func<string, Mutex> _openMutex;
     private readonly ConcurrentDictionary<GameIdentity, StoreFile> _files = new();
-    private readonly StoreNotices _notices = new();
+    private readonly StoreNotices _notices = new("GameState");
+
+    // What the last listing read of each state file; replaced whole by each listing.
+    private volatile Dictionary<string, PeekedFile> _peeked = [];
 
     /// <param name="root">The tool's data folder, <c>%LOCALAPPDATA%\second-light</c>.</param>
     /// <param name="time">Times the waits between reads of a locked file.</param>
@@ -87,23 +89,60 @@ public sealed class GameStateStore
         IReadOnlyList<string>? files = DrivePaths.ListedFiles(_folder);
         bool complete = files is not null;
         SortedSet<string> folders = [with(StringComparer.OrdinalIgnoreCase)];
+        Dictionary<string, PeekedFile> peeked = [];
         foreach (string file in (files ?? []).Where(file => file.EndsWith(Extension, StringComparison.OrdinalIgnoreCase)))
         {
-            VersionedRead read = StoreFile.Peek(file, GameState.SchemaKey, Schema);
-            if (read.Document?[GameState.FolderKey] is JsonValue value && value.TryGetValue(out string? folder) && folder.Length > 0)
+            if (Peek(file) is not { } read)
+            {
+                continue;
+            }
+
+            if (read.Folder is { } folder)
             {
                 _ = folders.Add(folder);
             }
-            else if (read.State != JsonFileState.Missing)
+            else
             {
                 complete = false;
             }
+
+            if (read.Kept)
+            {
+                peeked[file] = read;
+            }
         }
+
+        _peeked = peeked;
 
         folders.UnionWith(_files.Where(file => file.Value.HasUnsaved).Select(file => file.Key.Folder));
         folders.ExceptWith(_files.Where(file => file.Value.DropPending).Select(file => file.Key.Folder));
 
         return new([.. folders], complete);
+    }
+
+    // The folder a state file names, read again only when its last write or length changed since the last listing; null when
+    // the file is gone. A file read while locked is never kept, so the next listing tries it again.
+    private PeekedFile? Peek(string file)
+    {
+        FileInfo info = new(file);
+        if (!info.Exists)
+        {
+            return null;
+        }
+
+        if (_peeked.TryGetValue(file, out PeekedFile? kept) && kept.Written == info.LastWriteTimeUtc && kept.Length == info.Length)
+        {
+            return kept;
+        }
+
+        VersionedRead read = StoreFile.Peek(file, GameState.SchemaKey, Schema);
+        if (read.State == JsonFileState.Missing)
+        {
+            return null;
+        }
+
+        string? folder = read.Document?[GameState.FolderKey] is JsonValue value && value.TryGetValue(out string? named) && named.Length > 0 ? named : null;
+        return new(info.LastWriteTimeUtc, info.Length, folder, Kept: read.State != JsonFileState.Unreadable);
     }
 
     /// <summary>The notices queued since the last call, oldest first; each kind is queued once per game per process.</summary>
@@ -114,24 +153,18 @@ public sealed class GameStateStore
         ArgumentNullException.ThrowIfNull(game);
         return _files.GetOrAdd(game, identity => new(
             Path.Join(_folder, identity.Key + Extension),
-            @"Local\second-light-games-" + identity.Key,
             _openMutex,
             GameState.SchemaKey,
             Schema,
             document => document[GameState.FolderKey] = identity.Folder,
             _time,
-            kind => _notices.Add(new(kind, identity.Folder, Explain(kind, identity.Folder, identity.Key))),
+            kind => _notices.Add(kind, identity.Folder, identity.Key + Extension, identity.Folder),
             _through));
     }
 
-    private static string Explain(StoreNoticeKind kind, string folder, string key) => kind switch
-    {
-        StoreNoticeKind.NewerVersion => Texts.Format("GameStateNewer", folder),
-        StoreNoticeKind.Damaged => Texts.Format("GameStateDamaged", folder, $"{key}{Extension}{CorruptFiles.Suffix}"),
-        StoreNoticeKind.Unreadable => Texts.Format("GameStateUnreadable", folder),
-        StoreNoticeKind.DiskFull => Texts.Format("GameStateDiskFull", folder),
-        _ => Texts.Format("GameStateNotSaved", folder),
-    };
+    // A state file as a listing read it: its last write and length then, the folder it names (null when skipped), and whether
+    // the next listing may reuse it.
+    private sealed record PeekedFile(DateTime Written, long Length, string? Folder, bool Kept);
 }
 
 /// <summary>The folders a store lists, and whether that is every one it holds state for.</summary>

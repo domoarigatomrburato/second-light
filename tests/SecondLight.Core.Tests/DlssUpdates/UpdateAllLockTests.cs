@@ -44,7 +44,7 @@ public sealed class UpdateAllLockTests(TestContext testContext)
     /// <summary>Another job, which takes the lock when told and lets it go once update all says it waits for it.</summary>
     private sealed class OtherJob(ServiceBed bed, CancellationToken cancellationToken) : IProgress<JobWaiting>
     {
-        private IDisposable? _held;
+        private IAsyncDisposable? _held;
 
         /// <summary>What the pass was told it waits for.</summary>
         public List<string?> Waited { get; } = [];
@@ -54,7 +54,7 @@ public sealed class UpdateAllLockTests(TestContext testContext)
         public void Report(JobWaiting value)
         {
             Waited.Add(value.Holder);
-            _held?.Dispose();
+            _held?.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
     }
 

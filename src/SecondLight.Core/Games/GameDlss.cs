@@ -121,12 +121,12 @@ public sealed class GameDlss
     }
 
     // Update all's job lock, for one game's turn.
-    private Task<IDisposable> TakeTurnAsync(GameEntry game, CancellationToken cancellationToken) => _runs.TakeAsync(LockedRuns.Jobs.DlssUpdateAll, game, cancellationToken);
+    private Task<IAsyncDisposable> TakeTurnAsync(GameEntry game, CancellationToken cancellationToken) => _runs.TakeAsync(LockedRuns.Jobs.DlssUpdateAll, game, cancellationToken);
 
     // Update anyway goes past an anti-cheat or a kept game alone.
     private static void RequireAllowable(DlssUpdateRequest request)
     {
-        if (request.Allowed.Any(kind => kind is not (DlssRefusalKind.AntiCheat or DlssRefusalKind.Kept)))
+        if (!request.Allowed.IsSubsetOf(DlssRefusals.Allowable))
         {
             throw new ArgumentException("Only an anti-cheat and a game marked \"keep its own\" can be allowed.", nameof(request));
         }

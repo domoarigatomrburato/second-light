@@ -69,8 +69,11 @@ internal sealed partial class Verifier(NetClient client, ISignatureVerifier sign
         return false;
     }
 
-    /// <summary>Refuses a finished <c>.part</c> file that is not what its name says or fails the verification.</summary>
-    public async Task CheckAsync(string part, string fileName, string host, Verification expected, CancellationToken cancellationToken)
+    /// <summary>
+    /// Refuses a finished <c>.part</c> file that is not what its name says or fails the verification. A digest check
+    /// compares <paramref name="sha256"/> when the caller took it while writing the file, and reads the file otherwise.
+    /// </summary>
+    public async Task CheckAsync(string part, string fileName, string host, Verification expected, string? sha256, CancellationToken cancellationToken)
     {
         if (!await FileContent.LooksRightAsync(part, fileName, cancellationToken))
         {
@@ -82,7 +85,7 @@ internal sealed partial class Verifier(NetClient client, ISignatureVerifier sign
         }
         switch (expected)
         {
-            case Sha256Verification { Digest: var digest } when await FileDigest.Sha256Async(part, cancellationToken) != digest:
+            case Sha256Verification { Digest: var digest } when (sha256 ?? await FileDigest.Sha256Async(part, cancellationToken)) != digest:
                 throw Refused(host, fileName, VerificationProblem.DigestMismatch, "its SHA-256 is not the expected one");
             case SignerVerification { Publisher: var publisher }:
                 await CheckSignerAsync(part, fileName, host, publisher, cancellationToken);

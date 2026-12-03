@@ -76,11 +76,11 @@ public static class ArchiveExtractor
         try
         {
             _ = await ReadAsync(archivePath, target, limits, ct);
-            await part.CommitAsync();
+            await part.CommitAsync(CancellationToken.None);
         }
         catch
         {
-            await part.DiscardAsync();
+            await part.DiscardAsync(CancellationToken.None);
             throw;
         }
     }

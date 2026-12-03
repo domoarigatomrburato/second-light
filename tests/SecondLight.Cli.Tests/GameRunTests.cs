@@ -28,7 +28,7 @@ public sealed class GameRunTests(TestContext testContext)
     {
         using CliBed bed = new(testContext);
         using WatchedLines error = new();
-        IDisposable held = await bed.Bed.HoldAsync("install on Other Game", Ct);
+        IAsyncDisposable held = await bed.Bed.HoldAsync("install on Other Game", Ct);
         Task<CliResult> run;
         try
         {
@@ -37,7 +37,7 @@ public sealed class GameRunTests(TestContext testContext)
         }
         finally
         {
-            held.Dispose();
+            await held.DisposeAsync();
         }
 
         CliResult result = await run;

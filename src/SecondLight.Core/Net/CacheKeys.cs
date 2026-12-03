@@ -26,22 +26,22 @@ internal static class CacheKeys
 
     /// <summary>The full path of the kept download under <paramref name="cacheRoot"/> matching <paramref name="searchPattern"/> written last; null when none.</summary>
     public static string? NewestKept(string cacheRoot, string searchPattern) =>
-        KeptEntries(cacheRoot, searchPattern).Select(entry => entry.Path).MaxBy(File.GetLastWriteTimeUtc);
+        KeptEntries(cacheRoot, searchPattern).Select(entry => entry.File).MaxBy(file => file.LastWriteTimeUtc)?.FullName;
 
-    // The kept downloads under cacheRoot whose readable name matches searchPattern, ignoring case: each entry's full path and name.
-    private static IEnumerable<(string Path, string Name)> KeptEntries(string cacheRoot, string searchPattern)
+    // The kept downloads under cacheRoot whose readable name matches searchPattern, ignoring case: each entry's file and name.
+    private static IEnumerable<(FileInfo File, string Name)> KeptEntries(string cacheRoot, string searchPattern)
     {
-        string folder = FilesFolder(cacheRoot);
-        if (!Directory.Exists(folder))
+        DirectoryInfo folder = new(FilesFolder(cacheRoot));
+        if (!folder.Exists)
         {
             yield break;
         }
 
-        foreach (string path in Directory.EnumerateFiles(folder))
+        foreach (FileInfo file in folder.EnumerateFiles())
         {
-            if (ReadableName(Path.GetFileName(path)) is { } name && FileSystemName.MatchesSimpleExpression(searchPattern, name, ignoreCase: true))
+            if (ReadableName(file.Name) is { } name && FileSystemName.MatchesSimpleExpression(searchPattern, name, ignoreCase: true))
             {
-                yield return (path, name);
+                yield return (file, name);
             }
         }
     }

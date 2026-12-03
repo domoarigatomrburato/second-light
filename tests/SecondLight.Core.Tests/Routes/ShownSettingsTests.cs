@@ -34,6 +34,14 @@ public sealed class ShownSettingsTests
     }
 
     [TestMethod]
+    public void A_hidden_setting_says_whether_its_route_or_the_games_api_hides_it()
+    {
+        Assert.IsNull(ShownSettings.WhyHidden(RouteId.OptiScaler, Game(GraphicsApi.DX12), RouteSettings.Default, RouteSetting.OwnFrameGeneration));
+        Assert.AreEqual(SettingHiddenBy.GraphicsApi, ShownSettings.WhyHidden(RouteId.OptiScaler, Game(GraphicsApi.DX11), RouteSettings.Default, RouteSetting.OwnFrameGeneration));
+        Assert.AreEqual(SettingHiddenBy.Route, ShownSettings.WhyHidden(RouteId.Native, Game(GraphicsApi.DX12), RouteSettings.Default, RouteSetting.OwnFrameGeneration));
+    }
+
+    [TestMethod]
     public void Optiscalers_settings_show_on_optiscaler_only()
     {
         RouteSetting[] optiScaler = [RouteSetting.OptiScalerLoadsAs, RouteSetting.OptiScalerBuild, RouteSetting.OptiScalerPreset, RouteSetting.OptiScalerStyle, RouteSetting.ModelResolution];

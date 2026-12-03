@@ -13,12 +13,15 @@ namespace SecondLight.Windows.Platform;
 /// The running processes from one ToolHelp snapshot, each with the image path the kernel recorded when it started, read
 /// by <c>NtQuerySystemInformation(SystemProcessIdInformation)</c>: no handle to the process is opened, so another user's,
 /// an elevated or a protected process reports its image as our own do. The path comes in the kernel's form and is put
-/// back in Win32 form through the machine's volumes (<see cref="VolumeRoots"/>).
+/// back in Win32 form through the machine's volumes (<see cref="VolumeRoots"/>), read on the first list and again only
+/// when a path lies on a device the table lacks (a drive mounted since).
 /// </summary>
 public sealed class WindowsProcesses : IProcesses
 {
     // The longest path Windows allows, in characters; in bytes it still fits a UNICODE_STRING's length.
     private const int MaxPath = 32_767;
+
+    private VolumeRoots? _volumes;
 
     /// <inheritdoc/>
     /// <exception cref="Win32Exception">The process list or the machine's volumes could not be read.</exception>
@@ -32,7 +35,7 @@ public sealed class WindowsProcesses : IProcesses
             throw new Win32Exception();
         }
 
-        var volumes = VolumeRoots.Read();
+        bool reread = false;
         char[] buffer = ArrayPool<char>.Shared.Rent(MaxPath);
         try
         {
@@ -46,7 +49,8 @@ public sealed class WindowsProcesses : IProcesses
 
             do
             {
-                processes.Add(new((int)entry.th32ProcessID, ImagePath(entry.th32ProcessID, buffer, volumes)));
+                string? kernelPath = KernelPath(entry.th32ProcessID, buffer);
+                processes.Add(new((int)entry.th32ProcessID, kernelPath is null ? null : Win32Path(kernelPath, ref reread)));
             }
             while (PInvoke.Process32NextW(snapshot, ref entry));
 
@@ -59,10 +63,26 @@ public sealed class WindowsProcesses : IProcesses
     }
 
     /// <summary>
-    /// The image path of a process in Win32 form; null when the process has gone or has no image file (System, Idle,
-    /// Registry, Memory Compression: the last two come back as a bare name, which no volume holds).
+    /// The Win32 form of an image path in the kernel's form; null when no device holds it (Registry and Memory Compression
+    /// come back as a bare name). The volumes are read on the first list, and again, once per list, for a path on a device
+    /// the kept table lacks.
     /// </summary>
-    private static unsafe string? ImagePath(uint id, char[] buffer, VolumeRoots volumes)
+    private string? Win32Path(string kernelPath, ref bool reread)
+    {
+        VolumeRoots? volumes = _volumes;
+        string? path = volumes?.Win32Path(kernelPath);
+        if (path is not null || reread || (volumes is not null && !kernelPath.StartsWith(@"\Device\", StringComparison.OrdinalIgnoreCase)))
+        {
+            return path;
+        }
+
+        reread = true;
+        _volumes = volumes = VolumeRoots.Read();
+        return volumes.Win32Path(kernelPath);
+    }
+
+    /// <summary>The image path of a process in the kernel's form; null when the process has gone or has no image file (System, Idle).</summary>
+    private static unsafe string? KernelPath(uint id, char[] buffer)
     {
         fixed (char* chars = buffer)
         {
@@ -76,7 +96,7 @@ public sealed class WindowsProcesses : IProcesses
                 &information,
                 (uint)sizeof(SystemProcessIdInformation),
                 null);
-            return status == 0 ? volumes.Win32Path(new string(chars, 0, information.ImageName.Length / sizeof(char))) : null;
+            return status == 0 ? new string(chars, 0, information.ImageName.Length / sizeof(char)) : null;
         }
     }
 }
