@@ -9,7 +9,6 @@ namespace SecondLight.Core.Storage;
 public sealed class DiskFullException(string failedPath, string? cacheFolder, Exception innerException)
     : IOException($"{failedPath}: the drive is full", innerException)
 {
-    /// <summary>The file or folder whose write failed.</summary>
     public string FailedPath { get; } = failedPath;
 
     /// <summary>The download cache's folder, whose drive the explanation names, when the write was the cache's.</summary>
@@ -19,7 +18,6 @@ public sealed class DiskFullException(string failedPath, string? cacheFolder, Ex
     /// Runs <paramref name="write"/>, a full drive said as a <see cref="DiskFullException"/> for <paramref name="failedPath"/>;
     /// the write removes what it left itself.
     /// </summary>
-    /// <exception cref="DiskFullException">The drive filled up.</exception>
     internal static async Task<T> SayingAsync<T>(string failedPath, string? cacheFolder, Func<Task<T>> write)
     {
         try

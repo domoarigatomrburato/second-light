@@ -8,7 +8,6 @@ using SecondLight.Core.Routes;
 namespace SecondLight.Core.Games;
 
 /// <summary>The service's reading of a game: writes nothing, takes no lock, asks nothing of the network.</summary>
-/// <param name="pieces">The process-wide pieces: the process's seams and the folders' records.</param>
 internal sealed class GameReads(JobPieces pieces)
 {
     // A failed read is tried again by the next view rather than kept for the service's life.
@@ -16,7 +15,6 @@ internal sealed class GameReads(JobPieces pieces)
     private readonly ILogger _logger = pieces.Host.Loggers.CreateLogger<GameService>();
 
     /// <summary>The game in <paramref name="folder"/>, read as one the person added by hand (<see cref="FolderEntryAsync"/>), then its view.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<GameView> FolderAsync(string folder, CancellationToken cancellationToken) =>
         await EntryAsync(await FolderEntryAsync(folder, cancellationToken), cancellationToken);
 
@@ -24,7 +22,6 @@ internal sealed class GameReads(JobPieces pieces)
     /// The entry of the game in <paramref name="folder"/>, read as one the person added by hand. With no executable left, its
     /// install folder is the one the tool installed to below it, so an uninstall still finds the record there.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<GameEntry> FolderEntryAsync(string folder, CancellationToken cancellationToken)
     {
         GameEntry game = await ManualGames.ReadEntryAsync(Path.GetFullPath(folder), new(pieces.Host.Choices, pieces.Records, pieces.Host.ApiSearch), cancellationToken);
@@ -34,7 +31,6 @@ internal sealed class GameReads(JobPieces pieces)
     }
 
     /// <summary>The view of <paramref name="game"/>: its record read now, and with an executable, what it ships read with that record, the facts and the offer.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<GameView> EntryAsync(GameEntry game, CancellationToken cancellationToken)
     {
         string installFolder = game.RecordFolder;

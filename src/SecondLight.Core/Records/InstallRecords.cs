@@ -10,11 +10,8 @@ namespace SecondLight.Core.Records;
 /// untrusted on read: a record that cannot be used is <see cref="InstallState.Unreadable"/> with the
 /// reason, never no record, and an entry naming a path outside the game folder is dropped, never followed.
 /// </summary>
-/// <param name="logger">Where dropped entries and unusable records are logged.</param>
-/// <param name="time">The clock the atomic write's retries wait on.</param>
 public sealed partial class InstallRecords(ILogger<InstallRecords> logger, TimeProvider time) : IInstallRecords
 {
-    /// <summary>The record format this build reads and writes.</summary>
     internal const int Format = 1;
 
     /// <summary>A record larger than this is not one of ours.</summary>
@@ -25,7 +22,6 @@ public sealed partial class InstallRecords(ILogger<InstallRecords> logger, TimeP
     /// when it is damaged, the wrong shape, newer than this build, or cannot be read right now. Reading never writes.
     /// The file is read synchronously, on the calling thread: call it from a background thread.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<RecordedInstall?> FindAsync(string folder, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -33,9 +29,6 @@ public sealed partial class InstallRecords(ILogger<InstallRecords> logger, TimeP
     }
 
     /// <summary>Writes <paramref name="record"/> as the record of <paramref name="installFolder"/>, atomically, in format 1.</summary>
-    /// <exception cref="IOException">The write or the move failed.</exception>
-    /// <exception cref="UnauthorizedAccessException">The folder or the record cannot be written.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task SaveAsync(string installFolder, InstallRecord record, CancellationToken cancellationToken) =>
         SaveAsync(installFolder, record, DiskSeam.Real, cancellationToken);
 
@@ -57,8 +50,6 @@ public sealed partial class InstallRecords(ILogger<InstallRecords> logger, TimeP
 
     /// <summary>Removes the record of <paramref name="installFolder"/>; one that is not there is not an error.</summary>
     /// <exception cref="IOException">The record is held by another program.</exception>
-    /// <exception cref="UnauthorizedAccessException">The record cannot be removed.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static Task DeleteAsync(string installFolder, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -76,7 +67,6 @@ public sealed partial class InstallRecords(ILogger<InstallRecords> logger, TimeP
         return Task.CompletedTask;
     }
 
-    /// <summary>The record file of the install folder <paramref name="folder"/>.</summary>
     internal static string PathOf(string folder) => Path.Join(folder, RecordNames.InstallRecord);
 
     // Read-only is cleared on a file of ours before it is replaced or deleted.

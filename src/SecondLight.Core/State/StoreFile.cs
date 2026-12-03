@@ -80,7 +80,6 @@ internal sealed class StoreFile(
     /// memory. Either way a notice is queued, and the caller gets no exception but cancellation (nothing
     /// is kept then) and the change's own. Blocks: call it off the UI thread.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled while waiting for the lock or writing.</exception>
     public void Update(Action<JsonObject> change, CancellationToken cancellationToken)
     {
         using NamedMutex? held = Hold(cancellationToken);
@@ -116,7 +115,6 @@ internal sealed class StoreFile(
     /// kept as removed, laid over every read until a delete or a write succeeds. Blocks: call it off
     /// the UI thread.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled while waiting for the lock.</exception>
     public void Delete(CancellationToken cancellationToken)
     {
         using NamedMutex? held = Hold(cancellationToken);

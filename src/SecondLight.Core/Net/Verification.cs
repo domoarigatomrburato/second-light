@@ -57,7 +57,6 @@ public interface ISignatureVerifier
     /// Whether Windows trusts the signature of the file at <paramref name="path"/>, and who signed it.
     /// A file that is missing or cannot be opened is <see cref="SignatureStatus.Unreadable"/>, not an exception.
     /// </summary>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
     Task<SignatureCheck> CheckAsync(string path, CancellationToken cancellationToken);
 }
 

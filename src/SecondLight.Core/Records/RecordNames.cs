@@ -3,7 +3,6 @@ namespace SecondLight.Core.Records;
 /// <summary>The names the record holds or derives: the record's own file, the suffixes of what an install keeps beside a path, and the helper's folder.</summary>
 internal static class RecordNames
 {
-    /// <summary>The install record, in the install folder.</summary>
     public const string InstallRecord = "second-light.json";
 
     /// <summary>The game's own file the tool replaced or removed, kept beside it; restored by uninstall.</summary>

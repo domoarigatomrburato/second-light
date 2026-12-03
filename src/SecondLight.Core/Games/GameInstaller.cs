@@ -18,7 +18,6 @@ internal sealed class GameInstaller(ServiceHost host, IInstallRecords records, R
     public static RouteInstallOutcome? Unready(GameInstall install) => install.Game.Unready is { } refused ? new RouteRefused(refused, AfterGather: false) : null;
 
     /// <summary>The preview of <paramref name="install"/>, whose view has facts and an offer.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<RoutePreview> PreviewAsync(GameInstall install, CancellationToken cancellationToken) =>
         await installer.PreviewAsync(await RequestAsync(install, cancellationToken), cancellationToken);
 

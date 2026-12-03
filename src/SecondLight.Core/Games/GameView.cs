@@ -14,7 +14,6 @@ namespace SecondLight.Core.Games;
 /// <remarks>No shared results are read: Core has no reader of a cached list yet, so the offer is made without them.</remarks>
 public sealed record GameView
 {
-    /// <summary>The game, as the library read it.</summary>
     public required GameEntry Entry { get; init; }
 
     /// <summary>The card and the driver, as read once per service.</summary>
@@ -55,7 +54,6 @@ public sealed record GameView
 /// <summary>An install the caller asks of a game, filled from its view; the service fills in the rest.</summary>
 public sealed record GameInstall
 {
-    /// <summary>The game, as read.</summary>
     public required GameView Game { get; init; }
 
     /// <summary>The route chosen: one the view's offer lists as usable.</summary>

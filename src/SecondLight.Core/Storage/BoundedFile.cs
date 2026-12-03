@@ -11,7 +11,6 @@ internal static class BoundedFile
     /// The file's bytes; null when it is missing, larger than <paramref name="maxBytes"/> (even if it
     /// grows while being read) or cannot be read.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<byte[]?> ReadAsync(string path, long maxBytes, CancellationToken cancellationToken)
     {
         try
@@ -98,16 +97,13 @@ internal sealed record FileBytes(FileBytesState State, byte[]? Bytes);
 /// <summary>How a bounded read of a file ended.</summary>
 internal enum FileBytesState
 {
-    /// <summary>Read whole.</summary>
     Read,
 
     /// <summary>There is no such file (or folder on its path).</summary>
     Missing,
 
-    /// <summary>Larger than the limit.</summary>
     TooLarge,
 
-    /// <summary>A folder, not a file.</summary>
     Folder,
 
     /// <summary>There, but it could not be read: locked, denied, or on a drive that is not ready.</summary>

@@ -32,7 +32,6 @@ internal static partial class AtomicFile
     /// <param name="cancellationToken">Stops the write; the temporary file is removed.</param>
     /// <exception cref="IOException">The write or the move failed.</exception>
     /// <exception cref="UnauthorizedAccessException">The folder or the target cannot be written.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static Task WriteAsync(
         string path,
         Func<Stream, CancellationToken, Task> write,

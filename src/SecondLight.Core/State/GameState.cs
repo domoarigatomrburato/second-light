@@ -34,7 +34,6 @@ public sealed class GameState
         return UntrustedJson.Read(() => node.Deserialize(info), out _);
     }
 
-    /// <summary>Sets <paramref name="key"/> to <paramref name="value"/>.</summary>
     /// <exception cref="ArgumentException"><paramref name="key"/> is one the store writes itself.</exception>
     public void Set<T>(string key, T value, JsonTypeInfo<T> info)
     {
@@ -42,7 +41,6 @@ public sealed class GameState
         _document[key] = JsonSerializer.SerializeToNode(value, info);
     }
 
-    /// <summary>Removes <paramref name="key"/>, when present.</summary>
     /// <exception cref="ArgumentException"><paramref name="key"/> is one the store writes itself.</exception>
     public void Remove(string key)
     {

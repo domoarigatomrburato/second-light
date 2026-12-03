@@ -47,7 +47,6 @@ public sealed record InstallRecord(
     IReadOnlyList<string> Warnings,
     IReadOnlyList<string> Skipped)
 {
-    /// <summary>The key the format version is stored under.</summary>
     internal const string VersionKey = "version";
 
     // The keys keep the order format 1 has always had: the header and the replay's route and choices come before the rest.
@@ -97,7 +96,6 @@ public sealed record InstallRecord(
     internal IEnumerable<RecordEntry> Placed => Entries.Where(entry => entry.IsPlaced);
 }
 
-/// <summary>The game an install was made for.</summary>
 /// <param name="Executables">The executable file names in the install folder; two executables in one folder share one record.</param>
 public sealed record RecordedGame(IReadOnlyList<string> Executables)
 {
@@ -117,7 +115,6 @@ public sealed record RecordedGame(IReadOnlyList<string> Executables)
     public JsonElement? Kind { get; init; }
 }
 
-/// <summary>One path the install touches.</summary>
 /// <param name="Path">Relative to the game folder, <c>/</c> separated, spelled as on disk; compared ignoring case, either slash.</param>
 /// <param name="Class">Whether the file stays as written, or its components rewrite it while running.</param>
 /// <param name="State">Where the path stands.</param>
@@ -143,7 +140,6 @@ public sealed record RecordEntry(string Path, EntryClass Class, EntryState State
     internal bool IsPlaced => State is not (EntryState.Held or EntryState.Restored);
 }
 
-/// <summary>The layers the tool puts on a game, each owning its entries of the one record.</summary>
 public enum RecordLayer
 {
     /// <summary>The DLSS 5 install: a route, and every part of the record that is not an entry.</summary>
@@ -156,20 +152,17 @@ public enum RecordLayer
 /// <summary>Whether a file the tool placed is expected to stay as written.</summary>
 public enum EntryClass
 {
-    /// <summary>A binary the tool placed; expected to stay as written.</summary>
     Component,
 
     /// <summary>A file its components rewrite while running (<c>ReShade.ini</c>, <c>OptiScaler.ini</c> ...).</summary>
     Config,
 }
 
-/// <summary>Where one path of the install stands.</summary>
 public enum EntryState
 {
     /// <summary>Named, maybe not yet written.</summary>
     Pending,
 
-    /// <summary>Written.</summary>
     Written,
 
     /// <summary>The game's own file, moved out of the way under its backup name.</summary>
@@ -201,25 +194,18 @@ public enum EntryState
 public sealed record FileFacts(string Sha256, long Size)
 {
     /// <summary>The facts of the file at <paramref name="path"/>; null when no file is there.</summary>
-    /// <exception cref="IOException">The file cannot be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">The file cannot be opened.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     internal static async Task<FileFacts?> OfAsync(string path, CancellationToken cancellationToken)
     {
         FileInfo file = new(path);
         return file.Exists ? new(await FileDigest.Sha256Async(path, cancellationToken), file.Length) : null;
     }
 
-    /// <summary>The facts of <paramref name="bytes"/> held in memory.</summary>
     internal static FileFacts Of(ReadOnlySpan<byte> bytes) => new(FileDigest.Sha256(bytes), bytes.Length);
 
     /// <summary>Whether <paramref name="other"/> is the same content: same size, same hash whatever its case.</summary>
     internal bool Matches(FileFacts? other) => other is not null && Size == other.Size && FileDigest.SameHash(Sha256, other.Sha256);
 
     /// <summary>Whether the file at <paramref name="path"/> is there with exactly this content.</summary>
-    /// <exception cref="IOException">The file cannot be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">The file cannot be opened.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     internal Task<bool> IsAtAsync(string path, CancellationToken cancellationToken) => FileDigest.HoldsAsync(path, Sha256, Size, cancellationToken);
 }
 
@@ -236,13 +222,10 @@ public sealed record OriginalFile(FileFacts Facts, FileAttributes Attributes, Da
     /// <summary>The attributes a restore sets; any other bit (a cloud file's, say) is not kept.</summary>
     internal const FileAttributes Restored = FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System | FileAttributes.Archive;
 
-    /// <summary>The attributes a restore puts back (read-only, hidden, system, archive); others are dropped.</summary>
     public FileAttributes Attributes { get; init => field = value & Restored; } = Attributes & Restored;
 
-    /// <summary>The suffix the backup's name adds to the path.</summary>
     internal string Suffix => SuffixOf(Backup);
 
-    /// <summary>The suffix <paramref name="kind"/>'s backup name adds to the path.</summary>
     internal static string SuffixOf(BackupKind kind) => kind == BackupKind.Dlss5Off ? RecordNames.DlssOffSuffix : RecordNames.BackupSuffix;
 }
 
@@ -286,10 +269,8 @@ public sealed record ConfigEdit(string File, string? Section, string Key, string
     /// <summary>The place of <paramref name="key"/> in <paramref name="section"/> of <paramref name="file"/>; a key outside any section is not one in a section named "".</summary>
     internal static string PlaceOf(string file, string? section, string key) => $"{RecordPaths.Key(file)}\n{(section is null ? "-" : "+" + section)}\n{key}";
 
-    /// <summary>Whether <paramref name="other"/> edits the same key of the same file, any case.</summary>
     internal bool IsAt(ConfigEdit other) => IsAt(other.File, other.Section, other.Key);
 
-    /// <summary>Whether this edits <paramref name="key"/> of <paramref name="section"/> in <paramref name="file"/>, any case.</summary>
     internal bool IsAt(string file, string? section, string key) => string.Equals(Place, PlaceOf(file, section, key), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Whether <paramref name="other"/> records the same edit, its dropped lines compared one by one.</summary>
@@ -315,13 +296,10 @@ public sealed record DroppedLine(int After, string Text, string Ending);
 /// <param name="Manifest">The full path of the manifest the registration names.</param>
 public sealed record LayerRegistration(RegisteredLayer Layer, bool Reused, string Manifest);
 
-/// <summary>The shared layers an install can register.</summary>
 public enum RegisteredLayer
 {
-    /// <summary>The 64-bit Vulkan layer.</summary>
     VulkanLayer64,
 
-    /// <summary>The 32-bit Vulkan layer.</summary>
     VulkanLayer32,
 
     /// <summary>The OpenXR API layer (64-bit games only).</summary>

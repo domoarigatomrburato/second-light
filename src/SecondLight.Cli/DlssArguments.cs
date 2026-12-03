@@ -71,7 +71,4 @@ internal sealed class DlssArguments
 }
 
 /// <summary>An option that updates a game a refusal of <paramref name="Kind"/> would stop.</summary>
-/// <param name="Kind">The refusal it allows.</param>
-/// <param name="Name">The option's name.</param>
-/// <param name="Description">The option's help.</param>
 internal sealed record AnywayRow(DlssRefusalKind Kind, string Name, string Description);

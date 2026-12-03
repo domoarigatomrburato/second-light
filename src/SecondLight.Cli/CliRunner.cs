@@ -31,7 +31,6 @@ internal static class CliRunner
     /// <summary>The one transport every request of the process goes through.</summary>
     public static SocketsHttpHandler Http() => NetHandler.Create(new NetOptions(Version));
 
-    /// <summary>Runs <paramref name="arguments"/>.</summary>
     /// <param name="arguments">The arguments, the program's name left out.</param>
     /// <param name="host">Composes the data folder and the service, called only for a run on a game folder; it returns null where the command line does not run (any host but Windows).</param>
     /// <param name="output">Where it prints.</param>

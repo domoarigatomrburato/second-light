@@ -71,7 +71,6 @@ internal static class CacheKeys
     // Where the downloads are kept.
     private static string FilesFolder(string cacheRoot) => Path.Combine(cacheRoot, "files");
 
-    /// <summary>An API answer: its URL.</summary>
     public static string Api(Uri url) => Of(url.AbsoluteUri);
 
     /// <summary>

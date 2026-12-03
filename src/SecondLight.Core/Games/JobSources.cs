@@ -19,8 +19,6 @@ internal sealed class JobSources : IDisposable
     private readonly NetClient _client;
     private readonly string _stampsFile;
 
-    /// <param name="host">The process's seams.</param>
-    /// <param name="net">The network's limits.</param>
     public JobSources(ServiceHost host, NetOptions net)
     {
         _host = host;

@@ -52,9 +52,6 @@ internal sealed class OwnedFiles
     /// written (a game update may have replaced it). A config file listed is ours whatever its content;
     /// a missing file is not ours.
     /// </summary>
-    /// <exception cref="IOException">The file cannot be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">The file cannot be opened.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<bool> IsOursAsync(string path, CancellationToken cancellationToken) => Listed(path) switch
     {
         null => false,
@@ -70,9 +67,6 @@ internal sealed class OwnedFiles
         current is not null && Listed(path) is { } entry && (entry.Class == EntryClass.Config || current.Matches(entry.Written));
 
     /// <summary>Whether <paramref name="entry"/>'s backup is there and holds exactly the recorded original.</summary>
-    /// <exception cref="IOException">The backup cannot be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">The backup cannot be opened.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<bool> IsBackupValidAsync(RecordEntry entry, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(entry);
@@ -90,9 +84,6 @@ internal sealed class OwnedFiles
         _gameFolder is not null && RecordPaths.KeyBelow(_gameFolder, path) is { } key ? _entries.GetValueOrDefault(key) : null;
 
     /// <summary>Whether the file at <paramref name="path"/> (a superseded backup, say) is there and holds exactly <paramref name="entry"/>'s recorded original.</summary>
-    /// <exception cref="IOException">The file cannot be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">The file cannot be opened.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<bool> IsOriginalAsync(RecordEntry entry, string path, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(entry);

@@ -8,7 +8,6 @@ namespace SecondLight.Core.Storage;
 internal static class UntrustedJson
 {
     /// <summary>The parsed JSON file; null when it is missing, larger than <paramref name="maxBytes"/>, unreadable or malformed.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<JsonDocument?> ReadAsync(string path, long maxBytes, CancellationToken cancellationToken)
     {
         byte[]? bytes = await BoundedFile.ReadAsync(path, maxBytes, cancellationToken);
@@ -28,7 +27,6 @@ internal static class UntrustedJson
     }
 
     /// <summary>The JSON file read as <typeparamref name="T"/>; null when it is missing, larger than <paramref name="maxBytes"/>, unreadable, malformed or of another shape.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<T?> ReadAsync<T>(string path, long maxBytes, JsonTypeInfo<T> type, CancellationToken cancellationToken)
         where T : class
     {

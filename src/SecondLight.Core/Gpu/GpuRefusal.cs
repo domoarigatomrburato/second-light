@@ -9,19 +9,16 @@ public abstract record GpuRefusal
     {
     }
 
-    /// <summary>The refusal in words.</summary>
     public abstract string Explain();
 }
 
 /// <summary>A Turing card without tensor cores (GTX 16, MX 450/550, T400 to T2000): the driver offers no DLSS on it.</summary>
-/// <param name="Card">The card's name.</param>
 public sealed record NoTensorCores(string Card) : GpuRefusal
 {
     public override string Explain() => Texts.Format("GpuNoTensorCores", Card) + " " + Texts.Text("GpuNeedsRtx");
 }
 
 /// <summary>A card older than Turing (RTX 20): it has no tensor cores.</summary>
-/// <param name="Card">The card's name.</param>
 public sealed record OlderThanRtx20(string Card) : GpuRefusal
 {
     public override string Explain() => Texts.Format("GpuOlderThanRtx20", Card) + " " + Texts.Text("GpuNeedsRtx");

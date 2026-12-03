@@ -27,7 +27,6 @@ internal sealed class NamedMutex : IDisposable
     /// Opens the mutex through <paramref name="open"/>, then waits, cancellably and without other
     /// limit, until no one else holds it, and holds it.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     /// <exception cref="UnauthorizedAccessException">The mutex could not be opened; see <see cref="Open"/> for the others.</exception>
     public static NamedMutex Hold(string name, Func<string, Mutex> open, CancellationToken cancellationToken)
     {

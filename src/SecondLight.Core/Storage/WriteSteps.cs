@@ -19,10 +19,8 @@ internal sealed record WriteStep(WriteKind Kind, string Path, string? Destinatio
 /// <summary>The kinds of change an install or an uninstall makes on disk.</summary>
 internal enum WriteKind
 {
-    /// <summary>A new file written.</summary>
     Create,
 
-    /// <summary>An existing file replaced.</summary>
     Replace,
 
     /// <summary>A file moved or renamed (a backup, a moved-aside file).</summary>
@@ -31,16 +29,13 @@ internal enum WriteKind
     /// <summary>A file copied (a backup by copy).</summary>
     Copy,
 
-    /// <summary>A file deleted.</summary>
     Delete,
 
     /// <summary>A file's attributes changed (read-only cleared or restored).</summary>
     SetAttributes,
 
-    /// <summary>A folder created.</summary>
     CreateFolder,
 
-    /// <summary>The install record saved.</summary>
     SaveRecord,
 
     /// <summary>A value of the current user's registry set; the path is the key, then the value's name.</summary>

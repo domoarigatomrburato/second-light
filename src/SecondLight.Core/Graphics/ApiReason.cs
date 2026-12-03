@@ -24,7 +24,6 @@ public enum ApiReason
     /// <summary>A DLL beside the executable imports the renderer.</summary>
     SiblingImport,
 
-    /// <summary>A Unity player beside the executable.</summary>
     Unity,
 
     /// <summary>An Unreal Engine 4 or 5 layout.</summary>

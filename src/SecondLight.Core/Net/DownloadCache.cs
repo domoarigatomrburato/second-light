@@ -54,7 +54,6 @@ public sealed class DownloadCache
     /// or when it no longer checks out; such an entry is left in place, since nothing is written
     /// here. No lock is taken: a finished entry is never rewritten in place.
     /// </summary>
-    /// <exception cref="UnsafePathException"><paramref name="fileName"/> is not a safe file name.</exception>
     /// <exception cref="NetException">The sums file's URL is not https or not on <paramref name="hosts"/>.</exception>
     public async Task<CachedFile?> FindAsync(Uri url, HostAllowlist hosts, string fileName, Verification verification, CancellationToken cancellationToken)
     {

@@ -32,7 +32,6 @@ public sealed record FileRequest
 /// <summary>A text answer. A stale one came from the cache because the live request failed.</summary>
 public sealed record TextAnswer(HttpStatusCode StatusCode, string Body, DateTimeOffset FetchedAt, bool IsStale)
 {
-    /// <summary>Whether the status is a success (2xx).</summary>
     public bool IsSuccess => (int)StatusCode is >= 200 and <= 299;
 }
 

@@ -6,13 +6,10 @@ public enum DriveRoles
 {
     None = 0,
 
-    /// <summary>The write that found the drive full.</summary>
     FailedWrite = 1,
 
-    /// <summary>The game's folder.</summary>
     Game = 2,
 
-    /// <summary>The tool's download cache.</summary>
     Cache = 4,
 }
 

@@ -12,8 +12,6 @@ namespace SecondLight.Core.Games;
 /// </summary>
 internal sealed class JobPieces : IDisposable
 {
-    /// <param name="host">The process's seams.</param>
-    /// <param name="net">The network's limits.</param>
     public JobPieces(ServiceHost host, NetOptions net)
     {
         Host = host;
@@ -25,10 +23,8 @@ internal sealed class JobPieces : IDisposable
         };
     }
 
-    /// <summary>The process's seams.</summary>
     public ServiceHost Host { get; }
 
-    /// <summary>Reads and saves the folders' records.</summary>
     public InstallRecords Records { get; }
 
     /// <summary>The network client and the download cache.</summary>
@@ -44,7 +40,6 @@ internal sealed class JobPieces : IDisposable
     public InstallRefusals Refusals() =>
         new(Host.Access, Host.Processes, Host.Space, Host.Loggers.CreateLogger<InstallRefusals>()) { Shared = Parts.Shared };
 
-    /// <summary>A logger named for <typeparamref name="T"/>.</summary>
     public ILogger Logger<T>() => Host.Loggers.CreateLogger<T>();
 
     public void Dispose() => Sources.Dispose();

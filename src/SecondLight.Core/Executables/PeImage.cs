@@ -74,7 +74,6 @@ internal sealed class PeImage : IDisposable
     /// The architecture of the image at <paramref name="path"/>; null when it is not a PE image, cannot be read, or
     /// Windows refuses to open it.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<Bitness?> BitnessOfAsync(string path, CancellationToken cancellationToken)
     {
         try

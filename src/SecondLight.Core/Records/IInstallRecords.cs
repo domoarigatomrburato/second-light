@@ -4,6 +4,5 @@ namespace SecondLight.Core.Records;
 public interface IInstallRecords
 {
     /// <summary>The record in <paramref name="folder"/>, or null when that folder holds none.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     Task<RecordedInstall?> FindAsync(string folder, CancellationToken cancellationToken);
 }

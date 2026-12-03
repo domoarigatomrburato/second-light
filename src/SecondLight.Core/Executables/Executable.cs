@@ -44,7 +44,6 @@ internal static class Executable
     /// it has none or cannot be read; null when the file reads as another kind of image, or is gone. The one reader of a DLSS
     /// runtime's version.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<string?> X64VersionAsync(string path, CancellationToken cancellationToken)
     {
         try

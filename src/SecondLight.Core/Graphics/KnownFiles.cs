@@ -21,7 +21,6 @@ internal static class KnownFiles
 
     public const string RayReconstruction = "nvngx_dlssd.dll";
 
-    /// <summary>NVIDIA's neural-rendering runtime.</summary>
     public const string NeuralRendering = "nvngx_dlssnr.dll";
 
     /// <summary>The Remix runtime's own NGX runtime, beside its <c>d3d9.dll</c>.</summary>
@@ -90,7 +89,6 @@ internal static class KnownFiles
     /// <summary>OptiScaler's DLL as it ships, whatever name it is installed under.</summary>
     public const string OptiScalerDll = ContentMarks.OptiScaler;
 
-    /// <summary>OptiScaler's settings.</summary>
     public const string OptiScalerIni = "OptiScaler.ini";
 
     /// <summary>OptiScaler's forwarder of <c>nvngx_dlssnr.dll</c>.</summary>
@@ -105,7 +103,6 @@ internal static class KnownFiles
     /// <summary>The game's own NGX runtimes, in the order they are named as evidence.</summary>
     public static readonly IReadOnlyList<string> NgxRuntimes = [Dlss, FrameGeneration, RayReconstruction];
 
-    /// <summary>Streamline's frame-generation plugin.</summary>
     public const string StreamlineFrameGeneration = "sl.dlss_g.dll";
 
     /// <summary>Streamline, NVIDIA's plugin layer: a game that ships any of these ships DLSS.</summary>

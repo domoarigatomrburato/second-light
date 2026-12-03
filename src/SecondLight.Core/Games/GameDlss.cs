@@ -28,7 +28,6 @@ public sealed class GameDlss
     /// (reading the settings, as any read of them does, may set a damaged settings file aside): whether a file is behind is
     /// <see cref="GameRuntime.IsBehind"/> against <see cref="NewestRuntimesAsync"/>'s answer, asked apart.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<GameRuntimeStates> ReadRuntimesAsync(GameEntry game, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -36,7 +35,6 @@ public sealed class GameDlss
     }
 
     /// <summary>NVIDIA's newest DLSS runtimes, by the versions stamped in its files at its newest tag. Asks the network; takes no lock.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<NewestRuntimes> NewestRuntimesAsync(CancellationToken cancellationToken) =>
         Task.Run(() => _engines.Newest(cancellationToken).GetAsync(cancellationToken), cancellationToken);
 
@@ -79,7 +77,6 @@ public sealed class GameDlss
     /// person's settings. Takes no job lock: it writes no game folder, the settings' own lock keeps it from losing another write,
     /// and a job reads the mark again at its guard. Kept in memory, with a notice from the settings, when it cannot be written.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled while waiting for another writer of the settings.</exception>
     public Task SetKeptAsync(GameEntry game, bool kept, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -96,7 +93,6 @@ public sealed class GameDlss
     /// <param name="games">The library's games, hidden ones already left out.</param>
     /// <param name="newest">NVIDIA's newest, as <see cref="NewestRuntimesAsync"/> answered.</param>
     /// <param name="cancellationToken">Stops the reads.</param>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<IReadOnlyList<GameEntry>> UpdateAllTakesAsync(IReadOnlyList<GameEntry> games, RuntimeStamps? newest, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(games);

@@ -16,7 +16,6 @@ internal static class InstalledFolders
     /// <param name="records">Reads each folder's record.</param>
     /// <param name="gameFolder">The game folder, full.</param>
     /// <param name="cancellationToken">Stops the record reads.</param>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<string?> FirstBelowAsync(GameStateStore store, IInstallRecords records, string gameFolder, CancellationToken cancellationToken)
     {
         string resolved = GameIdentity.Of(gameFolder).Folder;
@@ -33,10 +32,6 @@ internal static class InstalledFolders
     }
 
     /// <summary>The install folders the store lists that hold a readable record, full, in the store's sorted order.</summary>
-    /// <param name="store">The per-game state.</param>
-    /// <param name="records">Reads each folder's record.</param>
-    /// <param name="cancellationToken">Stops the record reads.</param>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<IReadOnlyList<string>> WithRecordAsync(GameStateStore store, IInstallRecords records, CancellationToken cancellationToken)
     {
         List<string> recorded = [];

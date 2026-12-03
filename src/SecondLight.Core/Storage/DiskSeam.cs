@@ -25,9 +25,6 @@ internal sealed record DiskSeam(Action<string, string> Move, Action<string> Dele
     /// on this disk: the temporary file put on it through <see cref="Flush"/>, then taking the target's name through
     /// <paramref name="move"/> (<see cref="Move"/> or <see cref="Replace"/>).
     /// </summary>
-    /// <exception cref="IOException">The write or the move failed.</exception>
-    /// <exception cref="UnauthorizedAccessException">The folder or the target cannot be written.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task WriteAsync(string path, Func<Stream, CancellationToken, Task> write, Func<string, CancellationToken, Task>? check, TimeProvider time, Action<string, string> move, CancellationToken cancellationToken) =>
         AtomicFile.WriteAsync(path, write, check, time, move, Flush, cancellationToken);
 }

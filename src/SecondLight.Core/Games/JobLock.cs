@@ -43,7 +43,6 @@ internal sealed class JobLock(string name, string notePath, Func<string, Mutex> 
     /// Holds the lock for a job doing <paramref name="doing"/>, waiting while another job holds it; <paramref name="waiting"/> is
     /// told once, as the wait starts, what the holder is doing. Disposing the answer releases it.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled while waiting.</exception>
     /// <exception cref="JobLockRefusedException">The mutex exists with an access list that refuses this process.</exception>
     /// <remarks>Whatever <paramref name="waiting"/> throws fails the take, the lock left as it was.</remarks>
     public async Task<IDisposable> TakeAsync(string doing, IProgress<JobWaiting>? waiting, CancellationToken cancellationToken)

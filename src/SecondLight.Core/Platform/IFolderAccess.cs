@@ -19,6 +19,5 @@ public enum FolderAccess
     /// <summary>The folder is there, and the current user may not write into it.</summary>
     Denied,
 
-    /// <summary>There is no such folder.</summary>
     Missing,
 }

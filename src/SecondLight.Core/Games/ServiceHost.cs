@@ -21,7 +21,6 @@ public sealed record ServiceHost
     /// <summary>The handler every request goes through; the service's network client owns it and disposes it.</summary>
     public required HttpMessageHandler Http { get; init; }
 
-    /// <summary>Where each part logs.</summary>
     public required ILoggerFactory Loggers { get; init; }
 
     /// <summary>The graphics adapters and the driver, read once per service.</summary>
@@ -30,7 +29,6 @@ public sealed record ServiceHost
     /// <summary>The running programs: nothing is written into a game's folder while it runs.</summary>
     public required IProcesses Processes { get; init; }
 
-    /// <summary>Whether a folder can be written.</summary>
     public required IFolderAccess Access { get; init; }
 
     /// <summary>The machine's registry, read only (a layer another program registered for all users).</summary>
@@ -42,10 +40,8 @@ public sealed record ServiceHost
     /// <summary>The machine's well-known folders: the layer folder lies below the local app data folder.</summary>
     public required HostFolders Folders { get; init; }
 
-    /// <summary>Checks the publishers' signatures on downloads.</summary>
     public required ISignatureVerifier Signatures { get; init; }
 
-    /// <summary>The drives' free space.</summary>
     public required IFreeSpace Space { get; init; }
 
     /// <summary>The person's choices per game folder: the executable, the API and the architecture set by hand.</summary>

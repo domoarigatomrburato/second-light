@@ -15,6 +15,5 @@ internal enum PeFailure
     /// <summary>The headers contradict themselves or are cut short.</summary>
     CorruptHeader,
 
-    /// <summary>The file could not be opened or read.</summary>
     Unreadable,
 }

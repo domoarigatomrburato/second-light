@@ -6,7 +6,6 @@ public enum InstallState
     /// <summary>An install started and did not finish: the game shows as installed, and offers to finish it.</summary>
     Installing,
 
-    /// <summary>The install finished.</summary>
     Installed,
 
     /// <summary>An uninstall started and did not finish.</summary>

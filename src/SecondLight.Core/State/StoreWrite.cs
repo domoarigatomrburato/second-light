@@ -14,8 +14,6 @@ internal static class StoreWrite
     /// need, and the caller's thread keeps any mutex it holds.
     /// </summary>
     /// <exception cref="IOException">The write or the move failed (a full drive included).</exception>
-    /// <exception cref="UnauthorizedAccessException">The folder or the file cannot be written.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static void Whole(string path, JsonObject document, Func<Stream, Stream> through, TimeProvider time, CancellationToken cancellationToken) =>
         Task.Run(() => AtomicFile.WriteAsync(path, (file, token) => WriteAsync(through(file), document, token), check: null, time, cancellationToken), cancellationToken)
             .GetAwaiter().GetResult();

@@ -7,7 +7,6 @@ namespace SecondLight.Core.Games;
 /// Builds the install's engines a job runs, each ready, over the process-wide pieces (handoff, "For M7"): the route install, the
 /// uninstall, the recovery and the layer files' clean-up, and the version check. Each engine logs as itself.
 /// </summary>
-/// <param name="pieces">The process-wide pieces.</param>
 internal sealed class InstallEngines(JobPieces pieces)
 {
     /// <summary>The route install and its preview, under the job's token.</summary>

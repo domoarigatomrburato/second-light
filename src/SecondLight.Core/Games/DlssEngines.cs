@@ -9,14 +9,12 @@ namespace SecondLight.Core.Games;
 /// update, restore original, update all's choice and its pass; and reads a game's runtimes and its "keep its own" mark. Each job
 /// logs as itself.
 /// </summary>
-/// <param name="pieces">The process-wide pieces.</param>
 internal sealed class DlssEngines(JobPieces pieces)
 {
     /// <summary>
     /// The DLSS runtimes of <paramref name="game"/> with their states, and whether it is marked "keep its own"; reads, as the
     /// page's read of a game does, logging as the service.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<GameRuntimeStates> RuntimesAsync(GameEntry game, CancellationToken cancellationToken)
     {
         bool kept = KeptGames.IsKept(pieces.Host.Settings.DlssHold(), game);
@@ -24,7 +22,6 @@ internal sealed class DlssEngines(JobPieces pieces)
     }
 
     /// <summary>Marks <paramref name="game"/> "keep its own" (<paramref name="kept"/>), or takes the mark back, in the person's settings.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled while waiting for another writer of the settings.</exception>
     public void SetKept(GameEntry game, bool kept, CancellationToken cancellationToken) =>
         pieces.Host.Settings.SetDlssHold(KeptGames.Key(game), kept, cancellationToken);
 
@@ -38,7 +35,6 @@ internal sealed class DlssEngines(JobPieces pieces)
         return new(Parts<DlssUpdate>(), pieces.Sources.Stamps(run, cancellationToken), run.Nvidia, pieces.Sources.Files());
     }
 
-    /// <summary>Restore original.</summary>
     public DlssRestore Restore() => new(Parts<DlssRestore>());
 
     /// <summary>Which games update all takes.</summary>

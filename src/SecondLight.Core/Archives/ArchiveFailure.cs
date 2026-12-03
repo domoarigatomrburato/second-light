@@ -21,7 +21,6 @@ public enum ArchiveFailure
     /// <summary>A tar holds an entry that is neither a file, a folder nor metadata, such as a device.</summary>
     UnsupportedEntry,
 
-    /// <summary>More entries than the limit.</summary>
     TooManyEntries,
 
     /// <summary>The expanded size is over the limit, or a member yields more than its header declares.</summary>
@@ -36,7 +35,6 @@ public enum ArchiveFailure
     /// <summary>More than one member ends with the requested ending.</summary>
     AmbiguousMember,
 
-    /// <summary>The destination already exists.</summary>
     DestinationExists,
 
     /// <summary>The archive's members cannot be listed without unpacking it: a 7z.</summary>

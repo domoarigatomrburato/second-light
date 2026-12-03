@@ -50,7 +50,6 @@ public sealed class GameService : IDisposable
     /// The game in <paramref name="folder"/>, read as a folder the person added by hand: its executable ranked, then the view.
     /// A folder holding no executable gives a view whose entry says so.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<GameView> ReadFolderAsync(string folder, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
@@ -61,7 +60,6 @@ public sealed class GameService : IDisposable
     /// The entry of the game in <paramref name="folder"/>, read as <see cref="ReadFolderAsync"/> reads it, and nothing more: no
     /// record, card, route walk nor offer. What a job that works from the record alone needs.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<GameEntry> ReadFolderEntryAsync(string folder, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
@@ -72,7 +70,6 @@ public sealed class GameService : IDisposable
     /// The view of <paramref name="game"/>, an entry the library holds, its executable as the library found it: the folder's
     /// record read now, what the game ships read with it, the facts and the offer.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<GameView> ReadAsync(GameEntry game, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -80,7 +77,6 @@ public sealed class GameService : IDisposable
     }
 
     /// <summary>"What will happen?" for <paramref name="install"/>: phase 1 over the folder as it is now. Writes nothing, asks nothing, takes no lock.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<RoutePreview> PreviewAsync(GameInstall install, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(install);
@@ -135,7 +131,6 @@ public sealed class GameService : IDisposable
     /// now, and its files against the folder. Asks the network, writes nothing, takes no lock. A game with no executable is left
     /// out: there is nothing to install again.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public Task<IReadOnlyList<GameVersions>> CheckVersionsAsync(IReadOnlyList<GameView> games, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(games);
@@ -163,7 +158,6 @@ public sealed class GameService : IDisposable
     /// Deletes, under the job lock, the layer folder's files no registration needs any more, which an uninstall left because a
     /// running program held them: what the app does at start.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled while waiting for the lock.</exception>
     /// <exception cref="JobLockRefusedException">Another copy of the tool running as administrator holds the job lock: no job ran.</exception>
     public Task CleanUpLayerFilesAsync(CancellationToken cancellationToken) =>
         _runs.RunAsync(LockedRuns.Jobs.LayerCleanUp, () => _engines.Transaction().CleanUpLayerFilesAsync(), cancellationToken);

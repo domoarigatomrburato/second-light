@@ -18,7 +18,6 @@ namespace SecondLight.Core.State;
 /// </remarks>
 public sealed partial class SettingsStore
 {
-    /// <summary>The file's name, in the tool's data folder.</summary>
     public const string FileName = "settings.json";
 
     private const string SchemaKey = "schema";
@@ -61,7 +60,6 @@ public sealed partial class SettingsStore
     /// entries, those that do not normalise included, are kept as they are. When it cannot be written the change is kept in
     /// memory for this process, a notice is queued, and the caller gets no exception.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled while waiting for another writer, or writing.</exception>
     public void SetDlssHold(GameIdentity game, bool held, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -92,15 +90,12 @@ public sealed partial class SettingsStore
     /// One key holding a list of game folders: read as their identities, normalised again only when the list changed, each
     /// ignored entry logged once per process.
     /// </summary>
-    /// <param name="key">The key.</param>
-    /// <param name="logger">Where an ignored entry is said.</param>
     private sealed class FolderList(string key, ILogger logger)
     {
         private readonly Lock _lock = new();
         private readonly HashSet<string> _ignored = [with(StringComparer.Ordinal)];
         private (string Raw, IReadOnlySet<GameIdentity> Folders)? _read;
 
-        /// <summary>The folders <paramref name="document"/> lists under the key.</summary>
         public IReadOnlySet<GameIdentity> Read(JsonObject document)
         {
             JsonArray entries = Entries(document);

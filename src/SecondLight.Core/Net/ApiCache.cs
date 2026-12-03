@@ -18,7 +18,6 @@ internal sealed partial class ApiCache(string cacheRoot, long maxTextBytes, Time
     private readonly string _folder = Path.Combine(cacheRoot, "api");
 
     /// <summary>The kept answer for a URL; a missing, unreadable, too large or malformed file is no answer.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public async Task<CachedText?> ReadAsync(Uri url, CancellationToken cancellationToken)
     {
         CachedText? entry = await UntrustedJson.ReadAsync(PathFor(url), _maxBytes, NetJsonContext.Default.CachedText, cancellationToken);

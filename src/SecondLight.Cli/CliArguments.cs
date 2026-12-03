@@ -9,7 +9,6 @@ namespace SecondLight.Cli;
 /// <summary>What the person asked of a game folder.</summary>
 internal enum CliAction
 {
-    /// <summary>Install the route.</summary>
     Install,
 
     /// <summary>Read and report, writing nothing.</summary>
@@ -130,7 +129,6 @@ internal sealed class CliArguments
     /// <summary>The usage text, as <c>--help</c> prints it.</summary>
     public string Usage() => CliRules.Usage(_root);
 
-    /// <summary>The arguments parsed.</summary>
     public CliParse Parse(IReadOnlyList<string> arguments)
     {
         if (arguments.Count == 0)

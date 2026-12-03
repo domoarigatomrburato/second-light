@@ -93,7 +93,6 @@ public sealed class NetClient : IDisposable
     /// to start, or where a cut attempt stopped when the server resumes from there. The caller owns
     /// the file behind it; each stream is disposed at the end of its attempt.
     /// </summary>
-    /// <returns>The size of the finished download.</returns>
     internal async Task<long> StreamToAsync(
         Uri url,
         HostAllowlist hosts,

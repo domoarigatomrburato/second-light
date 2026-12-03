@@ -62,7 +62,6 @@ public sealed class GameStateStore
     /// <param name="game">The game.</param>
     /// <param name="change">Changes the state.</param>
     /// <param name="cancellationToken">Stops the wait for another writer, and the write.</param>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public void Update(GameIdentity game, Action<GameState> change, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(change);
@@ -74,7 +73,6 @@ public sealed class GameStateStore
     /// place. When the file cannot be deleted, the game reads as dropped for this process (and is not
     /// listed) until a later drop deletes it or a later change is written over it, and a notice is queued.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled while waiting for another writer.</exception>
     public void Drop(GameIdentity game, CancellationToken cancellationToken) => FileOf(game).Delete(cancellationToken);
 
     /// <summary>The folder of every game the store holds state for, on disk or kept in memory, sorted.</summary>

@@ -14,7 +14,6 @@ internal sealed class LockedRuns(string lockName, string dataFolder, Func<string
     public IProgress<JobWaiting>? Waiting { get; set; }
 
     /// <summary>Runs <paramref name="run"/> on the thread pool, under the job lock for <paramref name="job"/> on <paramref name="game"/>.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled while waiting for the lock, or during the run.</exception>
     /// <exception cref="JobLockRefusedException">Another copy of the tool running as administrator holds the job lock: nothing ran.</exception>
     public Task<T> RunAsync<T>(string job, GameEntry game, Func<Task<T>> run, CancellationToken cancellationToken) =>
         Task.Run(
@@ -26,7 +25,6 @@ internal sealed class LockedRuns(string lockName, string dataFolder, Func<string
             cancellationToken);
 
     /// <summary>Runs <paramref name="run"/> on the thread pool, under the job lock for <paramref name="doing"/>, a job on no game.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled while waiting for the lock.</exception>
     /// <exception cref="JobLockRefusedException">Another copy of the tool running as administrator holds the job lock: nothing ran.</exception>
     public Task RunAsync(string doing, Func<Task> run, CancellationToken cancellationToken) =>
         Task.Run(
@@ -38,7 +36,6 @@ internal sealed class LockedRuns(string lockName, string dataFolder, Func<string
             cancellationToken);
 
     /// <summary>Takes the job lock for <paramref name="job"/> on <paramref name="game"/>; disposing the answer releases it.</summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled while waiting.</exception>
     /// <exception cref="JobLockRefusedException">Another copy of the tool running as administrator holds the job lock.</exception>
     public Task<IDisposable> TakeAsync(string job, GameEntry game, CancellationToken cancellationToken) =>
         _lock.TakeAsync($"{job} on {game.Name}", Waiting, cancellationToken);

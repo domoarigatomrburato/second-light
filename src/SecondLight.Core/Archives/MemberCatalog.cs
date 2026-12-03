@@ -14,10 +14,8 @@ internal sealed class MemberCatalog(string archivePath, ArchiveLimits limits, bo
     /// <summary>The file members admitted so far, in archive order, when the catalog keeps them; empty otherwise.</summary>
     public IReadOnlyList<ArchiveMember> Files => _files;
 
-    /// <summary>The sizes every member declared, added up.</summary>
     public long DeclaredTotal { get; private set; }
 
-    /// <summary>Counts one entry against the limit.</summary>
     public void Count()
     {
         if (++_entries > limits.MaxEntries)

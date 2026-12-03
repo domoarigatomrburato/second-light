@@ -7,16 +7,13 @@ namespace SecondLight.Core.Executables;
 /// <summary>What a file under one of the proxy names carries, when it is not the previous install's.</summary>
 internal enum ProxyContent
 {
-    /// <summary>ReShade.</summary>
     ReShade,
 
     /// <summary>OptiScaler installed by hand.</summary>
     OptiScaler,
 
-    /// <summary>DXVK.</summary>
     Dxvk,
 
-    /// <summary>REFramework.</summary>
     Reframework,
 
     /// <summary>Special K, which can load ReShade itself.</summary>
@@ -35,13 +32,10 @@ internal enum ProxyContent
 /// </summary>
 internal static class ContentMarks
 {
-    /// <summary>ReShade's mark.</summary>
     public const string ReShade = "ReShade";
 
-    /// <summary>DXVK's mark.</summary>
     public const string Dxvk = "DXVK";
 
-    /// <summary>REFramework's mark.</summary>
     public const string Reframework = "REFramework";
 
     /// <summary>Special K's mark: an injector that can load ReShade, and names it.</summary>
@@ -70,7 +64,6 @@ internal static class ContentMarks
     /// What the file at <paramref name="path"/> is, by the first of its marks in the order that decides;
     /// <see cref="ProxyContent.Other"/> when it carries none, is under 1 MB, is not there or cannot be read.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<ProxyContent> ProxyAsync(string path, CancellationToken cancellationToken)
     {
         bool[] found = await FindAsync(path, marks => marks[0], cancellationToken);
@@ -83,7 +76,6 @@ internal static class ContentMarks
     /// Special K's mark, which make it theirs whatever else it names, as <see cref="ProxyAsync"/> decides; otherwise when it
     /// carries any of <paramref name="kinds"/>' marks. False when it is under 1 MB, not there or cannot be read.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<bool> IsAnyOfAsync(string path, IReadOnlyCollection<ProxyContent> kinds, CancellationToken cancellationToken)
     {
         bool[] found = await FindAsync(path, marks => marks[0] || marks[1], cancellationToken);
@@ -108,8 +100,6 @@ internal static class ContentMarks
     /// Which of <paramref name="wanted"/> <paramref name="file"/> carries, read from where it stands in 4 MiB chunks,
     /// never held whole, until <paramref name="stop"/> says what is found is enough or the file ends.
     /// </summary>
-    /// <exception cref="IOException">The file could not be read.</exception>
-    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static async Task<bool[]> ScanAsync(Stream file, IReadOnlyList<byte[]> wanted, Func<bool[], bool> stop, CancellationToken cancellationToken)
     {
         bool[] found = new bool[wanted.Count];

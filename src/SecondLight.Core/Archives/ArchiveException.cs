@@ -11,7 +11,6 @@ public sealed class ArchiveException(ArchiveFailure reason, string archiveName, 
 {
     public ArchiveFailure Reason { get; } = reason;
 
-    /// <summary>The archive's file name.</summary>
     public string ArchiveName { get; } = archiveName;
 
     /// <summary>

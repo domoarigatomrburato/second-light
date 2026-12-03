@@ -22,7 +22,6 @@ internal sealed class PeException : IOException
 
     public PeFailure Reason { get; }
 
-    /// <summary>The file that was being read.</summary>
     public string Path { get; }
 
     /// <summary>The COFF machine type, for <see cref="PeFailure.UnsupportedMachine"/>.</summary>
