@@ -1,0 +1,68 @@
+{
+  "id": "020",
+  "source": "Reports/020.md",
+  "printed": "OptiScaler loaded, but the model refused or failed.",
+  "inputs": {
+    "answers": {
+      "happened": "",
+      "expected": ""
+    },
+    "header": {
+      "version": "1.6.1",
+      "gpu": "NVIDIA GeForce RTX 5070 Ti (sm_120), driver 616.56",
+      "driver": "616.56",
+      "game": "Assassins Creed Black Flag Resynced",
+      "exe": "ACBlackFlag.exe",
+      "archApi": "64-bit / DX12",
+      "api": "DX12",
+      "bitness": 64,
+      "route": "optiscaler"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "winmm.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "winmm.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [],
+      "dxvkLogs": [],
+      "settings": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "...\n09:12:36:547 [26664] | INFO  | Redirecting IDXGIFactory::CreateSwapChain(this = 0000000021F5DDC0, pDevice = 000000016874B430, pDesc = 000000000015F190, ppSwapChain = 000000000015F530) ...\n09:12:37:517 [ 7968] | WARN  | IDirectInput8W::CreateDevice failed with error code E_FAIL.\n09:12:40:239 [15468] | INFO  | Redirecting Direct3DCreate9(SDKVersion = 0x20) ...\n09:12:40:267 [ 3768] | INFO  | Redirecting IDXGIFactory2::CreateSwapChainForComposition(this = 0000000021F5DDC0, pDevice = 000000016A233390, pDesc = 000000001394ECF0, pRestrictToOutput = 0000000000000\n09:12:40:283 [15468] | INFO  | Redirecting Direct3DCreate9(SDKVersion = 0x20) ...\n09:12:40:297 [ 3768] | INFO  | Redirecting IDXGIFactory2::CreateSwapChainForComposition(this = 0000000021F5DDC0, pDevice = 000000016A233390, pDesc = 000000001394ECF0, pRestrictToOutput = 0000000000000\n09:12:40:316 [ 3768] | INFO  | Redirecting IDXGIFactory2::CreateSwapChainForComposition(this = 0000000021F5DDC0, pDevice = 000000016A233390, pDesc = 000000001394ECF0, pRestrictToOutput = 0000000000000\n09:12:44:021 [26544] | WARN  | IDirectInput8W::CreateDevice failed with error code E_FAIL.\n09:12:54:029 [26544] | WARN  | IDirectInput8W::CreateDevice failed with error code E_FAIL.\n09:13:04:029 [26544] | WARN  | IDirectInput8W::CreateDevice failed with error code E_FAIL.\n09:13:14:026 [26544] | WARN  | IDirectInput8W::CreateDevice failed with error code E_FAIL.\n",
+        "lastWrite": 120
+      },
+      "opti": {
+        "text": "...\n[09:12:42.178267] [I] `anonymous-namespace'::DiscoverFloatSlot DLSS-NR float parameters go through vtable slot 6\n[09:12:42.178295] [I] Util::FindFilePath nvngx_dlssnr.dll found at D:\\Assassins Creed Black Flag Resynced\n[09:12:42.179173] [I] `anonymous-namespace'::ReportScalingRatios DLSS-NR the model's own scaling ratios: MaxPerf=1.0000 Balanced=1.0000 MaxQuality=1.0000 UltraPerformance=refused UltraQuality=1.0000 D\n[09:12:42.182814] [I] DlssNr_Dx12::Dispatch DLSS-NR: white point meter up, 64x64 tiles\n[09:12:42.182854] [I] Util::FindFilePath nvngx_dlssnr.dll found at D:\\Assassins Creed Black Flag Resynced\n[09:12:42.324190] [E] StreamlineHooks::streamlineLogCallback [09-12-42][streamline][error][tid:12348][12s:004ms:220us]exception.cpp:75[writeMiniDump] Exception detected - thread 12348 - creating mini-\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "crash.opti-streamline-dump",
+    "stage": "AddonCrashed",
+    "ran": true,
+    "neverRan": false,
+    "route": "optiscaler",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "opti.streamline-dump"
+      }
+    ]
+  }
+}

@@ -39,6 +39,22 @@ public sealed class NamespaceDirectionTests
         Assert.IsEmpty(violations, $"Rule \"{rule}\" is broken:\n{string.Join('\n', violations)}");
     }
 
+    [TestMethod]
+    public void The_diagnosis_is_a_leaf_referencing_nothing_of_ours_outside_it()
+    {
+        Assert.IsTrue(_references.Value.Any(reference => IsIn(reference.From, "Diagnosis")), $"{CoreReferences.Root}.Diagnosis references nothing: the rule would read nothing");
+
+        string[] violations =
+        [
+            .. _references.Value
+                .Where(reference => IsIn(reference.From, "Diagnosis") && !IsIn(reference.To, "Diagnosis"))
+                .Select(reference => $"{reference.FromType} references {reference.ToType}")
+                .Order(StringComparer.Ordinal),
+        ];
+
+        Assert.IsEmpty(violations, $"The diagnosis references outside itself:\n{string.Join('\n', violations)}");
+    }
+
     // Whether the namespace space is Root.relative or below it.
     private static bool IsIn(string space, string relative)
     {

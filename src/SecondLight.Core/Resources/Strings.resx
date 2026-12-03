@@ -1696,4 +1696,432 @@ Almost always this means the game (or its launcher) is running and holding the f
   <data name="SettingsNotSaved" xml:space="preserve">
     <value>Your settings could not be saved: their file cannot be written. A change is kept until the tool closes.</value>
   </data>
+  <!-- Verdicts, keyed by verdict id (VerdictCatalogue): the next step in the person's terms. -->
+  <data name="Verdict.working" xml:space="preserve">
+    <value>DLSS 5 ran: the neural pass drew the game's frames.</value>
+  </data>
+  <data name="Verdict.install.nothing" xml:space="preserve">
+    <value>Nothing of this tool is installed in this folder. Install first, then play the game once.</value>
+  </data>
+  <data name="Verdict.install.crashed" xml:space="preserve">
+    <value>The install stopped on an error of this tool before it finished. Install again; a bug report carries what went wrong.</value>
+  </data>
+  <!-- {0} says whether what was written was taken back out -->
+  <data name="Verdict.install.disk-full" xml:space="preserve">
+    <value>The drive filled up during the install. {0} Free a few hundred MB on the game's drive and on the drive holding the download cache, then install again.</value>
+  </data>
+  <!-- {0} is the reason in the person's terms; {1} says whether it was rolled back, as a clause -->
+  <data name="Verdict.install.stopped-by-reason" xml:space="preserve">
+    <value>The install stopped: {0}; {1}.</value>
+  </data>
+  <!-- {0} is what to do for the network cause -->
+  <data name="Verdict.install.net-stopped" xml:space="preserve">
+    <value>The install stopped because a download did not get through. {0} Then install again.</value>
+  </data>
+  <!-- {0} lists the entries recorded and gone -->
+  <data name="Verdict.install.unfinished" xml:space="preserve">
+    <value>The install was interrupted before it finished ({0}). Open the game's page so the tool finishes taking it back out, then install again; downloads are kept.</value>
+  </data>
+  <data name="Verdict.uninstall.incomplete" xml:space="preserve">
+    <value>The uninstall left files behind. Close the game, then uninstall again.</value>
+  </data>
+  <!-- {0} is the release the record names -->
+  <data name="Verdict.install.opti-wrong-release" xml:space="preserve">
+    <value>The release installed here, {0}, is not an OptiScaler package. Install again: the tool now refuses such a package.</value>
+  </data>
+  <!-- {0} is the proxy name, {1} the executable -->
+  <data name="Verdict.install.opti-no-proxy" xml:space="preserve">
+    <value>OptiScaler is not in the game folder: there is no log and no {0}. Check that {0} sits beside {1}, the executable the game launches, and that nothing quarantined it, then install again.</value>
+  </data>
+  <!-- {0} is the proxy file -->
+  <data name="Verdict.missing.proxy" xml:space="preserve">
+    <value>{0} is gone from the game folder since the install. Restore it from quarantine, exclude the game folder from the antivirus, then install again.</value>
+  </data>
+  <!-- {0} names the DXVK files gone -->
+  <data name="Verdict.missing.dxvk" xml:space="preserve">
+    <value>DXVK's files are gone from the game folder since the install ({0}). Restore them from quarantine, exclude the game folder from the antivirus, then install again.</value>
+  </data>
+  <!-- {0} names the files gone -->
+  <data name="Verdict.missing.files" xml:space="preserve">
+    <value>Files the install wrote are gone ({0}). Restore them first (Windows Security, Protection history), exclude the game folder, then install again. A shader gone is more often the launcher verifying the game's files.</value>
+  </data>
+  <data name="Verdict.missing.layer" xml:space="preserve">
+    <value>ReShade's Vulkan layer is not registered any more. Install again.</value>
+  </data>
+  <!-- {0} is the bitness missing, 32 or 64 -->
+  <data name="Verdict.missing.layer-bitness" xml:space="preserve">
+    <value>A ReShade Vulkan layer is registered, but not the {0}-bit one this game needs. Install again: it registers the missing one.</value>
+  </data>
+  <data name="Verdict.missing.opti-ini" xml:space="preserve">
+    <value>OptiScaler.ini is gone from the game folder. Install again.</value>
+  </data>
+  <!-- {0} is the shader file -->
+  <data name="Verdict.missing.shader" xml:space="preserve">
+    <value>The standalone add-on runs on zero-motion guides because {0} is gone. Install again.</value>
+  </data>
+  <data name="Verdict.missing.runtime-standalone" xml:space="preserve">
+    <value>The standalone add-on is missing a runtime file it needs. Install again: it puts every file back.</value>
+  </data>
+  <data name="Verdict.missing.uplift-runtime" xml:space="preserve">
+    <value>GITC-Uplift found no nvngx_dlssnr.dll beside it. Install again.</value>
+  </data>
+  <data name="Verdict.remix.runtime-gone" xml:space="preserve">
+    <value>The Remix runtime (.trex) is gone: the mod was removed or the game's files were verified. Nothing on this route works without it; install the mod again.</value>
+  </data>
+  <!-- {0} is the recorded executable; {1} names a likely executable that draws, or is empty -->
+  <data name="Verdict.install.beside-launcher" xml:space="preserve">
+    <value>{0} looks like a launcher, not the game. Pick the executable that draws{1}, then install again.</value>
+  </data>
+  <data name="Verdict.loaded.not-started" xml:space="preserve">
+    <value>The game has not been started since the install. Run it once, then check again.</value>
+  </data>
+  <data name="Verdict.loaded.not-started-no-record" xml:space="preserve">
+    <value>There is no install record here and no ReShade.log. Install again, then run the game once.</value>
+  </data>
+  <data name="Verdict.loaded.installed-after-run" xml:space="preserve">
+    <value>The last ReShade log is from before the install. Play once, then check again.</value>
+  </data>
+  <data name="Verdict.loaded.looks-ran-not-loaded" xml:space="preserve">
+    <value>Something in the game's own files changed after the install, so it most likely ran, and nothing this install wrote was loaded. Most likely the proxy name or the executable is wrong.</value>
+  </data>
+  <!-- {0} is the proxy name -->
+  <data name="Verdict.loaded.opti-not-run" xml:space="preserve">
+    <value>OptiScaler has written no log since the install. Play once; if it still writes none, check that {0} sits beside the executable the game launches.</value>
+  </data>
+  <data name="Verdict.loaded.remix-not-run" xml:space="preserve">
+    <value>The Remix runtime has written no log since the install. Play once; if it still writes none, Remix is not loading.</value>
+  </data>
+  <data name="Verdict.layer.dxvk-ran-reshade-did-not" xml:space="preserve">
+    <value>DXVK ran and ReShade did not. Start the game normally rather than as administrator, or install again with this tool run as administrator.</value>
+  </data>
+  <data name="Verdict.layer.dxvk-ran-reshade-did-not-registered-everywhere" xml:space="preserve">
+    <value>DXVK ran and ReShade did not, though its layer is registered in both lists an elevated game reads. Report it.</value>
+  </data>
+  <!-- {0} is the executable -->
+  <data name="Verdict.layer.runs-as-admin" xml:space="preserve">
+    <value>{0} is set to run as administrator, so ReShade's Vulkan layer is skipped. Untick it in the executable's Compatibility settings, or install again with this tool run as administrator.</value>
+  </data>
+  <data name="Verdict.layer.name-clash-32bit" xml:space="preserve">
+    <value>The 32-bit and 64-bit ReShade Vulkan layers share a name, so the loader keeps only one. Install again: it gives the 32-bit layer its own name.</value>
+  </data>
+  <!-- {0} is the process -->
+  <data name="Verdict.layer.loaded-no-log" xml:space="preserve">
+    <value>Our files were loaded in {0} and ReShade's Vulkan layer wrote no log. Install again, close overlays that bring their own Vulkan layer, and start the executable directly.</value>
+  </data>
+  <!-- {0} is the process -->
+  <data name="Verdict.layer.not-reached" xml:space="preserve">
+    <value>{0} ran and ReShade's Vulkan layer did not reach it. Install again, close overlays that bring their own Vulkan layer, and start the executable directly.</value>
+  </data>
+  <!-- {0} is the process, {1} the proxy name -->
+  <data name="Verdict.process.proxy-not-loaded" xml:space="preserve">
+    <value>{0} ran and loaded nothing from this folder, or Windows' own {1} instead of ours. Install again with another name in 'reshade loads as'.</value>
+  </data>
+  <!-- {0} is the process, {1} the proxy name -->
+  <data name="Verdict.opti.proxy-not-loaded" xml:space="preserve">
+    <value>{0} ran and did not load OptiScaler's {1}. Install again with another name in 'loads as'.</value>
+  </data>
+  <!-- {0} is the executable that ran -->
+  <data name="Verdict.process.other-exe-ran" xml:space="preserve">
+    <value>{0} ran, not the executable this install went beside. Pick {0}, then install again.</value>
+  </data>
+  <!-- {0} is the executable, {1} the folder it ran from -->
+  <data name="Verdict.process.other-folder" xml:space="preserve">
+    <value>{0} ran from {1}, not from this folder. Pick that one, then install again.</value>
+  </data>
+  <!-- {0} is the DLL -->
+  <data name="Verdict.process.elsewhere" xml:space="preserve">
+    <value>The game loaded {0} from another folder, so ours is never reached. Remove the other copy, or install again under another name.</value>
+  </data>
+  <!-- {0} is the process; {1} names a likely executable that draws, or is empty -->
+  <data name="Verdict.process.starter" xml:space="preserve">
+    <value>{0} looked like a starter: it loaded no graphics DLL. Install beside the executable that draws{1}.</value>
+  </data>
+  <!-- {0} is the process -->
+  <data name="Verdict.process.not-drawing-yet" xml:space="preserve">
+    <value>{0} was read before it loaded any graphics DLL. Check again while the game is drawing.</value>
+  </data>
+  <!-- {0} names the graphics DLLs the process held -->
+  <data name="Verdict.process.no-dxgi" xml:space="preserve">
+    <value>The game held {0} and no DirectX 10, 11 or 12 when the tool looked. Set 'graphics api' to what it uses, then install again.</value>
+  </data>
+  <data name="Verdict.process.only-ddraw" xml:space="preserve">
+    <value>The game had only DirectDraw loaded when the tool looked, and no route reaches DirectDraw.</value>
+  </data>
+  <!-- {0} is the engine -->
+  <data name="Verdict.api.not-dxgi-rescan" xml:space="preserve">
+    <value>The engine beside the executable, {0}, does not draw with DXGI. Run a full rescan, then install again.</value>
+  </data>
+  <!-- {0} is the engine -->
+  <data name="Verdict.api.renderer-unreachable" xml:space="preserve">
+    <value>The engine beside the executable, {0}, draws on a renderer this tool cannot reach. Run a full rescan, then install again.</value>
+  </data>
+  <data name="Verdict.api.d3d9-device-on-dx11-install" xml:space="preserve">
+    <value>ReShade found a Direct3D 9 device, not the DirectX 11 or 12 this install was set up for. Set 'graphics api' to DirectX 9, then install again.</value>
+  </data>
+  <data name="Verdict.api.vulkan-on-d3d-optiscaler" xml:space="preserve">
+    <value>The game draws with Vulkan, and this OptiScaler install was set up for Direct3D. Set the game to DirectX 12, or use the feeder route.</value>
+  </data>
+  <!-- {0} is the file -->
+  <data name="Verdict.reshade.d3d9-before-dxvk" xml:space="preserve">
+    <value>A ReShade d3d9.dll sits in front of DXVK ({0}). Remove that file, or uninstall then install again when the install record lists it.</value>
+  </data>
+  <!-- {0} is the process -->
+  <data name="Verdict.reshade.ran-wrote-no-log" xml:space="preserve">
+    <value>ReShade ran in {0} and wrote no log here: the folder is most likely read-only to it (a store or Xbox build, or a folder only an administrator can write). Install the game somewhere ReShade can write.</value>
+  </data>
+  <!-- {0} is the process -->
+  <data name="Verdict.process.protected" xml:space="preserve">
+    <value>{0} refused to show what it had loaded: an anti-cheat, a store build or a game run as administrator does that. Look in the game's overlay for DLSS 5.</value>
+  </data>
+  <!-- {0} is the process -->
+  <data name="Verdict.process.no-record-to-read-against" xml:space="preserve">
+    <value>{0} is running and the install record lists nothing to look for. Close it, then install again.</value>
+  </data>
+  <!-- {0} is the process -->
+  <data name="Verdict.process.ours-loaded-no-log" xml:space="preserve">
+    <value>Our proxy was loaded in {0} and no log was written. Close the game and check again; report it if it persists.</value>
+  </data>
+  <!-- {0} is the other add-on -->
+  <data name="Verdict.uplift.beside-other" xml:space="preserve">
+    <value>GITC-Uplift refuses to run beside {0}, which runs neural rendering too. Move {0} out of the game folder.</value>
+  </data>
+  <data name="Verdict.uplift.runtime-beside-exe" xml:space="preserve">
+    <value>NVIDIA's DLSS loaded an nvngx_dlssnr.dll from beside the executable first. Install again: it moves that file aside.</value>
+  </data>
+  <!-- {0} is the result code -->
+  <data name="Verdict.hook.opti-swapchain-refused" xml:space="preserve">
+    <value>The game refused OptiScaler's swapchain ({0}). Try another name in 'loads as' (winmm.dll), another OptiScaler build, or the feeder route.</value>
+  </data>
+  <data name="Verdict.hook.upstream-no-ngx-call" xml:space="preserve">
+    <value>The game's DLSS call was never hooked, so there is nothing to run on. The optiscaler route also works on DirectX 11, with the game's DLSS, FSR 2 or later, or XeSS switched on.</value>
+  </data>
+  <!-- {0} is the unmet requirement read from the executable, or empty -->
+  <data name="Verdict.hook.d3d12-redist" xml:space="preserve">
+    <value>The game asks for an Agility SDK it does not ship, so Direct3D 12 cannot start inside it{0}. Try the feeder's helper mode.</value>
+  </data>
+  <!-- {0} is the game -->
+  <data name="Verdict.hook.protected-by-anticheat" xml:space="preserve">
+    <value>An anti-cheat protects {0}: no route can load into it. Uninstall to play as before.</value>
+  </data>
+  <data name="Verdict.feed.no-effect-runtime" xml:space="preserve">
+    <value>The add-on loaded, but ReShade never gave it an effect runtime. Tick 'DLSS 5 Feed' in the overlay's effect list, and send both logs if it stays this way.</value>
+  </data>
+  <data name="Verdict.feed.inconclusive-early" xml:space="preserve">
+    <value>The feed did not get far enough to tell. Play longer: a game closed while the shaders compile looks like this.</value>
+  </data>
+  <data name="Verdict.feed.started-and-closed" xml:space="preserve">
+    <value>ReShade started and the game closed during start-up. Uninstall, check the game starts alone, then try another name in 'reshade loads as'.</value>
+  </data>
+  <data name="Verdict.feed.no-runtime-resource-build" xml:space="preserve">
+    <value>DLSS never started: the feed could not build its resources. Report it with the feed's log.</value>
+  </data>
+  <!-- {0} is the compiler file -->
+  <data name="Verdict.feed.old-compiler" xml:space="preserve">
+    <value>Frames flow, but the game's own {0} is too old for the neural pass. Install again: it renames that file aside.</value>
+  </data>
+  <data name="Verdict.bridge.no-frame-called" xml:space="preserve">
+    <value>The game called DLSS and the bridge delivered no frame. The bridge panel in the overlay says why; report it with the bridge's log.</value>
+  </data>
+  <data name="Verdict.bridge.no-call" xml:space="preserve">
+    <value>The bridge counted no DLSS call and delivered no frame. The feeder route draws its own frame and does not need one.</value>
+  </data>
+  <data name="Verdict.bridge.attached-no-frame-optical-flow" xml:space="preserve">
+    <value>The bridge attached and delivered no frame from the driver's optical flow. The bridge panel in the overlay says why.</value>
+  </data>
+  <data name="Verdict.bridge.no-sr-call" xml:space="preserve">
+    <value>The bridge attached and saw no DLSS Super Resolution call from the game. In the game's menu turn DLSS on and Ray Reconstruction off, then check the bridge panel in the overlay.</value>
+  </data>
+  <!-- {0} is the fix the runtime's failure names, as a clause -->
+  <data name="Verdict.remix.neural-never-started" xml:space="preserve">
+    <value>Remix ran, but the neural pass never started: {0}.</value>
+  </data>
+  <!-- {0} is the reason the runtime gave -->
+  <data name="Verdict.remix.neural-skipped" xml:space="preserve">
+    <value>Remix ran, and the neural pass skipped its frames: {0}.</value>
+  </data>
+  <data name="Verdict.remix.no-neural-pass" xml:space="preserve">
+    <value>The Remix runtime here has no neural pass. Use 'swap the Remix runtime'.</value>
+  </data>
+  <data name="Verdict.remix.never-attempted" xml:space="preserve">
+    <value>Remix ran and never attempted the neural pass. Install again, or swap the Remix runtime.</value>
+  </data>
+  <data name="Verdict.addon.no-frame" xml:space="preserve">
+    <value>The add-on runs but never produced a valid frame. Switch the route to native.</value>
+  </data>
+  <data name="Verdict.uplift.switched-on-no-frame" xml:space="preserve">
+    <value>GITC-Uplift is switched on, but no frame got neural rendering in this session. The add-on's tab says why.</value>
+  </data>
+  <data name="Verdict.switch.feeder-ready-not-on" xml:space="preserve">
+    <value>Loaded and set up, with no neural frame yet. Switch it on in the DLSS 5 panel, and check the depth buffer.</value>
+  </data>
+  <data name="Verdict.switch.addon-off" xml:space="preserve">
+    <value>The add-on's own switch is off. Tick it in the overlay; installing again will not, on purpose.</value>
+  </data>
+  <data name="Verdict.switch.upstream-off" xml:space="preserve">
+    <value>The add-on is switched off. Switch it on in its tab in the overlay.</value>
+  </data>
+  <data name="Verdict.switch.upstream-no-call" xml:space="preserve">
+    <value>Switched on and hooked, and the game made no DLSS call. Turn DLSS on in the game and play a minute, or use the optiscaler route on DirectX 11.</value>
+  </data>
+  <data name="Verdict.switch.opti-not-asked" xml:space="preserve">
+    <value>OptiScaler ran, and neural rendering was never asked for. Press the overlay key in the game and tick Neural Rendering.</value>
+  </data>
+  <data name="Verdict.switch.opti-never-drew" xml:space="preserve">
+    <value>Neural rendering never drew: the game's own upscaler has to be on for this route. Turn DLSS, FSR 2 or later, or XeSS on in the game's graphics menu.</value>
+  </data>
+  <data name="Verdict.switch.remix-off" xml:space="preserve">
+    <value>Remix ran with the neural pass switched off. Switch it on under Alt+X, Neural Rendering.</value>
+  </data>
+  <data name="Verdict.switch.bridge-substitute-off" xml:space="preserve">
+    <value>The bridge's substitute is off: its settings file is not the one the install wrote. Install the bridge again.</value>
+  </data>
+  <data name="Verdict.switch.uplift-not-ticked" xml:space="preserve">
+    <value>GITC-Uplift is registered and not switched on. Tick Enable in its tab.</value>
+  </data>
+  <data name="Verdict.switch.no-log-from-addon" xml:space="preserve">
+    <value>ReShade loaded, and the standalone add-on's log has nothing yet. Play once, then check again.</value>
+  </data>
+  <data name="Verdict.switch.standalone-set-up-no-frame" xml:space="preserve">
+    <value>The standalone add-on is set up and has drawn no frame yet. Play longer, or press F10.</value>
+  </data>
+  <!-- {0} is where to confirm, such as a panel or a tab -->
+  <data name="Verdict.unseen.addons-loaded-confirm" xml:space="preserve">
+    <value>The add-ons loaded, and this route logs no frames. Confirm in {0}.</value>
+  </data>
+  <!-- {0} is the frame count -->
+  <data name="Verdict.unseen.bridge-frames-no-proof" xml:space="preserve">
+    <value>The bridge delivered {0} frames; whether the neural pass drew them is in no log. Look in the bridge panel in the overlay.</value>
+  </data>
+  <data name="Verdict.unseen.bridge-d3d12" xml:space="preserve">
+    <value>The game drew with Direct3D 12, where the bridge has nothing to show. Use the native route.</value>
+  </data>
+  <data name="Verdict.unseen.helper-only" xml:space="preserve">
+    <value>Frames reach the 64-bit helper, and only its own log says what came back. Look in host64\dlss5-feed-host.log.</value>
+  </data>
+  <data name="Verdict.unseen.opti-mentioned" xml:space="preserve">
+    <value>OptiScaler mentions neural rendering and never reports it running. Open the overlay and read the status under the Neural Rendering checkbox.</value>
+  </data>
+  <data name="Verdict.unseen.remix-silent" xml:space="preserve">
+    <value>The Remix log shows no neural frame, and the runtime logs them at info level: a higher log level hides them. Look in the Remix overlay.</value>
+  </data>
+  <data name="Verdict.unseen.dlss-called-no-frame" xml:space="preserve">
+    <value>DLSS was called, and no neural frame followed in the log. Look in the add-on's tab in the overlay.</value>
+  </data>
+  <data name="Verdict.unseen.log-off" xml:space="preserve">
+    <value>OptiScaler's log is off, so nothing here can tell. Look in the OptiScaler overlay.</value>
+  </data>
+  <!-- {0} is the process -->
+  <data name="Verdict.unseen.process-protected-ran" xml:space="preserve">
+    <value>{0} ran and refused to show what it had loaded. Look in the game's overlay for DLSS 5.</value>
+  </data>
+  <data name="Verdict.unseen.bordered-window" xml:space="preserve">
+    <value>Frames were delivered in a bordered window, where they may not reach the screen. Switch the game to borderless or full screen, then look in the panel.</value>
+  </data>
+  <data name="Verdict.unseen.opti-loaded-no-log" xml:space="preserve">
+    <value>OptiScaler was loaded, its log is on, and it wrote no log. Look in the OptiScaler overlay.</value>
+  </data>
+  <data name="Verdict.unseen.standalone-attached-no-contract" xml:space="preserve">
+    <value>The standalone add-on attached and built nothing. Look in its overlay page.</value>
+  </data>
+  <data name="Verdict.answer.closed-itself" xml:space="preserve">
+    <value>The game closed itself and nothing here recorded why. Take out first what the list below names.</value>
+  </data>
+  <data name="Verdict.answer.ran-then-closed" xml:space="preserve">
+    <value>Neural rendering ran, then the game closed itself. Take out first what the list below names.</value>
+  </data>
+  <data name="Verdict.answer.never-started" xml:space="preserve">
+    <value>The game never started with this install in. Take out first what the list below names.</value>
+  </data>
+  <data name="Verdict.answer.ran-earlier-never-started" xml:space="preserve">
+    <value>The logs show an earlier session that ran; this time the game never started. Take out first what the list below names.</value>
+  </data>
+  <!-- {0} is the module Windows named -->
+  <data name="Verdict.answer.fault-no-run" xml:space="preserve">
+    <value>Windows recorded the game faulting in {0}. Take out first what the list below names.</value>
+  </data>
+  <!-- {0} is the crash dump -->
+  <data name="Verdict.crash.feed-recorded" xml:space="preserve">
+    <value>The feed crashed after starting, a feeder bug. Try another feeder build or a lower work resolution, and report it to the feeder project with the log and {0}.</value>
+  </data>
+  <data name="Verdict.crash.in-game-code" xml:space="preserve">
+    <value>The crash is in the game's own code. Turn off overlays (Smooth Motion, the NVIDIA overlay, Discord, RivaTuner) and check the game is stable alone.</value>
+  </data>
+  <!-- {0} is the file -->
+  <data name="Verdict.crash.third-party-asi" xml:space="preserve">
+    <value>{0}, a file not in this install, crashed the game. Take that file out.</value>
+  </data>
+  <!-- {0} is the module -->
+  <data name="Verdict.crash.in-runtime" xml:space="preserve">
+    <value>The crash is in NVIDIA's runtime ({0}). Try another add-on build, the standalone route, or roll the driver back to 616.56.</value>
+  </data>
+  <data name="Verdict.crash.create-feature" xml:space="preserve">
+    <value>The add-on crashed creating the DLSS 5 feature. Try another renodx build, or an nvngx_dlssnr that supports this card.</value>
+  </data>
+  <!-- {0} is the reason the feed gave -->
+  <data name="Verdict.crash.feed-stopped" xml:space="preserve">
+    <value>It started, then the feed stopped: {0}.</value>
+  </data>
+  <data name="Verdict.crash.helper-device-lost" xml:space="preserve">
+    <value>The 64-bit helper lost its graphics device. Try another add-on build, and send the helper's log.</value>
+  </data>
+  <data name="Verdict.crash.helper-no-feature" xml:space="preserve">
+    <value>The 64-bit helper could not create the DLSS 5 feature. Try another add-on build.</value>
+  </data>
+  <data name="Verdict.crash.helper-wait-ran-out" xml:space="preserve">
+    <value>The feed stopped waiting for the 64-bit helper while it was still starting. Start the game again, or try another feeder build.</value>
+  </data>
+  <data name="Verdict.crash.uplift-helper" xml:space="preserve">
+    <value>GITC-Uplift's helper did not run. Use Retry in its tab.</value>
+  </data>
+  <!-- {0} is the module -->
+  <data name="Verdict.crash.bridge-crashed" xml:space="preserve">
+    <value>The bridge crashed in {0}. Report it with the bridge's log.</value>
+  </data>
+  <!-- {0} is the reason the bridge gave -->
+  <data name="Verdict.crash.bridge-stopped" xml:space="preserve">
+    <value>The bridge stopped itself: {0}. The feeder route does not use the bridge.</value>
+  </data>
+  <data name="Verdict.crash.opti-after-draw" xml:space="preserve">
+    <value>Neural rendering ran, then a Present failed. Update the driver or lower the load; or turn frame generation off, put the game's own nvngx_dlssg.dll back, and play borderless.</value>
+  </data>
+  <data name="Verdict.crash.opti-streamline-dump" xml:space="preserve">
+    <value>The game crashed with OptiScaler loaded, and Streamline caught the exception. Remove other DLSS tools, turn frame generation and Reflex off, then try the next 'loads as' name or another build.</value>
+  </data>
+  <data name="Verdict.crash.upstream-device-recreated" xml:space="preserve">
+    <value>Neural rendering ran, then the add-on stopped at a device re-creation. Switch the route to native or optiscaler, or take the add-on out while the game loads.</value>
+  </data>
+  <!-- {0} is the module Windows named -->
+  <data name="Verdict.crash.windows-recorded" xml:space="preserve">
+    <value>The game crashed, and Windows recorded the fault in {0}. Uninstall and run the game once alone to tell whether the install is the cause.</value>
+  </data>
+  <data name="Verdict.model.opti-refused" xml:space="preserve">
+    <value>OptiScaler loaded, and the model refused or failed. Use driver 616.56 or newer and an nvngx_dlssnr for this card, or the native or renodx route.</value>
+  </data>
+  <data name="Verdict.model.ngx-refused-feature" xml:space="preserve">
+    <value>NGX refused to create the neural feature. Try the native or optiscaler route.</value>
+  </data>
+  <!-- {0} is the reason NGX gave -->
+  <data name="Verdict.model.ngx-refused" xml:space="preserve">
+    <value>NGX refused to create DLSS ({0}). Try another route.</value>
+  </data>
+  <data name="Verdict.model.no-dlss-in-process" xml:space="preserve">
+    <value>DLSS could not start inside this game's process. Try the standalone or optiscaler route, or the feeder's helper process.</value>
+  </data>
+  <!-- {0} is what to do, by the renodx build the record carries, as a clause -->
+  <data name="Verdict.driver.616-64-fault" xml:space="preserve">
+    <value>Driver 616.64 and newer fault inside NVIDIA's runtime with this add-on: {0}.</value>
+  </data>
+  <data name="Verdict.driver.no-entry-point" xml:space="preserve">
+    <value>The driver has no DLSS 5 entry point. Update the graphics driver to 616.56 or newer.</value>
+  </data>
+  <data name="Verdict.driver.feeder-versions-mismatch" xml:space="preserve">
+    <value>The feeder's add-on and its helper are from different releases. Close the game, wait for dlss5-feed-host64.exe to exit, then install again.</value>
+  </data>
+  <data name="Verdict.driver.feeder-two-addons" xml:space="preserve">
+    <value>Two feeder add-ons are in one folder, and one stood down. Keep one of the two.</value>
+  </data>
+  <!-- {0} names the other hook -->
+  <data name="Verdict.second-hook.beside-ours" xml:space="preserve">
+    <value>Another DLSS hook was loaded beside ours ({0}). Move it out and test again.</value>
+  </data>
 </root>

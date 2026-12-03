@@ -1,0 +1,105 @@
+{
+  "id": "328",
+  "source": "Reports/328.md",
+  "printed": "The game loads d3d9.dll from another folder - ours is never reached.",
+  "inputs": {
+    "answers": {
+      "started": "it started, then closed itself",
+      "happened": "I launch it, and either a white screen appears and it crashes with an error, or it just runs in the background and nothing happens."
+    },
+    "header": {
+      "version": "2.0.1",
+      "gpu": "NVIDIA GeForce RTX 4070 Ti (sm_89), driver 616.92",
+      "driver": "616.92",
+      "game": "Dark Messiah of Might & Magic Single Player",
+      "exe": "mm.exe",
+      "archApi": "32-bit / DX9 (set by hand (detected Unknown))",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "feeder"
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "(vulkan layer)"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dlss5-feed.addon32",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64\\renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "bin/d3d9.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "ReShade 32-bit Vulkan layer",
+          "state": "registered"
+        }
+      ],
+      "dxvkLogs": [],
+      "addonSwitch": "NeuralUplift=1",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "19 Sep 18:22",
+      "process": "mm.exe",
+      "modules": 138,
+      "ours": [],
+      "elsewhere": [
+        "C:\\WINDOWS\\SYSTEM32\\d3d9.dll"
+      ],
+      "oursNotLoaded": [
+        "dlss5-feed.addon32"
+      ],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {}
+  },
+  "expected": {
+    "verdictId": "process.elsewhere",
+    "stage": "NothingLoaded",
+    "ran": false,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "process.loaded-elsewhere"
+      }
+    ]
+  }
+}

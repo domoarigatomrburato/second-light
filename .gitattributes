@@ -3,3 +3,5 @@
 *.ico binary
 # The format-1 cases hold files byte for byte, CRLF included: their hashes are on record.
 tests/SecondLight.Core.Tests/Records/Format1/** -text
+# The report corpus is kept as posted, CRLF included where the poster had it.
+tests/SecondLight.Core.Tests/Diagnosis/Corpus/Reports/** -text

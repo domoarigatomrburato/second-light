@@ -13,11 +13,17 @@
     <None Include="Gpu\report-cards.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Components\Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Records\Format1\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Diagnosis\Corpus\Reports\**;Diagnosis\Corpus\Cases\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- A case folder renamed or deleted never runs from a stale output: the cases are copied afresh. -->
   <Target Name="RemoveCopiedFormat1Cases" BeforeTargets="_CopyOutOfDateSourceItemsToOutputDirectory">
     <RemoveDir Directories="$(OutDir)Records/Format1" />
+  </Target>
+
+  <!-- The same for the report corpus: a report or case deleted never runs from a stale output. -->
+  <Target Name="RemoveCopiedCorpus" BeforeTargets="_CopyOutOfDateSourceItemsToOutputDirectory">
+    <RemoveDir Directories="$(OutDir)Diagnosis/Corpus" />
   </Target>
 
   <ItemGroup>

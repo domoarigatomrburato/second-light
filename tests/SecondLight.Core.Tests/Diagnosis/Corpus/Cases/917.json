@@ -1,0 +1,172 @@
+{
+  "id": "917",
+  "source": "Reports/917.md",
+  "printed": "Driver 616.64+ faults inside NGX even with renodx-dlss5 4.55 - roll the driver back to 616.56.",
+  "inputs": {
+    "answers": {
+      "started": "it started, then closed itself",
+      "happened": "crashed when starting mission"
+    },
+    "header": {
+      "version": "2.0.9",
+      "gpu": "NVIDIA GeForce RTX 5090 (sm_120), driver 621.01",
+      "driver": "621.01",
+      "game": "Tom Clancy's Splinter Cell: Chaos Theory",
+      "exe": "splintercell3.exe",
+      "archApi": "32-bit / DX9 (imports d3d9.dll, no DXGI)",
+      "api": "DX9",
+      "bitness": 32,
+      "route": "feeder",
+      "compatibilityFlags": "HIGHDPIAWARE (per user)",
+      "windowsEvent": {
+        "exe": "splintercell3.exe",
+        "module": "ReShade32.dll",
+        "code": "0xC0000005",
+        "utc": "2026-10-27 12:24:10",
+        "at": 180
+      }
+    },
+    "record": {
+      "present": true,
+      "finished": true,
+      "proxy": "d3d9.dll"
+    },
+    "folder": {
+      "files": [
+        {
+          "name": "dlss5-feed.addon32",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64\\renodx-dlss5.addon64",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "ReShade.ini",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "d3d9.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "host64/nvngx_dlssnr.dll",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/DLSS5_Feed.fx",
+          "present": true,
+          "state": "present"
+        },
+        {
+          "name": "reshade-shaders/Shaders/lumenite_Kernel.fx",
+          "present": true,
+          "state": "present"
+        }
+      ],
+      "installRecordMissing": false,
+      "layers": [
+        {
+          "name": "ReShade 32-bit Vulkan layer",
+          "state": "registered (for this user and on the machine's list)"
+        }
+      ],
+      "dxvkLogs": [
+        {
+          "name": "splintercell3_d3d9.log",
+          "state": "present (written since the install)",
+          "lastWrite": 120
+        }
+      ],
+      "addonSwitch": "NeuralUplift=1",
+      "settings": []
+    },
+    "sighting": {
+      "at": 120,
+      "seenAt": "27 Oct 08:23",
+      "process": "splintercell3.exe",
+      "ranFrom": "splintercell3.exe",
+      "modules": 142,
+      "graphics": [
+        "d3d11.dll",
+        "dxgi.dll",
+        "d3d9.dll",
+        "ddraw.dll",
+        "opengl32.dll",
+        "vulkan-1.dll"
+      ],
+      "ours": [
+        "d3d9.dll",
+        "dlss5-feed.addon32"
+      ],
+      "elsewhere": [],
+      "oursNotLoaded": [],
+      "alsoWritten": [],
+      "other": []
+    },
+    "logs": {
+      "reshade": {
+        "text": "08:23:26:380 [ 5292] | INFO  | Registered add-on \"DLSS 5 Feed (32-bit) 1.19.0\" v0.0.0.0 using ReShade API version 20.\n08:23:28:154 [ 5292] | WARN  | IDirectInput8W::CreateDevice failed with error code E_FAIL.\n08:23:28:235 [ 5292] | WARN  | IDirectInput8W::CreateDevice failed with error code E_FAIL.\n08:23:28:576 [ 5292] | ERROR | Failed to register add-on, because it provided an invalid module handle!\n08:23:29:038 [ 5292] | ERROR | Failed to register add-on, because it provided an invalid module handle!\n08:23:42:045 [34176] | WARN  | [DLSS 5 Feed (32-bit) 1.19.0] [DLSS 5 Feed 32] stopped: the 64-bit host went away -- its own dlss5-feed-host.log (in host64\\) names the reason. The game renders normally\n08:24:12:853 [ 5292] | INFO  | Exiting ...\n",
+        "lastWrite": 120
+      },
+      "feed": {
+        "text": "08:23:26.380  dlss5-feed32 1.19.0 commit 3c09eab (built Oct 11 2026 07:49:34) attached.\n08:23:31.157  [feed32] effects: technique found, DLSS5_MV found, DLSS5_Depth found, DLSS5_MV_PROVIDER=3 (LumeniteFX Kernel) -> Lumenite_Kernel (enabled), depth reversed=1\n08:23:31.197  [feed32] host spawned (pid 24076): \"c:\\program files (x86)\\steam\\steamapps\\common\\Splintercell Chaos Theory\\System\\host64\\dlss5-feed-host64.exe\" 24788\n08:23:37.232  [feed32] host connected in 6062 ms (protocol v11, Vulkan client)\n08:23:37.233  [feed32] building: 3840x2160 backbuffer B8G8R8A8_TYPELESS (Vulkan, depth reversed=1, mode=2) -- handed to the host, the game keeps rendering\n08:23:38.415  [feed32] frame 3 delivered (3840x2160, reset=0, Vulkan)\n08:24:09.688  [feed32] runtime generation advanced to 2; asynchronous results from the destroyed runtime will be discarded\n08:24:09.700  [feed32] game device destroyed; shutting down\n08:24:09.701  ### EXCEPTION RECORDED ###  exception 0xC0000005 (reading address 00000520) at 5248A1DB in C:\\Users\\<user>\\AppData\\Local\\dlss5-autopilot\\reshade-vulkan\\ReShade32.dll; this add-on was last\n08:24:09.936  [feed32] crash dump written: c:\\program files (x86)\\steam\\steamapps\\common\\Splintercell Chaos Theory\\System\\dlss5-feed-crash.dmp -- attach it to the issue with this log\n08:24:12.851  [feed] vkCreateDevice hook removed\n08:24:12.852  shut down cleanly.\n",
+        "lastWrite": 120
+      },
+      "host": {
+        "text": "...\n08:23:37.136  [host] NVSDK_NGX_D3D12_Init -> 0x00000001 (Success)\n08:23:38.356  [host] feature ready: 3840x2160 DLAA flags=74\n08:23:38.374  [host] frame 1 evaluated (0 presents skipped so far, 0 owed)\n08:23:38.383  [host] frame 2 evaluated (0 presents skipped so far, 0 owed, DLSS GPU 0.01 ms/frame)\n08:23:38.519  [host] evaluate fault stack, by module (innermost first): D3D12Core.dll <- nvngx_dlssnr.dll <- _nvngx.dll <- renodx-dlss5.addon64 <- dlss5-feed-host64.exe <- KERNEL32.DLL <- ntdll.dll\n08:23:38.519  [host] frame 3 evaluated (0 presents skipped so far, 0 owed, DLSS GPU 0.03 ms/frame) | pace: 8.80 ms/evaluate (113.6/s), 1.00 presents per evaluate, client queued up to 0 frames ahead, r\n08:23:38.520  [host] crash stack, by module (innermost first): KERNELBASE.dll <- renodx-dlss5.addon64 <- dxgi.dll <- dlss5-feed-host64.exe <- KERNEL32.DLL <- ntdll.dll\n",
+        "lastWrite": 120
+      }
+    }
+  },
+  "expected": {
+    "verdictId": "crash.windows-recorded",
+    "stage": "AddonCrashed",
+    "ran": true,
+    "neverRan": false,
+    "route": "feeder",
+    "findings": [
+      {
+        "level": "bad",
+        "id": "answer.closed-itself"
+      },
+      {
+        "level": "ok",
+        "id": "reshade.addon-loaded"
+      },
+      {
+        "level": "ok",
+        "id": "feed.shader-loaded"
+      },
+      {
+        "level": "ok",
+        "id": "motion-vectors.enabled"
+      },
+      {
+        "level": "ok",
+        "id": "helper.started"
+      },
+      {
+        "level": "ok",
+        "id": "helper.connected"
+      },
+      {
+        "level": "info",
+        "id": "helper.overlay-drives-32-bit"
+      },
+      {
+        "level": "ok",
+        "id": "ngx.initialised"
+      },
+      {
+        "level": "ok",
+        "id": "feed.frames"
+      }
+    ]
+  }
+}
