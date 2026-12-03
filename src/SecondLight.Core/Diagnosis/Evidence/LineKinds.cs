@@ -4,5 +4,8 @@ namespace SecondLight.Core.Diagnosis.Evidence;
 internal static class LineKinds
 {
     /// <summary>The readers' lists, joined: a reader adds its static list here.</summary>
-    public static IReadOnlyList<LineKind> All { get; } = [];
+    public static IReadOnlyList<LineKind> All { get; } =
+    [
+        .. ReshadeLog.Kinds, .. FeedLog.Kinds, .. HostLog.Kinds, .. BridgeLog.Kinds,
+    ];
 }
